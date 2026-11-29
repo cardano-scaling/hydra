@@ -48,7 +48,7 @@ instance Arbitrary RunOptions where
     ledgerConfig <- arbitrary
     whichEtcd <- arbitrary
     apiTransactionTimeout <- arbitrary
-    monitoringHost <- arbitrary
+    let monitoringHost = apiHost
     pure $
       RunOptions
         { verbosity
