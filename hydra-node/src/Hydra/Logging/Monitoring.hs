@@ -34,7 +34,7 @@ import Hydra.Logging.Messages (HydraLog (..))
 import Hydra.Logging.Monitoring.Accounting qualified as Accounting
 import Hydra.Logging.Monitoring.Metrics (Metrics (..), at, registerMetrics)
 import Hydra.Logging.Monitoring.Registry qualified as Registry
-import Hydra.Network (PortNumber, StallReason (..))
+import Hydra.Network (IP, PortNumber, StallReason (..))
 import Hydra.Network.Etcd qualified as Etcd
 import Hydra.Network.Message (Message (ReqTx), NetworkEvent (..))
 import Hydra.Node (HydraNodeLog (..))
@@ -45,18 +45,18 @@ import Hydra.Tx (HeadId, IsTx (..), Snapshot (..), getSnapshot)
 import Network.HTTP.Types (status200, status404)
 import Network.Socket (Socket)
 import Network.Wai (Application, pathInfo, responseLBS)
-import Network.Wai.Handler.Warp (Settings, defaultSettings, runSettings, runSettingsSocket, setBeforeMainLoop, setPort)
+import Network.Wai.Handler.Warp (Settings, defaultSettings, runSettings, runSettingsSocket, setBeforeMainLoop, setHost, setPort)
 import System.Metrics.Prometheus.Metric.Counter qualified as Counter
 import System.Metrics.Prometheus.Metric.Gauge qualified as Gauge
 import System.Metrics.Prometheus.Metric.Histogram qualified as Histogram
 
-withMonitoring :: IsTx tx => Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
+withMonitoring :: IsTx tx => IP -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
 withMonitoring = withMonitoringForBackend "unknown"
 
-withMonitoringForBackend :: IsTx tx => Text -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
-withMonitoringForBackend _ Nothing tracer action = action tracer
-withMonitoringForBackend backend (Just port) tracer action =
-  withMonitoringUsing (runSettings . setPort (fromIntegral port)) backend tracer action
+withMonitoringForBackend :: IsTx tx => Text -> IP -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
+withMonitoringForBackend _ _ Nothing tracer action = action tracer
+withMonitoringForBackend backend host (Just port) tracer action =
+  withMonitoringUsing (runSettings . setPort (fromIntegral port) . setHost (fromString $ show host)) backend tracer action
 
 -- | Serve metrics on an already-bound socket, without releasing its port
 -- between allocation and server startup.
