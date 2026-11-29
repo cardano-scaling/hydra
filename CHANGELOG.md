@@ -10,6 +10,11 @@ changes.
 
 ## [UNRELEASED]
 
+- Added `--monitoring-host` to configure the Prometheus metrics listen address.
+  It defaults to `127.0.0.1`, so `--monitoring-port` no longer exposes metrics on
+  all interfaces unless a broader host is configured.
+  [#2692](https://github.com/cardano-scaling/hydra/issues/2692)
+
 - Internal wallet outputs bellow min ADA are now rejected on tx construction.
 
 - **BREAKING** Switched to a new trusted CRS which bumps the maximum UTxO in the snapshot

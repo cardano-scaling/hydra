@@ -37,7 +37,7 @@ Following the principles outlined in [ADR-9](/adr/9), the `hydra-node` emits [JS
 
 ## Monitoring
 
-When the `--monitoring-port PORT` argument is provided, the `hydra-node` executable will expose a [Prometheus](https://prometheus.io) compatible HTTP `/metrics` endpoint on the specified port to enable metrics scraping.
+When the `--monitoring-port PORT` argument is provided, the `hydra-node` executable will expose a [Prometheus](https://prometheus.io) compatible HTTP `/metrics` endpoint on the specified port to enable metrics scraping. The endpoint binds to `127.0.0.1` by default; use `--monitoring-host` to select another listen address, such as `0.0.0.0` when Prometheus scrapes the node from another host or container.
 
 For instance, if a `hydra-node` is initiated with `--monitoring-port 6001`, the following command:
 
