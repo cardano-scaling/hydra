@@ -48,6 +48,7 @@ instance Arbitrary RunOptions where
     ledgerConfig <- arbitrary
     whichEtcd <- arbitrary
     apiTransactionTimeout <- arbitrary
+    monitoringHost <- arbitrary
     pure $
       RunOptions
         { verbosity
@@ -59,6 +60,7 @@ instance Arbitrary RunOptions where
         , apiPort
         , tlsCertPath
         , tlsKeyPath
+        , monitoringHost
         , monitoringPort
         , hydraSigningKey
         , hydraVerificationKeys

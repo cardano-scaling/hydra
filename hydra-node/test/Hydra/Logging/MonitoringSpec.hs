@@ -254,7 +254,7 @@ spec = do
   it "reports an occupied monitoring port before starting the action" $
     failAfter 3 $
       withOccupiedMonitoringPort $ \p ->
-        withMonitoring (Just p) nullTracer (\(_ :: Tracer IO (HydraLog SimpleTx)) -> failure "monitoring unexpectedly started")
+        withMonitoring "127.0.0.1" (Just p) nullTracer (\(_ :: Tracer IO (HydraLog SimpleTx)) -> failure "monitoring unexpectedly started")
           `shouldThrow` \(ExceptionInLinkedThread _ exception) ->
             maybe False isAlreadyInUseError (Exception.fromException exception)
 
