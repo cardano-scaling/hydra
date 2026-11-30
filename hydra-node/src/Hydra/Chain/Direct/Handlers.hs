@@ -89,12 +89,11 @@ import Hydra.Chain.Direct.State (
   fanout,
   finalPartialFanout,
   getKnownUTxO,
-  increment,
   initialize,
   partialFanoutFromPlan,
+  prepareIncrement,
   preparePartialFanout,
   recover,
-  resolveDepositToIncrement,
  )
 import Hydra.Chain.Direct.TimeHandle (TimeHandle (..))
 import Hydra.Chain.Direct.Wallet (
@@ -616,7 +615,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
       (currentSlot, currentTime) <- throwLeft currentPointInTime
       let failIncrement :: IncrementTxError -> STM m a
           failIncrement err = throwSTM (FailedToConstructIncrementTx{failureReason = show err} :: PostTxError Tx)
-      (_, deadline) <- either failIncrement pure $ resolveDepositToIncrement ctx spendableUTxO incrementingSnapshot
+      (deadline, build) <- either failIncrement pure $ prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot
       let HeadParameters{contestationPeriod} = headParameters
           effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
           -- Claim requires the whole validity interval to end by the deposit deadline.
@@ -624,8 +623,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
       upperBound <- throwLeft $ slotFromUTCTime upperBoundTime
       when (upperBound <= currentSlot) $
         failIncrement IncrementValidityExpired{currentSlot, upperValiditySlot = upperBound}
-      either failIncrement pure $
-        increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot upperBound
+      pure $ build upperBound
     RecoverTx{headId, recoverTxId, deadline} -> do
       case recover ctx headId recoverTxId spendableUTxO (fromChainSlot deadline) of
         Left err -> throwIO (FailedToConstructRecoverTx{failureReason = show err} :: PostTxError Tx)

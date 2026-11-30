@@ -228,15 +228,28 @@ increment ::
   HeadParameters ->
   -- | Snapshot to increment with. Also names the deposit to claim.
   ConfirmedSnapshot Tx ->
-  -- | Valid until, must be before deadline.
+  -- | Valid until; the slot boundary must be at or before the deposit deadline.
   SlotNo ->
   Either IncrementTxError Tx
-increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot upperValiditySlot = do
+increment ctx spendableUTxO headIdentity headParameters incrementingSnapshot upperValiditySlot = do
+  (_, build) <- prepareIncrement ctx spendableUTxO headIdentity headParameters incrementingSnapshot
+  pure $ build upperValiditySlot
+
+-- | Resolve and validate an increment once, returning the deposit deadline and
+-- a builder that retains the exact deposit authorized by the snapshot.
+prepareIncrement ::
+  ChainContext ->
+  UTxO ->
+  (HeadSeed, HeadId) ->
+  HeadParameters ->
+  ConfirmedSnapshot Tx ->
+  Either IncrementTxError (UTCTime, SlotNo -> Tx)
+prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot = do
   seedTxIn <- headSeedToTxIn headSeed ?> InvalidHeadSeedInIncrement{headSeed}
   pid <- headIdToPolicyId headId ?> InvalidHeadIdInIncrement{headId}
   let utxoOfThisHead' = utxoOfThisHead pid spendableUTxO
   headUTxO <- UTxO.find (isScriptTxOut Head.validatorScript) utxoOfThisHead' ?> CannotFindHeadOutputInIncrement
-  ((depositedIn, depositedOut), _) <- resolveDepositToIncrement ctx spendableUTxO incrementingSnapshot
+  (depositedOutput, deadline) <- resolveDepositToIncrement ctx spendableUTxO incrementingSnapshot
   case utxoToCommit of
     Nothing ->
       Left SnapshotMissingIncrementUTxO
@@ -244,17 +257,20 @@ increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapsh
       | UTxO.null deposit ->
           Left SnapshotIncrementUTxOIsNull
       | otherwise ->
-          Right $
-            incrementTx
-              scriptRegistry
-              ownVerificationKey
-              (seedTxIn, headId)
-              headParameters
-              headUTxO
-              sn
-              (depositedIn, depositedOut)
-              upperValiditySlot
-              sigs
+          Right
+            ( deadline
+            , \upperValiditySlot ->
+                incrementTx
+                  scriptRegistry
+                  ownVerificationKey
+                  (seedTxIn, headId)
+                  headParameters
+                  headUTxO
+                  sn
+                  depositedOutput
+                  upperValiditySlot
+                  sigs
+            )
  where
   Snapshot{utxoToCommit} = sn
 
