@@ -57,8 +57,8 @@ import Hydra.HeadLogic.State (
  )
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated (
   Runtime,
-  currentState,
   applyTransaction,
+  currentState,
   markTransactionInvalid,
   receiveTransaction,
   start,
@@ -181,7 +181,7 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
       when noSnapshot $ do
         leader <- traceB "this party leads the next snapshot" (isLeader parameters env.party nextSn)
         when leader $ do
-          let nextRequest = chainedRequest env.snapshotLimits context
+          nextRequest <- chainedRequest env.snapshotLimits context
           case nextRequest of
             Nothing -> void $ traceB "snapshot request has useful work" False
             Just request -> do

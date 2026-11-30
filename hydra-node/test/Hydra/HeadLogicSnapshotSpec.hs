@@ -55,6 +55,7 @@ spec = do
                 , unsyncedPeriod = defaultUnsyncedPeriod
                 , participants = deriveOnChainId <$> threeParties
                 , configuredPeers = ""
+                , configuredPolicy = Nothing
                 }
 
     let coordinatedHeadState =
@@ -234,6 +235,7 @@ prop_singleMemberHeadSnapshotOnReqTx offset version utxo =
       , unsyncedPeriod = defaultUnsyncedPeriod
       , participants = [deriveOnChainId alice]
       , configuredPeers = ""
+      , configuredPolicy = Nothing
       }
 
   check name sn headVersion reservation expected =

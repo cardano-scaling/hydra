@@ -22,6 +22,7 @@ import Hydra.HeadLogic.Rules.Client.Decommit qualified as Decommit (
 import Hydra.HeadLogic.Rules.Client.Fanout qualified as Fanout (workflow)
 import Hydra.HeadLogic.Rules.Client.SideLoad qualified as SideLoad (workflow)
 import Hydra.HeadLogic.Rules.Decommit qualified as DecommitAdmission (workflow)
+import Hydra.HeadLogic.Rules.Deposit qualified as DepositAdmission (workflow)
 import Hydra.HeadLogic.Rules.Input qualified as Input (workflow)
 import Hydra.HeadLogic.Rules.Network.AckSn qualified as AckSn (
   workflow,
@@ -143,6 +144,11 @@ primitives =
         ( "Decommit rules"
         , 'DecommitAdmission.workflow
         , "Check availability, ledger applicability, nonempty outputs and capacity."
+        )
+      ,
+        ( "Deposit admission"
+        , 'DepositAdmission.workflow
+        , "Check deposit-ID policy, candidate UTxO policy and capacity before selecting a deposit."
         )
       ,
         ( "Client decommit"

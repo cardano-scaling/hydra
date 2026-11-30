@@ -28,6 +28,7 @@ import Test.Hydra.Prelude
 import Cardano.Binary (decodeFull', serialize')
 import Codec.CBOR.Write (toStrictByteString)
 import Data.Aeson qualified as Aeson
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString qualified as BS
 import Hydra.API.ClientInput (ClientInput)
 import Hydra.API.HTTPServer (
@@ -36,13 +37,13 @@ import Hydra.API.HTTPServer (
   OperationTimedOut,
   SideLoadSnapshotRequest (..),
   SubmitL2TxRequest,
-  SubmitL2TxResponse,
+  SubmitL2TxResponse (..),
   SubmitTxRequest,
   TransactionSubmitted,
  )
 import Hydra.API.ServerOutput (
-  ApiMessage,
-  ClientMessage,
+  ApiMessage (..),
+  ClientMessage (..),
   DecommitInvalidReason,
   FanoutProgressMode,
   Greetings,
@@ -61,14 +62,14 @@ import Hydra.HeadLogic.Error (RequirementFailure, SideLoadRequirementFailure)
 import Hydra.HeadLogic.Outcome (StateChanged)
 import Hydra.HeadLogic.State (FanoutMode, FinalizedState, HeadState (Finalized), OnChainFanoutDatum (..), PartialFanoutState (..), SeenSnapshot)
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
-import Hydra.Ledger (ValidationError)
+import Hydra.Ledger (ValidationError (..))
 import Hydra.Ledger.Cardano (Tx)
 import Hydra.Ledger.Simple (SimpleChainState, SimpleTx)
 import Hydra.Network (Connectivity, Host, NodeId, ProtocolVersion, StallReason, WhichEtcd)
 import Hydra.Network.Authenticate (Signed)
 import Hydra.Network.Message (Message)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
-import Hydra.Node.Environment (Environment)
+import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.State (ChainPointTime, Deposit, DepositStatus, NodeState, SyncedStatus, TrackedDeposit)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Tx (ConfirmedSnapshot, HeadId, HeadParameters, HeadSeed, Party, Snapshot (..), SnapshotNumber, SnapshotVersion)
@@ -77,6 +78,8 @@ import Hydra.Tx.Crypto (MultiSignature, Signature)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.OnChainId (OnChainId)
 import Hydra.Tx.Snapshot (snapshotCBORTag, snapshotCBORTagV1)
+import Hydra.Tx.Snapshot qualified as Snapshot
+import Hydra.UserValidationRules (PolicyViolation (..))
 import Test.Hydra.API.ClientInput ()
 import Test.Hydra.API.HTTPServer ()
 import Test.Hydra.API.ServerOutput ()
@@ -99,6 +102,7 @@ import Test.QuickCheck.Arbitrary.ADT (ADTArbitrary (..), ConstructorArbitraryPai
 
 -- * ToADTArbitrary instances for per-constructor golden samples
 
+instance ToADTArbitrary PolicyViolation
 instance ToADTArbitrary (ClientMessage Tx)
 instance ToADTArbitrary (TimedServerOutput Tx)
 instance ToADTArbitrary InvalidInput
@@ -184,6 +188,13 @@ spec = parallel $ do
         Right v -> expectationFailure $ "unexpectedly decoded: " <> show v
 
   describe "API types" $ do
+    it "roundtrips policy notifications through the API envelope" $ do
+      let headId = generateWith arbitrary 42
+          transactionId = generateWith arbitrary 43
+          message = ApiClientMessage (TxPrunedByPolicy headId 7 transactionId (MaxUTxOCountExceeded 5 4)) :: ApiMessage Tx
+      decodeFull' (serialize' message) `shouldBe` Right message
+      Aeson.eitherDecode (Aeson.encode message) `shouldBe` Right message
+
     roundtripCBOR $ Proxy @(ClientInput Tx)
     roundtripCBOR $ Proxy @(ServerOutput Tx)
     roundtripCBOR $ Proxy @(TimedServerOutput Tx)
@@ -224,7 +235,7 @@ spec = parallel $ do
                 <> toCBOR utxo
                 <> toCBOR utxoToCommit
                 <> toCBOR utxoToDecommit
-      decodeFull' legacy `shouldBe` Right snapshot{depositTxId = Nothing}
+      decodeFull' legacy `shouldBe` Right snapshot{Snapshot.depositTxId = Nothing}
 
   describe "PartialFanoutState" $ do
     let progress =
@@ -238,6 +249,48 @@ spec = parallel $ do
         let fanoutState = progress{fanoutDatum = datum}
         decodeFull' (serialize' fanoutState) `shouldBe` Right fanoutState
         Aeson.fromJSON (toJSON fanoutState) `shouldBe` Aeson.Success fanoutState
+
+  describe "Environment layouts" $ do
+    let env = generateWith (resize 3 arbitrary) 42 :: Environment
+        withoutPolicy tag =
+          toCBOR (tag :: Text)
+            <> toCBOR (party env)
+            <> toCBOR (otherParties env)
+            <> toCBOR (participants env)
+            <> toCBOR (contestationPeriod env)
+            <> toCBOR (depositPeriod env)
+            <> toCBOR (depositActivation env)
+            <> toCBOR (unsyncedPeriod env)
+            <> toCBOR (configuredPeers env)
+
+    it "writes the current layout under a tag of its own" $
+      serialize' env `shouldSatisfy` BS.isPrefixOf (serialize' ("Environment2" :: Text))
+
+    it "decodes the layout written before configuredPolicy existed" $
+      decodeFull' (toStrictByteString $ withoutPolicy "Environment")
+        `shouldBe` Right env{configuredPolicy = Nothing}
+
+    it "does not consume the field following a legacy environment" $ do
+      let bytes = toStrictByteString $ toCBOR ("LegacyWrapper" :: Text) <> withoutPolicy "Environment" <> toCBOR (42 :: Int)
+      decodeFull' bytes `shouldBe` Right (LegacyWrapper env{configuredPolicy = Nothing} 42)
+
+    it "rejects a current layout with a missing policy field" $
+      decodeFull' @Environment (toStrictByteString $ withoutPolicy "Environment2")
+        `shouldSatisfy` isLeft
+
+    it "decodes JSON without a configured policy" $
+      Aeson.fromJSON (withoutField "configuredPolicy" $ toJSON env)
+        `shouldBe` Aeson.Success env{configuredPolicy = Nothing}
+
+    forM_ [Nothing, Just (generateWith arbitrary 42)] $ \policy ->
+      it ("roundtrips a configured policy of " <> show policy) $ do
+        let configured = env{configuredPolicy = policy}
+        decodeFull' (serialize' configured) `shouldBe` Right configured
+        Aeson.fromJSON (toJSON configured) `shouldBe` Aeson.Success configured
+
+  describe "pre-policy API fixtures" $ do
+    legacyCBOR (Proxy @Environment) "golden/legacy-policy/Environment.cbor"
+    legacyCBOR (Proxy @(Greetings Tx)) "golden/legacy-policy/Greetings.cbor"
 
   describe "protocol types" $ do
     roundtripCBOR $ Proxy @(Snapshot Tx)
@@ -270,6 +323,7 @@ spec = parallel $ do
     roundtripCBOR $ Proxy @NodeId
     roundtripCBOR $ Proxy @ProtocolVersion
     roundtripCBOR $ Proxy @Host
+    roundtripCBOR $ Proxy @PolicyViolation
     roundtripCBOR $ Proxy @ValidationError
     roundtripCBOR $ Proxy @ApiTransactionTimeout
     roundtripCBOR $ Proxy @UnsyncedPeriod
@@ -341,6 +395,24 @@ spec = parallel $ do
     goldenCBOR "ProtocolVersion" "golden/ProtocolVersion.cbor" (genGoldenSample @ProtocolVersion)
     goldenCBOR "Host" "golden/Host.cbor" (genGoldenSample @Host)
     goldenCBOR "ValidationError" "golden/ValidationError.cbor" (genGoldenSample @ValidationError)
+    goldenCBOR "PolicyValidationError" "golden/PolicyValidationError.cbor" (map PolicyValidationError <$> genGoldenSamples @PolicyViolation)
+    goldenCBOR "SnapshotRequestRejectedByPolicy" "golden/SnapshotRequestRejectedByPolicy.cbor" $ do
+      headId <- arbitrary
+      transactionId <- arbitrary
+      depositId <- arbitrary
+      pure
+        [ SnapshotRequestRejectedByPolicy headId 1 tx deposit (MaxUTxOCountExceeded 2 1) :: ClientMessage Tx
+        | tx <- [Nothing, Just transactionId]
+        , deposit <- [Nothing, Just depositId]
+        ]
+    goldenCBOR "PolicyAssetsViolation" "golden/PolicyAssetsViolation.cbor" $
+      filter (\case PolicyAssetsViolation{} -> True; _ -> False) <$> genGoldenSamples @PolicyViolation
+    goldenCBOR "TxPrunedByPolicy" "golden/TxPrunedByPolicy.cbor" $ do
+      headId <- arbitrary
+      transactionId <- arbitrary
+      pure [TxPrunedByPolicy headId 7 transactionId (MaxUTxOCountExceeded 5 4) :: ClientMessage Tx]
+    goldenCBOR "SubmitTxPolicyInvalid" "golden/SubmitTxPolicyInvalid.cbor" $
+      pure [SubmitTxPolicyInvalidResponse $ MaxUTxOCountExceeded 2 1]
     goldenCBOR "ApiTransactionTimeout" "golden/ApiTransactionTimeout.cbor" (genGoldenSample @ApiTransactionTimeout)
     goldenCBOR "UnsyncedPeriod" "golden/UnsyncedPeriod.cbor" (genGoldenSample @UnsyncedPeriod)
     goldenCBOR "ChainPointTime" "golden/ChainPointTime.cbor" (genGoldenSample @ChainPointTime)
@@ -375,3 +447,22 @@ genGoldenStateEvents = do
   ADTArbitrary{adtCAPs} <- resize 5 $ toADTArbitrary (Proxy @(StateChanged Tx))
   forM (zip [0 ..] adtCAPs) $ \(i, ConstructorArbitraryPair{capArbitrary}) ->
     StateEvent i capArbitrary <$> arbitrary
+
+-- | A trailing field detects legacy decoders consuming bytes from their parent.
+data LegacyWrapper a = LegacyWrapper a Int
+  deriving stock (Eq, Show, Generic)
+
+instance FromCBOR a => FromCBOR (LegacyWrapper a) where
+  fromCBOR = genericFromCBOR
+
+withoutField :: Aeson.Key -> Aeson.Value -> Aeson.Value
+withoutField key = \case
+  Aeson.Object fields -> Aeson.Object $ KeyMap.delete key fields
+  value -> value
+
+-- | Old fixtures must decode, but re-encoding uses the new versioned layouts.
+legacyCBOR :: forall a. (FromCBOR a, Show a) => Proxy a -> FilePath -> Spec
+legacyCBOR _ path =
+  it ("decodes " <> path) $ do
+    bytes <- readFileBS path
+    decodeFull' @[a] bytes `shouldSatisfy` isRight

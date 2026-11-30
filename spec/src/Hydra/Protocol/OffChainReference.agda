@@ -241,6 +241,7 @@ record ReqTxOutcomeᶜ : Set where
                    } deriving (Eq, Show) #-}
 {-# COMPILE GHC ReqTxOutcomeᶜ = data HsReqTxOutcome (HsReqTxOutcome) #-}
 
+-- Domain: no configured user policy. Policy admission is outside these equations.
 -- Inputs: ledger applicability, remaining TTL, snapshot in flight, party count minus one,
 -- next snapshot number, and this party's zero-based index. No Error outcome is reachable here:
 -- exhausted TTL records an invalid transaction and completes normally.

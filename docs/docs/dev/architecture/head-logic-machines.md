@@ -116,8 +116,8 @@ s6 --> s7
 
 Check duplicates, outputs and deposits before selecting a snapshot or deciding whether to retry.
 
-- Machine: [`Hydra.HeadLogic.Rules.Network.ReqTx.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L135).
-- Topology: [`Hydra.HeadLogic.Rules.Network.ReqTx.ReqTxTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L95).
+- Machine: [`Hydra.HeadLogic.Rules.Network.ReqTx.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L136).
+- Topology: [`Hydra.HeadLogic.Rules.Network.ReqTx.ReqTxTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L96).
 
 ```mermaid
 stateDiagram-v2
@@ -142,8 +142,8 @@ s4 --> s5
 
 Check competing incremental work and transaction validity before recording a pending decommit.
 
-- Machine: [`Hydra.HeadLogic.Rules.Network.ReqDec.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqDec.hs#L108).
-- Topology: [`Hydra.HeadLogic.Rules.Network.ReqDec.ReqDecTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqDec.hs#L74).
+- Machine: [`Hydra.HeadLogic.Rules.Network.ReqDec.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqDec.hs#L112).
+- Topology: [`Hydra.HeadLogic.Rules.Network.ReqDec.ReqDecTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqDec.hs#L78).
 
 ```mermaid
 stateDiagram-v2
@@ -212,8 +212,8 @@ s6 --> s7
 
 Check availability, ledger applicability, nonempty outputs and capacity.
 
-- Machine: [`Hydra.HeadLogic.Rules.Decommit.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Decommit.hs#L82).
-- Topology: [`Hydra.HeadLogic.Rules.Decommit.AdmissionTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Decommit.hs#L40).
+- Machine: [`Hydra.HeadLogic.Rules.Decommit.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Decommit.hs#L83).
+- Topology: [`Hydra.HeadLogic.Rules.Decommit.DecommitTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Decommit.hs#L41).
 
 ```mermaid
 stateDiagram-v2
@@ -231,6 +231,29 @@ s2 --> s3
 s2 --> s5
 s3 --> s4
 s3 --> s5
+
+```
+
+## Deposit admission
+
+Check deposit-ID policy, candidate UTxO policy and capacity before selecting a deposit.
+
+- Machine: [`Hydra.HeadLogic.Rules.Deposit.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L54).
+- Topology: [`Hydra.HeadLogic.Rules.Deposit.DepositTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L27).
+
+```mermaid
+stateDiagram-v2
+state "CheckDepositPolicy" as s0
+state "CheckCandidateUTxO" as s1
+state "CheckCapacity" as s2
+state "Accepted" as s3
+state "Skipped" as s4
+s0 --> s1
+s0 --> s4
+s1 --> s2
+s1 --> s4
+s2 --> s3
+s2 --> s4
 
 ```
 

@@ -5,8 +5,8 @@ module Hydra.HeadLogic.Rules.Policy where
 import Hydra.HeadLogic.Program (Program, getUserValidation)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), SeenSnapshot (..))
 import Hydra.Prelude
-import Hydra.Tx (IsTx, Snapshot (..), UTxOType, applyTxTo, getSnapshot, utxoFromTx, withoutUTxO)
-import Hydra.UserValidationRules (PolicyContext (..), PolicyViolation, UserValidation (..), localPolicyContextFor)
+import Hydra.Tx (IsTx (TxIdType), Snapshot (..), UTxOType, applyTxTo, getSnapshot, utxoFromTx, withoutUTxO)
+import Hydra.UserValidationRules (PolicyContext (..), PolicyViolation, UserValidation (..), localPolicyContextFor, preparePolicyContext)
 
 checkTransactionPolicy :: tx -> Program tx (Either PolicyViolation ())
 checkTransactionPolicy tx = do
@@ -43,3 +43,37 @@ localPolicyUTxO chs =
     | chs.version == snapshot.version, Just withdrawn <- snapshot.utxoToDecommit = (chs.localUTxO, withdrawn)
     | Just tx <- chs.decommitTx = (applyTxTo tx chs.localUTxO `withoutUTxO` utxoFromTx tx, utxoFromTx tx)
     | otherwise = (chs.localUTxO, mempty)
+
+checkDecommitUTxO :: IsTx tx => CoordinatedHeadState tx -> tx -> Program tx (Either PolicyViolation ())
+checkDecommitUTxO chs tx = do
+  mvalidation <- getUserValidation
+  case mvalidation of
+    Nothing -> pure (Right ())
+    Just validation -> do
+      let (active, outgoing) = localPolicyUTxO chs
+      let decommitUTxO = utxoFromTx tx
+      let after = applyTxTo tx active
+      let inHead = after `withoutUTxO` decommitUTxO
+      let allOutgoing = outgoing <> decommitUTxO
+      pure $ policyResult $ preparePolicyContext validation inHead allOutgoing
+
+checkDepositPolicy :: TxIdType tx -> Program tx (Either PolicyViolation ())
+checkDepositPolicy txid = do
+  mvalidation <- getUserValidation
+  case mvalidation of
+    Nothing -> pure (Right ())
+    Just UserValidation{validateDeposit} ->
+      pure $ validateDeposit txid
+
+checkDepositUTxO ::
+  IsTx tx =>
+  UTxOType tx ->
+  UTxOType tx ->
+  Program tx (Either PolicyViolation ())
+checkDepositUTxO active deposited = do
+  mvalidation <- getUserValidation
+  case mvalidation of
+    Nothing -> pure (Right ())
+    Just validation -> do
+      let PolicyContext{policyResult} = preparePolicyContext validation (active <> deposited) mempty
+      pure policyResult
