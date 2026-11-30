@@ -327,6 +327,7 @@ spec =
         it "retransmits a candidate decommit before its ReqDec arrives" $ do
           let decommit = SimpleTx 42 (utxoRef 1) (utxoRef 2)
               header = ReqSn 0 1 [] (Just decommit) Nothing
+              snapshot = withAccumulators (testSnapshot 1 0 [] mempty){utxoToDecommit = Just $ utxoRef 2}
               initial = inOpenState' threeParties coordinatedHeadState{localUTxO = utxoRef 1, confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty}
           leader <- runHeadLogic aliceEnv ledger initial $ do
             step (receiveMessage header)
@@ -337,7 +338,10 @@ spec =
             _ -> False
           now <- nowFromSlot initial.chainPointTime.currentSlot
           let replay = update aliceEnv ledger now leader (ChainInput Tick{chainPoint = 0, chainTime = now})
-          [take 2 batch | NetworkRetransmission batch <- effectsOf replay] `shouldBe` [[header, header]]
+          [batch | NetworkRetransmission batch <- effectsOf replay]
+            `shouldBe` [[header, header, AckSn (sign aliceSk snapshot) 1]]
+          update bobEnv ledger now initial (receiveMessage header)
+            `hasEffect` NetworkEffect (AckSn (sign bobSk snapshot) 1)
 
         it "recovers expired dependencies with existing messages after a delayed snapshot or restart" $ do
           let parentTx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
@@ -369,6 +373,7 @@ spec =
             _ -> False
           -- Pinning a request cannot replace an already validated optimistic body.
           update bobEnv ledger now awaiting (receiveMessage $ ReqTx parentTx{txOutputs = utxoRef 99}) `shouldBe` noop
+          update bobEnv ledger now awaiting (expired parentTx) `shouldBe` noop
           decodeFull' (serialize' awaiting) `shouldBe` Right awaiting
           fromJSON (toJSON awaiting) `shouldBe` Success awaiting
           [batch | NetworkRetransmission batch <- effectsOf replay]
@@ -379,7 +384,8 @@ spec =
             _ -> False
           (recovered, signed) <- runHeadLogic bobEnv ledger awaiting $ do
             forM_ [header, ReqTx parentTx, ReqTx childTx] $ \msg -> step (receiveMessage msg)
-            step (expired childTx)
+            expiredChild <- step (expired childTx)
+            liftIO $ expiredChild `shouldBe` Continue [TransactionReceived childTx] []
             signed <- step (receiveMessage header)
             recovered <- getState
             pure (recovered, signed)
