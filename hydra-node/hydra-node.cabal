@@ -85,6 +85,7 @@ library
     Hydra.HeadLogic.Interpreter
     Hydra.HeadLogic.Limits
     Hydra.HeadLogic.Outcome
+    Hydra.HeadLogic.Policy
     Hydra.HeadLogic.Program
     Hydra.HeadLogic.Retry
     Hydra.HeadLogic.Rules.Chain
@@ -111,7 +112,7 @@ library
     Hydra.HeadLogic.Rules.Network.ReqDec
     Hydra.HeadLogic.Rules.Network.ReqSn
     Hydra.HeadLogic.Rules.Network.ReqTx
-    Hydra.HeadLogic.Rules.Policy
+    Hydra.HeadLogic.Rules.SnapshotPolicy
     Hydra.HeadLogic.Rules.Transactions
     Hydra.HeadLogic.Snapshot.Cached
     Hydra.HeadLogic.Snapshot.Capacity
@@ -515,6 +516,7 @@ test-suite tests
     Hydra.HeadLogic.RulesSpec
     Hydra.HeadLogic.SnapshotDecommitSpec
     Hydra.HeadLogic.SnapshotOwnerSpec
+    Hydra.HeadLogic.SnapshotPolicySpec
     Hydra.HeadLogic.SnapshotProgramSpec
     Hydra.HeadLogic.WorkflowSpec
     Hydra.HeadLogicSnapshotSpec

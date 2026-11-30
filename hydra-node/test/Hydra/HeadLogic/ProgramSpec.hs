@@ -4,6 +4,7 @@
 
 module Hydra.HeadLogic.ProgramSpec (spec) where
 
+import Hydra.HeadLogic.Policy (checkTransactionUTxO)
 import Hydra.HeadLogic.Program (foldProgram, instruction, suspend)
 import Hydra.Node.HeadLogic.Configuration qualified as Configuration
 import Hydra.Prelude hiding (trace)
@@ -32,7 +33,6 @@ import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Program qualified as Program
 import Hydra.HeadLogic.Rules.Network.ReqTx qualified as ReqTx
-import Hydra.HeadLogic.Rules.Policy (checkTransactionUTxO)
 import Hydra.HeadLogic.Trace qualified as Trace
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.HeadLogicSpec (inOpenState, testSnapshot, withAccumulators, zeroChainPointTime)

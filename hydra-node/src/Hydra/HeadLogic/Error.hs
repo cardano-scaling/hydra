@@ -15,6 +15,7 @@ import Hydra.Tx (
   SnapshotVersion,
  )
 import Hydra.Tx.Crypto (HydraKey, VerificationKey)
+import Hydra.UserValidationRules (PolicyViolation)
 
 data LogicError tx
   = UnhandledInput {input :: Input tx, currentHeadState :: HeadState tx}
@@ -83,6 +84,7 @@ data RequirementFailure tx
     ReqSnDepositOutputsHeld {depositTxId :: TxIdType tx}
   | RequestedDepositExpired {depositTxId :: TxIdType tx}
   | RequestedDepositNotFoundLocally {depositTxId :: TxIdType tx}
+  | ReqSnPolicyViolation {requestedSn :: SnapshotNumber, transactionId :: Maybe (TxIdType tx), policyViolation :: PolicyViolation}
   | ReqSnUTxOSetTooLarge {utxoCount :: Int, maxAllowed :: Int}
   deriving stock (Generic)
 

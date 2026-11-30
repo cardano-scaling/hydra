@@ -17,6 +17,7 @@ import Hydra.HeadLogic.Outcome (
   Effect (ClientEffect, NetworkEffect, OnChainEffect, postChainTx),
   StateChanged (TxInvalid, headId, transaction, utxo, validationError),
  )
+import Hydra.HeadLogic.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Program (Program, change, emit, reject)
 import Hydra.HeadLogic.Rules.Client.Decommit qualified as Decommit
 import Hydra.HeadLogic.Rules.Client.Fanout (
@@ -34,7 +35,6 @@ import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (..),
   headParametersFor,
  )
-import Hydra.HeadLogic.Rules.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Snapshot.Settlement (finalizedDepositTxId)
 import Hydra.HeadLogic.State (
   CoordinatedHeadState (

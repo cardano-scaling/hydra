@@ -51,6 +51,12 @@ loaded policy by its fingerprint. Nodes exchange signed policy announcements in
 the background and log missing or mismatching peers. This exchange does not block
 node startup, chain processing, or the API.
 
+Nodes check the complete snapshot against their configured policy before proposing
+or signing it, including ordinary transactions, deposits and decommits. A deposit
+already authorised by a confirmed snapshot continues through settlement even when
+new deposit admission is restricted. If the leader rejects a proposed snapshot,
+it emits `SnapshotRequestRejectedByPolicy` with the policy violation.
+
 When a submitted transaction violates a configured policy, `POST /transaction`
 returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured
 `policyViolation`. Ledger failures retain the `SubmitTxInvalid` response.

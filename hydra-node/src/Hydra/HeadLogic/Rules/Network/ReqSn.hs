@@ -45,6 +45,7 @@ import Hydra.HeadLogic.Rules.Coordinated qualified as Staging (
 import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (depositPeriod, snapshotLimits),
  )
+import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
 import Hydra.HeadLogic.Rules.Transactions (
   applyTransactionsProgram,
   checkTransactionOutputs,
@@ -114,7 +115,7 @@ import Hydra.Tx.Snapshot (
   getSnapshot,
  )
 
-data ValidationStage = CheckRequest | ResolveDecommit | ResolveDeposit | ResolveTransactions | ApplyTransactions | BuildSnapshot | Validated
+data ValidationStage = CheckRequest | ResolveDecommit | ResolveDeposit | ResolveTransactions | ApplyTransactions | CheckSnapshotPolicy | BuildSnapshot | Validated
 
 type ValidationTopology =
   'Topology
@@ -122,7 +123,8 @@ type ValidationTopology =
      , '( 'ResolveDecommit, '[ 'ResolveDeposit])
      , '( 'ResolveDeposit, '[ 'ResolveTransactions])
      , '( 'ResolveTransactions, '[ 'ApplyTransactions])
-     , '( 'ApplyTransactions, '[ 'BuildSnapshot])
+     , '( 'ApplyTransactions, '[ 'CheckSnapshotPolicy])
+     , '( 'CheckSnapshotPolicy, '[ 'BuildSnapshot])
      , '( 'BuildSnapshot, '[ 'Validated])
      ]
 
@@ -137,7 +139,8 @@ data ValidationState tx phase where
   DecommitResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveDeposit
   DepositResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveTransactions
   TransactionsResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'ApplyTransactions
-  TransactionsApplied :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'BuildSnapshot
+  TransactionsApplied :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'CheckSnapshotPolicy
+  PolicyChecked :: ~(UTxOType tx) -> Policy.Checked tx -> ValidationState tx 'BuildSnapshot
   Built :: ValidatedSnapshot tx -> ValidationState tx 'Validated
 
 validationPhase :: ValidationState tx phase -> ValidationStage
@@ -147,7 +150,8 @@ validationPhase = \case
   DecommitResolved{} -> ResolveDeposit
   DepositResolved{} -> ResolveTransactions
   TransactionsResolved{} -> ApplyTransactions
-  TransactionsApplied{} -> BuildSnapshot
+  TransactionsApplied{} -> CheckSnapshotPolicy
+  PolicyChecked{} -> BuildSnapshot
   Built{} -> Validated
 
 data Args tx = Args
@@ -206,7 +210,25 @@ validationWorkflow Args{chainPointTime = ChainPointTime{currentSlot, currentChai
       case result of
         Left (tx, err) -> reject $ RequireFailed $ SnapshotDoesNotApply snapshotNumber (txId tx) err
         Right after -> pure after
-    TransactionsApplied utxo utxoToCommit utxoToDecommit confirmed -> continue Built $ do
+    TransactionsApplied after commit _ txs -> continue (PolicyChecked after) $ do
+      result <-
+        Policy.validate
+          Policy.Candidate
+            { version = snapshotVersion
+            , previous
+            , transactions = txs
+            , decommit = mDecommitTx
+            , deposit = (,) <$> mDepositTxId <*> commit
+            }
+      case result of
+        Left (Policy.Failure failedTx violation) ->
+          reject $ RequireFailed $ ReqSnPolicyViolation snapshotNumber (txId <$> failedTx) violation
+        Right checked -> pure checked
+    PolicyChecked utxo checked -> continue Built $ do
+      let candidate = Policy.checkedCandidate checked
+          utxoToCommit = snd <$> candidate.deposit
+          utxoToDecommit = utxoFromTx <$> candidate.decommit
+          confirmed = candidate.transactions
       let (accumulator, appliedAccumulator) = advanceCommitments previous utxo utxoToCommit utxoToDecommit
       checkSize "unsettled fanout fits accumulator capacity" accumulator
       checkSize "settled fanout fits accumulator capacity" appliedAccumulator

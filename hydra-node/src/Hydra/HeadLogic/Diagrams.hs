@@ -37,6 +37,7 @@ import Hydra.HeadLogic.Rules.Network.ReqSn qualified as ReqSn (
 import Hydra.HeadLogic.Rules.Network.ReqTx qualified as ReqTx (
   workflow,
  )
+import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as SnapshotPolicy
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated (
   advance,
  )
@@ -149,6 +150,11 @@ primitives =
         ( "Deposit admission"
         , 'DepositAdmission.workflow
         , "Check deposit-ID policy, candidate UTxO policy and capacity before selecting a deposit."
+        )
+      ,
+        ( "Snapshot user policy"
+        , 'SnapshotPolicy.workflow
+        , "Check deposit-ID admission, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing."
         )
       ,
         ( "Client decommit"

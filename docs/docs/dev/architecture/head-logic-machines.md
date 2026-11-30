@@ -163,9 +163,9 @@ s2 --> s3
 
 The `ValidateRequest` stage runs `validationWorkflow` to check the request, resolve incremental work, apply transactions and check commitment capacity. The remaining stages sign and acknowledge the snapshot, prune local transactions and retain the snapshot.
 
-- Machine: [`Hydra.HeadLogic.Rules.Network.ReqSn.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L310).
-- Topology: [`Hydra.HeadLogic.Rules.Network.ReqSn.ReqSnTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L285).
-- Includes: [`Hydra.HeadLogic.Rules.Network.ReqSn.validationWorkflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L170).
+- Machine: [`Hydra.HeadLogic.Rules.Network.ReqSn.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L332).
+- Topology: [`Hydra.HeadLogic.Rules.Network.ReqSn.ReqSnTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L307).
+- Includes: [`Hydra.HeadLogic.Rules.Network.ReqSn.validationWorkflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqSn.hs#L174).
 
 ```mermaid
 stateDiagram-v2
@@ -248,6 +248,29 @@ state "CheckCandidateUTxO" as s1
 state "CheckCapacity" as s2
 state "Accepted" as s3
 state "Skipped" as s4
+s0 --> s1
+s0 --> s4
+s1 --> s2
+s1 --> s4
+s2 --> s3
+s2 --> s4
+
+```
+
+## Snapshot user policy
+
+Check deposit-ID admission, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing.
+
+- Machine: [`Hydra.HeadLogic.Rules.SnapshotPolicy.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L74).
+- Topology: [`Hydra.HeadLogic.Rules.SnapshotPolicy.SnapshotPolicyTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L33).
+
+```mermaid
+stateDiagram-v2
+state "CheckDepositId" as s0
+state "CheckDecommitTransaction" as s1
+state "CheckTransactionsAndUTxO" as s2
+state "Accepted" as s3
+state "Rejected" as s4
 s0 --> s1
 s0 --> s4
 s1 --> s2
