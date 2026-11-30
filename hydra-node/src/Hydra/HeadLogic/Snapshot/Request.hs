@@ -35,9 +35,12 @@ module Hydra.HeadLogic.Snapshot.Request (
 import Data.List (elemIndex, minimumBy)
 import Data.Map.Strict qualified as Map (lookup, toList)
 import Data.Sequence qualified as Seq (take)
+import Hydra.API.ServerOutput qualified as ServerOutput
 import Hydra.HeadLogic.Limits (SnapshotLimits)
-import Hydra.HeadLogic.Program (Program)
-import Hydra.HeadLogic.Rules.Deposit qualified as DepositAdmition
+import Hydra.HeadLogic.Outcome (Effect (ClientEffect))
+import Hydra.HeadLogic.Program (Program, emit)
+import Hydra.HeadLogic.Rules.Deposit qualified as DepositAdmission
+import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
 import Hydra.HeadLogic.Snapshot.Settlement (
   matchesSnapshotDecommit,
@@ -163,9 +166,8 @@ selectNextDeposit ::
 selectNextDeposit absorbableHere pendingDeposits currentDepositTxId mDecommitTx =
   fst <$> listToMaybe (depositCandidates absorbableHere pendingDeposits currentDepositTxId mDecommitTx)
 
--- | A capacity-checked proposal for a particular snapshot version and number.
--- The selector is the only constructor; callers cannot change its contents.
--- Capacity does not establish ledger validity, which followers check separately.
+-- | A capacity- and policy-checked proposal. Only the selector constructs it;
+-- callers cannot replace its contents. Followers check ledger validity separately.
 data SnapshotRequest tx = SnapshotRequest
   { selectedHeadId :: HeadId
   , selectedVersion :: SnapshotVersion
@@ -175,7 +177,19 @@ data SnapshotRequest tx = SnapshotRequest
   , selectedDeposit :: Maybe (TxIdType tx)
   }
 
--- Ordinary accessors keep record updates from bypassing the selector.
+-- | Keep only the proposal fields after validating the complete candidate.
+fromCheckedCandidate :: Policy.Checked tx -> SnapshotRequest tx
+fromCheckedCandidate checked =
+  let candidate = Policy.checkedCandidate checked
+   in SnapshotRequest
+        { selectedHeadId = candidate.previous.headId
+        , selectedVersion = candidate.version
+        , selectedNumber = candidate.previous.number + 1
+        , selectedTransactions = candidate.transactions
+        , selectedDecommit = candidate.decommit
+        , selectedDeposit = fst <$> candidate.deposit
+        }
+
 requestNumber :: SnapshotRequest tx -> SnapshotNumber
 requestNumber = selectedNumber
 requestTxs :: SnapshotRequest tx -> [tx]
@@ -336,26 +350,47 @@ buildSnapshotRequest ::
   DecommitStatus tx ->
   Maybe (SettlingCommit tx) ->
   Program tx (Maybe (SnapshotRequest tx, Bool))
-buildSnapshotRequest limits version previous localTxs pendingDeposits currentDepositTxId decommit settling
-  | version == previous.version
-  , isJust previous.utxoToDecommit = case decommit of
-      CarryDecommit tx | matchesSnapshotDecommit previous tx -> pure $ build Nothing (Just tx) hasPending
-      _ -> pure Nothing
-  | otherwise = case settling of
-      Just (ContinueCommit (depositId, Deposit{deposited})) ->
-        pure $ build (Just (depositId, deposited)) Nothing hasPending
-      Just DropCommit -> pure withoutDeposit
-      Nothing -> do
-        selected <-
-          DepositAdmition.selectDeposit
-            limits
-            requestedUTxO
-            (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
-        case selected of
-          Nothing -> pure withoutDeposit
-          Just (ValidatedDeposit depositId _) ->
-            pure $ Just (makeRequest (fst ordinaryRequest) Nothing (Just depositId), True)
+buildSnapshotRequest limits version previous localTxs pendingDeposits currentDepositTxId decommit settling = do
+  candidate <- selectRequest
+  case candidate of
+    Nothing -> pure Nothing
+    Just (request, useful) -> do
+      result <- Policy.validate request
+      case result of
+        Right checked -> pure $ Just (fromCheckedCandidate checked, useful)
+        Left (Policy.Failure failedTx violation) -> do
+          emit $
+            ClientEffect $
+              ServerOutput.SnapshotRequestRejectedByPolicy
+                { headId = previous.headId
+                , snapshotNumber = previous.number + 1
+                , transactionId = txId <$> failedTx
+                , depositTxId = fst <$> request.deposit
+                , policyViolation = violation
+                }
+          pure Nothing
  where
+  selectRequest
+    | version == previous.version
+    , isJust previous.utxoToDecommit = case decommit of
+        CarryDecommit tx
+          | matchesSnapshotDecommit previous tx ->
+              pure $ build Nothing (Just tx) hasPending
+        _ -> pure Nothing
+    | otherwise = case settling of
+        Just (ContinueCommit (depositId, Deposit{deposited})) ->
+          pure $ build (Just (depositId, deposited)) Nothing hasPending
+        Just DropCommit -> pure withoutDeposit
+        Nothing -> do
+          selected <-
+            DepositAdmission.selectDeposit
+              limits
+              requestedUTxO
+              (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
+          case selected of
+            Nothing -> pure withoutDeposit
+            Just (ValidatedDeposit depositId deposited) ->
+              pure $ Just (makeRequest (fst ordinaryRequest) Nothing (Just (depositId, deposited)), True)
   utxo = settledUTxO version previous
   candidates = toList (Seq.take maxTxsPerSnapshot localTxs)
   hasPending = not (null candidates)
@@ -378,9 +413,9 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
           Nothing -> utxo
     guard $ isRight (checkSnapshotCapacity limits active commitUTxO decommitUTxO)
     let (txs, _) = requestable active commitUTxO decommitUTxO
-    pure (makeRequest txs decommitTx (fst <$> commit), useful)
+    pure (makeRequest txs decommitTx commit, useful)
 
-  makeRequest = SnapshotRequest previous.headId version (previous.number + 1)
+  makeRequest = Policy.Candidate version previous
 
   requestable active commit decommitUTxO = go active candidates
    where
@@ -398,10 +433,10 @@ requestMessage :: IsTx tx => SnapshotRequest tx -> Message tx
 requestMessage request =
   ReqSn
     request.selectedVersion
-    request.selectedNumber
-    (txId <$> request.selectedTransactions)
-    request.selectedDecommit
-    request.selectedDeposit
+    (requestNumber request)
+    (txId <$> requestTxs request)
+    (requestDecommitTx request)
+    (requestDepositTxId request)
 
 -- | A proposal is consumed in the invocation that selects it. These coordinates
 -- also prevent retaining it across a confirmation, version change or new Head.
@@ -410,10 +445,10 @@ requestMatches :: IsTx tx => HeadId -> SnapshotVersion -> Snapshot tx -> Snapsho
 requestMatches headId version previous request =
   request.selectedHeadId == headId
     && request.selectedVersion == version
-    && request.selectedNumber == previous.number + 1
+    && requestNumber request == previous.number + 1
     && ( version /= previous.version
           || isNothing previous.utxoToDecommit
-          || (isNothing request.selectedDeposit && maybe False (matchesSnapshotDecommit previous) request.selectedDecommit)
+          || (isNothing (requestDepositTxId request) && maybe False (matchesSnapshotDecommit previous) (requestDecommitTx request))
        )
 
 -- | What the next request does with a commit the confirmed snapshot claims but

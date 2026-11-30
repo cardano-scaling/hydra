@@ -2,11 +2,11 @@ module Hydra.HeadLogic.Rules.Deposit where
 
 import Crem.Topology (Topology (Topology))
 import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Policy (checkDepositIdPolicy, checkDepositUTxO)
 import Hydra.HeadLogic.Program (Program)
-import Hydra.HeadLogic.Rules.Policy (checkDepositPolicy, checkDepositUTxO)
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
 import Hydra.HeadLogic.Validation (ValidatedDeposit (..))
-import Hydra.HeadLogic.Workflow (Transition, Workflow, choose, finish, next)
+import Hydra.HeadLogic.Workflow (Transition, Workflow, branch, finish)
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (State)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge)
@@ -63,21 +63,9 @@ workflow limits depositTxId active deposited = Workflow.workflow (show . stateSt
  where
   step :: State tx from -> Transition tx DepositTopology (State tx) from (Either Failure (ValidatedDeposit tx))
   step = \case
-    Policy -> choose $ do
-      eviolation <- checkDepositPolicy depositTxId
-      case eviolation of
-        Left err -> pure $ next (Skip (PolicyRejected err))
-        Right _ -> pure $ next CandidateUTxO
-    CandidateUTxO -> choose $ do
-      eviolation <- checkDepositUTxO active deposited
-      case eviolation of
-        Left err -> pure $ next (Skip (PolicyRejected err))
-        Right _ -> pure $ next Capacity
-    Capacity -> choose $ do
-      let eviolation = checkSnapshotCapacity limits active (Just deposited) Nothing
-      case eviolation of
-        Left err -> pure $ next (Skip (CapacityExceeded err))
-        Right _ -> pure $ next Accept
+    Policy -> branch (Skip . PolicyRejected) (const CandidateUTxO) $ checkDepositIdPolicy depositTxId
+    CandidateUTxO -> branch (Skip . PolicyRejected) (const Capacity) $ checkDepositUTxO active deposited
+    Capacity -> branch (Skip . CapacityExceeded) (const Accept) $ pure $ checkSnapshotCapacity limits active (Just deposited) Nothing
     Accept -> finish Accept $ Right $ ValidatedDeposit depositTxId deposited
     Skip failure -> finish (Skip failure) $ Left failure
 

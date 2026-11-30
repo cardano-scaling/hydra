@@ -16,6 +16,7 @@ import Hydra.API.ServerOutput (DecommitInvalidReason (..))
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic.Input (TTL)
 import Hydra.HeadLogic.Outcome (StateChanged (..), WaitReason (..))
+import Hydra.HeadLogic.Policy (checkTransactionPolicy)
 import Hydra.HeadLogic.Program (
   Program,
   change,
@@ -30,7 +31,6 @@ import Hydra.HeadLogic.Rules.Decommit qualified as Admission
 import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (depositPeriod, party, snapshotLimits),
  )
-import Hydra.HeadLogic.Rules.Policy (checkTransactionPolicy)
 import Hydra.HeadLogic.Snapshot.Request (
   SnapshotRequest,
   buildRequest,

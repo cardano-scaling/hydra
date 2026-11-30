@@ -17,6 +17,7 @@ import Data.Sequence qualified as Seq ((|>))
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic.Input (TTL)
 import Hydra.HeadLogic.Outcome (WaitReason (..))
+import Hydra.HeadLogic.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Program (
   suspend,
   traceB,
@@ -26,7 +27,6 @@ import Hydra.HeadLogic.Rules.Coordinated qualified as Staging (
   stage,
  )
 import Hydra.HeadLogic.Rules.Environment (RuleEnvironment (..))
-import Hydra.HeadLogic.Rules.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Rules.Transactions (
   ValidatedTransaction,
   validateTransaction,
