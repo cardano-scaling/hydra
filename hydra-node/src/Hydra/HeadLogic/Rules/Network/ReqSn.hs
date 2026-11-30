@@ -49,7 +49,7 @@ import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
 import Hydra.HeadLogic.Rules.Transactions (
   applyTransactionsProgram,
   checkTransactionOutputs,
-  pruneTransactions,
+  pruneSnapshotTransactions,
  )
 import Hydra.HeadLogic.Snapshot.Request (
   SettlingCommit (ContinueCommit),
@@ -342,7 +342,7 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
       -- Buffer the acknowledgement before pruning. SnapshotRequested reconstructs
       -- the local ledger by applying the retained transactions in order.
       let candidate = validatedSnapshot checked
-      newLocalTxs <- pruneTransactions env.snapshotLimits chainPointTime.currentSlot candidate.utxoToCommit candidate.utxoToDecommit candidate.utxo openState.coordinatedHeadState.localTxs
+      newLocalTxs <- pruneSnapshotTransactions env.snapshotLimits chainPointTime.currentSlot candidate openState.coordinatedHeadState.localTxs
       runtime <- maybe (pure $ Coordinated.start openState) (Staging.stage (Coordinated.start openState) . Coordinated.retainSnapshotDecommit) decommitTx
       void $ Staging.stage runtime $ Coordinated.acceptSnapshot checked newLocalTxs
     Done -> finish Done ()

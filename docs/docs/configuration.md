@@ -57,6 +57,17 @@ already authorised by a confirmed snapshot continues through settlement even whe
 new deposit admission is restricted. If the leader rejects a proposed snapshot,
 it emits `SnapshotRequestRejectedByPolicy` with the policy violation.
 
+A new deposit must also satisfy policy at every intermediate transaction state.
+If it does not, the node tries another deposit or proposes the ordinary
+transactions without a deposit. After accepting a snapshot, the node removes
+pending transactions that no longer satisfy policy from its local proposal queue
+and emits `TxPrunedByPolicy` for each one. Their payloads remain available to
+resolve later snapshot requests.
+
+Transactions submitted before their inputs arrive are broadcast after checking
+transaction-only policy rules. The node checks their resulting UTxO through the
+normal transaction retry path, once their dependencies are available.
+
 When a submitted transaction violates a configured policy, `POST /transaction`
 returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured
 `policyViolation`. Ledger failures retain the `SubmitTxInvalid` response.

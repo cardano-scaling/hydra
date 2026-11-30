@@ -381,16 +381,22 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
         Just (ContinueCommit (depositId, Deposit{deposited})) ->
           pure $ build (Just (depositId, deposited)) Nothing hasPending
         Just DropCommit -> pure withoutDeposit
-        Nothing -> do
-          selected <-
-            DepositAdmission.selectDeposit
-              limits
-              requestedUTxO
-              (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
-          case selected of
-            Nothing -> pure withoutDeposit
-            Just (ValidatedDeposit depositId deposited) ->
-              pure $ Just (makeRequest (fst ordinaryRequest) Nothing (Just (depositId, deposited)), True)
+        Nothing ->
+          selectDepositRequest (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
+
+  -- A deposit must fit every transaction prefix, not just the final UTxO.
+  -- Try another deposit on failure, then fall back to work without a deposit.
+  selectDepositRequest [] = pure withoutDeposit
+  selectDepositRequest ((depositId, deposited) : rest) = do
+    admitted <- DepositAdmission.validate limits depositId requestedUTxO deposited
+    case admitted of
+      Left _ -> selectDepositRequest rest
+      Right (ValidatedDeposit checkedId checkedOutputs) -> do
+        let request = makeRequest (fst ordinaryRequest) Nothing (Just (checkedId, checkedOutputs))
+        result <- Policy.validate request
+        case result of
+          Left _ -> selectDepositRequest rest
+          Right _ -> pure $ Just (request, True)
   utxo = settledUTxO version previous
   candidates = toList (Seq.take maxTxsPerSnapshot localTxs)
   hasPending = not (null candidates)
