@@ -181,8 +181,8 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
               void $ traceB "snapshot request has useful work" True
               sendSnapshot runtime request
     Retry runtime err -> continue (const Done) $ do
-      -- Expiry still drops the payload. A later dependency does not wake this
-      -- transaction; changing that recovery policy is deferred.
+      -- Expiry drops payloads unless they are awaited or already applied locally.
+      -- A later dependency alone does not wake an expired transaction.
       canRetry <- traceB "retry budget remains" (ttl > 0)
       if canRetry
         then suspend $ WaitOnNotApplicableTx err
