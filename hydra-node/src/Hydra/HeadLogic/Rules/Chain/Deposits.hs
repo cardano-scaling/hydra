@@ -151,20 +151,20 @@ maybeRequestDepositSnapshot ::
   Program tx ()
 maybeRequestDepositSnapshot env chainTime pendingDeposits st
   | snapshotInFlight seenSnapshot || not (isLeader parameters party nextSn) = pure ()
-  | otherwise =
+  | otherwise = do
       let settling = contextSettlingCommit context
-          built = fst <$> buildRequest env.snapshotLimits context
-       in case (settling, built) of
-            -- The commit is still settling; requests carrying txs continue it.
-            (Just (ContinueCommit _), _) -> pure ()
-            -- The commit can no longer land: drop it so other deposits can be claimed.
-            (Just DropCommit, Just request) -> sendSnapshot (Coordinated.start st) request
-            -- Spec: wait txω = ⊥ ∧ Uα = ∅.
-            (Nothing, Just request)
-              | isJust (requestDepositTxId request), isNothing decommitTx -> sendSnapshot (Coordinated.start st) request
-            (Nothing, Just request)
-              | ReadyToDecommit{} <- decommit -> sendSnapshot (Coordinated.start st) request
-            _ -> pure ()
+      built <- fmap fst <$> buildRequest env.snapshotLimits context
+      case (settling, built) of
+        -- The commit is still settling; requests carrying txs continue it.
+        (Just (ContinueCommit _), _) -> pure ()
+        -- The commit can no longer land: drop it so other deposits can be claimed.
+        (Just DropCommit, Just request) -> sendSnapshot (Coordinated.start st) request
+        -- Spec: wait txω = ⊥ ∧ Uα = ∅.
+        (Nothing, Just request)
+          | isJust (requestDepositTxId request), isNothing decommitTx -> sendSnapshot (Coordinated.start st) request
+        (Nothing, Just request)
+          | ReadyToDecommit{} <- decommit -> sendSnapshot (Coordinated.start st) request
+        _ -> pure ()
  where
   context = currentRequestContext env.depositPeriod chainTime deposits coordinatedHeadState
   decommit = contextDecommit context

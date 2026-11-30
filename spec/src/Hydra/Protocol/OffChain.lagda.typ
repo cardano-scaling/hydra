@@ -517,7 +517,7 @@ created after each transaction.\
 #dparagraph[Bounded reqTx execution model.]
 
 - `reqTxOutcomeRef`: one attempt's terminal result, ordered changes and effects.
-- Domain: no incremental actions or pending transactions, fresh outputs, local ledger equal to the settled confirmed ledger.
+- Domain: no configured user policy, no incremental actions or pending transactions, fresh outputs, local ledger equal to the settled confirmed ledger.
 - Ledger applicability is a supplied answer; leader eligibility is computed.
 - Wait retains receipt; retry expiry records invalidity and completes; success records application before requesting a snapshot.
 - No request while another snapshot is in flight. These equations do not prove equivalence of the complete node or `_handles_↝_`.

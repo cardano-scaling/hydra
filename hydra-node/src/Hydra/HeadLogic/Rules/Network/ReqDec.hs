@@ -30,7 +30,9 @@ import Hydra.HeadLogic.Rules.Decommit qualified as Admission
 import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (depositPeriod, party, snapshotLimits),
  )
+import Hydra.HeadLogic.Rules.Policy (checkTransactionPolicy)
 import Hydra.HeadLogic.Snapshot.Request (
+  SnapshotRequest,
   buildRequest,
   currentRequestContext,
   isLeader,
@@ -41,6 +43,7 @@ import Hydra.HeadLogic.State (
     CoordinatedHeadState,
     confirmedSnapshot,
     decommitTx,
+    localUTxO,
     seenSnapshot
   ),
   OpenState (OpenState, coordinatedHeadState, headId, parameters),
@@ -61,6 +64,7 @@ import Hydra.HeadLogic.Workflow (
 import Hydra.HeadLogic.Workflow qualified as Workflow (
   workflow,
  )
+import Hydra.Ledger (ValidationError (PolicyValidationError))
 import Hydra.Node.State (
   ChainPointTime (..),
   Deposit (..),
@@ -85,14 +89,14 @@ deriving stock instance Bounded Stage
 
 data State tx phase where
   CommitCheck :: State tx 'CheckCommit
-  Validate :: State tx 'ValidateDecommit
-  Record :: Admission.ValidatedDecommit tx -> State tx 'RecordAndRequest
+  Validate :: Maybe (SnapshotRequest tx, Bool) -> State tx 'ValidateDecommit
+  Record :: Admission.ValidatedDecommit tx -> Maybe (SnapshotRequest tx, Bool) -> State tx 'RecordAndRequest
   Done :: State tx 'Finished
 
 statePhase :: State tx phase -> Stage
 statePhase = \case
   CommitCheck -> CheckCommit
-  Validate -> ValidateDecommit
+  Validate{} -> ValidateDecommit
   Record{} -> RecordAndRequest
   Done -> Finished
 
@@ -111,29 +115,45 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, tr
  where
   step :: State tx from -> Transition tx ReqDecTopology (State tx) from ()
   step = \case
-    CommitCheck
-      | Just depositTxId <- selectedDeposit
-      , Just Deposit{deposited = commitUTxO} <- Map.lookup depositTxId pendingDeposits -> continue (const Done) $ do
-          void $ traceB "next snapshot carries a deposit" True
-          canRetry <- traceB "retry budget remains" (ttl > 0)
-          if canRetry
-            then suspend WaitOnUnresolvedCommit{commitUTxO}
-            else invalid DepositInFlight{depositTxId, commitUTxO}
-      | otherwise -> continue (const Validate) $ traceB "next snapshot carries a deposit" False
-    Validate -> choose $ do
+    CommitCheck -> choose $ do
+      eviolation <- checkTransactionPolicy decommitTx
+      case eviolation of
+        Left violation ->
+          invalid
+            DecommitTxInvalid
+              { localUTxO = coordinatedHeadState.localUTxO
+              , validationError = PolicyValidationError violation
+              }
+            $> next Done
+        Right _ -> do
+          selectedRequest <- prepareRequest
+          let selectedDeposit = selectedRequest >>= requestDepositTxId . fst
+          case selectedDeposit of
+            Just depositTxId
+              | Just Deposit{deposited = commitUTxO} <- Map.lookup depositTxId pendingDeposits -> do
+                  void $ traceB "next snapshot carries a deposit" True
+                  canRetry <- traceB "retry budget remains" (ttl > 0)
+                  if canRetry
+                    then suspend WaitOnUnresolvedCommit{commitUTxO}
+                    else invalid DepositInFlight{depositTxId, commitUTxO} $> next Done
+            _ ->
+              traceB "next snapshot carries a deposit" False
+                $> next (Validate selectedRequest)
+    Validate selectedRequest -> choose $ do
       result <- Admission.validate env.snapshotLimits currentSlot coordinatedHeadState decommitTx
       case result of
-        Right checked -> pure $ next $ Record checked
+        Right checked -> pure $ next $ Record checked selectedRequest
         Left (Admission.NotApplicable reason) -> notApplicable reason $> next Done
         Left (Admission.Invalid reason) -> invalid reason $> next Done
-    Record checked -> continue (const Done) $ do
+    Record checked selectedRequest -> continue (const Done) $ do
       void $ Staging.stage (Coordinated.start openState) $ Coordinated.recordDecommit checked
       noSnapshot <- traceB "no snapshot is in flight" (not $ snapshotInFlight seenSnapshot)
       when noSnapshot $ do
         leader <- traceB "this party leads the next snapshot" (isLeader parameters env.party nextSn)
         when leader $ do
           void $ traceB "snapshot request has useful work" (maybe False snd selectedRequest)
-          forM_ selectedRequest $ \(request, useful) -> when useful $ broadcastSnapshot request
+          forM_ selectedRequest $ \(request, useful) ->
+            when useful $ broadcastSnapshot request
     Done -> finish Done ()
 
   invalid :: DecommitInvalidReason tx -> Program tx ()
@@ -142,8 +162,7 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, tr
   notApplicable reason = do
     canRetry <- traceB "retry budget remains" (ttl > 0)
     if canRetry then suspend $ WaitOnNotApplicableDecommitTx reason else invalid reason
-  selectedDeposit = selectedRequest >>= requestDepositTxId . fst
-  selectedRequest =
+  prepareRequest =
     buildRequest env.snapshotLimits $
       currentRequestContext
         env.depositPeriod

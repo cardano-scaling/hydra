@@ -32,8 +32,9 @@ import Hydra.Ledger (Ledger)
 import Hydra.Ledger.Cardano (cardanoLedger, newLedgerEnv)
 import Hydra.Logging.Messages (HydraLog (..))
 import Hydra.Logging.Monitoring (isMetricSample, withMonitoringForBackend)
+import Hydra.Network.Policy (policyFingerprint)
 import Hydra.Node (
-  DraftHydraNode (networkOutbox),
+  DraftHydraNode (networkOutbox, userValidation),
   HydraNode (eventSinks),
   chainStateHistory,
   connect,
@@ -58,6 +59,8 @@ import Hydra.Options (
   RunOptions (..),
   validateRunOptions,
  )
+import Hydra.UserValidation.IncrementalValidation (cardanoUserValidation)
+import Hydra.UserValidationRules (loadUserValidationRules)
 import Hydra.Utils (readJsonFileThrow)
 import Ouroboros.Consensus.HardFork.History qualified as Consensus
 import System.FilePath ((</>))
@@ -100,7 +103,9 @@ run opts = do
       traceWith tracer LoadingTrustedSetup
       numG1Points <- either (throwIO . TrustedSetupException) pure KZG.warmup
       traceWith tracer TrustedSetupLoaded{numG1Points}
-      env@Environment{party, otherParties, signingKey} <- initEnvironment opts
+      rules <- traverse loadUserValidationRules policy
+      let fingerprint = policyFingerprint <$> rules
+      env@Environment{party, otherParties, signingKey} <- initEnvironment opts fingerprint
       -- Ledger
       pparams <- readJsonFileThrow parseJSON (cardanoLedgerProtocolParametersFile ledgerConfig)
       globals <- getGlobalsForChain (contramap DirectChain tracer) chainConfig
@@ -112,7 +117,8 @@ run opts = do
           eventStore@EventStore{eventSource} <- prepareEventStore store
           -- NOTE: Add any custom sinks here
           let eventSinks :: [EventSink (StateEvent Tx) IO] = []
-          wetHydraNode <- hydrate (contramap Node tracer) env ledger initialChainState eventStore eventSinks
+          draftNode <- hydrate (contramap Node tracer) env ledger initialChainState eventStore eventSinks
+          let wetHydraNode = draftNode{userValidation = cardanoUserValidation <$> rules}
           traceWith tracer NodeHydrated
           -- Chain
           withChain <- prepareChainComponent tracer env chainConfig
@@ -137,6 +143,7 @@ run opts = do
               withNetwork
                 (contramap Network tracer)
                 networkConfiguration
+                fingerprint
                 (wireNetworkInput wetHydraNode)
                 $ \network -> do
                   traceWith tracer NetworkStarted
@@ -197,6 +204,7 @@ run opts = do
     , tlsKeyPath
     , whichEtcd
     , apiTransactionTimeout
+    , policy
     } = opts
 
 getGlobalsForChain :: Tracer IO CardanoChainLog -> ChainConfig -> IO Globals

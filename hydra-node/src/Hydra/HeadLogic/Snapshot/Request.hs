@@ -22,6 +22,7 @@ module Hydra.HeadLogic.Snapshot.Request (
   SettlingCommit (..),
   isLeader,
   existingDeposit,
+  depositCandidates,
   nextActiveDepositId,
   selectNextDeposit,
   decommitStatus,
@@ -35,6 +36,8 @@ import Data.List (elemIndex, minimumBy)
 import Data.Map.Strict qualified as Map (lookup, toList)
 import Data.Sequence qualified as Seq (take)
 import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Program (Program)
+import Hydra.HeadLogic.Rules.Deposit qualified as DepositAdmition
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
 import Hydra.HeadLogic.Snapshot.Settlement (
   matchesSnapshotDecommit,
@@ -47,6 +50,7 @@ import Hydra.HeadLogic.Transaction.Outputs (
   absorbable,
   namesNoneOf,
  )
+import Hydra.HeadLogic.Validation (ValidatedDeposit (ValidatedDeposit))
 import Hydra.Network.Message (Message (ReqSn))
 import Hydra.Node.State (
   Deposit (..),
@@ -157,11 +161,7 @@ selectNextDeposit ::
   Maybe tx ->
   Maybe (TxIdType tx)
 selectNextDeposit absorbableHere pendingDeposits currentDepositTxId mDecommitTx =
-  (existingDeposit pendingDeposits currentDepositTxId >>= tracked)
-    <|> (guard (isNothing mDecommitTx) *> nextActiveDepositId absorbableHere pendingDeposits)
- where
-  tracked (depositTxId, Deposit{deposited}) =
-    depositTxId <$ guard (deposited /= mempty && absorbableHere deposited)
+  fst <$> listToMaybe (depositCandidates absorbableHere pendingDeposits currentDepositTxId mDecommitTx)
 
 -- | A capacity-checked proposal for a particular snapshot version and number.
 -- The selector is the only constructor; callers cannot change its contents.
@@ -198,6 +198,41 @@ decommitStatus headVersion snapshot = \case
     | txInputsAvailable tx (settledUTxO headVersion snapshot) -> ReadyToDecommit tx
     | otherwise -> AwaitingInputs tx
 
+-- | Try the selected unexpired deposit first, then active alternatives in
+-- creation order. A pending decommit prevents selecting an alternative.
+depositCandidates ::
+  IsTx tx =>
+  (UTxOType tx -> Bool) ->
+  PendingDeposits tx ->
+  Maybe (TxIdType tx) ->
+  Maybe tx ->
+  [(TxIdType tx, UTxOType tx)]
+depositCandidates absorbableHere pendingDeposits currentDepositTxId mDecommitTx =
+  preferred <> alternatives
+ where
+  preferred =
+    [ (depositTxId, deposited)
+    | (depositTxId, Deposit{deposited}) <- maybeToList $ existingDeposit pendingDeposits currentDepositTxId
+    , deposited /= mempty
+    , absorbableHere deposited
+    ]
+
+  alternatives
+    | isJust mDecommitTx = []
+    | otherwise =
+        [ (depositTxId, deposited)
+        | (depositTxId, Deposit{deposited}) <- sortOn ((.created) . snd) eligible
+        ]
+
+  eligible =
+    [ (depositTxId, deposit)
+    | (depositTxId, deposit@Deposit{deposited, status}) <- Map.toList pendingDeposits
+    , Just depositTxId /= currentDepositTxId
+    , status == Active
+    , deposited /= mempty
+    , absorbableHere deposited
+    ]
+
 currentRequestContext ::
   IsTx tx =>
   DepositPeriod ->
@@ -229,7 +264,7 @@ settledRequestContext version previous deposits state =
     (decommitStatus version previous state.decommitTx)
     Nothing
 
-buildRequest :: IsTx tx => SnapshotLimits -> RequestContext tx -> Maybe (SnapshotRequest tx, Bool)
+buildRequest :: IsTx tx => SnapshotLimits -> RequestContext tx -> Program tx (Maybe (SnapshotRequest tx, Bool))
 buildRequest limits RequestContext{..} =
   buildSnapshotRequest
     limits
@@ -245,8 +280,8 @@ chainedRequest ::
   IsTx tx =>
   SnapshotLimits ->
   RequestContext tx ->
-  Maybe (SnapshotRequest tx)
-chainedRequest limits context = usefulRequest $ buildRequest limits context
+  Program tx (Maybe (SnapshotRequest tx))
+chainedRequest limits context = usefulRequest <$> buildRequest limits context
 
 usefulRequest :: Maybe (SnapshotRequest tx, Bool) -> Maybe (SnapshotRequest tx)
 usefulRequest built = do
@@ -266,9 +301,9 @@ nextSnapshotRequest ::
   Maybe (TxIdType tx) ->
   DecommitStatus tx ->
   Maybe (SettlingCommit tx) ->
-  Maybe (SnapshotRequest tx)
+  Program tx (Maybe (SnapshotRequest tx))
 nextSnapshotRequest limits version previous txs deposits selected decommit settling =
-  fst <$> buildSnapshotRequest limits version previous txs deposits selected decommit settling
+  fmap fst <$> buildSnapshotRequest limits version previous txs deposits selected decommit settling
 
 -- | Start another round for transactions, a new deposit, a newly ready decommit,
 -- or pruning blocked work. Carrying an incremental action alone is insufficient.
@@ -282,9 +317,9 @@ chainedSnapshotRequest ::
   Maybe (TxIdType tx) ->
   DecommitStatus tx ->
   Maybe (SettlingCommit tx) ->
-  Maybe (SnapshotRequest tx)
+  Program tx (Maybe (SnapshotRequest tx))
 chainedSnapshotRequest limits version previous txs deposits selected decommit settling =
-  usefulRequest $ buildSnapshotRequest limits version previous txs deposits selected decommit settling
+  usefulRequest <$> buildSnapshotRequest limits version previous txs deposits selected decommit settling
 
 -- | Select the longest admissible prefix within the transaction cap. A later
 -- merge cannot make an overflowing prefix requestable. An empty request prunes
@@ -300,27 +335,26 @@ buildSnapshotRequest ::
   Maybe (TxIdType tx) ->
   DecommitStatus tx ->
   Maybe (SettlingCommit tx) ->
-  Maybe (SnapshotRequest tx, Bool)
+  Program tx (Maybe (SnapshotRequest tx, Bool))
 buildSnapshotRequest limits version previous localTxs pendingDeposits currentDepositTxId decommit settling
   | version == previous.version
   , isJust previous.utxoToDecommit = case decommit of
-      CarryDecommit tx | matchesSnapshotDecommit previous tx -> build Nothing (Just tx) hasPending
-      _ -> Nothing
+      CarryDecommit tx | matchesSnapshotDecommit previous tx -> pure $ build Nothing (Just tx) hasPending
+      _ -> pure Nothing
   | otherwise = case settling of
       Just (ContinueCommit (depositId, Deposit{deposited})) ->
-        build (Just (depositId, deposited)) Nothing hasPending
-      Just DropCommit -> withoutDeposit
-      Nothing ->
-        let selectedDeposit = selectNextDeposit canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit)
-         in case selectedDeposit of
-              Just depositId
-                | Just Deposit{deposited} <- Map.lookup depositId pendingDeposits ->
-                    -- A new deposit can use space freed by this request's transactions.
-                    -- It is not part of the active ledger on which those transactions run.
-                    let (txs, after) = ordinaryRequest
-                     in (makeRequest txs Nothing (Just depositId), True)
-                          <$ guard (isRight $ checkSnapshotCapacity limits after (Just deposited) Nothing)
-              _ -> withoutDeposit
+        pure $ build (Just (depositId, deposited)) Nothing hasPending
+      Just DropCommit -> pure withoutDeposit
+      Nothing -> do
+        selected <-
+          DepositAdmition.selectDeposit
+            limits
+            requestedUTxO
+            (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
+        case selected of
+          Nothing -> pure withoutDeposit
+          Just (ValidatedDeposit depositId _) ->
+            pure $ Just (makeRequest (fst ordinaryRequest) Nothing (Just depositId), True)
  where
   utxo = settledUTxO version previous
   candidates = toList (Seq.take maxTxsPerSnapshot localTxs)
@@ -332,9 +366,7 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
 
   -- A new deposit must fit beside the actual request. Deposits that do not fit
   -- wait; they do not prevent ordinary transactions from being requested.
-  canAbsorb deposited =
-    absorbable utxo candidates deposited
-      && isRight (checkSnapshotCapacity limits requestedUTxO (Just deposited) Nothing)
+  canAbsorb = absorbable utxo candidates
   ordinaryRequest = requestable utxo Nothing Nothing
   requestedUTxO = snd ordinaryRequest
 

@@ -160,13 +160,14 @@ workflow Args{openState = openState@OpenState{..}, ..} =
                 pure $ next $ Request runtime previous seenSnapshot
       _ -> continue (const $ Request runtime previous seenSnapshot) $ traceB "settlement matches the seen snapshot" False
     Request runtime snapshot seen ->
-      continue (const Done) $
+      continue (const Done) $ do
+        request <- requestOn runtime snapshot
         maybeRequestSnapshotAfterVersionBump
           runtime
           parameters
           env.party
           (snapshot.number + 1)
-          (requestOn runtime snapshot)
+          request
           version
           newVersion
           seen

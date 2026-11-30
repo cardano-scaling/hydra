@@ -102,6 +102,7 @@ library
     Hydra.HeadLogic.Rules.Client.SideLoad
     Hydra.HeadLogic.Rules.Coordinated
     Hydra.HeadLogic.Rules.Decommit
+    Hydra.HeadLogic.Rules.Deposit
     Hydra.HeadLogic.Rules.Environment
     Hydra.HeadLogic.Rules.Fanout
     Hydra.HeadLogic.Rules.Input

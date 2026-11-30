@@ -15,8 +15,9 @@ import Hydra.HeadLogic.Error (LogicError (..))
 import Hydra.HeadLogic.Input (Input (..))
 import Hydra.HeadLogic.Outcome (
   Effect (ClientEffect, NetworkEffect, OnChainEffect, postChainTx),
+  StateChanged (TxInvalid, headId, transaction, utxo, validationError),
  )
-import Hydra.HeadLogic.Program (Program, emit, reject)
+import Hydra.HeadLogic.Program (Program, change, emit, reject)
 import Hydra.HeadLogic.Rules.Client.Decommit qualified as Decommit
 import Hydra.HeadLogic.Rules.Client.Fanout (
   onClosedClientFanout,
@@ -33,18 +34,21 @@ import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (..),
   headParametersFor,
  )
+import Hydra.HeadLogic.Rules.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Snapshot.Settlement (finalizedDepositTxId)
 import Hydra.HeadLogic.State (
   CoordinatedHeadState (
     CoordinatedHeadState,
     confirmedSnapshot,
     finalizedCommit,
+    localUTxO,
     version
   ),
   HeadState (..),
   OpenState (OpenState, coordinatedHeadState, headId, parameters),
  )
 import Hydra.HeadLogic.Workflow qualified as Workflow (run)
+import Hydra.Ledger (ValidationError (PolicyValidationError))
 import Hydra.Network.Message (Message (..))
 import Hydra.Node.State (ChainPointTime (..), PendingDeposits)
 import Hydra.Prelude
@@ -75,8 +79,8 @@ handleClientInput env ChainPointTime{currentSlot} pendingDeposits st ev = case (
     onOpenClientClose openState
   (Open openState, ClientInput SafeClose) ->
     onOpenClientClose openState
-  (Open{}, ClientInput (NewTx tx)) ->
-    onOpenClientNewTx tx
+  (Open openState, ClientInput (NewTx tx)) ->
+    onOpenClientNewTx openState tx
   (Open openState@OpenState{headId = ourHeadId}, ClientInput (SideLoadSnapshot confirmedSnapshot)) ->
     let Snapshot{headId = otherHeadId} = getSnapshot confirmedSnapshot
      in if ourHeadId == otherHeadId
@@ -106,8 +110,21 @@ openFinalizedDeposit = \case
     finalizedDepositTxId finalizedCommit
   _ -> Nothing
 
-onOpenClientNewTx :: tx -> Program tx ()
-onOpenClientNewTx tx = emit $ NetworkEffect $ ReqTx tx
+onOpenClientNewTx :: IsTx tx => OpenState tx -> tx -> Program tx ()
+onOpenClientNewTx openState tx = do
+  eviolation <- runExceptT $ do
+    ExceptT $ checkTransactionPolicy tx
+    ExceptT $ checkTransactionUTxO openState.coordinatedHeadState tx
+  case eviolation of
+    Left violation ->
+      change
+        TxInvalid
+          { headId = openState.headId
+          , utxo = openState.coordinatedHeadState.localUTxO
+          , transaction = tx
+          , validationError = PolicyValidationError violation
+          }
+    Right _ -> emit $ NetworkEffect $ ReqTx tx
 
 onIdleClientInit ::
   RuleEnvironment ->

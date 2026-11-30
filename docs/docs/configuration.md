@@ -43,6 +43,17 @@ configuration are relative to that configuration file's directory.
 
 The policy file uses YAML with settings under a top-level `head-policy` object.
 The option is unset by default, and the configured path is included in `GET /config`.
+The node reads the file once at startup and rejects unreadable or invalid files.
+Restart the node to load a changed file.
+
+The `configuredPolicy` field in the API's `Greetings` environment identifies the
+loaded policy by its fingerprint. Nodes exchange signed policy announcements in
+the background and log missing or mismatching peers. This exchange does not block
+node startup, chain processing, or the API.
+
+When a submitted transaction violates a configured policy, `POST /transaction`
+returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured
+`policyViolation`. Ledger failures retain the `SubmitTxInvalid` response.
 
 #### Peer list with co-located keys
 

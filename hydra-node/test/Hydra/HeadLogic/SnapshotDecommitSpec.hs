@@ -6,6 +6,7 @@ module Hydra.HeadLogic.SnapshotDecommitSpec (spec) where
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.Prelude
+import Test.Hydra.HeadLogic.Interpreter (expectResult, testInterpreterConfig)
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
 
 import Cardano.Binary (decodeFull', serialize')
@@ -161,10 +162,10 @@ spec = describe "snapshot decommit retention" $ do
     let snapshot = getSnapshot (Scenario.openState confirmed).coordinatedHeadState.confirmedSnapshot
         other = SimpleTx 11 (utxoRef 2) (utxoRef 11)
     forM_ [NoDecommit, AwaitingInputs other, ReadyToDecommit other, CarryDecommit other] $ \status ->
-      isJust (nextSnapshotRequest cardanoSnapshotLimits 0 snapshot mempty mempty Nothing status Nothing) `shouldBe` False
-    isJust (nextSnapshotRequest cardanoSnapshotLimits 0 snapshot mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
-    isJust (nextSnapshotRequest cardanoSnapshotLimits 1 snapshot mempty mempty Nothing NoDecommit Nothing) `shouldBe` True
-    stale <- maybe (fail "no stale proposal") pure $ nextSnapshotRequest cardanoSnapshotLimits 0 snapshot{utxoToDecommit = Nothing} mempty mempty Nothing NoDecommit Nothing
+      isJust (expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 snapshot mempty mempty Nothing status Nothing) `shouldBe` False
+    isJust (expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 snapshot mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
+    isJust (expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 1 snapshot mempty mempty Nothing NoDecommit Nothing) `shouldBe` True
+    stale <- maybe (fail "no stale proposal") pure $ expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 snapshot{utxoToDecommit = Nothing} mempty mempty Nothing NoDecommit Nothing
     let (events, runtime) = Coordinated.step (Coordinated.start $ Scenario.openState confirmed) $ Coordinated.requestSnapshot stale
     events `shouldBe` []
     Coordinated.currentState runtime `shouldBe` (Scenario.openState confirmed).coordinatedHeadState
@@ -187,7 +188,7 @@ spec = describe "snapshot decommit retention" $ do
             ((.txSimpleId) <$> actual.decommitTx) `shouldBe` expected
             forM_ [NoDecommit, CarryDecommit reserved] $ \status -> do
               let matching = case status of CarryDecommit{} -> not (null outputs) && outputs == reservedOutputs; _ -> False
-                  proposal = nextSnapshotRequest cardanoSnapshotLimits (if sameVersion then 0 else 1) snapshot mempty mempty Nothing status Nothing
+                  proposal = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits (if sameVersion then 0 else 1) snapshot mempty mempty Nothing status Nothing
               isJust proposal `shouldBe` Agda.carriedDecommitRequestRef sameVersion True matching
  where
   otherDecommit = SimpleTx 11 (utxoRef 2) (utxoRef 11)

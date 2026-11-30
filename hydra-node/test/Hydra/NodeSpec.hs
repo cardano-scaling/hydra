@@ -25,6 +25,7 @@ import Hydra.HeadLogic (Input (..), StateChanged (..), TTL)
 import Hydra.HeadLogic qualified as Head
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.HeadLogicSpec (inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
+import Hydra.Ledger (ValidationError (..))
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
 import Hydra.Network (Network (..), StallReason (..))
 import Hydra.Network qualified as Network
@@ -42,6 +43,7 @@ import Hydra.Node (
   stepHydraNode,
   withNetworkOutbox,
  )
+import Hydra.Node qualified as Node (DraftHydraNode (userValidation), processNextInput)
 import Hydra.Node.Environment as Environment
 import Hydra.Node.InputQueue (InputQueue (..), Queued (queuedItem))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
@@ -55,9 +57,11 @@ import Hydra.Tx.Crypto (HydraKey, sign)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Party (Party, deriveParty)
 import Hydra.Tx.Snapshot qualified as Snapshot
+import Hydra.UserValidationRules (PolicyViolation (..), UserValidation (..))
 import System.FilePath ((</>))
 import Test.Hydra.HeadLogic.Outcome (genStateChanged)
 import Test.Hydra.HeadLogic.StateEvent (genStateEvent)
+import Test.Hydra.Ledger (utxoValidationWith)
 import Test.Hydra.Ledger.Simple (aValidTx, utxoRefs)
 import Test.Hydra.Node.Fixture (testEnvironment)
 import Test.Hydra.Node.State ()
@@ -79,6 +83,27 @@ import Test.Util (isStrictlyMonotonic)
 
 spec :: Spec
 spec = parallel $ do
+  describe "runtime user validation" $ do
+    it "carries a configured validator through connection into input processing" $ do
+      draft <- hydrate nullTracer testEnvironment simpleLedger 0 (mockEventStore []) []
+      let violation = MaxUTxOCountExceeded 2 1
+          validation =
+            UserValidation
+              { validateTransaction = const $ Left violation
+              , validateDeposit = const $ Right ()
+              , utxoValidation = utxoValidationWith $ \_ _ -> error "transaction rejection must skip UTxO validation"
+              }
+      node <- notConnect draft{Node.userValidation = Just validation}
+      let openNode = inOpenState [alice, bob, carol]
+          tx = aValidTx 42
+      atomically $ modifyNodeState (nodeStateHandler node) $ const ((), openNode)
+      outcome <- atomically $ Node.processNextInput node (ClientInput $ NewTx tx) initialChainTime
+      outcome
+        `shouldBe` Head.Continue
+          [Head.TxInvalid testHeadId mempty tx (PolicyValidationError violation)]
+          []
+      atomically (queryNodeState $ nodeStateHandler node) `shouldReturn` openNode
+
   describe "live broadcast monitoring" $ do
     it "reports a change of stall cause even while continuously stalled" $ failAfter 8 $ do
       cause <- newTVarIO NoProgress
@@ -666,6 +691,7 @@ spec = parallel $ do
             , unsyncedPeriod = defaultUnsyncedPeriod
             , participants = deriveOnChainId <$> [alice, bob]
             , configuredPeers = ""
+            , configuredPolicy = Nothing
             }
         nodeState = inOpenState [alice, bob]
 
@@ -873,6 +899,7 @@ testHydraNode tracer signingKey otherParties contestationPeriod inputs = do
       , unsyncedPeriod = defaultUnsyncedPeriodFor contestationPeriod
       , participants
       , configuredPeers = ""
+      , configuredPolicy = Nothing
       }
 
   party = deriveParty signingKey

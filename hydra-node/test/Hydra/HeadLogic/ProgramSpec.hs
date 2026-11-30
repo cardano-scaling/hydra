@@ -271,7 +271,7 @@ specWith runReqTx = do
       let program = reqTxProgram alice 1 emptyOpenState sampleTx
           ledger :: Ledger SimpleTx
           ledger = Ledger $ \_ _ _ -> Prelude.error "resumed continuation queries the ledger again"
-      case pauseAtLedger 5 $ Debug.cursor program of
+      case pauseAtLedger 6 $ Debug.cursor program of
         Nothing -> failure "ReqTx does not expose its ledger query within five instructions"
         Just (LedgerPause slot utxo tx resume) -> do
           slot `shouldBe` 0
