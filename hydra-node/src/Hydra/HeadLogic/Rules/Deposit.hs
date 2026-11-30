@@ -78,18 +78,3 @@ validate ::
   Program tx (Either Failure (ValidatedDeposit tx))
 validate limits depositTxId active deposited =
   Workflow.run $ workflow limits depositTxId active deposited
-
-selectDeposit ::
-  IsTx tx =>
-  SnapshotLimits ->
-  UTxOType tx ->
-  [(TxIdType tx, UTxOType tx)] ->
-  Program tx (Maybe (ValidatedDeposit tx))
-selectDeposit limits active pending =
-  case pending of
-    [] -> pure Nothing
-    (depositTxId, deposited) : rest -> do
-      eviolation <- validate limits depositTxId active deposited
-      case eviolation of
-        Right checked -> pure $ Just checked
-        Left _ -> selectDeposit limits active rest

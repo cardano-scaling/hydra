@@ -52,7 +52,7 @@ import Hydra.Ledger (ValidationError (PolicyValidationError))
 import Hydra.Network.Message (Message (..))
 import Hydra.Node.State (ChainPointTime (..), PendingDeposits)
 import Hydra.Prelude
-import Hydra.Tx (IsTx (TxIdType))
+import Hydra.Tx (IsTx (TxIdType), txInputsAvailable)
 import Hydra.Tx.Snapshot (
   Snapshot (Snapshot, headId),
   getSnapshot,
@@ -114,7 +114,11 @@ onOpenClientNewTx :: IsTx tx => OpenState tx -> tx -> Program tx ()
 onOpenClientNewTx openState tx = do
   eviolation <- runExceptT $ do
     ExceptT $ checkTransactionPolicy tx
-    ExceptT $ checkTransactionUTxO openState.coordinatedHeadState tx
+    -- A dependency may still be in flight. ReqTx retries the UTxO check once
+    -- the node receives it; transaction-only rules still apply immediately.
+    when (txInputsAvailable tx openState.coordinatedHeadState.localUTxO) $
+      ExceptT $
+        checkTransactionUTxO openState.coordinatedHeadState tx
   case eviolation of
     Left violation ->
       change

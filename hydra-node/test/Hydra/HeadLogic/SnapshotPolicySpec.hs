@@ -6,36 +6,109 @@ module Hydra.HeadLogic.SnapshotPolicySpec (spec) where
 import Cardano.Binary (decodeFull', serialize')
 import Data.Map.Strict qualified as Map
 import Data.Sequence qualified as Seq
+import Hydra.API.ClientInput qualified as Client
 import Hydra.API.ServerOutput qualified as ServerOutput
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Error (LogicError (RequireFailed), RequirementFailure (ReqSnPolicyViolation))
+import Hydra.HeadLogic.Input (Input (ClientInput, NetworkInput))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
-import Hydra.HeadLogic.Outcome (Effect (ClientEffect, NetworkEffect), Outcome (Continue, Error))
+import Hydra.HeadLogic.Outcome (Effect (ClientEffect, NetworkEffect), Outcome (Continue, Error, Wait))
 import Hydra.HeadLogic.Rules.Coordinated qualified as Staging
+import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Rules.Network.ReqSn qualified as ReqSn
 import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
-import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId)
-import Hydra.HeadLogic.State (CoordinatedHeadState (..), OpenState (..))
+import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId, requestTxs)
+import Hydra.HeadLogic.State (CoordinatedHeadState (..), HeadState (Open), OpenState (..), SeenSnapshot (SeenSnapshot))
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated
 import Hydra.HeadLogic.Trace qualified as Trace
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Ledger.Simple (SimpleTx (..), simpleLedger)
-import Hydra.Network.Message (Message (AckSn))
+import Hydra.Network.Message (Message (AckSn, ReqSn, ReqTx), NetworkEvent (ReceivedMessage))
+import Hydra.Node.HeadLogic (aggregateState)
 import Hydra.Node.HeadLogic.Configuration qualified as Configuration
-import Hydra.Node.State (Deposit (..), DepositStatus (Active), NodeState (chainPointTime), initialChainTime)
+import Hydra.Node.State (Deposit (..), DepositStatus (Active), NodeState (chainPointTime, deposits, headState), initialChainTime, trackedFromPending)
 import Hydra.Prelude
-import Hydra.Tx (UTxOType, txId)
-import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (..))
+import Hydra.Tx (UTxOType)
+import Hydra.Tx.Accumulator qualified as Accumulator
+import Hydra.Tx.Crypto (sign)
+import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (..), getSnapshot)
 import Hydra.UserValidationRules (PolicyViolation (..), UserValidation (..))
 import Test.Hydra.HeadLogic.Interpreter (expectResult, testInterpreterConfig)
 import Test.Hydra.HeadLogic.Scenario qualified as Scenario
 import Test.Hydra.Ledger (utxoValidationWith)
 import Test.Hydra.Ledger.Simple (utxoRef)
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
-import Test.Hydra.Tx.Fixture (alice, testHeadId)
+import Test.Hydra.Tx.Fixture (alice, aliceSk, bob, bobSk, carol, carolSk, testHeadId)
 
 spec :: Spec
 spec = describe "snapshot user policy" $ do
+  describe "policy regression" $ do
+    it "prunes a transaction invalidated by a deposit snapshot and proposes independent work" $ do
+      let active = utxoRef 1 <> utxoRef 2
+          split = SimpleTx 10 (utxoRef 1) (utxoRef 3 <> utxoRef 4)
+          independent = SimpleTx 11 (utxoRef 2) (utxoRef 5)
+          previous = Scenario.initialSnapshot{utxo = active, accumulator = Accumulator.buildFromUTxO @SimpleTx active, appliedAccumulator = Accumulator.buildFromUTxO @SimpleTx active}
+          os = Scenario.openState Scenario.initialNode
+          initial = Scenario.initialNode{headState = Open os{coordinatedHeadState = os.coordinatedHeadState{localUTxO = active, confirmedSnapshot = ConfirmedSnapshot previous mempty}}}
+          run = runInput (countPolicy 3)
+          deliver node input = do
+            let outcome = run node input
+            outcome `shouldSatisfy` \case Continue{} -> True; _ -> False
+            pure $ aggregateState node outcome
+      admittedSplit <- deliver initial $ NetworkInput 2 $ ReceivedMessage alice $ ReqTx split
+      admittedBoth <- deliver admittedSplit $ NetworkInput 2 $ ReceivedMessage alice $ ReqTx independent
+      (Scenario.openState admittedBoth).coordinatedHeadState.localTxs `shouldBe` Seq.fromList [split, independent]
+      let before = admittedBoth{deposits = trackedFromPending $ Map.singleton 7 $ depositFixture $ utxoRef 6}
+          outcome = run before $ NetworkInput 2 $ ReceivedMessage alice $ ReqSn 0 1 [] Nothing (Just 7)
+          requested = aggregateState before outcome
+          after = (Scenario.openState requested).coordinatedHeadState
+      outcome `shouldSatisfy` acknowledged
+      after.localTxs `shouldBe` Seq.singleton independent
+      Map.lookup 10 after.allTxs `shouldBe` Just split
+      Map.lookup 11 after.allTxs `shouldBe` Just independent
+      outcome `shouldSatisfy` \case
+        Continue _ effects -> ClientEffect (ServerOutput.TxPrunedByPolicy testHeadId 1 10 (MaxUTxOCountExceeded 4 3)) `elem` effects
+        _ -> False
+      snapshot <- case after.seenSnapshot of
+        SeenSnapshot seen _ _ -> pure seen
+        _ -> fail "the deposit snapshot was not recorded"
+      withAlice <- deliver requested $ NetworkInput 2 $ ReceivedMessage alice $ AckSn (sign aliceSk snapshot) 1
+      withBob <- deliver withAlice $ NetworkInput 2 $ ReceivedMessage bob $ AckSn (sign bobSk snapshot) 1
+      let confirmed = run withBob $ NetworkInput 2 $ ReceivedMessage carol $ AckSn (sign carolSk snapshot) 1
+          current = (Scenario.openState $ aggregateState withBob confirmed).coordinatedHeadState
+      (getSnapshot current.confirmedSnapshot).number `shouldBe` 1
+      confirmed `shouldSatisfy` \case
+        Continue _ effects -> NetworkEffect (ReqSn 0 2 [11] Nothing (Just 7)) `elem` effects
+        _ -> False
+
+    it "proposes ordinary transactions when a new deposit would invalidate an intermediate UTxO" $ do
+      let previous = Scenario.initialSnapshot{utxo = utxoRef 1 <> utxoRef 2}
+          split = SimpleTx 10 (utxoRef 1) (utxoRef 3 <> utxoRef 4)
+          merge = SimpleTx 11 (utxoRef 3 <> utxoRef 4) (utxoRef 5)
+          pending = Map.singleton 7 $ depositFixture $ utxoRef 6
+          request =
+            expectResult (config $ Just $ countPolicy 3) $
+              nextSnapshotRequest cardanoSnapshotLimits 0 previous (Seq.fromList [split, merge]) pending Nothing NoDecommit Nothing
+      fmap requestTxs request `shouldBe` Just [split, merge]
+      fmap requestDepositTxId request `shouldBe` Just Nothing
+
+    it "broadcasts dependent client transactions before their inputs arrive and accepts them after retry" $ do
+      let run = runInput (countPolicy 1)
+          initial = Scenario.initialNode
+          parentTx = Scenario.transactionOne
+          childTx = Scenario.transactionTwo
+      run initial (ClientInput $ Client.NewTx parentTx) `shouldBe` Continue [] [NetworkEffect $ ReqTx parentTx]
+      run initial (ClientInput $ Client.NewTx childTx) `shouldBe` Continue [] [NetworkEffect $ ReqTx childTx]
+      let early = run initial $ NetworkInput 2 $ ReceivedMessage bob $ ReqTx childTx
+      early `shouldSatisfy` \case Wait{} -> True; _ -> False
+      let waiting = aggregateState initial early
+          appliedFirst = aggregateState waiting $ run waiting $ NetworkInput 2 $ ReceivedMessage bob $ ReqTx parentTx
+          retried = run appliedFirst $ NetworkInput 1 $ ReceivedMessage bob $ ReqTx childTx
+          after = (Scenario.openState $ aggregateState appliedFirst retried).coordinatedHeadState
+      retried `shouldSatisfy` \case Continue{} -> True; _ -> False
+      after.localTxs `shouldBe` Seq.fromList [parentTx, childTx]
+      after.localUTxO `shouldBe` utxoRef 3
+
   it "preserves requests when no policy is configured" $
     result Nothing candidate{Policy.transactions = [Scenario.transactionOne]} `shouldBe` Right ()
 
@@ -232,3 +305,17 @@ acknowledged :: Outcome SimpleTx -> Bool
 acknowledged = \case
   Continue _ effects -> any (\case NetworkEffect AckSn{} -> True; _ -> False) effects
   _ -> False
+
+-- Run the public input workflow as Bob, who leads the second snapshot.
+runInput :: UserValidation SimpleTx -> NodeState SimpleTx -> Input SimpleTx -> Outcome SimpleTx
+runInput validation node input =
+  Interpreter.runProgram
+    (Configuration.interpreterConfig (Scenario.environment 1) simpleLedger){Interpreter.userValidation = Just validation}
+    $ Workflow.run
+    $ Input.workflow
+      Input.Args
+        { env = Configuration.ruleEnvironment $ Scenario.environment 1
+        , now = initialChainTime
+        , nodeState = node
+        , input = input
+        }

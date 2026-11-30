@@ -1,9 +1,12 @@
+{-# LANGUAGE OverloadedRecordDot #-}
+
 module Hydra.HeadLogic.Rules.Transactions (
   ValidatedTransaction,
   validateTransaction,
   applyTransactionsProgram,
   checkTransactionOutputs,
   pruneTransactions,
+  pruneSnapshotTransactions,
 ) where
 
 import Data.Sequence qualified as Seq (
@@ -11,11 +14,15 @@ import Data.Sequence qualified as Seq (
   empty,
   (<|),
  )
+import Hydra.API.ServerOutput qualified as ServerOutput
 import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Outcome (Effect (ClientEffect))
+import Hydra.HeadLogic.Policy (checkTransactionsAndUTxOPolicy)
 import Hydra.HeadLogic.Program (
   Program,
   applyTransaction,
+  emit,
   traceB,
  )
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
@@ -23,7 +30,8 @@ import Hydra.HeadLogic.Transaction.Outputs (namesNoneOf)
 import Hydra.HeadLogic.Validation (ValidatedTransaction (..))
 import Hydra.Ledger (ValidationError (..))
 import Hydra.Prelude
-import Hydra.Tx (IsTx, UTxOType, utxoFromTx)
+import Hydra.Tx (IsTx, UTxOType, txId, utxoFromTx)
+import Hydra.Tx.Snapshot (Snapshot (..))
 
 validateTransaction ::
   IsTx tx =>
@@ -75,7 +83,48 @@ pruneTransactions ::
   UTxOType tx ->
   Seq tx ->
   Program tx (Seq tx)
-pruneTransactions limits slot commit decommit = go
+pruneTransactions = pruneTransactionsChecking $ \_ _ -> pure True
+
+-- | Rebase pending transactions on an accepted snapshot, reporting policy
+-- failures without removing their payloads from the transaction registry.
+pruneSnapshotTransactions ::
+  IsTx tx =>
+  SnapshotLimits ->
+  ChainSlot ->
+  Snapshot tx ->
+  Seq tx ->
+  Program tx (Seq tx)
+pruneSnapshotTransactions limits slot snapshot =
+  pruneTransactionsChecking checkPolicy limits slot snapshot.utxoToCommit snapshot.utxoToDecommit snapshot.utxo
+ where
+  checkPolicy before tx = do
+    result <- checkTransactionsAndUTxOPolicy (before <> fold snapshot.utxoToCommit) (fold snapshot.utxoToDecommit) [tx]
+    case result of
+      Right () -> pure True
+      Left (_, violation) -> do
+        emit $
+          ClientEffect $
+            ServerOutput.TxPrunedByPolicy
+              { headId = snapshot.headId
+              , snapshotNumber = snapshot.number
+              , prunedTransactionId = txId tx
+              , policyViolation = violation
+              }
+        pure False
+
+-- | Advance the ledger only when a transaction passes every check, so a
+-- rejected transaction cannot affect the remaining candidates.
+pruneTransactionsChecking ::
+  IsTx tx =>
+  (UTxOType tx -> tx -> Program tx Bool) ->
+  SnapshotLimits ->
+  ChainSlot ->
+  Maybe (UTxOType tx) ->
+  Maybe (UTxOType tx) ->
+  UTxOType tx ->
+  Seq tx ->
+  Program tx (Seq tx)
+pruneTransactionsChecking checkPolicy limits slot commit decommit = go
  where
   go _ Seq.Empty = pure Seq.empty
   go utxo (tx Seq.:<| rest) = do
@@ -94,5 +143,9 @@ pruneTransactions limits slot commit decommit = go
             (isRight $ checkSnapshotCapacity limits after commit decommit)
 
         if disjoint && fits
-          then (tx Seq.<|) <$> go after rest
+          then do
+            allowed <- checkPolicy utxo tx
+            if allowed
+              then (tx Seq.<|) <$> go after rest
+              else go utxo rest
           else go utxo rest
