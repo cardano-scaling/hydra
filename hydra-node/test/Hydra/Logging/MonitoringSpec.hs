@@ -14,7 +14,6 @@ import Control.Concurrent qualified as Concurrent
 import Control.Concurrent.Class.MonadSTM (putTMVar, takeTMVar)
 import Control.Exception qualified as Exception
 import Control.Monad.Class.MonadAsync (ExceptionInLinkedThread (..), cancel, waitCatch)
-import Control.Retry (limitRetries, retrying)
 import Control.Tracer (emit)
 import Control.Tracer.JSON (Tracer (..), nullTracer, traceWith)
 import GHC.Conc (BlockReason (BlockedOnException), ThreadStatus (..), threadStatus)
@@ -365,28 +364,17 @@ withTestMonitoring action =
   bracket Warp.openFreePort (Socket.close . snd) $ \(p, socket) ->
     withMonitoringOnSocket "unknown" socket nullTracer (action p)
 
--- | Occupy both wildcard addresses: Warp can fall back from IPv4 to IPv6,
--- and a loopback listener does not exclude a wildcard listener on macOS.
+-- | Occupy the exact IPv4 loopback address used by the test above. Unlike
+-- a wildcard listener, this must conflict on both Linux and macOS.
 withOccupiedMonitoringPort :: (Socket.PortNumber -> IO a) -> IO a
 withOccupiedMonitoringPort action =
-  bracket acquire release $ \(ipv4, _) -> Socket.socketPort ipv4 >>= action
+  bracket acquire Socket.close $ Socket.socketPort >=> action
  where
-  -- Port 0 is allocated for one family at a time. Retry only acquisition if
-  -- that port is already occupied in the other family.
-  acquire = do
-    result <- retrying (limitRetries 3) (const $ pure . either isAlreadyInUseError (const False)) (const $ try reserve)
-    either throwIO pure result
-  reserve =
-    bracketOnError (Socket.socket Socket.AF_INET Socket.Stream Socket.defaultProtocol) Socket.close $ \ipv4 -> do
-      Socket.bind ipv4 (Socket.SockAddrInet 0 0)
-      Socket.listen ipv4 1
-      p <- Socket.socketPort ipv4
-      bracketOnError (Socket.socket Socket.AF_INET6 Socket.Stream Socket.defaultProtocol) Socket.close $ \ipv6 -> do
-        Socket.setSocketOption ipv6 Socket.IPv6Only 1
-        Socket.bind ipv6 (Socket.SockAddrInet6 p 0 (0, 0, 0, 0) 0)
-        Socket.listen ipv6 1
-        pure (ipv4, ipv6)
-  release (ipv4, ipv6) = Socket.close ipv6 `finally` Socket.close ipv4
+  acquire =
+    bracketOnError (Socket.socket Socket.AF_INET Socket.Stream Socket.defaultProtocol) Socket.close $ \socket -> do
+      Socket.bind socket (Socket.SockAddrInet 0 (Socket.tupleToHostAddress (127, 0, 0, 1)))
+      Socket.listen socket 1
+      pure socket
 
 -- | The metrics 'withMonitoring' always registers.
 protocolMetrics :: [Text]
