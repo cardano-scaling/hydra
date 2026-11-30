@@ -28,6 +28,7 @@ import Hydra.Cardano.Api (
   fromLedgerTx,
   getChainPoint,
   getTxBody,
+  getTxBodyContent,
   getTxId,
   lovelaceToValue,
   modifyTxOutValue,
@@ -36,6 +37,9 @@ import Hydra.Cardano.Api (
   shelleyBasedEra,
   toLedgerTx,
   txOuts',
+  txValidityUpperBound,
+  utxoFromTx,
+  pattern TxValidityUpperBound,
  )
 import Hydra.Cardano.Api.Gen (genTxIn)
 import Test.Gen.Cardano.Api.Typed (genBlockHeader)
@@ -47,7 +51,9 @@ import Cardano.Ledger.Shelley.API qualified as Ledger
 import Control.Lens ((.~))
 import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
-import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
+import Data.Text qualified as Text
+import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
+import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
 import Hydra.Chain.ChainState (chainStateSlot)
 import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
@@ -63,6 +69,7 @@ import Hydra.Chain.Direct.Handlers (
   getLatest,
   history,
   newLocalChainState,
+  prepareTxToPost,
   rejectOversizedDeposit,
   rejectUnobservableDeposit,
  )
@@ -70,6 +77,7 @@ import Hydra.Chain.Direct.State (
   ChainContext (..),
   ChainStateAt (..),
   ClosedState (..),
+  HydraContext (..),
   OpenState (..),
   chainSlotFromPoint,
   ctxNetworkId,
@@ -77,13 +85,14 @@ import Hydra.Chain.Direct.State (
   initialChainState,
   initialize,
  )
-import Hydra.Chain.Direct.TimeHandle (TimeHandle (slotToUTCTime), TimeHandleParams (..), mkTimeHandle)
+import Hydra.Chain.Direct.TimeHandle (TimeHandle (..), TimeHandleParams (..), mkTimeHandle)
 import Hydra.Chain.Direct.Wallet (TinyWallet (..), coverFee_)
 import Hydra.Data.ContestationPeriod qualified as OnChain
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport)
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
-import Hydra.Tx (ConfirmedSnapshot (..), mkHeadId, mkSimpleBlueprintTx)
+import Hydra.Tx (ConfirmedSnapshot (..), HeadId, mkHeadId, mkSimpleBlueprintTx, txInToHeadSeed)
 import Hydra.Tx.Accumulator (deployedFanoutBatchSize)
+import Hydra.Tx.ContestationPeriod (ContestationPeriod)
 import Hydra.Tx.Deposit (depositTx, observeDepositTx)
 import Hydra.Tx.Observe (InitObservation (..), NotAnInitReason (..), observeInitTx)
 import System.IO.Error (ioeGetErrorString, userError)
@@ -98,12 +107,15 @@ import Test.Hydra.Chain.Direct.State (
   genDepositTx,
   genDepositTxWith,
   genHydraContext,
+  genHydraContextFor,
+  genIncrementTxWithSnapshot,
+  genStOpen,
   partialFanout,
   pickChainContext,
  )
 import Test.Hydra.Chain.Direct.State qualified as Transition
 import Test.Hydra.Chain.Direct.TimeHandle (genTimeParams)
-import Test.Hydra.Ledger.Cardano.Fixtures (evaluateTx, maxTxSize, pparamsWithMainnetValueLimit)
+import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithoutHorizon, evaluateTx, maxTxSize, pparamsWithMainnetValueLimit)
 import Test.Hydra.Node.Fixture qualified as Fixture
 import Test.Hydra.Prelude
 import Test.Hydra.Tx.Fixture (defaultPParams)
@@ -152,6 +164,34 @@ genTimeHandleWithSlotPastHorizon = do
 
 spec :: Spec
 spec = do
+  describe "prepareTxToPost increment" $ do
+    forM_
+      [ ("caps the bound at a fractional deposit deadline", 300, 1169.417, 1169)
+      , ("accepts a deadline exactly on a slot boundary", 300, 1169, 1169)
+      , ("accepts a deadline equal to the normal upper bound", 300, 1200, 1200)
+      , ("preserves the normal upper bound for a distant deadline", 300, 1600, 1200)
+      , ("preserves a contestation period shorter than the grace time", 60, 1600, 1060)
+      ]
+      $ \(name, contestationPeriod, deadlineSeconds, expectedSlot) ->
+        it name $ do
+          (cctx, spendableUTxO, post, depositHeadId) <- generate $ genIncrementToPost contestationPeriod (posixSecondsToUTCTime deadlineSeconds)
+          -- A second deposit must not influence the signed snapshot's deadline.
+          otherUTxO <- generate $ genUTxOAdaOnlyOfSize 1
+          let otherDeposit = depositTx Fixture.testNetworkId Fixture.pparams depositHeadId (mkSimpleBlueprintTx otherUTxO) 900 (posixSecondsToUTCTime 1050) Nothing
+          tx <- atomically $ prepareTxToPost incrementTimeHandle cctx (spendableUTxO <> utxoFromTx otherDeposit) post
+          txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound expectedSlot
+          case evaluateTx tx (spendableUTxO <> getKnownUTxO cctx) of
+            Left err -> expectationFailure $ show err
+            Right report -> Map.elems report `shouldSatisfy` all isRight
+
+    forM_ [999, 1000, 1000.417] $ \deadlineSeconds ->
+      it ("rejects a deadline with no remaining valid slot: " <> show deadlineSeconds) $ do
+        (cctx, spendableUTxO, post, _) <- generate $ genIncrementToPost 300 (posixSecondsToUTCTime deadlineSeconds)
+        atomically (prepareTxToPost incrementTimeHandle cctx spendableUTxO post)
+          `shouldThrow` \(err :: PostTxError Tx) -> case err of
+            FailedToConstructIncrementTx{failureReason} -> "IncrementValidityExpired" `Text.isInfixOf` failureReason
+            _ -> False
+
   describe "chainSyncHandler" $ do
     prop "roll forward results in Tick events" $
       monadicIO $ do
@@ -1043,3 +1083,31 @@ genSequenceOfObservableBlocks = do
             deadline
             Nothing
     putNextBlock tx
+
+-- | A one-second-slot chain at time 1000, matching the script evaluator's clock.
+incrementTimeHandle :: TimeHandle
+incrementTimeHandle = mkTimeHandle 1000 Fixture.systemStart eraHistoryWithoutHorizon
+
+genIncrementToPost :: ContestationPeriod -> UTCTime -> Gen (ChainContext, UTxO, PostChainTx Tx, HeadId)
+genIncrementToPost contestationPeriod deadline = do
+  (ctx, OpenState{seedTxIn, headId}, deposit, spendableUTxO, _, snapshot) <-
+    genIncrementTxWithSnapshot $ do
+      ctx <- genHydraContextFor 1
+      let configured = ctx{ctxContestationPeriod = contestationPeriod, ctxDepositPeriod = 120}
+      (_, st@OpenState{headId}) <- genStOpen configured
+      deposited <- genUTxOAdaOnlyOfSize 1
+      let tx = depositTx (ctxNetworkId configured) Fixture.pparams headId (mkSimpleBlueprintTx deposited) 900 deadline Nothing
+      pure (configured, st, deposited, tx)
+  cctx <- pickChainContext ctx
+  pure
+    ( cctx
+    , spendableUTxO
+    , IncrementTx
+        { headSeed = txInToHeadSeed seedTxIn
+        , headId
+        , headParameters = ctxHeadParameters ctx
+        , incrementingSnapshot = snapshot
+        , depositTxId = getTxId $ getTxBody deposit
+        }
+    , headId
+    )
