@@ -71,361 +71,6 @@ describeWire :: ApiEncoding -> ByteString -> Text
 instance GHC.Show.Show Hydra.API.WireFormat.ApiEncoding
 instance GHC.Classes.Eq Hydra.API.WireFormat.ApiEncoding
 
-
--- | Orphan <a>ToCBOR</a> / <a>FromCBOR</a> instances for third-party types
---   that appear on the CBOR-encoded API surface.
-module Hydra.CBOR.Orphans
-instance Cardano.Binary.ToCBOR.ToCBOR Data.Aeson.Types.Internal.Value
-instance Cardano.Binary.FromCBOR.FromCBOR Data.Aeson.Types.Internal.Value
-instance Cardano.Binary.ToCBOR.ToCBOR Network.Socket.Types.PortNumber
-instance Cardano.Binary.FromCBOR.FromCBOR Network.Socket.Types.PortNumber
-
-
--- | Specifies the <i>Head-Chain Interaction</i> part of the protocol
---   
---   Incoming and outgoing on-chain transactions are modelled respectively
---   as <a>OnChainTx</a> and <a>PostChainTx</a> which are data type that
---   abstracts away the details of the structure of the transaction.
-module Hydra.Chain
-
--- | Hardcoded limit for maximum number of parties in a head protocol. A
---   too high number would be detected by property and acceptance tests.
-maximumNumberOfParties :: Int
-
--- | Data type used to post transactions on chain. It holds everything to
---   construct corresponding Head protocol transactions. TODO: somehow
---   merge HeadSeed/HeadId
-data PostChainTx tx
-InitTx :: [OnChainId] -> HeadParameters -> PostChainTx tx
-[$sel:participants:InitTx] :: PostChainTx tx -> [OnChainId]
-[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
-IncrementTx :: HeadSeed -> HeadId -> HeadParameters -> ConfirmedSnapshot tx -> TxIdType tx -> PostChainTx tx
-[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
-[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
-[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
-[$sel:incrementingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
-
--- | Which deposit this increment was posted for. Not an input to building
---   the transaction: <a>increment</a> takes the deposit from
---   <a>$sel:incrementingSnapshot:InitTx</a>, since only the deposit bound
---   into the signed snapshot can validate on-chain. Kept as a record of
---   the choice, for the offline-mode chain and for tests asserting which
---   deposit was claimed.
-[$sel:depositTxId:InitTx] :: PostChainTx tx -> TxIdType tx
-RecoverTx :: HeadId -> TxIdType tx -> ChainSlot -> UTxOType tx -> PostChainTx tx
-[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
-[$sel:recoverTxId:InitTx] :: PostChainTx tx -> TxIdType tx
-[$sel:deadline:InitTx] :: PostChainTx tx -> ChainSlot
-[$sel:recoverUTxO:InitTx] :: PostChainTx tx -> UTxOType tx
-DecrementTx :: HeadSeed -> HeadId -> HeadParameters -> ConfirmedSnapshot tx -> PostChainTx tx
-[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
-[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
-[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
-[$sel:decrementingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
-CloseTx :: HeadId -> HeadParameters -> SnapshotVersion -> ConfirmedSnapshot tx -> PostChainTx tx
-[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
-[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
-[$sel:openVersion:InitTx] :: PostChainTx tx -> SnapshotVersion
-[$sel:closingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
-ContestTx :: HeadId -> HeadParameters -> SnapshotVersion -> ConfirmedSnapshot tx -> PostChainTx tx
-[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
-[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
-[$sel:openVersion:InitTx] :: PostChainTx tx -> SnapshotVersion
-[$sel:contestingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
-
--- | Full fanout of a closed head. The closed datum commits to exactly the
---   fan-out-able set, i.e. <a>$sel:utxo:InitTx</a> plus whichever of the
---   pending commit / decommit still applies at the on-chain version, so
---   that union is both what is distributed and what the membership proof
---   is built against.
-FanoutTx :: UTxOType tx -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> HeadSeed -> UTCTime -> PostChainTx tx
-[$sel:utxo:InitTx] :: PostChainTx tx -> UTxOType tx
-[$sel:utxoToCommit:InitTx] :: PostChainTx tx -> Maybe (UTxOType tx)
-[$sel:utxoToDecommit:InitTx] :: PostChainTx tx -> Maybe (UTxOType tx)
-[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
-[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
-
--- | Non-final partial fanout of a user-selected subset. Distributes
---   <a>$sel:utxoToDistribute:InitTx</a> (dynamically chunked to fit) and
---   leaves the head in the <tt>FanoutProgress</tt> state without burning
---   tokens. <a>$sel:utxoForProof:InitTx</a> is the UTxO the current
---   on-chain datum commits to: everything still in the head.
-PartialFanoutTx :: UTxOType tx -> UTxOType tx -> HeadSeed -> UTCTime -> PostChainTx tx
-[$sel:utxoToDistribute:InitTx] :: PostChainTx tx -> UTxOType tx
-[$sel:utxoForProof:InitTx] :: PostChainTx tx -> UTxOType tx
-[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
-[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
-
--- | Final partial fanout: distributes everything still in the head, which
---   is exactly what the <tt>FanoutProgress</tt> datum commits to, and
---   burns the tokens.
-FinalPartialFanoutTx :: UTxOType tx -> HeadSeed -> UTCTime -> PostChainTx tx
-[$sel:utxoToDistribute:InitTx] :: PostChainTx tx -> UTxOType tx
-[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
-[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
-
--- | Describes transactions as seen on chain. Holds as minimal information
---   as possible to simplify observing the chain.
-data OnChainTx tx
-OnInitTx :: HeadId -> HeadSeed -> HeadParameters -> [OnChainId] -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:headSeed:OnInitTx] :: OnChainTx tx -> HeadSeed
-[$sel:headParameters:OnInitTx] :: OnChainTx tx -> HeadParameters
-[$sel:participants:OnInitTx] :: OnChainTx tx -> [OnChainId]
-OnDepositTx :: HeadId -> TxIdType tx -> UTxOType tx -> UTCTime -> UTCTime -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:depositTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
-[$sel:deposited:OnInitTx] :: OnChainTx tx -> UTxOType tx
-[$sel:created:OnInitTx] :: OnChainTx tx -> UTCTime
-[$sel:deadline:OnInitTx] :: OnChainTx tx -> UTCTime
-OnRecoverTx :: HeadId -> TxIdType tx -> UTxOType tx -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:recoveredTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
-[$sel:recoveredUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
-OnIncrementTx :: HeadId -> SnapshotVersion -> TxIdType tx -> SnapshotNumber -> MultiSignature (Snapshot tx) -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:newVersion:OnInitTx] :: OnChainTx tx -> SnapshotVersion
-[$sel:depositTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
-[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
-[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
-OnDecrementTx :: HeadId -> SnapshotVersion -> UTxOType tx -> SnapshotNumber -> MultiSignature (Snapshot tx) -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:newVersion:OnInitTx] :: OnChainTx tx -> SnapshotVersion
-[$sel:distributedUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
-[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
-[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
-OnCloseTx :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot tx) -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
-[$sel:contestationDeadline:OnInitTx] :: OnChainTx tx -> UTCTime
-[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
-OnContestTx :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot tx) -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
-[$sel:contestationDeadline:OnInitTx] :: OnChainTx tx -> UTCTime
-[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
-OnFanoutTx :: HeadId -> UTxOType tx -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:fanoutUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
-OnPartialFanoutTx :: HeadId -> UTxOType tx -> OnChainTx tx
-[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
-[$sel:distributedOutputs:OnInitTx] :: OnChainTx tx -> UTxOType tx
-
--- | Exceptions thrown by <a>$sel:postTx:Chain</a>.
-data PostTxError tx
-NoSeedInput :: PostTxError tx
-InvalidSeed :: HeadSeed -> PostTxError tx
-[$sel:headSeed:NoSeedInput] :: PostTxError tx -> HeadSeed
-InvalidHeadId :: HeadId -> PostTxError tx
-[$sel:headId:NoSeedInput] :: PostTxError tx -> HeadId
-
--- | Committing byron addresses is not supported.
-UnsupportedLegacyOutput :: Address ByronAddr -> PostTxError tx
-[$sel:byronAddress:NoSeedInput] :: PostTxError tx -> Address ByronAddr
-DepositTooLow :: Coin -> Coin -> PostTxError tx
-[$sel:providedValue:NoSeedInput] :: PostTxError tx -> Coin
-[$sel:minimumValue:NoSeedInput] :: PostTxError tx -> Coin
-
--- | The deposit is too large: the increment transaction claiming it would
---   exceed layer 1 ledger limits (estimated sizes include a balancing
---   margin).
-DepositTooLarge :: Natural -> Natural -> Natural -> Natural -> PostTxError tx
-[$sel:estimatedTxSize:NoSeedInput] :: PostTxError tx -> Natural
-[$sel:maximumTxSize:NoSeedInput] :: PostTxError tx -> Natural
-[$sel:estimatedValueSize:NoSeedInput] :: PostTxError tx -> Natural
-[$sel:maximumValueSize:NoSeedInput] :: PostTxError tx -> Natural
-InvalidStateToPost :: PostChainTx tx -> ChainStateType tx -> PostTxError tx
-[$sel:txTried:NoSeedInput] :: PostTxError tx -> PostChainTx tx
-[$sel:chainState:NoSeedInput] :: PostTxError tx -> ChainStateType tx
-NotEnoughFuel :: tx -> PostTxError tx
-[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
-NoFuelUTXOFound :: tx -> PostTxError tx
-[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
-
--- | Script execution failed when finalizing a transaction in the wallet.
---   XXX: Ideally we want a cardano-api type with corresponding JSON
---   instance here. But the wallet still uses ledger types and we don't
---   want to copy the conversion from ledger
---   <tt>TransactionScriptFailure</tt> to the cardano-api
---   <tt>ScriptExecutionError</tt> type.
-ScriptFailedInWallet :: Text -> Text -> tx -> PostTxError tx
-[$sel:redeemerPtr:NoSeedInput] :: PostTxError tx -> Text
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
-
--- | A generic error happened when finalizing a transaction in the wallet.
-InternalWalletError :: UTxOType tx -> Text -> tx -> PostTxError tx
-[$sel:headUTxO:NoSeedInput] :: PostTxError tx -> UTxOType tx
-[$sel:reason:NoSeedInput] :: PostTxError tx -> Text
-[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
-
--- | An error occurred when submitting a transaction to the cardano-node.
-FailedToPostTx :: Text -> tx -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
-FailedToConstructCloseTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructContestTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructDepositTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructRecoverTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructIncrementTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructDecrementTx :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-FailedToConstructFanoutTx :: PostTxError tx
-FailedToConstructPartialFanoutTx :: PostTxError tx
-
--- | Another node already posted this partial fanout step; the chain
---   observation loop will emit the correct next step automatically.
-StalePartialFanoutTx :: PostTxError tx
-ContestationDeadlineOutsideTimeHorizon :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-InvalidTokenRequest :: [(PolicyId, PolicyAssets)] -> PostTxError tx
-
--- | An unexpected assertion (a call to <a>error</a>, e.g. from the
---   underlying ledger libraries) fired while constructing or posting a
---   transaction. Reported instead of crashing the node.
-UnexpectedPostTxError :: Text -> PostTxError tx
-[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
-
--- | A non empty sequence of chain states that can be rolled back. This is
---   expected to be constructed by using the smart constructor
---   <a>initHistory</a>.
-data ChainStateHistory tx
-UnsafeChainStateHistory :: NonEmpty (ChainStateType tx) -> ChainPointType tx -> ChainStateType tx -> ChainStateHistory tx
-
--- | The sequence of known chain states, ordered from most recent to
---   oldest. These contain notable state observed on-chain to be able to
---   interact with Hydra heads.
-[$sel:history:UnsafeChainStateHistory] :: ChainStateHistory tx -> NonEmpty (ChainStateType tx)
-
--- | The last known chain point, which may be used to continue observing
---   the chain.
-[$sel:lastKnown:UnsafeChainStateHistory] :: ChainStateHistory tx -> ChainPointType tx
-
--- | The default chain state to fall back to when rolling back beyond known
---   history.
-[$sel:defaultChainState:UnsafeChainStateHistory] :: ChainStateHistory tx -> ChainStateType tx
-currentState :: ChainStateHistory tx -> ChainStateType tx
-
--- | Record a new chain state in history. Also ensures the
---   <a>$sel:lastKnown:UnsafeChainStateHistory</a> point is updated
---   accordingly.
-pushNewState :: IsChainState tx => ChainStateType tx -> ChainStateHistory tx -> ChainStateHistory tx
-
--- | Update the last known chain point. Use <a>pushNewState</a> if you have
---   a full 'ChainStateType tx'.
-setLastKnown :: ChainPointType tx -> ChainStateHistory tx -> ChainStateHistory tx
-initHistory :: IsChainState tx => ChainStateType tx -> ChainStateHistory tx
-rollbackHistory :: IsChainState tx => ChainSlot -> ChainStateHistory tx -> ChainStateHistory tx
-
--- | Get the known prefix of all the ChainStateHistory.
-prefixOf :: IsChainState tx => ChainStateHistory tx -> NonEmpty (ChainPointType tx)
-
--- | Handle to interface with the main chain network
-data Chain tx m
-Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> (ConfirmedSnapshot tx -> Either Value ()) -> Chain tx m
-
--- | Construct and send a transaction to the main chain corresponding to
---   the given <a>PostChainTx</a> description. This function is not
---   expected to block, so it is only responsible for submitting, but it
---   should validate the created transaction against a reasonable local
---   view of the chain and throw an exception when invalid.
---   
---   Does at least throw <a>PostTxError</a>.
-[$sel:postTx:Chain] :: Chain tx m -> MonadThrow m => PostChainTx tx -> m ()
-
--- | Create a deposit transaction using user provided utxos (zero or many)
---   , _blueprint_ transaction which spends these outputs and a deadline
---   for their inclusion into L2. The current confirmed snapshot serves as
---   the basis for a dry-run increment transaction rejecting deposits which
---   could never be claimed. Errors are handled at the call site.
-[$sel:draftDepositTx:Chain] :: Chain tx m -> MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)
-
--- | Submit a cardano transaction.
---   
---   Throws at least <a>PostTxError</a>.
---   
---   XXX: While technically they could be any of 'PostTxError tx', only
---   <a>FailedToPostTx</a> errors are expected here.
-[$sel:submitTx:Chain] :: Chain tx m -> MonadThrow m => tx -> m ()
-[$sel:checkNonADAAssets:Chain] :: Chain tx m -> ConfirmedSnapshot tx -> Either Value ()
-data ChainEvent tx
-
--- | Indicates a head protocol transaction has been observed.
-Observation :: OnChainTx tx -> ChainStateType tx -> ChainEvent tx
-[$sel:observedTx:Observation] :: ChainEvent tx -> OnChainTx tx
-[$sel:newChainState:Observation] :: ChainEvent tx -> ChainStateType tx
-Rollback :: UTCTime -> ChainStateType tx -> ChainEvent tx
-[$sel:chainTime:Observation] :: ChainEvent tx -> UTCTime
-[$sel:rolledBackChainState:Observation] :: ChainEvent tx -> ChainStateType tx
-
--- | Indicate time has advanced on the chain. This is deliberately not a
---   ChainStateType because state updates are only expected upon
---   <a>Observation</a> or<a>Rollback</a>.
---   
---   NOTE: While the type does not guarantee that the UTCTime and the slot
---   in ChainPointType tx are consistent the alternative would be provide
---   the means to do the conversion. For Cardano, this would be a
---   systemStart and eraHistory.. which is annoying and if it's kept in the
---   chain layer, it would mean another round trip / state to keep there.
-Tick :: UTCTime -> ChainPointType tx -> ChainEvent tx
-[$sel:chainTime:Observation] :: ChainEvent tx -> UTCTime
-[$sel:chainPoint:Observation] :: ChainEvent tx -> ChainPointType tx
-
--- | Event to re-ingest errors from <a>$sel:postTx:Chain</a> for further
---   processing.
-PostTxError :: PostChainTx tx -> PostTxError tx -> Maybe tx -> ChainEvent tx
-[$sel:postChainTx:Observation] :: ChainEvent tx -> PostChainTx tx
-[$sel:postTxError:Observation] :: ChainEvent tx -> PostTxError tx
-[$sel:failingTx:Observation] :: ChainEvent tx -> Maybe tx
-
--- | A callback indicating a 'ChainEvent tx' happened. Most importantly the
---   <a>Observation</a> of a relevant Hydra transaction.
-type ChainCallback tx m = ChainEvent tx -> m ()
-
--- | A type tying both posting and observing transactions into a single
---   <i>Component</i>.
-type ChainComponent tx m a = ChainCallback tx m -> (Chain tx m -> m a) -> m a
-
--- | Stable, bounded names for L1 operation telemetry.
-postChainTxName :: PostChainTx tx -> Text
-instance GHC.Generics.Generic (Hydra.Chain.PostChainTx tx)
-instance GHC.Generics.Generic (Hydra.Chain.OnChainTx tx)
-instance GHC.Generics.Generic (Hydra.Chain.PostTxError tx)
-instance GHC.Generics.Generic (Hydra.Chain.ChainStateHistory tx)
-instance GHC.Generics.Generic (Hydra.Chain.ChainEvent tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.Chain.PostChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.Chain.PostChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.PostChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.PostChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.Chain.OnChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.Chain.OnChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.OnChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.OnChainTx tx)
-instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.Chain.PostTxError tx)
-instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.Chain.PostTxError tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.PostTxError tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.PostTxError tx)
-instance (GHC.Classes.Eq (Hydra.Chain.ChainState.ChainPointType tx), GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.Chain.ChainStateHistory tx)
-instance (GHC.Show.Show (Hydra.Chain.ChainState.ChainPointType tx), GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.Chain.ChainStateHistory tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => GHC.Classes.Eq (Hydra.Chain.ChainEvent tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => GHC.Show.Show (Hydra.Chain.ChainEvent tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainEvent tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainEvent tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.ChainEvent tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.ChainEvent tx)
-instance Hydra.Chain.ChainState.IsChainState tx => GHC.Exception.Type.Exception (Hydra.Chain.PostTxError tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.PostTxError tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.PostTxError tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.OnChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.OnChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.PostChainTx tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.PostChainTx tx)
-
 module Hydra.Chain.Blockfrost.Client
 data APIBlockfrostError
 BlockfrostError :: Text -> APIBlockfrostError
@@ -504,8 +149,6 @@ queryGenesisParameters :: BlockfrostClientT IO Genesis
 --   Can throw at least <tt>NewScriptRegistryException</tt> on failure.
 queryScriptRegistry :: NetworkId -> [TxId] -> BlockfrostClientT IO ScriptRegistry
 queryEraHistory :: BlockfrostClientT IO EraHistory
-queryProtocolParameters :: MonadIO m => BlockfrostClientT m (PParams LedgerEra)
-queryStakePools :: BlockfrostClientT IO (Set PoolId)
 
 -- | Maximum number of retries for transient Blockfrost errors.
 maxRetries :: Int
@@ -535,6 +178,7 @@ runBlockfrostM :: (MonadIO m, MonadThrow m) => Project -> BlockfrostClientT IO a
 --   Blockfrost (eventual consistency), retrying with <a>awaitPolicy</a>
 --   before giving up with <a>FailedUTxOForHash</a>.
 queryUTxOByTxIn :: NetworkId -> [TxIn] -> BlockfrostClientT IO UTxO
+queryProtocolParameters :: MonadIO m => BlockfrostClientT m (PParams LedgerEra)
 scriptTypeToPlutusVersion :: ScriptType -> Maybe Language
 toCardanoUTxO :: NetworkId -> TxIn -> Address -> Maybe ScriptHash -> Maybe DatumHash -> [Amount] -> Maybe InlineDatum -> BlockfrostClientT IO UTxO
 toCardanoValue :: [Amount] -> BlockfrostClientT IO Value
@@ -568,6 +212,7 @@ queryUTxOFor :: NetworkId -> VerificationKey PaymentKey -> BlockfrostClientT IO 
 -- | Query the Blockfrost API for <a>Genesis</a> and convert to cardano
 --   <a>ChainPoint</a>.
 queryTip :: BlockfrostClientT IO ChainPoint
+queryStakePools :: BlockfrostClientT IO (Set PoolId)
 awaitTransaction :: NetworkId -> Tx -> VerificationKey PaymentKey -> BlockfrostClientT IO UTxO
 
 -- | Wait for the transaction to be included and return its outputs paying
@@ -1195,6 +840,353 @@ buildScriptPublishingTxs :: MonadThrow m => PParams LedgerEra -> SystemStart -> 
 instance GHC.Show.Show Hydra.Chain.ScriptRegistry.PublishScriptException
 instance GHC.Exception.Type.Exception Hydra.Chain.ScriptRegistry.PublishScriptException
 
+module Hydra.Chain.Types
+
+-- | Hardcoded limit for maximum number of parties in a head protocol. A
+--   too high number would be detected by property and acceptance tests.
+maximumNumberOfParties :: Int
+
+-- | Data type used to post transactions on chain. It holds everything to
+--   construct corresponding Head protocol transactions. TODO: somehow
+--   merge HeadSeed/HeadId
+data PostChainTx tx
+InitTx :: [OnChainId] -> HeadParameters -> PostChainTx tx
+[$sel:participants:InitTx] :: PostChainTx tx -> [OnChainId]
+[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
+IncrementTx :: HeadSeed -> HeadId -> HeadParameters -> ConfirmedSnapshot tx -> TxIdType tx -> PostChainTx tx
+[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
+[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
+[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
+[$sel:incrementingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
+
+-- | Which deposit this increment was posted for. Not an input to building
+--   the transaction: <a>increment</a> takes the deposit from
+--   <a>$sel:incrementingSnapshot:InitTx</a>, since only the deposit bound
+--   into the signed snapshot can validate on-chain. Kept as a record of
+--   the choice, for the offline-mode chain and for tests asserting which
+--   deposit was claimed.
+[$sel:depositTxId:InitTx] :: PostChainTx tx -> TxIdType tx
+RecoverTx :: HeadId -> TxIdType tx -> ChainSlot -> UTxOType tx -> PostChainTx tx
+[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
+[$sel:recoverTxId:InitTx] :: PostChainTx tx -> TxIdType tx
+[$sel:deadline:InitTx] :: PostChainTx tx -> ChainSlot
+[$sel:recoverUTxO:InitTx] :: PostChainTx tx -> UTxOType tx
+DecrementTx :: HeadSeed -> HeadId -> HeadParameters -> ConfirmedSnapshot tx -> PostChainTx tx
+[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
+[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
+[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
+[$sel:decrementingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
+CloseTx :: HeadId -> HeadParameters -> SnapshotVersion -> ConfirmedSnapshot tx -> PostChainTx tx
+[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
+[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
+[$sel:openVersion:InitTx] :: PostChainTx tx -> SnapshotVersion
+[$sel:closingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
+ContestTx :: HeadId -> HeadParameters -> SnapshotVersion -> ConfirmedSnapshot tx -> PostChainTx tx
+[$sel:headId:InitTx] :: PostChainTx tx -> HeadId
+[$sel:headParameters:InitTx] :: PostChainTx tx -> HeadParameters
+[$sel:openVersion:InitTx] :: PostChainTx tx -> SnapshotVersion
+[$sel:contestingSnapshot:InitTx] :: PostChainTx tx -> ConfirmedSnapshot tx
+
+-- | Full fanout of a closed head. The closed datum commits to exactly the
+--   fan-out-able set, i.e. <a>$sel:utxo:InitTx</a> plus whichever of the
+--   pending commit / decommit still applies at the on-chain version, so
+--   that union is both what is distributed and what the membership proof
+--   is built against.
+FanoutTx :: UTxOType tx -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> HeadSeed -> UTCTime -> PostChainTx tx
+[$sel:utxo:InitTx] :: PostChainTx tx -> UTxOType tx
+[$sel:utxoToCommit:InitTx] :: PostChainTx tx -> Maybe (UTxOType tx)
+[$sel:utxoToDecommit:InitTx] :: PostChainTx tx -> Maybe (UTxOType tx)
+[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
+[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
+
+-- | Non-final partial fanout of a user-selected subset. Distributes
+--   <a>$sel:utxoToDistribute:InitTx</a> (dynamically chunked to fit) and
+--   leaves the head in the <tt>FanoutProgress</tt> state without burning
+--   tokens. <a>$sel:utxoForProof:InitTx</a> is the UTxO the current
+--   on-chain datum commits to: everything still in the head.
+PartialFanoutTx :: UTxOType tx -> UTxOType tx -> HeadSeed -> UTCTime -> PostChainTx tx
+[$sel:utxoToDistribute:InitTx] :: PostChainTx tx -> UTxOType tx
+[$sel:utxoForProof:InitTx] :: PostChainTx tx -> UTxOType tx
+[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
+[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
+
+-- | Final partial fanout: distributes everything still in the head, which
+--   is exactly what the <tt>FanoutProgress</tt> datum commits to, and
+--   burns the tokens.
+FinalPartialFanoutTx :: UTxOType tx -> HeadSeed -> UTCTime -> PostChainTx tx
+[$sel:utxoToDistribute:InitTx] :: PostChainTx tx -> UTxOType tx
+[$sel:headSeed:InitTx] :: PostChainTx tx -> HeadSeed
+[$sel:contestationDeadline:InitTx] :: PostChainTx tx -> UTCTime
+
+-- | Describes transactions as seen on chain. Holds as minimal information
+--   as possible to simplify observing the chain.
+data OnChainTx tx
+OnInitTx :: HeadId -> HeadSeed -> HeadParameters -> [OnChainId] -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:headSeed:OnInitTx] :: OnChainTx tx -> HeadSeed
+[$sel:headParameters:OnInitTx] :: OnChainTx tx -> HeadParameters
+[$sel:participants:OnInitTx] :: OnChainTx tx -> [OnChainId]
+OnDepositTx :: HeadId -> TxIdType tx -> UTxOType tx -> UTCTime -> UTCTime -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:depositTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
+[$sel:deposited:OnInitTx] :: OnChainTx tx -> UTxOType tx
+[$sel:created:OnInitTx] :: OnChainTx tx -> UTCTime
+[$sel:deadline:OnInitTx] :: OnChainTx tx -> UTCTime
+OnRecoverTx :: HeadId -> TxIdType tx -> UTxOType tx -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:recoveredTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
+[$sel:recoveredUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
+OnIncrementTx :: HeadId -> SnapshotVersion -> TxIdType tx -> SnapshotNumber -> MultiSignature (Snapshot tx) -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:newVersion:OnInitTx] :: OnChainTx tx -> SnapshotVersion
+[$sel:depositTxId:OnInitTx] :: OnChainTx tx -> TxIdType tx
+[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
+[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
+OnDecrementTx :: HeadId -> SnapshotVersion -> UTxOType tx -> SnapshotNumber -> MultiSignature (Snapshot tx) -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:newVersion:OnInitTx] :: OnChainTx tx -> SnapshotVersion
+[$sel:distributedUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
+[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
+[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
+OnCloseTx :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot tx) -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
+[$sel:contestationDeadline:OnInitTx] :: OnChainTx tx -> UTCTime
+[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
+OnContestTx :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot tx) -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:snapshotNumber:OnInitTx] :: OnChainTx tx -> SnapshotNumber
+[$sel:contestationDeadline:OnInitTx] :: OnChainTx tx -> UTCTime
+[$sel:signatures:OnInitTx] :: OnChainTx tx -> MultiSignature (Snapshot tx)
+OnFanoutTx :: HeadId -> UTxOType tx -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:fanoutUTxO:OnInitTx] :: OnChainTx tx -> UTxOType tx
+OnPartialFanoutTx :: HeadId -> UTxOType tx -> OnChainTx tx
+[$sel:headId:OnInitTx] :: OnChainTx tx -> HeadId
+[$sel:distributedOutputs:OnInitTx] :: OnChainTx tx -> UTxOType tx
+
+-- | Errors from constructing or submitting a chain transaction.
+data PostTxError tx
+NoSeedInput :: PostTxError tx
+InvalidSeed :: HeadSeed -> PostTxError tx
+[$sel:headSeed:NoSeedInput] :: PostTxError tx -> HeadSeed
+InvalidHeadId :: HeadId -> PostTxError tx
+[$sel:headId:NoSeedInput] :: PostTxError tx -> HeadId
+
+-- | Committing byron addresses is not supported.
+UnsupportedLegacyOutput :: Address ByronAddr -> PostTxError tx
+[$sel:byronAddress:NoSeedInput] :: PostTxError tx -> Address ByronAddr
+DepositTooLow :: Coin -> Coin -> PostTxError tx
+[$sel:providedValue:NoSeedInput] :: PostTxError tx -> Coin
+[$sel:minimumValue:NoSeedInput] :: PostTxError tx -> Coin
+
+-- | The deposit is too large: the increment transaction claiming it would
+--   exceed layer 1 ledger limits (estimated sizes include a balancing
+--   margin).
+DepositTooLarge :: Natural -> Natural -> Natural -> Natural -> PostTxError tx
+[$sel:estimatedTxSize:NoSeedInput] :: PostTxError tx -> Natural
+[$sel:maximumTxSize:NoSeedInput] :: PostTxError tx -> Natural
+[$sel:estimatedValueSize:NoSeedInput] :: PostTxError tx -> Natural
+[$sel:maximumValueSize:NoSeedInput] :: PostTxError tx -> Natural
+InvalidStateToPost :: PostChainTx tx -> ChainStateType tx -> PostTxError tx
+[$sel:txTried:NoSeedInput] :: PostTxError tx -> PostChainTx tx
+[$sel:chainState:NoSeedInput] :: PostTxError tx -> ChainStateType tx
+NotEnoughFuel :: tx -> PostTxError tx
+[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
+NoFuelUTXOFound :: tx -> PostTxError tx
+[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
+
+-- | Script execution failed when finalizing a transaction in the wallet.
+--   XXX: Ideally we want a cardano-api type with corresponding JSON
+--   instance here. But the wallet still uses ledger types and we don't
+--   want to copy the conversion from ledger
+--   <tt>TransactionScriptFailure</tt> to the cardano-api
+--   <tt>ScriptExecutionError</tt> type.
+ScriptFailedInWallet :: Text -> Text -> tx -> PostTxError tx
+[$sel:redeemerPtr:NoSeedInput] :: PostTxError tx -> Text
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
+
+-- | A generic error happened when finalizing a transaction in the wallet.
+InternalWalletError :: UTxOType tx -> Text -> tx -> PostTxError tx
+[$sel:headUTxO:NoSeedInput] :: PostTxError tx -> UTxOType tx
+[$sel:reason:NoSeedInput] :: PostTxError tx -> Text
+[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
+
+-- | An error occurred when submitting a transaction to the cardano-node.
+FailedToPostTx :: Text -> tx -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+[$sel:failingTx:NoSeedInput] :: PostTxError tx -> tx
+FailedToConstructCloseTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructContestTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructDepositTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructRecoverTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructIncrementTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructDecrementTx :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+FailedToConstructFanoutTx :: PostTxError tx
+FailedToConstructPartialFanoutTx :: PostTxError tx
+
+-- | Another node already posted this partial fanout step; the chain
+--   observation loop will emit the correct next step automatically.
+StalePartialFanoutTx :: PostTxError tx
+ContestationDeadlineOutsideTimeHorizon :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+InvalidTokenRequest :: [(PolicyId, PolicyAssets)] -> PostTxError tx
+
+-- | An unexpected assertion (a call to <a>error</a>, e.g. from the
+--   underlying ledger libraries) fired while constructing or posting a
+--   transaction. Reported instead of crashing the node.
+UnexpectedPostTxError :: Text -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+
+-- | A non empty sequence of chain states that can be rolled back. This is
+--   expected to be constructed by using the smart constructor
+--   <a>initHistory</a>.
+data ChainStateHistory tx
+UnsafeChainStateHistory :: NonEmpty (ChainStateType tx) -> ChainPointType tx -> ChainStateType tx -> ChainStateHistory tx
+
+-- | The sequence of known chain states, ordered from most recent to
+--   oldest. These contain notable state observed on-chain to be able to
+--   interact with Hydra heads.
+[$sel:history:UnsafeChainStateHistory] :: ChainStateHistory tx -> NonEmpty (ChainStateType tx)
+
+-- | The last known chain point, which may be used to continue observing
+--   the chain.
+[$sel:lastKnown:UnsafeChainStateHistory] :: ChainStateHistory tx -> ChainPointType tx
+
+-- | The default chain state to fall back to when rolling back beyond known
+--   history.
+[$sel:defaultChainState:UnsafeChainStateHistory] :: ChainStateHistory tx -> ChainStateType tx
+currentState :: ChainStateHistory tx -> ChainStateType tx
+
+-- | Record a new chain state in history. Also ensures the
+--   <a>$sel:lastKnown:UnsafeChainStateHistory</a> point is updated
+--   accordingly.
+pushNewState :: IsChainState tx => ChainStateType tx -> ChainStateHistory tx -> ChainStateHistory tx
+
+-- | Update the last known chain point. Use <a>pushNewState</a> if you have
+--   a full 'ChainStateType tx'.
+setLastKnown :: ChainPointType tx -> ChainStateHistory tx -> ChainStateHistory tx
+initHistory :: IsChainState tx => ChainStateType tx -> ChainStateHistory tx
+rollbackHistory :: IsChainState tx => ChainSlot -> ChainStateHistory tx -> ChainStateHistory tx
+
+-- | Get the known prefix of all the ChainStateHistory.
+prefixOf :: IsChainState tx => ChainStateHistory tx -> NonEmpty (ChainPointType tx)
+data ChainEvent tx
+
+-- | Indicates a head protocol transaction has been observed.
+Observation :: OnChainTx tx -> ChainStateType tx -> ChainEvent tx
+[$sel:observedTx:Observation] :: ChainEvent tx -> OnChainTx tx
+[$sel:newChainState:Observation] :: ChainEvent tx -> ChainStateType tx
+Rollback :: UTCTime -> ChainStateType tx -> ChainEvent tx
+[$sel:chainTime:Observation] :: ChainEvent tx -> UTCTime
+[$sel:rolledBackChainState:Observation] :: ChainEvent tx -> ChainStateType tx
+
+-- | Indicate time has advanced on the chain. This is deliberately not a
+--   ChainStateType because state updates are only expected upon
+--   <a>Observation</a> or<a>Rollback</a>.
+--   
+--   NOTE: While the type does not guarantee that the UTCTime and the slot
+--   in ChainPointType tx are consistent the alternative would be provide
+--   the means to do the conversion. For Cardano, this would be a
+--   systemStart and eraHistory.. which is annoying and if it's kept in the
+--   chain layer, it would mean another round trip / state to keep there.
+Tick :: UTCTime -> ChainPointType tx -> ChainEvent tx
+[$sel:chainTime:Observation] :: ChainEvent tx -> UTCTime
+[$sel:chainPoint:Observation] :: ChainEvent tx -> ChainPointType tx
+
+-- | Event to re-ingest errors from <tt>postTx</tt> for further processing.
+PostTxError :: PostChainTx tx -> PostTxError tx -> Maybe tx -> ChainEvent tx
+[$sel:postChainTx:Observation] :: ChainEvent tx -> PostChainTx tx
+[$sel:postTxError:Observation] :: ChainEvent tx -> PostTxError tx
+[$sel:failingTx:Observation] :: ChainEvent tx -> Maybe tx
+
+-- | Stable, bounded names for L1 operation telemetry.
+postChainTxName :: PostChainTx tx -> Text
+instance GHC.Generics.Generic (Hydra.Chain.Types.PostChainTx tx)
+instance GHC.Generics.Generic (Hydra.Chain.Types.OnChainTx tx)
+instance GHC.Generics.Generic (Hydra.Chain.Types.PostTxError tx)
+instance GHC.Generics.Generic (Hydra.Chain.Types.ChainStateHistory tx)
+instance GHC.Generics.Generic (Hydra.Chain.Types.ChainEvent tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.Chain.Types.PostChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.Chain.Types.PostChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.Types.PostChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.Types.PostChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.Types.PostTxError tx)
+instance (GHC.Classes.Eq (Hydra.Chain.ChainState.ChainPointType tx), GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.Chain.Types.ChainStateHistory tx)
+instance (GHC.Show.Show (Hydra.Chain.ChainState.ChainPointType tx), GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.Chain.Types.ChainStateHistory tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => GHC.Classes.Eq (Hydra.Chain.Types.ChainEvent tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => GHC.Show.Show (Hydra.Chain.Types.ChainEvent tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.Types.ChainEvent tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Hydra.Chain.ChainState.IsChainState tx) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.Types.ChainEvent tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.Types.ChainEvent tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.Types.ChainEvent tx)
+instance Hydra.Chain.ChainState.IsChainState tx => GHC.Exception.Type.Exception (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.Types.PostTxError tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.Types.OnChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Chain.Types.PostChainTx tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Chain.Types.PostChainTx tx)
+
+
+-- | Specifies the <i>Head-Chain Interaction</i> part of the protocol
+--   
+--   Incoming and outgoing on-chain transactions are modelled respectively
+--   as <a>OnChainTx</a> and <a>PostChainTx</a> which are data type that
+--   abstracts away the details of the structure of the transaction.
+module Hydra.Chain
+
+-- | Handle to interface with the main chain network
+data Chain tx m
+Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> (ConfirmedSnapshot tx -> Either Value ()) -> Chain tx m
+
+-- | Construct and send a transaction to the main chain corresponding to
+--   the given <a>PostChainTx</a> description. This function is not
+--   expected to block, so it is only responsible for submitting, but it
+--   should validate the created transaction against a reasonable local
+--   view of the chain and throw an exception when invalid.
+--   
+--   Does at least throw <a>PostTxError</a>.
+[$sel:postTx:Chain] :: Chain tx m -> MonadThrow m => PostChainTx tx -> m ()
+
+-- | Create a deposit transaction using user provided utxos (zero or many)
+--   , _blueprint_ transaction which spends these outputs and a deadline
+--   for their inclusion into L2. The current confirmed snapshot serves as
+--   the basis for a dry-run increment transaction rejecting deposits which
+--   could never be claimed. Errors are handled at the call site.
+[$sel:draftDepositTx:Chain] :: Chain tx m -> MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)
+
+-- | Submit a cardano transaction.
+--   
+--   Throws at least <a>PostTxError</a>.
+--   
+--   XXX: While technically they could be any of 'PostTxError tx', only
+--   <a>FailedToPostTx</a> errors are expected here.
+[$sel:submitTx:Chain] :: Chain tx m -> MonadThrow m => tx -> m ()
+[$sel:checkNonADAAssets:Chain] :: Chain tx m -> ConfirmedSnapshot tx -> Either Value ()
+
+-- | A type tying both posting and observing transactions into a single
+--   <i>Component</i>.
+type ChainComponent tx m a = ChainCallback tx m -> (Chain tx m -> m a) -> m a
+
+-- | A callback indicating a 'ChainEvent tx' happened. Most importantly the
+--   <a>Observation</a> of a relevant Hydra transaction.
+type ChainCallback tx m = ChainEvent tx -> m ()
+
 module Hydra.HeadLogic.Deposit
 data DepositStatus
 Inactive :: DepositStatus
@@ -1223,18 +1215,18 @@ instance GHC.Classes.Eq Hydra.HeadLogic.Deposit.DepositStatus
 instance GHC.Generics.Generic Hydra.HeadLogic.Deposit.DepositStatus
 instance GHC.Generics.Generic (Hydra.HeadLogic.Deposit.Deposit tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Deposit.Deposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Deposit.Deposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Deposit.Deposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Deposit.Deposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Deposit.Deposit tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Deposit.TrackedDeposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Deposit.Deposit tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Deposit.Deposit tx)
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.HeadLogic.Deposit.DepositStatus
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.HeadLogic.Deposit.DepositStatus
 
@@ -1339,12 +1331,12 @@ validateClientInput :: IsTx tx => ClientInput tx -> Either AccumulatorTooLarge (
 -- | Apply the same non-forcing check with the limits supplied to the core.
 validateClientInputWith :: IsTx tx => SnapshotLimits -> ClientInput tx -> Either AccumulatorTooLarge (ClientInput tx)
 instance GHC.Generics.Generic (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ClientInput.ClientInput tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ClientInput.ClientInput tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ClientInput.ClientInput tx)
 
 
 -- | A snapshot paired with its lazy canonical signing bytes.
@@ -1357,8 +1349,8 @@ data CachedSnapshot tx
 cacheSnapshot :: IsTx tx => Snapshot tx -> CachedSnapshot tx
 snapshot :: CachedSnapshot tx -> Snapshot tx
 signingBytes :: CachedSnapshot tx -> ByteString
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
 
 module Hydra.HeadLogic.State
 
@@ -1611,10 +1603,10 @@ instance GHC.Generics.Generic (Hydra.HeadLogic.State.FinalizedSnapshot tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.State.CoordinatedHeadState tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.State.OpenState tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.State.HeadState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.HeadState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.HeadState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.HeadState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.HeadState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.HeadState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.HeadState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.HeadState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.HeadState tx)
 instance GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx) => GHC.Classes.Eq (Hydra.HeadLogic.State.IdleState tx)
 instance GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx) => GHC.Show.Show (Hydra.HeadLogic.State.IdleState tx)
 instance Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.IdleState tx)
@@ -1623,52 +1615,52 @@ instance GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx) => GHC.Classe
 instance GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx) => GHC.Show.Show (Hydra.HeadLogic.State.FinalizedState tx)
 instance Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.FinalizedState tx)
 instance Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.FinalizedState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.OpenState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.OpenState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.OpenState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.OpenState tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.SeenSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.SeenSnapshot tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.ClosedState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.ClosedState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.ClosedState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.ClosedState tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.FanoutMode tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.FanoutMode tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.FanoutMode tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.FanoutMode tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.PartialFanoutState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.PartialFanoutState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.PartialFanoutState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.PartialFanoutState tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.FinalizedSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.FinalizedSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.FinalizedSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.OpenState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.OpenState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.OpenState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.OpenState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.ClosedState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.ClosedState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.ClosedState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.ClosedState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.FanoutMode tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.FanoutMode tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.FanoutMode tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.FanoutMode tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.State.PartialFanoutState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.State.PartialFanoutState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.PartialFanoutState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.PartialFanoutState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.FinalizedSnapshot tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.HeadState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.HeadState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.OpenState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.OpenState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.CoordinatedHeadState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.FinalizedSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.CoordinatedHeadState tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.FinalizedSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.FinalizedSnapshot tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.PartialFanoutState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.PartialFanoutState tx)
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.HeadLogic.State.OnChainFanoutDatum
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.HeadLogic.State.OnChainFanoutDatum
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.FanoutMode tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.FanoutMode tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.FanoutMode tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.FanoutMode tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.ClosedState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.ClosedState tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.SeenSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.SeenSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.SeenSnapshot tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.SeenSnapshot tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.SeenSnapshot tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.FinalizedState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.State.FinalizedState tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.State.IdleState tx)
@@ -2133,7 +2125,7 @@ instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Ledger.Simple.SimpleChainState
 instance Hydra.Chain.ChainState.IsChainState Hydra.Ledger.Simple.SimpleTx
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Ledger.Simple.SimpleTxOut
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Ledger.Simple.SimpleTxOut
-instance Hydra.Tx.IsTx.IsTx Hydra.Ledger.Simple.SimpleTx
+instance Hydra.Tx.IsTx.Core.IsTx Hydra.Ledger.Simple.SimpleTx
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Ledger.Simple.SimpleTx
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Ledger.Simple.SimpleTx
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Ledger.Simple.SimpleTx
@@ -2271,57 +2263,17 @@ waitReasons :: [Text]
 networkEventsValues :: [Text]
 chainOperationsValues :: [Text]
 
-
--- | Asynchronous messaging interface to the Hydra Network, e.g to other
---   Hydra nodes.
---   
---   Concrete implementations are provided by submodules. Import those
---   instead of this one if interested in actually configuring and running
---   a real network layer.
---   
---   Incoming and outgoing messages are modelled as <tt>Message</tt> data
---   type.
-module Hydra.Network
-
--- | Interface from the application to the network layer.
-newtype Network m msg
-Network :: (msg -> m ()) -> Network m msg
-
--- | Send a <tt>msg</tt> to the whole configured hydra network including
---   ourselves.
-[$sel:broadcast:Network] :: Network m msg -> msg -> m ()
-
--- | Why the node's outbound broadcast hand-off is reporting itself
---   stalled.
---   
---   The two conditions are not interchangeable, and conflating them
---   misreports a healthy network: <a>NoProgress</a> means nothing is
---   getting through at all, while <a>BacklogFull</a> also fires on a
---   producer outrunning a consumer that is still delivering, just not fast
---   enough. Anything telling a client or an operator about a stall should
---   say which one it saw rather than blaming reachability.
-data StallReason
-
--- | Nothing has completed for longer than the allowed period, so the
---   network cannot currently be reached.
-NoProgress :: StallReason
-
--- | The hand-off holds more than it would drain within the allowed period
---   at its recent rate, or its maximum. A fast client can cause this
---   against a network that is still delivering.
-BacklogFull :: StallReason
+module Hydra.Network.Types
+readPort :: MonadFail m => String -> m PortNumber
+newtype NodeId
+NodeId :: Text -> NodeId
+[$sel:nodeId:NodeId] :: NodeId -> Text
 data Host
 Host :: Text -> PortNumber -> Host
 [$sel:hostname:Host] :: Host -> Text
 [$sel:port:Host] :: Host -> PortNumber
-newtype ProtocolVersion
-ProtocolVersion :: Natural -> ProtocolVersion
-newtype NodeId
-NodeId :: Text -> NodeId
-[$sel:nodeId:NodeId] :: NodeId -> Text
-data WhichEtcd
-EmbeddedEtcd :: WhichEtcd
-SystemEtcd :: WhichEtcd
+showHost :: Host -> String
+readHost :: MonadFail m => String -> m Host
 data Connectivity
 
 -- | Individual peer appeared alive on network.
@@ -2356,6 +2308,105 @@ BroadcastStalled :: Natural -> StallReason -> Connectivity
 
 -- | The outbound queue started draining again.
 BroadcastResumed :: Connectivity
+
+-- | Why the node's outbound broadcast hand-off is reporting itself
+--   stalled.
+--   
+--   The two conditions are not interchangeable, and conflating them
+--   misreports a healthy network: <a>NoProgress</a> means nothing is
+--   getting through at all, while <a>BacklogFull</a> also fires on a
+--   producer outrunning a consumer that is still delivering, just not fast
+--   enough. Anything telling a client or an operator about a stall should
+--   say which one it saw rather than blaming reachability.
+data StallReason
+
+-- | Nothing has completed for longer than the allowed period, so the
+--   network cannot currently be reached.
+NoProgress :: StallReason
+
+-- | The hand-off holds more than it would drain within the allowed period
+--   at its recent rate, or its maximum. A fast client can cause this
+--   against a network that is still delivering.
+BacklogFull :: StallReason
+newtype ProtocolVersion
+ProtocolVersion :: Natural -> ProtocolVersion
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Types.NodeId
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Types.NodeId
+instance GHC.Classes.Ord Hydra.Network.Types.NodeId
+instance GHC.Read.Read Hydra.Network.Types.NodeId
+instance Data.String.IsString Hydra.Network.Types.NodeId
+instance GHC.Show.Show Hydra.Network.Types.NodeId
+instance GHC.Classes.Eq Hydra.Network.Types.NodeId
+instance GHC.Generics.Generic Hydra.Network.Types.NodeId
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Types.Host
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Types.Host
+instance GHC.Classes.Eq Hydra.Network.Types.Host
+instance GHC.Generics.Generic Hydra.Network.Types.Host
+instance GHC.Classes.Ord Hydra.Network.Types.Host
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Types.StallReason
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Types.StallReason
+instance GHC.Show.Show Hydra.Network.Types.StallReason
+instance GHC.Classes.Eq Hydra.Network.Types.StallReason
+instance GHC.Generics.Generic Hydra.Network.Types.StallReason
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Types.ProtocolVersion
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Types.ProtocolVersion
+instance GHC.Classes.Ord Hydra.Network.Types.ProtocolVersion
+instance GHC.Generics.Generic Hydra.Network.Types.ProtocolVersion
+instance GHC.Show.Show Hydra.Network.Types.ProtocolVersion
+instance GHC.Classes.Eq Hydra.Network.Types.ProtocolVersion
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Types.Connectivity
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Types.Connectivity
+instance GHC.Show.Show Hydra.Network.Types.Connectivity
+instance GHC.Classes.Eq Hydra.Network.Types.Connectivity
+instance GHC.Generics.Generic Hydra.Network.Types.Connectivity
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Types.Connectivity
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Types.Connectivity
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Types.ProtocolVersion
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Types.ProtocolVersion
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Types.StallReason
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Types.StallReason
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Types.Host
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Types.Host
+instance GHC.Show.Show Hydra.Network.Types.Host
+instance GHC.Read.Read Hydra.Network.Types.Host
+instance Data.Aeson.Types.ToJSON.ToJSONKey Hydra.Network.Types.Host
+instance Data.Aeson.Types.FromJSON.FromJSONKey Hydra.Network.Types.Host
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Types.NodeId
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Types.NodeId
+instance Data.Aeson.Types.ToJSON.ToJSON Network.Socket.Types.PortNumber
+instance Data.Aeson.Types.FromJSON.FromJSON Network.Socket.Types.PortNumber
+instance Cardano.Binary.ToCBOR.ToCBOR Network.Socket.Types.PortNumber
+instance Cardano.Binary.FromCBOR.FromCBOR Network.Socket.Types.PortNumber
+
+
+-- | Orphan <a>ToCBOR</a> / <a>FromCBOR</a> instances for third-party types
+--   that appear on the CBOR-encoded API surface.
+module Hydra.CBOR.Orphans
+instance Cardano.Binary.ToCBOR.ToCBOR Data.Aeson.Types.Internal.Value
+instance Cardano.Binary.FromCBOR.FromCBOR Data.Aeson.Types.Internal.Value
+
+
+-- | Asynchronous messaging interface to the Hydra Network, e.g to other
+--   Hydra nodes.
+--   
+--   Concrete implementations are provided by submodules. Import those
+--   instead of this one if interested in actually configuring and running
+--   a real network layer.
+--   
+--   Incoming and outgoing messages are modelled as <tt>Message</tt> data
+--   type.
+module Hydra.Network
+
+-- | Interface from the application to the network layer.
+newtype Network m msg
+Network :: (msg -> m ()) -> Network m msg
+
+-- | Send a <tt>msg</tt> to the whole configured hydra network including
+--   ourselves.
+[$sel:broadcast:Network] :: Network m msg -> msg -> m ()
+data WhichEtcd
+EmbeddedEtcd :: WhichEtcd
+SystemEtcd :: WhichEtcd
 
 -- | Interface from network layer to the application. XXX: Reliably
 --   delivering a message in the crash-recovery fault model is tricky.
@@ -2406,9 +2457,6 @@ NetworkConfiguration :: FilePath -> Secret (SigningKey HydraKey) -> [Party] -> H
 
 -- | Whether to use the system etcd (on the path) or the embedded one.
 [$sel:whichEtcd:NetworkConfiguration] :: NetworkConfiguration -> WhichEtcd
-readHost :: MonadFail m => String -> m Host
-showHost :: Host -> String
-readPort :: MonadFail m => String -> m PortNumber
 data () => IP
 data () => PortNumber
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.WhichEtcd
@@ -2416,159 +2464,14 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.WhichEtcd
 instance GHC.Generics.Generic Hydra.Network.WhichEtcd
 instance GHC.Show.Show Hydra.Network.WhichEtcd
 instance GHC.Classes.Eq Hydra.Network.WhichEtcd
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.NodeId
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.NodeId
-instance GHC.Classes.Ord Hydra.Network.NodeId
-instance GHC.Read.Read Hydra.Network.NodeId
-instance Data.String.IsString Hydra.Network.NodeId
-instance GHC.Show.Show Hydra.Network.NodeId
-instance GHC.Classes.Eq Hydra.Network.NodeId
-instance GHC.Generics.Generic Hydra.Network.NodeId
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Host
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Host
-instance GHC.Classes.Eq Hydra.Network.Host
-instance GHC.Generics.Generic Hydra.Network.Host
-instance GHC.Classes.Ord Hydra.Network.Host
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.StallReason
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.StallReason
-instance GHC.Show.Show Hydra.Network.StallReason
-instance GHC.Classes.Eq Hydra.Network.StallReason
-instance GHC.Generics.Generic Hydra.Network.StallReason
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.ProtocolVersion
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.ProtocolVersion
-instance GHC.Classes.Ord Hydra.Network.ProtocolVersion
-instance GHC.Generics.Generic Hydra.Network.ProtocolVersion
-instance GHC.Show.Show Hydra.Network.ProtocolVersion
-instance GHC.Classes.Eq Hydra.Network.ProtocolVersion
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Connectivity
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Connectivity
-instance GHC.Show.Show Hydra.Network.Connectivity
-instance GHC.Classes.Eq Hydra.Network.Connectivity
-instance GHC.Generics.Generic Hydra.Network.Connectivity
 instance Data.Aeson.Types.ToJSON.ToJSON Data.IP.Addr.IP
 instance Data.Aeson.Types.FromJSON.FromJSON Data.IP.Addr.IP
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Connectivity
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Connectivity
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.ProtocolVersion
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.ProtocolVersion
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.StallReason
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.StallReason
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.Host
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.Host
-instance GHC.Show.Show Hydra.Network.Host
-instance GHC.Read.Read Hydra.Network.Host
-instance Data.Aeson.Types.ToJSON.ToJSONKey Hydra.Network.Host
-instance Data.Aeson.Types.FromJSON.FromJSONKey Hydra.Network.Host
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.NodeId
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.NodeId
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Network.WhichEtcd
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Network.WhichEtcd
 instance Data.Aeson.Types.ToJSON.ToJSON Data.IP.Addr.IPv4
 instance Data.Aeson.Types.FromJSON.FromJSON Data.IP.Addr.IPv4
 instance Data.Aeson.Types.ToJSON.ToJSON Data.IP.Addr.IPv6
 instance Data.Aeson.Types.FromJSON.FromJSON Data.IP.Addr.IPv6
-instance Data.Aeson.Types.ToJSON.ToJSON Network.Socket.Types.PortNumber
-instance Data.Aeson.Types.FromJSON.FromJSON Network.Socket.Types.PortNumber
-
-module Hydra.API.APIServerLog
-data APIServerLog
-APIServerStarted :: PortNumber -> APIServerLog
-[$sel:listeningPort:APIServerStarted] :: APIServerLog -> PortNumber
-APIL1Started :: Text -> APIServerLog
-[$sel:operation:APIServerStarted] :: APIServerLog -> Text
-APIL1Finished :: Text -> Bool -> DiffTime -> APIServerLog
-[$sel:operation:APIServerStarted] :: APIServerLog -> Text
-[$sel:successful:APIServerStarted] :: APIServerLog -> Bool
-[$sel:duration:APIServerStarted] :: APIServerLog -> DiffTime
-NewAPIConnection :: APIServerLog
-APIOutputSent :: Value -> APIServerLog
-[$sel:sentOutput:APIServerStarted] :: APIServerLog -> Value
-APIInputReceived :: Value -> APIServerLog
-[$sel:receivedInput:APIServerStarted] :: APIServerLog -> Value
-APIInvalidInput :: String -> Text -> APIServerLog
-[$sel:reason:APIServerStarted] :: APIServerLog -> String
-[$sel:inputReceived:APIServerStarted] :: APIServerLog -> Text
-APIConnectionError :: String -> APIServerLog
-[$sel:reason:APIServerStarted] :: APIServerLog -> String
-APIHTTPRequestReceived :: Method -> PathInfo -> APIServerLog
-[$sel:method:APIServerStarted] :: APIServerLog -> Method
-[$sel:path:APIServerStarted] :: APIServerLog -> PathInfo
-APITransactionSubmitted :: String -> APIServerLog
-[$sel:submittedTxId:APIServerStarted] :: APIServerLog -> String
-APIReturnedError :: String -> APIServerLog
-[$sel:reason:APIServerStarted] :: APIServerLog -> String
-
--- | New type wrapper to define JSON instances.
-newtype PathInfo
-PathInfo :: ByteString -> PathInfo
-
--- | New type wrapper to define JSON instances.
---   
---   NOTE: We are not using http-types <tt>StdMethod</tt> as we do not want
---   to be constrained in terms of logging and accept any method in a
---   <tt>Request</tt>.
-newtype Method
-Method :: ByteString -> Method
-instance GHC.Show.Show Hydra.API.APIServerLog.PathInfo
-instance GHC.Classes.Eq Hydra.API.APIServerLog.PathInfo
-instance GHC.Show.Show Hydra.API.APIServerLog.Method
-instance GHC.Classes.Eq Hydra.API.APIServerLog.Method
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.APIServerLog
-instance GHC.Generics.Generic Hydra.API.APIServerLog.APIServerLog
-instance GHC.Show.Show Hydra.API.APIServerLog.APIServerLog
-instance GHC.Classes.Eq Hydra.API.APIServerLog.APIServerLog
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.Method
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.PathInfo
-
-
--- | A <a>NetworkComponent</a> that handles authentication of sent and
---   received messages.
---   
---   This "middleware" uses <a>HydraKey</a> keys for signing own messages
---   and verifying others', providing <a>Authenticated</a> messages to
---   consumers.
-module Hydra.Network.Authenticate
-
--- | Represents a signed message over the network. Becomes valid once its
---   receivers verify it against its other peers verification keys.
---   Messages are signed and turned into authenticated messages before
---   broadcasting them to other peers.
-data Signed msg
-Signed :: msg -> Signature msg -> Party -> Signed msg
-[$sel:payload:Signed] :: Signed msg -> msg
-[$sel:signature:Signed] :: Signed msg -> Signature msg
-[$sel:party:Signed] :: Signed msg -> Party
-data Authenticated msg
-Authenticated :: msg -> Party -> Authenticated msg
-[$sel:payload:Authenticated] :: Authenticated msg -> msg
-[$sel:party:Authenticated] :: Authenticated msg -> Party
-
--- | Middleware used to sign messages before broadcasting them to other
---   peers and verify signed messages upon receiving. Only verified
---   messages are pushed downstream to the internal network for the node to
---   consume and process. Non-verified messages get discarded.
-withAuthentication :: (SignableRepresentation inbound, ToJSON inbound, SignableRepresentation outbound, Monad m) => Tracer m AuthLog -> Secret (SigningKey HydraKey) -> [Party] -> NetworkComponent m (Signed inbound) (Signed outbound) a -> NetworkComponent m (Authenticated inbound) outbound a
-
--- | Smart constructor for <a>MessageDropped</a>
-mkAuthLog :: (ToJSON msg, Show signature) => msg -> signature -> Party -> AuthLog
-data AuthLog
-MessageDropped :: Text -> Text -> Party -> AuthLog
-[$sel:message:MessageDropped] :: AuthLog -> Text
-[$sel:signature:MessageDropped] :: AuthLog -> Text
-[$sel:party:MessageDropped] :: AuthLog -> Party
-instance GHC.Generics.Generic (Hydra.Network.Authenticate.Signed msg)
-instance GHC.Show.Show msg => GHC.Show.Show (Hydra.Network.Authenticate.Signed msg)
-instance GHC.Classes.Eq msg => GHC.Classes.Eq (Hydra.Network.Authenticate.Signed msg)
-instance GHC.Generics.Generic (Hydra.Network.Authenticate.Authenticated msg)
-instance GHC.Show.Show msg => GHC.Show.Show (Hydra.Network.Authenticate.Authenticated msg)
-instance GHC.Classes.Eq msg => GHC.Classes.Eq (Hydra.Network.Authenticate.Authenticated msg)
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Authenticate.AuthLog
-instance GHC.Generics.Generic Hydra.Network.Authenticate.AuthLog
-instance GHC.Show.Show Hydra.Network.Authenticate.AuthLog
-instance GHC.Classes.Eq Hydra.Network.Authenticate.AuthLog
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Authenticate.AuthLog
-instance Cardano.Binary.ToCBOR.ToCBOR msg => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Network.Authenticate.Signed msg)
-instance Cardano.Binary.FromCBOR.FromCBOR msg => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Network.Authenticate.Signed msg)
 
 module Hydra.Network.Message
 data NetworkEvent msg
@@ -2596,13 +2499,13 @@ instance GHC.Generics.Generic (Hydra.Network.Message.NetworkEvent msg)
 instance GHC.Show.Show msg => GHC.Show.Show (Hydra.Network.Message.NetworkEvent msg)
 instance GHC.Classes.Eq msg => GHC.Classes.Eq (Hydra.Network.Message.NetworkEvent msg)
 instance GHC.Generics.Generic (Hydra.Network.Message.Message tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.Network.Message.Message tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.Network.Message.Message tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Network.Message.Message tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Network.Message.Message tx)
-instance (Cardano.Binary.ToCBOR.ToCBOR tx, Cardano.Binary.ToCBOR.ToCBOR (Hydra.Tx.IsTx.UTxOType tx), Cardano.Binary.ToCBOR.ToCBOR (Hydra.Tx.IsTx.TxIdType tx)) => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Network.Message.Message tx)
-instance (Cardano.Binary.FromCBOR.FromCBOR tx, Cardano.Binary.FromCBOR.FromCBOR (Hydra.Tx.IsTx.UTxOType tx), Cardano.Binary.FromCBOR.FromCBOR (Hydra.Tx.IsTx.TxIdType tx)) => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Network.Message.Message tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Crypto.Util.SignableRepresentation (Hydra.Network.Message.Message tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.Network.Message.Message tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.Network.Message.Message tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Network.Message.Message tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Network.Message.Message tx)
+instance (Cardano.Binary.ToCBOR.ToCBOR tx, Cardano.Binary.ToCBOR.ToCBOR (Hydra.Tx.IsTx.Core.UTxOType tx), Cardano.Binary.ToCBOR.ToCBOR (Hydra.Tx.IsTx.Core.TxIdType tx)) => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Network.Message.Message tx)
+instance (Cardano.Binary.FromCBOR.FromCBOR tx, Cardano.Binary.FromCBOR.FromCBOR (Hydra.Tx.IsTx.Core.UTxOType tx), Cardano.Binary.FromCBOR.FromCBOR (Hydra.Tx.IsTx.Core.TxIdType tx)) => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Network.Message.Message tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Crypto.Util.SignableRepresentation (Hydra.Network.Message.Message tx)
 
 module Hydra.HeadLogic.Input
 type TTL = Natural
@@ -2771,17 +2674,181 @@ instance GHC.Generics.Generic (Hydra.HeadLogic.Error.LogicError tx)
 instance (GHC.Classes.Eq (Hydra.HeadLogic.State.HeadState tx), GHC.Classes.Eq (Hydra.HeadLogic.Input.Input tx), GHC.Classes.Eq (Hydra.HeadLogic.Error.RequirementFailure tx), GHC.Classes.Eq (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Error.LogicError tx)
 instance (GHC.Show.Show (Hydra.HeadLogic.State.HeadState tx), GHC.Show.Show (Hydra.HeadLogic.Input.Input tx), GHC.Show.Show (Hydra.HeadLogic.Error.RequirementFailure tx), GHC.Show.Show (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)) => GHC.Show.Show (Hydra.HeadLogic.Error.LogicError tx)
 instance (Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.State.HeadState tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Input.Input tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.RequirementFailure tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.LogicError tx)
-instance GHC.Classes.Eq (Hydra.Tx.IsTx.TxIdType tx) => GHC.Classes.Eq (Hydra.HeadLogic.Error.RequirementFailure tx)
-instance GHC.Show.Show (Hydra.Tx.IsTx.TxIdType tx) => GHC.Show.Show (Hydra.HeadLogic.Error.RequirementFailure tx)
-instance Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.TxIdType tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.RequirementFailure tx)
-instance (GHC.Classes.Eq (Hydra.Tx.IsTx.UTxOType tx), GHC.Classes.Eq (Hydra.Tx.IsTx.TxIdType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance (GHC.Show.Show (Hydra.Tx.IsTx.UTxOType tx), GHC.Show.Show (Hydra.Tx.IsTx.TxIdType tx)) => GHC.Show.Show (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance (Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.UTxOType tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.TxIdType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance (Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.UTxOType tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.TxIdType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Error.RequirementFailure tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Error.RequirementFailure tx)
+instance GHC.Classes.Eq (Hydra.Tx.IsTx.Core.TxIdType tx) => GHC.Classes.Eq (Hydra.HeadLogic.Error.RequirementFailure tx)
+instance GHC.Show.Show (Hydra.Tx.IsTx.Core.TxIdType tx) => GHC.Show.Show (Hydra.HeadLogic.Error.RequirementFailure tx)
+instance Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.TxIdType tx) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.RequirementFailure tx)
+instance (GHC.Classes.Eq (Hydra.Tx.IsTx.Core.UTxOType tx), GHC.Classes.Eq (Hydra.Tx.IsTx.Core.TxIdType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance (GHC.Show.Show (Hydra.Tx.IsTx.Core.UTxOType tx), GHC.Show.Show (Hydra.Tx.IsTx.Core.TxIdType tx)) => GHC.Show.Show (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance (Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.UTxOType tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.TxIdType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance (Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.Core.UTxOType tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.Core.TxIdType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Error.SideLoadRequirementFailure tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Error.RequirementFailure tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Error.RequirementFailure tx)
+
+
+-- | A <a>NetworkComponent</a> that handles authentication of sent and
+--   received messages.
+--   
+--   This "middleware" uses <a>HydraKey</a> keys for signing own messages
+--   and verifying others', providing <a>Authenticated</a> messages to
+--   consumers.
+module Hydra.Network.Authenticate
+
+-- | Represents a signed message over the network. Becomes valid once its
+--   receivers verify it against its other peers verification keys.
+--   Messages are signed and turned into authenticated messages before
+--   broadcasting them to other peers.
+data Signed msg
+Signed :: msg -> Signature msg -> Party -> Signed msg
+[$sel:payload:Signed] :: Signed msg -> msg
+[$sel:signature:Signed] :: Signed msg -> Signature msg
+[$sel:party:Signed] :: Signed msg -> Party
+data Authenticated msg
+Authenticated :: msg -> Party -> Authenticated msg
+[$sel:payload:Authenticated] :: Authenticated msg -> msg
+[$sel:party:Authenticated] :: Authenticated msg -> Party
+
+-- | Middleware used to sign messages before broadcasting them to other
+--   peers and verify signed messages upon receiving. Only verified
+--   messages are pushed downstream to the internal network for the node to
+--   consume and process. Non-verified messages get discarded.
+withAuthentication :: (SignableRepresentation inbound, ToJSON inbound, SignableRepresentation outbound, Monad m) => Tracer m AuthLog -> Secret (SigningKey HydraKey) -> [Party] -> NetworkComponent m (Signed inbound) (Signed outbound) a -> NetworkComponent m (Authenticated inbound) outbound a
+
+-- | Smart constructor for <a>MessageDropped</a>
+mkAuthLog :: (ToJSON msg, Show signature) => msg -> signature -> Party -> AuthLog
+data AuthLog
+MessageDropped :: Text -> Text -> Party -> AuthLog
+[$sel:message:MessageDropped] :: AuthLog -> Text
+[$sel:signature:MessageDropped] :: AuthLog -> Text
+[$sel:party:MessageDropped] :: AuthLog -> Party
+instance GHC.Generics.Generic (Hydra.Network.Authenticate.Signed msg)
+instance GHC.Show.Show msg => GHC.Show.Show (Hydra.Network.Authenticate.Signed msg)
+instance GHC.Classes.Eq msg => GHC.Classes.Eq (Hydra.Network.Authenticate.Signed msg)
+instance GHC.Generics.Generic (Hydra.Network.Authenticate.Authenticated msg)
+instance GHC.Show.Show msg => GHC.Show.Show (Hydra.Network.Authenticate.Authenticated msg)
+instance GHC.Classes.Eq msg => GHC.Classes.Eq (Hydra.Network.Authenticate.Authenticated msg)
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Network.Authenticate.AuthLog
+instance GHC.Generics.Generic Hydra.Network.Authenticate.AuthLog
+instance GHC.Show.Show Hydra.Network.Authenticate.AuthLog
+instance GHC.Classes.Eq Hydra.Network.Authenticate.AuthLog
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Network.Authenticate.AuthLog
+instance Cardano.Binary.ToCBOR.ToCBOR msg => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Network.Authenticate.Signed msg)
+instance Cardano.Binary.FromCBOR.FromCBOR msg => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Network.Authenticate.Signed msg)
+
+module Hydra.API.ClientMessage
+data DecommitInvalidReason tx
+DecommitTxInvalid :: UTxOType tx -> ValidationError -> DecommitInvalidReason tx
+[$sel:localUTxO:DecommitTxInvalid] :: DecommitInvalidReason tx -> UTxOType tx
+[$sel:validationError:DecommitTxInvalid] :: DecommitInvalidReason tx -> ValidationError
+DecommitAlreadyInFlight :: TxIdType tx -> DecommitInvalidReason tx
+[$sel:otherDecommitTxId:DecommitTxInvalid] :: DecommitInvalidReason tx -> TxIdType tx
+
+-- | A deposit (commit) is in flight: the decommit cannot be recorded until
+--   it finalises or is recovered. Clients may need to recover the deposit
+--   before another decommit is possible (<tt>currentDepositTxId</tt>
+--   clears on <tt>CommitFinalized</tt> and <tt>DepositRecovered</tt>).
+DepositInFlight :: TxIdType tx -> UTxOType tx -> DecommitInvalidReason tx
+[$sel:depositTxId:DecommitTxInvalid] :: DecommitInvalidReason tx -> TxIdType tx
+[$sel:commitUTxO:DecommitTxInvalid] :: DecommitInvalidReason tx -> UTxOType tx
+
+-- | Client notifications emitted by the head logic.
+data ClientMessage tx
+CommandFailed :: ClientInput tx -> HeadState tx -> ClientMessage tx
+[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
+[$sel:state:CommandFailed] :: ClientMessage tx -> HeadState tx
+PostTxOnChainFailed :: PostChainTx tx -> PostTxError tx -> ClientMessage tx
+[$sel:postChainTx:CommandFailed] :: ClientMessage tx -> PostChainTx tx
+[$sel:postTxError:CommandFailed] :: ClientMessage tx -> PostTxError tx
+RejectedInputBecauseUnsynced :: ClientInput tx -> NominalDiffTime -> ClientMessage tx
+[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
+[$sel:drift:CommandFailed] :: ClientMessage tx -> NominalDiffTime
+
+-- | A <tt>NewTx</tt> or <tt>Decommit</tt> was refused because the node's
+--   outbound broadcast queue has been backed up for a while: the message
+--   it would produce cannot be handed to the network. Chain and protocol
+--   processing are unaffected, and <tt>Close</tt>, <tt>Contest</tt> and
+--   <tt>Fanout</tt> always work. Retry once the network recovers.
+--   
+--   <a>$sel:stallReason:CommandFailed</a> tells apart the two causes
+--   <a>$sel:pendingBroadcasts:CommandFailed</a> alone cannot:
+--   <tt>NoProgress</tt> means the network really is unreachable, while
+--   <tt>BacklogFull</tt> can mean a healthy network simply being outrun by
+--   a fast client.
+RejectedInputBecauseBroadcastStalled :: ClientInput tx -> Natural -> StallReason -> ClientMessage tx
+[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
+[$sel:pendingBroadcasts:CommandFailed] :: ClientMessage tx -> Natural
+[$sel:stallReason:CommandFailed] :: ClientMessage tx -> StallReason
+SideLoadSnapshotRejected :: ClientInput tx -> SideLoadRequirementFailure tx -> ClientMessage tx
+[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
+[$sel:requirementFailure:CommandFailed] :: ClientMessage tx -> SideLoadRequirementFailure tx
+
+-- | Decode a <a>ClientMessage</a> after its constructor tag has been read.
+decodeClientMessageBody :: IsChainState tx => Text -> Decoder s (ClientMessage tx)
+instance GHC.Generics.Generic (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance GHC.Generics.Generic (Hydra.API.ClientMessage.ClientMessage tx)
+instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.API.ClientMessage.ClientMessage tx)
+instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.API.ClientMessage.ClientMessage tx)
+instance (GHC.Classes.Eq (Hydra.Tx.IsTx.Core.TxIdType tx), GHC.Classes.Eq (Hydra.Tx.IsTx.Core.UTxOType tx)) => GHC.Classes.Eq (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance (GHC.Show.Show (Hydra.Tx.IsTx.Core.TxIdType tx), GHC.Show.Show (Hydra.Tx.IsTx.Core.UTxOType tx)) => GHC.Show.Show (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ClientMessage.ClientMessage tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ClientMessage.ClientMessage tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ClientMessage.ClientMessage tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ClientMessage.ClientMessage tx)
+instance (Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.TxIdType tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.UTxOType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance (Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.Core.TxIdType tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.Core.UTxOType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ClientMessage.DecommitInvalidReason tx)
+
+module Hydra.API.APIServerLog
+data APIServerLog
+APIServerStarted :: PortNumber -> APIServerLog
+[$sel:listeningPort:APIServerStarted] :: APIServerLog -> PortNumber
+APIL1Started :: Text -> APIServerLog
+[$sel:operation:APIServerStarted] :: APIServerLog -> Text
+APIL1Finished :: Text -> Bool -> DiffTime -> APIServerLog
+[$sel:operation:APIServerStarted] :: APIServerLog -> Text
+[$sel:successful:APIServerStarted] :: APIServerLog -> Bool
+[$sel:duration:APIServerStarted] :: APIServerLog -> DiffTime
+NewAPIConnection :: APIServerLog
+APIOutputSent :: Value -> APIServerLog
+[$sel:sentOutput:APIServerStarted] :: APIServerLog -> Value
+APIInputReceived :: Value -> APIServerLog
+[$sel:receivedInput:APIServerStarted] :: APIServerLog -> Value
+APIInvalidInput :: String -> Text -> APIServerLog
+[$sel:reason:APIServerStarted] :: APIServerLog -> String
+[$sel:inputReceived:APIServerStarted] :: APIServerLog -> Text
+APIConnectionError :: String -> APIServerLog
+[$sel:reason:APIServerStarted] :: APIServerLog -> String
+APIHTTPRequestReceived :: Method -> PathInfo -> APIServerLog
+[$sel:method:APIServerStarted] :: APIServerLog -> Method
+[$sel:path:APIServerStarted] :: APIServerLog -> PathInfo
+APITransactionSubmitted :: String -> APIServerLog
+[$sel:submittedTxId:APIServerStarted] :: APIServerLog -> String
+APIReturnedError :: String -> APIServerLog
+[$sel:reason:APIServerStarted] :: APIServerLog -> String
+
+-- | New type wrapper to define JSON instances.
+newtype PathInfo
+PathInfo :: ByteString -> PathInfo
+
+-- | New type wrapper to define JSON instances.
+--   
+--   NOTE: We are not using http-types <tt>StdMethod</tt> as we do not want
+--   to be constrained in terms of logging and accept any method in a
+--   <tt>Request</tt>.
+newtype Method
+Method :: ByteString -> Method
+instance GHC.Show.Show Hydra.API.APIServerLog.PathInfo
+instance GHC.Classes.Eq Hydra.API.APIServerLog.PathInfo
+instance GHC.Show.Show Hydra.API.APIServerLog.Method
+instance GHC.Classes.Eq Hydra.API.APIServerLog.Method
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.APIServerLog
+instance GHC.Generics.Generic Hydra.API.APIServerLog.APIServerLog
+instance GHC.Show.Show Hydra.API.APIServerLog.APIServerLog
+instance GHC.Classes.Eq Hydra.API.APIServerLog.APIServerLog
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.Method
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.PathInfo
 
 module Hydra.Node.ApiTransactionTimeout
 
@@ -3133,6 +3200,17 @@ instance GHC.Generics.Generic Hydra.Network.Etcd.EtcdLog
 instance GHC.Show.Show Hydra.Network.Etcd.EtcdLog
 instance GHC.Classes.Eq Hydra.Network.Etcd.EtcdLog
 instance GHC.Exception.Type.Exception Hydra.Network.Etcd.LastKnownRevisionException
+
+module Hydra.Node.Input
+
+-- | Create a network input with the default retry limit for its message.
+mkNetworkInput :: Party -> Message tx -> Input tx
+
+-- | Maximum retries for network messages awaiting protocol progress.
+defaultTTL :: TTL
+
+-- | Maximum retries for <a>ReqTx</a> and <a>ReqDec</a> messages.
+defaultTxTTL :: TTL
 
 
 -- | The general input queue from which the Hydra head is fed with inputs.
@@ -3496,10 +3574,10 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Node.State.SyncedStatus
 instance GHC.Show.Show Hydra.Node.State.SyncedStatus
 instance GHC.Classes.Eq Hydra.Node.State.SyncedStatus
 instance GHC.Generics.Generic Hydra.Node.State.SyncedStatus
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.Node.State.NodeState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.Node.State.NodeState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Node.State.NodeState tx)
-instance (Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Node.State.NodeState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.Node.State.NodeState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.Node.State.NodeState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Node.State.NodeState tx)
+instance (Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Node.State.NodeState tx)
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Node.State.SyncedStatus
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.State.SyncedStatus
 instance (view GHC.Types.~ Hydra.Node.State.PendingDeposits tx) => GHC.Records.HasField "pendingDeposits" (Hydra.Node.State.NodeState tx) view
@@ -3728,7 +3806,7 @@ NetworkVersionMismatch :: ProtocolVersion -> Maybe ProtocolVersion -> ServerOutp
 --   <a>RejectedInputBecauseBroadcastStalled</a> meanwhile. Closing,
 --   contesting and fanning out are unaffected <i>by this condition</i> -
 --   they go to layer one, so they still depend on the chain backend.
---   <a>ClientMessage</a> says which of the two conditions this is: only
+--   <a>ServerOutput</a> says which of the two conditions this is: only
 --   <tt>NoProgress</tt> means the network is unreachable.
 NetworkBroadcastStalled :: Natural -> StallReason -> ServerOutput tx
 [$sel:pendingBroadcasts:NetworkConnected] :: ServerOutput tx -> Natural
@@ -3869,37 +3947,6 @@ NodeSynced :: ChainSlot -> UTCTime -> NominalDiffTime -> ServerOutput tx
 [$sel:chainTime:NetworkConnected] :: ServerOutput tx -> UTCTime
 [$sel:drift:NetworkConnected] :: ServerOutput tx -> NominalDiffTime
 
--- | Individual messages as produced by the <a>HeadLogic</a> in the
---   <tt>ClientEffect</tt>.
-data ClientMessage tx
-CommandFailed :: ClientInput tx -> HeadState tx -> ClientMessage tx
-[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
-[$sel:state:CommandFailed] :: ClientMessage tx -> HeadState tx
-PostTxOnChainFailed :: PostChainTx tx -> PostTxError tx -> ClientMessage tx
-[$sel:postChainTx:CommandFailed] :: ClientMessage tx -> PostChainTx tx
-[$sel:postTxError:CommandFailed] :: ClientMessage tx -> PostTxError tx
-RejectedInputBecauseUnsynced :: ClientInput tx -> NominalDiffTime -> ClientMessage tx
-[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
-[$sel:drift:CommandFailed] :: ClientMessage tx -> NominalDiffTime
-
--- | A <tt>NewTx</tt> or <tt>Decommit</tt> was refused because the node's
---   outbound broadcast queue has been backed up for a while: the message
---   it would produce cannot be handed to the network. Chain and protocol
---   processing are unaffected, and <tt>Close</tt>, <tt>Contest</tt> and
---   <tt>Fanout</tt> always work. Retry once the network recovers.
---   
---   <a>ClientMessage</a> tells apart the two causes <a>ClientMessage</a>
---   alone cannot: <tt>NoProgress</tt> means the network really is
---   unreachable, while <tt>BacklogFull</tt> can mean a healthy network
---   simply being outrun by a fast client.
-RejectedInputBecauseBroadcastStalled :: ClientInput tx -> Natural -> StallReason -> ClientMessage tx
-[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
-[$sel:pendingBroadcasts:CommandFailed] :: ClientMessage tx -> Natural
-[$sel:stallReason:CommandFailed] :: ClientMessage tx -> StallReason
-SideLoadSnapshotRejected :: ClientInput tx -> SideLoadRequirementFailure tx -> ClientMessage tx
-[$sel:clientInput:CommandFailed] :: ClientMessage tx -> ClientInput tx
-[$sel:requirementFailure:CommandFailed] :: ClientMessage tx -> SideLoadRequirementFailure tx
-
 -- | All information needed to distinguish behavior of the commit endpoint.
 data CommitInfo
 CannotCommit :: CommitInfo
@@ -3977,20 +4024,6 @@ WithoutAddressedTx :: WithAddressedTx
 data WithUTxO
 WithUTxO :: WithUTxO
 WithoutUTxO :: WithUTxO
-data DecommitInvalidReason tx
-DecommitTxInvalid :: UTxOType tx -> ValidationError -> DecommitInvalidReason tx
-[$sel:localUTxO:DecommitTxInvalid] :: DecommitInvalidReason tx -> UTxOType tx
-[$sel:validationError:DecommitTxInvalid] :: DecommitInvalidReason tx -> ValidationError
-DecommitAlreadyInFlight :: TxIdType tx -> DecommitInvalidReason tx
-[$sel:otherDecommitTxId:DecommitTxInvalid] :: DecommitInvalidReason tx -> TxIdType tx
-
--- | A deposit (commit) is in flight: the decommit cannot be recorded until
---   it finalises or is recovered. Clients may need to recover the deposit
---   before another decommit is possible (<tt>currentDepositTxId</tt>
---   clears on <a>CommitFinalized</a> and <tt>DepositRecovered</tt>).
-DepositInFlight :: TxIdType tx -> UTxOType tx -> DecommitInvalidReason tx
-[$sel:depositTxId:DecommitTxInvalid] :: DecommitInvalidReason tx -> TxIdType tx
-[$sel:commitUTxO:DecommitTxInvalid] :: DecommitInvalidReason tx -> UTxOType tx
 
 -- | Union of all messages the hydra-node sends to clients. Only used for
 --   decoding on the client side; the server encodes and sends the
@@ -4054,10 +4087,6 @@ handleUtxoInclusionTyped :: IsTx tx => ServerOutputConfig -> TimedServerOutput t
 --   update this function if they change.
 prepareServerOutput :: IsChainState tx => ServerOutputConfig -> TimedServerOutput tx -> ByteString
 
--- | Decode a <a>ClientMessage</a> given its already-decoded constructor
---   tag (used for tag-based dispatch in <a>ApiMessage</a>).
-decodeClientMessageBody :: IsChainState tx => Text -> Decoder s (ClientMessage tx)
-
 -- | Decode a <a>Greetings</a> after its <tt>Greetings</tt> tag has already
 --   been consumed (used for tag-based dispatch in <a>ApiMessage</a>).
 decodeGreetingsBody :: IsChainState tx => Decoder s (Greetings tx)
@@ -4079,10 +4108,6 @@ removeSnapshotUTxO :: Value -> Value
 data ApiEncoding
 JsonEncoding :: ApiEncoding
 CborEncoding :: ApiEncoding
-instance GHC.Generics.Generic (Hydra.API.ServerOutput.DecommitInvalidReason tx)
-instance GHC.Generics.Generic (Hydra.API.ServerOutput.ClientMessage tx)
-instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.API.ServerOutput.ClientMessage tx)
-instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.API.ServerOutput.ClientMessage tx)
 instance GHC.Generics.Generic Hydra.API.ServerOutput.InvalidInput
 instance GHC.Show.Show Hydra.API.ServerOutput.InvalidInput
 instance GHC.Classes.Eq Hydra.API.ServerOutput.InvalidInput
@@ -4115,8 +4140,6 @@ instance GHC.Show.Show Hydra.API.ServerOutput.NetworkInfo
 instance GHC.Classes.Eq Hydra.API.ServerOutput.NetworkInfo
 instance GHC.Generics.Generic (Hydra.API.ServerOutput.Greetings tx)
 instance GHC.Generics.Generic (Hydra.API.ServerOutput.ApiMessage tx)
-instance (GHC.Classes.Eq (Hydra.Tx.IsTx.TxIdType tx), GHC.Classes.Eq (Hydra.Tx.IsTx.UTxOType tx)) => GHC.Classes.Eq (Hydra.API.ServerOutput.DecommitInvalidReason tx)
-instance (GHC.Show.Show (Hydra.Tx.IsTx.TxIdType tx), GHC.Show.Show (Hydra.Tx.IsTx.UTxOType tx)) => GHC.Show.Show (Hydra.API.ServerOutput.DecommitInvalidReason tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.API.ServerOutput.Greetings tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.API.ServerOutput.Greetings tx)
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.ServerOutput.InvalidInput
@@ -4149,14 +4172,6 @@ instance Cardano.Binary.ToCBOR.ToCBOR Hydra.API.ServerOutput.HeadStatus
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.API.ServerOutput.HeadStatus
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.API.ServerOutput.InvalidInput
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.API.ServerOutput.InvalidInput
-instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ServerOutput.ClientMessage tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ServerOutput.ClientMessage tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ServerOutput.ClientMessage tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ServerOutput.ClientMessage tx)
-instance (Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.TxIdType tx), Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.UTxOType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.ServerOutput.DecommitInvalidReason tx)
-instance (Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.TxIdType tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.UTxOType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.ServerOutput.DecommitInvalidReason tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.ServerOutput.DecommitInvalidReason tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ServerOutput.DecommitInvalidReason tx)
 
 module Hydra.HeadLogic.Outcome
 
@@ -4411,16 +4426,16 @@ instance GHC.Generics.Generic (Hydra.HeadLogic.Outcome.Outcome tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.Effect tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.HeadLogic.Outcome.Effect tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.Effect tx)
-instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.IsTx tx, GHC.Classes.Eq (Hydra.Node.State.NodeState tx), GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.StateChanged tx)
-instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.IsTx tx, GHC.Show.Show (Hydra.Node.State.NodeState tx), GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.Outcome.StateChanged tx)
-instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
+instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Node.State.NodeState tx), GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.StateChanged tx)
+instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Node.State.NodeState tx), GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.Outcome.StateChanged tx)
+instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.Outcome tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.HeadLogic.Outcome.Outcome tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.Outcome tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.WaitReason tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Outcome.WaitReason tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.WaitReason tx)
-instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Node.State.NodeState tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.WaitReason tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Outcome.WaitReason tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.WaitReason tx)
+instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Node.State.NodeState tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Outcome.StateChanged tx)
 
@@ -5042,11 +5057,11 @@ instance GHC.Classes.Eq tx => GHC.Classes.Eq (Hydra.API.HTTPServer.SubmitTxReque
 instance GHC.Generics.Generic Hydra.API.HTTPServer.TransactionSubmitted
 instance GHC.Show.Show Hydra.API.HTTPServer.TransactionSubmitted
 instance GHC.Classes.Eq Hydra.API.HTTPServer.TransactionSubmitted
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
 instance GHC.Generics.Generic (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Show.Show (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => GHC.Classes.Eq (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
 instance Data.Aeson.Types.FromJSON.FromJSON tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.SubmitL2TxRequest tx)
 instance Data.Aeson.Types.ToJSON.ToJSON tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.SubmitL2TxRequest tx)
 instance GHC.Show.Show tx => GHC.Show.Show (Hydra.API.HTTPServer.SubmitL2TxRequest tx)
@@ -5061,12 +5076,12 @@ instance GHC.Show.Show Hydra.API.HTTPServer.OperationTimedOut
 instance GHC.Classes.Eq Hydra.API.HTTPServer.OperationTimedOut
 instance GHC.Classes.Eq tx => GHC.Classes.Eq (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
 instance GHC.Show.Show tx => GHC.Show.Show (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
-instance (GHC.Classes.Eq tx, GHC.Classes.Eq (Hydra.Tx.IsTx.UTxOType tx)) => GHC.Classes.Eq (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
-instance (GHC.Show.Show tx, GHC.Show.Show (Hydra.Tx.IsTx.UTxOType tx)) => GHC.Show.Show (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance (GHC.Classes.Eq tx, GHC.Classes.Eq (Hydra.Tx.IsTx.Core.UTxOType tx)) => GHC.Classes.Eq (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance (GHC.Show.Show tx, GHC.Show.Show (Hydra.Tx.IsTx.Core.UTxOType tx)) => GHC.Show.Show (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
 instance (Data.Typeable.Internal.Typeable tx, Cardano.Binary.ToCBOR.ToCBOR tx) => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.SubmitTxRequest tx)
 instance (Data.Typeable.Internal.Typeable tx, Cardano.Binary.FromCBOR.FromCBOR tx) => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.SubmitTxRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.SideLoadSnapshotRequest tx)
 instance (Data.Typeable.Internal.Typeable tx, Cardano.Binary.ToCBOR.ToCBOR tx) => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.SubmitL2TxRequest tx)
 instance (Data.Typeable.Internal.Typeable tx, Cardano.Binary.FromCBOR.FromCBOR tx) => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.SubmitL2TxRequest tx)
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.HTTPServer.OperationTimedOut
@@ -5081,14 +5096,14 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.HTTPServer.TransactionSubmitte
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.API.HTTPServer.TransactionSubmitted
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.API.HTTPServer.TransactionSubmitted
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.API.HTTPServer.TransactionSubmitted
-instance (Data.Aeson.Types.ToJSON.ToJSON tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.UTxOType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
-instance (Data.Aeson.Types.FromJSON.FromJSON tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.UTxOType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
-instance Hydra.Tx.IsTx.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
-instance Hydra.Tx.IsTx.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
+instance (Data.Aeson.Types.ToJSON.ToJSON tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.IsTx.Core.UTxOType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance (Data.Aeson.Types.FromJSON.FromJSON tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.IsTx.Core.UTxOType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.DraftCommitTxRequest tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.FromJSON.FromJSON (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
+instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.HTTPServer.DraftCommitTxResponse tx)
 
 module Hydra.HeadLogic.Rules.Environment
 data RuleEnvironment
@@ -5296,6 +5311,7 @@ instance GHC.Enum.Bounded Hydra.HeadLogic.Rules.Chain.Lifecycle.Stage
 
 module Hydra.HeadLogic.Rules.Chain.Deposits
 determineNextDepositStatus :: RuleEnvironment -> PendingDeposits tx -> UTCTime -> PendingDeposits tx
+depositActivationTime :: RuleEnvironment -> Deposit tx -> UTCTime
 
 -- | Either activate or expire deposits that meet those criteria.
 updateDepositStates :: IsTx tx => RuleEnvironment -> PendingDeposits tx -> UTCTime -> Program tx (PendingDeposits tx)
@@ -5464,6 +5480,26 @@ ReqSnUTxOSetTooLarge :: Int -> Int -> RequirementFailure tx
 [$sel:utxoCount:ReqSnNumberInvalid] :: RequirementFailure tx -> Int
 [$sel:maxAllowed:ReqSnNumberInvalid] :: RequirementFailure tx -> Int
 
+-- | The main state of the Hydra protocol state machine. It holds both, the
+--   overall protocol state, but also the off-chain
+--   <a>CoordinatedHeadState</a>.
+--   
+--   Each of the sub-types (OpenState, etc.) contain a black-box
+--   <a>IdleState</a> corresponding to the <tt>ChainEvent</tt> that has
+--   been observed leading to the state.
+--   
+--   Note that rollbacks are currently not fully handled in the head logic
+--   and only this internal chain state gets replaced with the "rolled back
+--   to" version.
+--   
+--   Checkpoints persist this state, including a completed Head's identity.
+data HeadState tx
+Idle :: IdleState tx -> HeadState tx
+Open :: OpenState tx -> HeadState tx
+Closed :: ClosedState tx -> HeadState tx
+FanoutProgress :: PartialFanoutState tx -> HeadState tx
+Finalized :: FinalizedState tx -> HeadState tx
+
 -- | Off-chain state of the Coordinated Head protocol.
 data CoordinatedHeadState tx
 CoordinatedHeadState :: UTxOType tx -> Seq tx -> !Map (TxIdType tx) tx -> ConfirmedSnapshot tx -> SeenSnapshot tx -> Maybe (TxIdType tx) -> Maybe tx -> SnapshotVersion -> Maybe (FinalizedSnapshot tx) -> Maybe (FinalizedSnapshot tx) -> CoordinatedHeadState tx
@@ -5507,26 +5543,6 @@ CoordinatedHeadState :: UTxOType tx -> Seq tx -> !Map (TxIdType tx) tx -> Confir
 -- | The last snapshot whose decrement settled on chain, see
 --   <a>FinalizedSnapshot</a>.
 [$sel:finalizedDecommit:CoordinatedHeadState] :: CoordinatedHeadState tx -> Maybe (FinalizedSnapshot tx)
-
--- | The main state of the Hydra protocol state machine. It holds both, the
---   overall protocol state, but also the off-chain
---   <a>CoordinatedHeadState</a>.
---   
---   Each of the sub-types (OpenState, etc.) contain a black-box
---   <a>IdleState</a> corresponding to the <tt>ChainEvent</tt> that has
---   been observed leading to the state.
---   
---   Note that rollbacks are currently not fully handled in the head logic
---   and only this internal chain state gets replaced with the "rolled back
---   to" version.
---   
---   Checkpoints persist this state, including a completed Head's identity.
-data HeadState tx
-Idle :: IdleState tx -> HeadState tx
-Open :: OpenState tx -> HeadState tx
-Closed :: ClosedState tx -> HeadState tx
-FanoutProgress :: PartialFanoutState tx -> HeadState tx
-Finalized :: FinalizedState tx -> HeadState tx
 
 -- | An <a>Open</a> head with a <a>CoordinatedHeadState</a> tracking
 --   off-chain transactions.
@@ -7132,182 +7148,6 @@ instance GHC.Exception.Type.Exception Hydra.API.Server.RunServerException
 --   Checkout <a>Hydra Documentation</a> for some details about the overall
 --   architecture of the <tt>Node</tt>.
 module Hydra.Node
-
--- | Initialize the <a>Environment</a> from command line options.
-initEnvironment :: RunOptions -> IO Environment
-
--- | Checks that command line options match a given <a>HeadState</a>. This
---   function takes <a>Environment</a> because it is derived from
---   <a>RunOptions</a> via <a>initEnvironment</a>.
---   
---   Throws: <a>ParameterMismatch</a> when state not matching the
---   environment.
-checkHeadState :: MonadThrow m => Tracer m (HydraNodeLog tx) -> Environment -> HeadState tx -> m ()
-
--- | A draft version of the <a>HydraNode</a> that holds state, but is not
---   yet connected (see <a>connect</a>). This is commonly created by the
---   <a>hydrate</a> smart constructor.
-data DraftHydraNode tx m
-DraftHydraNode :: Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> NodeStateHandler tx m -> InputQueue m (Input tx) -> EventSource (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> Outbox m -> ChainStateHistory tx -> DraftHydraNode tx m
-[$sel:tracer:DraftHydraNode] :: DraftHydraNode tx m -> Tracer m (HydraNodeLog tx)
-[$sel:env:DraftHydraNode] :: DraftHydraNode tx m -> Environment
-[$sel:ledger:DraftHydraNode] :: DraftHydraNode tx m -> Ledger tx
-[$sel:nodeStateHandler:DraftHydraNode] :: DraftHydraNode tx m -> NodeStateHandler tx m
-[$sel:inputQueue:DraftHydraNode] :: DraftHydraNode tx m -> InputQueue m (Input tx)
-[$sel:eventSource:DraftHydraNode] :: DraftHydraNode tx m -> EventSource (StateEvent tx) m
-[$sel:eventSinks:DraftHydraNode] :: DraftHydraNode tx m -> [EventSink (StateEvent tx) m]
-
--- | Hand-off for <a>NetworkEffect</a>s, see <a>Outbox</a>. Created here
---   rather than in <a>connect</a> so that the API server, which starts
---   first, can report the live broadcast status in its <a>Greetings</a>.
-[$sel:networkOutbox:DraftHydraNode] :: DraftHydraNode tx m -> Outbox m
-[$sel:chainStateHistory:DraftHydraNode] :: DraftHydraNode tx m -> ChainStateHistory tx
-
--- | Hydrate a <a>DraftHydraNode</a> by loading events from source,
---   re-aggregate node state and sending events to sinks while doing so.
-hydrate :: (IsChainState tx, MonadDelay m, MonadLabelledSTM m, MonadAsync m, MonadThrow m, MonadUnliftIO m) => Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> ChainStateType tx -> EventStore (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> m (DraftHydraNode tx m)
-wireChainInput :: DraftHydraNode tx m -> ChainEvent tx -> m ()
-wireClientInput :: DraftHydraNode tx m -> ClientInput tx -> m ()
-wireNetworkInput :: DraftHydraNode tx m -> NetworkCallback (Authenticated (Message tx)) m
-
--- | Create a network input with corresponding default ttl from given
---   sender.
-mkNetworkInput :: Party -> Message tx -> Input tx
-
--- | Connect chain, network and API to a hydrated <a>DraftHydraNode</a> to
---   get a fully connected <a>HydraNode</a>.
-connect :: Monad m => Chain tx m -> Network m (Message tx) -> Server tx m -> DraftHydraNode tx m -> m (HydraNode tx m)
-
--- | Fully connected hydra node with everything wired in.
-data HydraNode tx m
-HydraNode :: Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> NodeStateHandler tx m -> InputQueue m (Input tx) -> EventSource (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> Chain tx m -> Network m (Message tx) -> Server tx m -> Outbox m -> HydraNode tx m
-[$sel:tracer:HydraNode] :: HydraNode tx m -> Tracer m (HydraNodeLog tx)
-[$sel:env:HydraNode] :: HydraNode tx m -> Environment
-[$sel:ledger:HydraNode] :: HydraNode tx m -> Ledger tx
-[$sel:nodeStateHandler:HydraNode] :: HydraNode tx m -> NodeStateHandler tx m
-[$sel:inputQueue:HydraNode] :: HydraNode tx m -> InputQueue m (Input tx)
-[$sel:eventSource:HydraNode] :: HydraNode tx m -> EventSource (StateEvent tx) m
-[$sel:eventSinks:HydraNode] :: HydraNode tx m -> [EventSink (StateEvent tx) m]
-[$sel:oc:HydraNode] :: HydraNode tx m -> Chain tx m
-[$sel:hn:HydraNode] :: HydraNode tx m -> Network m (Message tx)
-[$sel:server:HydraNode] :: HydraNode tx m -> Server tx m
-
--- | Hand-off for <a>NetworkEffect</a>s, see <a>Outbox</a>.
-[$sel:networkOutbox:HydraNode] :: HydraNode tx m -> Outbox m
-
--- | Run the network hand-off and its stall monitor concurrently with the
---   given action, stopping when any of them does. An effect throwing
---   therefore still takes the node down, as it did when effects ran on the
---   main loop.
---   
---   NOTE: it takes it down asynchronously, though, where running inline
---   threw synchronously from between two effects. The main loop is now
---   cancelled wherever it happens to be, which can be
---   mid-<a>processStateChanges</a>. That is the same class of interruption
---   the surrounding <tt>withChain</tt>/<tt>withNetwork</tt> brackets could
---   already deliver, but this is a new source of it.
-withNetworkOutbox :: (MonadAsync m, MonadDelay m) => HydraNode tx m -> m () -> m ()
-
--- | Report the network hand-off stalling and recovering as
---   <tt>Connectivity</tt> events, which reach the event log and from there
---   clients already listening. A client connecting mid-stall is told
---   instead by <a>NetworkInfo</a>, which reads the outbox live rather than
---   replaying these - past outputs are only replayed on request, and a
---   replayed stall may long since have ended.
---   
---   These reports travel as network inputs, so while the node is catching
---   up <tt>updateCatchingUpHead</tt> parks them and a stalled/resumed pair
---   only reaches clients once it is in sync, by which time the stall it
---   describes may be over. <tt>NetworkInfo</tt> is unaffected, being read
---   live.
---   
---   Only a status seen on two consecutive polls is reported, so clients
---   are not flooded (as with the sync status, see #2749). Without that, a
---   network completing something every so often but less often than the
---   stall period flaps between the two reports forever: with completions
---   15s apart and a 10s poll, the observed gaps cycle 9s, 4s, 14s, giving
---   a report every ~30s indefinitely.
-monitorBroadcast :: (MonadDelay m, MonadSTM m) => HydraNode tx m -> m ()
-
--- | When the node starts refusing the client transactions that grow the
---   outbound backlog, and when it reports the backlog to clients. Ten
---   seconds of no progress, or of backlog at the recent drain rate, is
---   comfortably above the etcd broadcast loop's one second retry and far
---   below any contestation period. The cap on queued messages is the
---   memory backstop: each holds at most a maximum size transaction, so
---   ~160MB at the cap, and it sits well above the bursts a client can fire
---   at a node whose network is keeping up.
---   
---   Deliberately not operator-configurable: the useful range is narrow,
---   nothing observable would tell an operator which value to pick, and the
---   natural guess for "off" (zero) is the most aggressive setting rather
---   than the least.
---   
---   NOTE: this measures the hand-off, and the shipped
---   <a>$sel:broadcast:Network</a> completes as soon as the message is in
---   the network component's own 100-slot pending-broadcast queue. So
---   during an outage the first ~100 messages still complete promptly and
---   nothing is reported; the stall only becomes visible once both queues
---   are saturated, which also puts the real in-flight bound around
---   <a>$sel:maxPending:StallBounds</a> plus that queue rather than at
---   <a>$sel:maxPending:StallBounds</a>.
-broadcastStallBounds :: StallBounds
-runHydraNode :: (MonadCatch m, MonadAsync m, MonadDelay m, MonadTime m, IsChainState tx) => HydraNode tx m -> m ()
-
--- | Read current state outside the processing loop, including during a
---   blocked chain submission. Production routes these samples directly to
---   monitoring.
-monitorNodeHealth :: (MonadDelay m, MonadSTM m, IsChainState tx) => HydraNode tx m -> m ()
-stepHydraNode :: (MonadCatch m, MonadAsync m, MonadTime m, MonadMonotonicTime m, IsChainState tx) => UTCTime -> HydraNode tx m -> m ()
-
--- | Client inputs that turn into a broadcast directly, and so are the ones
---   worth refusing: the protocol's own messages cannot pile up while the
---   network is down, because <a>$sel:broadcast:Network</a> is
---   self-delivering, so our own <a>AckSn</a> never comes back, the
---   confirmed snapshot number freezes and <tt>snapshotInFlight</tt> caps
---   both <a>ReqSn</a> and <a>AckSn</a> at one apiece.
---   
---   NOTE: that cap is not airtight, and this is not a complete bound.
---   <tt>onOpenChainTick</tt> emits a <a>ReqSn</a> on a chain tick with no
---   network input at all, and <a>SideLoadSnapshot</a> - which broadcasts
---   nothing itself, so is not listed here - clears exactly the state that
---   cap reads. A client looping <a>SideLoadSnapshot</a> can therefore draw
---   one further <a>ReqSn</a> per tick. Left ungated on purpose:
---   side-loading is the documented recovery for a <a>ReqSn</a> or
---   <a>AckSn</a> lost from the hand-off, so refusing it while stalled
---   would block the way out. The leak is one small message per chain tick.
-growsBroadcastBacklog :: ClientInput tx -> Bool
-
--- | Whether <a>growsBroadcastBacklog</a> inputs would reach the code that
---   broadcasts, rather than being answered by the sync or head-state
---   checks.
-inOpenHeadAndSynced :: NodeState tx -> Bool
-
--- | The maximum number of times to re-enqueue a network messages upon
---   <a>Wait</a>. outcome.
-defaultTTL :: TTL
-
--- | The maximum number of times to re-enqueue <a>ReqTx</a> and
---   <a>ReqDec</a> network messages upon <a>Wait</a>.
-defaultTxTTL :: TTL
-
--- | The time to wait between re-enqueuing a <a>Wait</a> outcome.
-waitDelay :: DiffTime
-
--- | Monadic interface around <a>update</a>.
-processNextInput :: IsChainState tx => HydraNode tx m -> Input tx -> UTCTime -> STM m (Outcome tx)
-processStateChanges :: (MonadSTM m, MonadTime m) => HydraNode tx m -> [StateChanged tx] -> m ()
-processEffects :: (MonadAsync m, MonadCatch m, MonadMonotonicTime m, IsChainState tx) => HydraNode tx m -> Tracer m (HydraNodeLog tx) -> Word64 -> [Effect tx] -> m ()
-
--- | Handle to access and modify the state in the Hydra Node.
-data NodeStateHandler tx m
-NodeStateHandler :: (forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a) -> STM m (NodeState tx) -> STM m EventId -> NodeStateHandler tx m
-[$sel:modifyNodeState:NodeStateHandler] :: NodeStateHandler tx m -> forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a
-[$sel:queryNodeState:NodeStateHandler] :: NodeStateHandler tx m -> STM m (NodeState tx)
-[$sel:getNextEventId:NodeStateHandler] :: NodeStateHandler tx m -> STM m EventId
-
--- | Initialize a new <a>NodeStateHandler</a>.
-createNodeStateHandler :: MonadLabelledSTM m => Maybe EventId -> NodeState tx -> m (NodeStateHandler tx m)
 data HydraNodeLog tx
 BeginInput :: Party -> Word64 -> Input tx -> HydraNodeLog tx
 [$sel:by:BeginInput] :: HydraNodeLog tx -> Party
@@ -7366,6 +7206,170 @@ DiscardedBroadcasts :: Natural -> HydraNodeLog tx
 BroadcastBacklog :: Natural -> DiffTime -> HydraNodeLog tx
 [$sel:pendingBroadcasts:BeginInput] :: HydraNodeLog tx -> Natural
 [$sel:noProgressSeconds:BeginInput] :: HydraNodeLog tx -> DiffTime
+
+-- | A draft version of the <a>HydraNode</a> that holds state, but is not
+--   yet connected (see <a>connect</a>). This is commonly created by the
+--   <a>hydrate</a> smart constructor.
+data DraftHydraNode tx m
+DraftHydraNode :: Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> NodeStateHandler tx m -> InputQueue m (Input tx) -> EventSource (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> Outbox m -> ChainStateHistory tx -> DraftHydraNode tx m
+[$sel:tracer:DraftHydraNode] :: DraftHydraNode tx m -> Tracer m (HydraNodeLog tx)
+[$sel:env:DraftHydraNode] :: DraftHydraNode tx m -> Environment
+[$sel:ledger:DraftHydraNode] :: DraftHydraNode tx m -> Ledger tx
+[$sel:nodeStateHandler:DraftHydraNode] :: DraftHydraNode tx m -> NodeStateHandler tx m
+[$sel:inputQueue:DraftHydraNode] :: DraftHydraNode tx m -> InputQueue m (Input tx)
+[$sel:eventSource:DraftHydraNode] :: DraftHydraNode tx m -> EventSource (StateEvent tx) m
+[$sel:eventSinks:DraftHydraNode] :: DraftHydraNode tx m -> [EventSink (StateEvent tx) m]
+
+-- | Hand-off for <a>NetworkEffect</a>s, see <a>Outbox</a>. Created here
+--   rather than in <a>connect</a> so that the API server, which starts
+--   first, can report the live broadcast status in its <a>Greetings</a>.
+[$sel:networkOutbox:DraftHydraNode] :: DraftHydraNode tx m -> Outbox m
+[$sel:chainStateHistory:DraftHydraNode] :: DraftHydraNode tx m -> ChainStateHistory tx
+
+-- | Fully connected hydra node with everything wired in.
+data HydraNode tx m
+HydraNode :: Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> NodeStateHandler tx m -> InputQueue m (Input tx) -> EventSource (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> Chain tx m -> Network m (Message tx) -> Server tx m -> Outbox m -> HydraNode tx m
+[$sel:tracer:HydraNode] :: HydraNode tx m -> Tracer m (HydraNodeLog tx)
+[$sel:env:HydraNode] :: HydraNode tx m -> Environment
+[$sel:ledger:HydraNode] :: HydraNode tx m -> Ledger tx
+[$sel:nodeStateHandler:HydraNode] :: HydraNode tx m -> NodeStateHandler tx m
+[$sel:inputQueue:HydraNode] :: HydraNode tx m -> InputQueue m (Input tx)
+[$sel:eventSource:HydraNode] :: HydraNode tx m -> EventSource (StateEvent tx) m
+[$sel:eventSinks:HydraNode] :: HydraNode tx m -> [EventSink (StateEvent tx) m]
+[$sel:oc:HydraNode] :: HydraNode tx m -> Chain tx m
+[$sel:hn:HydraNode] :: HydraNode tx m -> Network m (Message tx)
+[$sel:server:HydraNode] :: HydraNode tx m -> Server tx m
+
+-- | Hand-off for <a>NetworkEffect</a>s, see <a>Outbox</a>.
+[$sel:networkOutbox:HydraNode] :: HydraNode tx m -> Outbox m
+
+-- | Handle to access and modify the state in the Hydra Node.
+data NodeStateHandler tx m
+NodeStateHandler :: (forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a) -> STM m (NodeState tx) -> STM m EventId -> NodeStateHandler tx m
+[$sel:modifyNodeState:NodeStateHandler] :: NodeStateHandler tx m -> forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a
+[$sel:queryNodeState:NodeStateHandler] :: NodeStateHandler tx m -> STM m (NodeState tx)
+[$sel:getNextEventId:NodeStateHandler] :: NodeStateHandler tx m -> STM m EventId
+
+-- | Initialize the <a>Environment</a> from command line options.
+initEnvironment :: RunOptions -> IO Environment
+
+-- | Connect chain, network and API to a hydrated <a>DraftHydraNode</a> to
+--   get a fully connected <a>HydraNode</a>.
+connect :: Monad m => Chain tx m -> Network m (Message tx) -> Server tx m -> DraftHydraNode tx m -> m (HydraNode tx m)
+
+-- | Hydrate a <a>DraftHydraNode</a> by loading events from source,
+--   re-aggregate node state and sending events to sinks while doing so.
+hydrate :: (IsChainState tx, MonadDelay m, MonadLabelledSTM m, MonadAsync m, MonadThrow m, MonadUnliftIO m) => Tracer m (HydraNodeLog tx) -> Environment -> Ledger tx -> ChainStateType tx -> EventStore (StateEvent tx) m -> [EventSink (StateEvent tx) m] -> m (DraftHydraNode tx m)
+runHydraNode :: (MonadCatch m, MonadAsync m, MonadDelay m, MonadTime m, IsChainState tx) => HydraNode tx m -> m ()
+wireChainInput :: DraftHydraNode tx m -> ChainEvent tx -> m ()
+wireClientInput :: DraftHydraNode tx m -> ClientInput tx -> m ()
+wireNetworkInput :: DraftHydraNode tx m -> NetworkCallback (Authenticated (Message tx)) m
+stepHydraNode :: (MonadCatch m, MonadAsync m, MonadTime m, MonadMonotonicTime m, IsChainState tx) => UTCTime -> HydraNode tx m -> m ()
+
+-- | Run the network hand-off and its stall monitor concurrently with the
+--   given action, stopping when any of them does. An effect throwing
+--   therefore still takes the node down, as it did when effects ran on the
+--   main loop.
+--   
+--   NOTE: it takes it down asynchronously, though, where running inline
+--   threw synchronously from between two effects. The main loop is now
+--   cancelled wherever it happens to be, which can be
+--   mid-<a>processStateChanges</a>. That is the same class of interruption
+--   the surrounding <tt>withChain</tt>/<tt>withNetwork</tt> brackets could
+--   already deliver, but this is a new source of it.
+withNetworkOutbox :: (MonadAsync m, MonadDelay m) => HydraNode tx m -> m () -> m ()
+
+-- | Checks that command line options match a given <a>HeadState</a>. This
+--   function takes <a>Environment</a> because it is derived from
+--   <a>RunOptions</a> via <a>initEnvironment</a>.
+--   
+--   Throws: <a>ParameterMismatch</a> when state not matching the
+--   environment.
+checkHeadState :: MonadThrow m => Tracer m (HydraNodeLog tx) -> Environment -> HeadState tx -> m ()
+
+-- | Initialize a new <a>NodeStateHandler</a>.
+createNodeStateHandler :: MonadLabelledSTM m => Maybe EventId -> NodeState tx -> m (NodeStateHandler tx m)
+
+-- | When the node starts refusing the client transactions that grow the
+--   outbound backlog, and when it reports the backlog to clients. Ten
+--   seconds of no progress, or of backlog at the recent drain rate, is
+--   comfortably above the etcd broadcast loop's one second retry and far
+--   below any contestation period. The cap on queued messages is the
+--   memory backstop: each holds at most a maximum size transaction, so
+--   ~160MB at the cap, and it sits well above the bursts a client can fire
+--   at a node whose network is keeping up.
+--   
+--   Deliberately not operator-configurable: the useful range is narrow,
+--   nothing observable would tell an operator which value to pick, and the
+--   natural guess for "off" (zero) is the most aggressive setting rather
+--   than the least.
+--   
+--   NOTE: this measures the hand-off, and the shipped
+--   <a>$sel:broadcast:Network</a> completes as soon as the message is in
+--   the network component's own 100-slot pending-broadcast queue. So
+--   during an outage the first ~100 messages still complete promptly and
+--   nothing is reported; the stall only becomes visible once both queues
+--   are saturated, which also puts the real in-flight bound around
+--   <a>$sel:maxPending:StallBounds</a> plus that queue rather than at
+--   <a>$sel:maxPending:StallBounds</a>.
+broadcastStallBounds :: StallBounds
+
+-- | Report the network hand-off stalling and recovering as
+--   <tt>Connectivity</tt> events, which reach the event log and from there
+--   clients already listening. A client connecting mid-stall is told
+--   instead by <a>NetworkInfo</a>, which reads the outbox live rather than
+--   replaying these - past outputs are only replayed on request, and a
+--   replayed stall may long since have ended.
+--   
+--   These reports travel as network inputs, so while the node is catching
+--   up <tt>updateCatchingUpHead</tt> parks them and a stalled/resumed pair
+--   only reaches clients once it is in sync, by which time the stall it
+--   describes may be over. <tt>NetworkInfo</tt> is unaffected, being read
+--   live.
+--   
+--   Only a status seen on two consecutive polls is reported, so clients
+--   are not flooded (as with the sync status, see #2749). Without that, a
+--   network completing something every so often but less often than the
+--   stall period flaps between the two reports forever: with completions
+--   15s apart and a 10s poll, the observed gaps cycle 9s, 4s, 14s, giving
+--   a report every ~30s indefinitely.
+monitorBroadcast :: (MonadDelay m, MonadSTM m) => HydraNode tx m -> m ()
+
+-- | Read current state outside the processing loop, including during a
+--   blocked chain submission. Production routes these samples directly to
+--   monitoring.
+monitorNodeHealth :: (MonadDelay m, MonadSTM m, IsChainState tx) => HydraNode tx m -> m ()
+processEffects :: (MonadAsync m, MonadCatch m, MonadMonotonicTime m, IsChainState tx) => HydraNode tx m -> Tracer m (HydraNodeLog tx) -> Word64 -> [Effect tx] -> m ()
+
+-- | Monadic interface around <a>update</a>.
+processNextInput :: IsChainState tx => HydraNode tx m -> Input tx -> UTCTime -> STM m (Outcome tx)
+processStateChanges :: (MonadSTM m, MonadTime m) => HydraNode tx m -> [StateChanged tx] -> m ()
+
+-- | Client inputs that turn into a broadcast directly, and so are the ones
+--   worth refusing: the protocol's own messages cannot pile up while the
+--   network is down, because <a>$sel:broadcast:Network</a> is
+--   self-delivering, so our own <a>AckSn</a> never comes back, the
+--   confirmed snapshot number freezes and <tt>snapshotInFlight</tt> caps
+--   both <a>ReqSn</a> and <a>AckSn</a> at one apiece.
+--   
+--   NOTE: that cap is not airtight, and this is not a complete bound.
+--   <tt>onOpenChainTick</tt> emits a <a>ReqSn</a> on a chain tick with no
+--   network input at all, and <a>SideLoadSnapshot</a> - which broadcasts
+--   nothing itself, so is not listed here - clears exactly the state that
+--   cap reads. A client looping <a>SideLoadSnapshot</a> can therefore draw
+--   one further <a>ReqSn</a> per tick. Left ungated on purpose:
+--   side-loading is the documented recovery for a <a>ReqSn</a> or
+--   <a>AckSn</a> lost from the hand-off, so refusing it while stalled
+--   would block the way out. The leak is one small message per chain tick.
+growsBroadcastBacklog :: ClientInput tx -> Bool
+
+-- | Whether <a>growsBroadcastBacklog</a> inputs would reach the code that
+--   broadcasts, rather than being answered by the sync or head-state
+--   checks.
+inOpenHeadAndSynced :: NodeState tx -> Bool
+
+-- | The time to wait between re-enqueuing a <a>Wait</a> outcome.
+waitDelay :: DiffTime
 instance GHC.Generics.Generic (Hydra.Node.HydraNodeLog tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.Node.HydraNodeLog tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.Node.HydraNodeLog tx)

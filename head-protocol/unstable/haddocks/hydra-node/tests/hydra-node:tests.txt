@@ -69,27 +69,27 @@ instance Cardano.Binary.ToCBOR.ToCBOR Hydra.CBORSpec.GenericCBORNewtype
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.CBORSpec.GenericCBORNewtype
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.CBORSpec.GenericCBORSum
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.CBORSpec.GenericCBORSum
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.ClientMessage Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ClientMessage.ClientMessage Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.TimedServerOutput Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.InvalidInput
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.HeadStatus
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.FanoutProgressMode
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.NetworkInfo
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.DecommitInvalidReason Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ClientMessage.DecommitInvalidReason Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Tx.Snapshot.ConfirmedSnapshot Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.PostChainTx Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.OnChainTx Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.PostTxError Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.ChainEvent Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.PostChainTx Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.OnChainTx Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.PostTxError Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.ChainEvent Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.HeadState Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.SeenSnapshot Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.FanoutMode Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Node.State.NodeState Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Node.State.SyncedStatus
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.StallReason
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Types.StallReason
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.HeadLogic.Deposit.DepositStatus
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Deposit.Deposit Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Connectivity
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Types.Connectivity
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.WhichEtcd
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Error.RequirementFailure Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Error.SideLoadRequirementFailure Hydra.Cardano.Api.Tx)
@@ -479,7 +479,7 @@ instance GHC.Classes.Eq Hydra.Model.Payment.Payment
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Model.Payment.Payment
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Model.Payment.Payment
 instance GHC.Show.Show Hydra.Model.Payment.Payment
-instance Hydra.Tx.IsTx.IsTx Hydra.Model.Payment.Payment
+instance Hydra.Tx.IsTx.Core.IsTx Hydra.Model.Payment.Payment
 instance GHC.Show.Show Hydra.Model.Payment.CardanoSigningKey
 instance GHC.Classes.Eq Hydra.Model.Payment.CardanoSigningKey
 instance GHC.Classes.Ord Hydra.Model.Payment.CardanoSigningKey

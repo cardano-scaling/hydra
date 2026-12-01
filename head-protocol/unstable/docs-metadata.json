@@ -308,6 +308,12 @@
       "commitHash": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%H docs/dev/haskell-packages.md\n"
     }
   },
+  "docs/dev/head-playground-runtime": {
+    "source": {
+      "lastUpdatedAt": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%aI docs/dev/head-playground-runtime.mdx\n",
+      "commitHash": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%H docs/dev/head-playground-runtime.mdx\n"
+    }
+  },
   "docs/dev": {
     "source": {
       "lastUpdatedAt": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%aI docs/dev/index.md\n",
@@ -366,6 +372,12 @@
     "source": {
       "lastUpdatedAt": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%aI docs/getting-started.md\n",
       "commitHash": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%H docs/getting-started.md\n"
+    }
+  },
+  "docs/head-playground": {
+    "source": {
+      "lastUpdatedAt": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%aI docs/head-playground.mdx\n",
+      "commitHash": "Pure Git Command Not Implemented: --no-pager log -1 --pretty=format:%H docs/head-playground.mdx\n"
     }
   },
   "docs/how-to/best-practise-dapp": {

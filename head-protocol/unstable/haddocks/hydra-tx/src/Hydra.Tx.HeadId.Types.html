@@ -1,0 +1,289 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE DerivingVia #-}</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Tx.HeadId.Types</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-4"></span><span>
+</span><span id="line-5"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-6"></span><span>
+</span><span id="line-7"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude.Core</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">HexBytes</span></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-8"></span><span>
+</span><span id="line-9"></span><span class="annot"><span class="hs-comment">-- * HeadId</span></span><span>
+</span><span id="line-10"></span><span>
+</span><span id="line-11"></span><span class="annot"><span class="hs-comment">-- | Uniquely identifies a Hydra Head.</span></span><span>
+</span><span id="line-12"></span><span class="hs-keyword">newtype</span><span> </span><span id="HeadId"><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-var">HeadId</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="UnsafeHeadId"><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#UnsafeHeadId"><span class="hs-identifier hs-var">UnsafeHeadId</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
+</span><span id="line-13"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679451735"><span id="local-6989586621679451741"><span id="local-6989586621679451745"><span class="annot"><span class="annottext">Int -&gt; HeadId -&gt; ShowS
+[HeadId] -&gt; ShowS
+HeadId -&gt; String
+(Int -&gt; HeadId -&gt; ShowS)
+-&gt; (HeadId -&gt; String) -&gt; ([HeadId] -&gt; ShowS) -&gt; Show HeadId
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; HeadId -&gt; ShowS
+showsPrec :: Int -&gt; HeadId -&gt; ShowS
+$cshow :: HeadId -&gt; String
+show :: HeadId -&gt; String
+$cshowList :: [HeadId] -&gt; ShowS
+showList :: [HeadId] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451749"><span id="local-6989586621679451753"><span class="annot"><span class="annottext">HeadId -&gt; HeadId -&gt; Bool
+(HeadId -&gt; HeadId -&gt; Bool)
+-&gt; (HeadId -&gt; HeadId -&gt; Bool) -&gt; Eq HeadId
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: HeadId -&gt; HeadId -&gt; Bool
+== :: HeadId -&gt; HeadId -&gt; Bool
+$c/= :: HeadId -&gt; HeadId -&gt; Bool
+/= :: HeadId -&gt; HeadId -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451760"><span id="local-6989586621679451764"><span id="local-6989586621679451767"><span id="local-6989586621679451771"><span id="local-6989586621679451774"><span id="local-6989586621679451777"><span id="local-6989586621679451780"><span class="annot"><span class="annottext">Eq HeadId
+Eq HeadId =&gt;
+(HeadId -&gt; HeadId -&gt; Ordering)
+-&gt; (HeadId -&gt; HeadId -&gt; Bool)
+-&gt; (HeadId -&gt; HeadId -&gt; Bool)
+-&gt; (HeadId -&gt; HeadId -&gt; Bool)
+-&gt; (HeadId -&gt; HeadId -&gt; Bool)
+-&gt; (HeadId -&gt; HeadId -&gt; HeadId)
+-&gt; (HeadId -&gt; HeadId -&gt; HeadId)
+-&gt; Ord HeadId
+HeadId -&gt; HeadId -&gt; Bool
+HeadId -&gt; HeadId -&gt; Ordering
+HeadId -&gt; HeadId -&gt; HeadId
+forall a.
+Eq a =&gt;
+(a -&gt; a -&gt; Ordering)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; a)
+-&gt; (a -&gt; a -&gt; a)
+-&gt; Ord a
+$ccompare :: HeadId -&gt; HeadId -&gt; Ordering
+compare :: HeadId -&gt; HeadId -&gt; Ordering
+$c&lt; :: HeadId -&gt; HeadId -&gt; Bool
+&lt; :: HeadId -&gt; HeadId -&gt; Bool
+$c&lt;= :: HeadId -&gt; HeadId -&gt; Bool
+&lt;= :: HeadId -&gt; HeadId -&gt; Bool
+$c&gt; :: HeadId -&gt; HeadId -&gt; Bool
+&gt; :: HeadId -&gt; HeadId -&gt; Bool
+$c&gt;= :: HeadId -&gt; HeadId -&gt; Bool
+&gt;= :: HeadId -&gt; HeadId -&gt; Bool
+$cmax :: HeadId -&gt; HeadId -&gt; HeadId
+max :: HeadId -&gt; HeadId -&gt; HeadId
+$cmin :: HeadId -&gt; HeadId -&gt; HeadId
+min :: HeadId -&gt; HeadId -&gt; HeadId
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451784"><span id="local-6989586621679451786"><span class="annot"><span class="annottext">(forall x. HeadId -&gt; Rep HeadId x)
+-&gt; (forall x. Rep HeadId x -&gt; HeadId) -&gt; Generic HeadId
+forall x. Rep HeadId x -&gt; HeadId
+forall x. HeadId -&gt; Rep HeadId x
+forall a.
+(forall x. a -&gt; Rep a x) -&gt; (forall x. Rep a x -&gt; a) -&gt; Generic a
+$cfrom :: forall x. HeadId -&gt; Rep HeadId x
+from :: forall x. HeadId -&gt; Rep HeadId x
+$cto :: forall x. Rep HeadId x -&gt; HeadId
+to :: forall x. Rep HeadId x -&gt; HeadId
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-14"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="hs-special">(</span><span id="local-6989586621679451790"><span id="local-6989586621679451795"><span id="local-6989586621679451799"><span id="local-6989586621679451803"><span id="local-6989586621679451807"><span class="annot"><span class="annottext">[HeadId] -&gt; Value
+[HeadId] -&gt; Encoding
+HeadId -&gt; Bool
+HeadId -&gt; Value
+HeadId -&gt; Encoding
+(HeadId -&gt; Value)
+-&gt; (HeadId -&gt; Encoding)
+-&gt; ([HeadId] -&gt; Value)
+-&gt; ([HeadId] -&gt; Encoding)
+-&gt; (HeadId -&gt; Bool)
+-&gt; ToJSON HeadId
+forall a.
+(a -&gt; Value)
+-&gt; (a -&gt; Encoding)
+-&gt; ([a] -&gt; Value)
+-&gt; ([a] -&gt; Encoding)
+-&gt; (a -&gt; Bool)
+-&gt; ToJSON a
+$ctoJSON :: HeadId -&gt; Value
+toJSON :: HeadId -&gt; Value
+$ctoEncoding :: HeadId -&gt; Encoding
+toEncoding :: HeadId -&gt; Encoding
+$ctoJSONList :: [HeadId] -&gt; Value
+toJSONList :: [HeadId] -&gt; Value
+$ctoEncodingList :: [HeadId] -&gt; Encoding
+toEncodingList :: [HeadId] -&gt; Encoding
+$comitField :: HeadId -&gt; Bool
+omitField :: HeadId -&gt; Bool
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451813"><span id="local-6989586621679451818"><span id="local-6989586621679451822"><span class="annot"><span class="annottext">Maybe HeadId
+Value -&gt; Parser [HeadId]
+Value -&gt; Parser HeadId
+(Value -&gt; Parser HeadId)
+-&gt; (Value -&gt; Parser [HeadId]) -&gt; Maybe HeadId -&gt; FromJSON HeadId
+forall a.
+(Value -&gt; Parser a)
+-&gt; (Value -&gt; Parser [a]) -&gt; Maybe a -&gt; FromJSON a
+$cparseJSON :: Value -&gt; Parser HeadId
+parseJSON :: Value -&gt; Parser HeadId
+$cparseJSONList :: Value -&gt; Parser [HeadId]
+parseJSONList :: Value -&gt; Parser [HeadId]
+$comittedField :: Maybe HeadId
+omittedField :: Maybe HeadId
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">via</span><span> </span><span class="annot"><span class="hs-identifier hs-type">HexBytes</span></span><span>
+</span><span id="line-15"></span><span>
+</span><span id="line-16"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679451831"><span id="local-6989586621679451835"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-17"></span><span>  </span><span id="local-6989586621679451851"><span class="annot"><span class="annottext">toCBOR :: HeadId -&gt; Encoding
+</span><a href="#local-6989586621679451851"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">HeadId -&gt; Encoding
+forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
+</span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
+</span><span id="line-18"></span><span>
+</span><span id="line-19"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679451858"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-20"></span><span>  </span><span id="local-6989586621679451876"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s HeadId
+</span><a href="#local-6989586621679451876"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s HeadId
+forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
+</span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
+</span><span id="line-21"></span><span>
+</span><span id="line-22"></span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#headIdBytes"><span class="hs-identifier hs-type">headIdBytes</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
+</span><span id="line-23"></span><span id="headIdBytes"><span class="annot"><span class="annottext">headIdBytes :: HeadId -&gt; ByteString
+</span><a href="Hydra.Tx.HeadId.Types.html#headIdBytes"><span class="hs-identifier hs-var hs-var">headIdBytes</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#UnsafeHeadId"><span class="hs-identifier hs-type">UnsafeHeadId</span></a></span><span> </span><span id="local-6989586621679451880"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679451880"><span class="hs-identifier hs-var">bytes</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679451880"><span class="hs-identifier hs-var">bytes</span></a></span><span>
+</span><span id="line-24"></span><span>
+</span><span id="line-25"></span><span class="annot"><span class="hs-comment">-- * HeadSeed</span></span><span>
+</span><span id="line-26"></span><span>
+</span><span id="line-27"></span><span class="hs-comment">-- | Unique seed to create a 'HeadId'</span><span>
+</span><span id="line-28"></span><span class="hs-comment">--</span><span>
+</span><span id="line-29"></span><span class="hs-comment">-- XXX: This might actually be the 'HeadId' to the protocol and users? Then the</span><span>
+</span><span id="line-30"></span><span class="hs-comment">-- policy id of the cardano-specific implementation (being the result of minting</span><span>
+</span><span id="line-31"></span><span class="hs-comment">-- policy + seed) stays internal. A drawback is, that the seed is not such a</span><span>
+</span><span id="line-32"></span><span class="hs-comment">-- good &quot;key&quot; to find things about this head on explorers and indexers.</span><span>
+</span><span id="line-33"></span><span class="hs-keyword">newtype</span><span> </span><span id="HeadSeed"><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadSeed"><span class="hs-identifier hs-var">HeadSeed</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="UnsafeHeadSeed"><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#UnsafeHeadSeed"><span class="hs-identifier hs-var">UnsafeHeadSeed</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
+</span><span id="line-34"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679451883"><span id="local-6989586621679451887"><span id="local-6989586621679451891"><span class="annot"><span class="annottext">Int -&gt; HeadSeed -&gt; ShowS
+[HeadSeed] -&gt; ShowS
+HeadSeed -&gt; String
+(Int -&gt; HeadSeed -&gt; ShowS)
+-&gt; (HeadSeed -&gt; String) -&gt; ([HeadSeed] -&gt; ShowS) -&gt; Show HeadSeed
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; HeadSeed -&gt; ShowS
+showsPrec :: Int -&gt; HeadSeed -&gt; ShowS
+$cshow :: HeadSeed -&gt; String
+show :: HeadSeed -&gt; String
+$cshowList :: [HeadSeed] -&gt; ShowS
+showList :: [HeadSeed] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451894"><span id="local-6989586621679451897"><span class="annot"><span class="annottext">HeadSeed -&gt; HeadSeed -&gt; Bool
+(HeadSeed -&gt; HeadSeed -&gt; Bool)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; Bool) -&gt; Eq HeadSeed
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: HeadSeed -&gt; HeadSeed -&gt; Bool
+== :: HeadSeed -&gt; HeadSeed -&gt; Bool
+$c/= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+/= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451903"><span id="local-6989586621679451906"><span id="local-6989586621679451909"><span id="local-6989586621679451913"><span id="local-6989586621679451916"><span id="local-6989586621679451919"><span id="local-6989586621679451922"><span class="annot"><span class="annottext">Eq HeadSeed
+Eq HeadSeed =&gt;
+(HeadSeed -&gt; HeadSeed -&gt; Ordering)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; Bool)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; Bool)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; Bool)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; Bool)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; HeadSeed)
+-&gt; (HeadSeed -&gt; HeadSeed -&gt; HeadSeed)
+-&gt; Ord HeadSeed
+HeadSeed -&gt; HeadSeed -&gt; Bool
+HeadSeed -&gt; HeadSeed -&gt; Ordering
+HeadSeed -&gt; HeadSeed -&gt; HeadSeed
+forall a.
+Eq a =&gt;
+(a -&gt; a -&gt; Ordering)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; Bool)
+-&gt; (a -&gt; a -&gt; a)
+-&gt; (a -&gt; a -&gt; a)
+-&gt; Ord a
+$ccompare :: HeadSeed -&gt; HeadSeed -&gt; Ordering
+compare :: HeadSeed -&gt; HeadSeed -&gt; Ordering
+$c&lt; :: HeadSeed -&gt; HeadSeed -&gt; Bool
+&lt; :: HeadSeed -&gt; HeadSeed -&gt; Bool
+$c&lt;= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+&lt;= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+$c&gt; :: HeadSeed -&gt; HeadSeed -&gt; Bool
+&gt; :: HeadSeed -&gt; HeadSeed -&gt; Bool
+$c&gt;= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+&gt;= :: HeadSeed -&gt; HeadSeed -&gt; Bool
+$cmax :: HeadSeed -&gt; HeadSeed -&gt; HeadSeed
+max :: HeadSeed -&gt; HeadSeed -&gt; HeadSeed
+$cmin :: HeadSeed -&gt; HeadSeed -&gt; HeadSeed
+min :: HeadSeed -&gt; HeadSeed -&gt; HeadSeed
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451925"><span id="local-6989586621679451927"><span class="annot"><span class="annottext">(forall x. HeadSeed -&gt; Rep HeadSeed x)
+-&gt; (forall x. Rep HeadSeed x -&gt; HeadSeed) -&gt; Generic HeadSeed
+forall x. Rep HeadSeed x -&gt; HeadSeed
+forall x. HeadSeed -&gt; Rep HeadSeed x
+forall a.
+(forall x. a -&gt; Rep a x) -&gt; (forall x. Rep a x -&gt; a) -&gt; Generic a
+$cfrom :: forall x. HeadSeed -&gt; Rep HeadSeed x
+from :: forall x. HeadSeed -&gt; Rep HeadSeed x
+$cto :: forall x. Rep HeadSeed x -&gt; HeadSeed
+to :: forall x. Rep HeadSeed x -&gt; HeadSeed
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-35"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="hs-special">(</span><span id="local-6989586621679451930"><span id="local-6989586621679451934"><span id="local-6989586621679451938"><span id="local-6989586621679451942"><span id="local-6989586621679451946"><span class="annot"><span class="annottext">[HeadSeed] -&gt; Value
+[HeadSeed] -&gt; Encoding
+HeadSeed -&gt; Bool
+HeadSeed -&gt; Value
+HeadSeed -&gt; Encoding
+(HeadSeed -&gt; Value)
+-&gt; (HeadSeed -&gt; Encoding)
+-&gt; ([HeadSeed] -&gt; Value)
+-&gt; ([HeadSeed] -&gt; Encoding)
+-&gt; (HeadSeed -&gt; Bool)
+-&gt; ToJSON HeadSeed
+forall a.
+(a -&gt; Value)
+-&gt; (a -&gt; Encoding)
+-&gt; ([a] -&gt; Value)
+-&gt; ([a] -&gt; Encoding)
+-&gt; (a -&gt; Bool)
+-&gt; ToJSON a
+$ctoJSON :: HeadSeed -&gt; Value
+toJSON :: HeadSeed -&gt; Value
+$ctoEncoding :: HeadSeed -&gt; Encoding
+toEncoding :: HeadSeed -&gt; Encoding
+$ctoJSONList :: [HeadSeed] -&gt; Value
+toJSONList :: [HeadSeed] -&gt; Value
+$ctoEncodingList :: [HeadSeed] -&gt; Encoding
+toEncodingList :: [HeadSeed] -&gt; Encoding
+$comitField :: HeadSeed -&gt; Bool
+omitField :: HeadSeed -&gt; Bool
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679451951"><span id="local-6989586621679451955"><span id="local-6989586621679451959"><span class="annot"><span class="annottext">Maybe HeadSeed
+Value -&gt; Parser [HeadSeed]
+Value -&gt; Parser HeadSeed
+(Value -&gt; Parser HeadSeed)
+-&gt; (Value -&gt; Parser [HeadSeed])
+-&gt; Maybe HeadSeed
+-&gt; FromJSON HeadSeed
+forall a.
+(Value -&gt; Parser a)
+-&gt; (Value -&gt; Parser [a]) -&gt; Maybe a -&gt; FromJSON a
+$cparseJSON :: Value -&gt; Parser HeadSeed
+parseJSON :: Value -&gt; Parser HeadSeed
+$cparseJSONList :: Value -&gt; Parser [HeadSeed]
+parseJSONList :: Value -&gt; Parser [HeadSeed]
+$comittedField :: Maybe HeadSeed
+omittedField :: Maybe HeadSeed
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">via</span><span> </span><span class="annot"><span class="hs-identifier hs-type">HexBytes</span></span><span>
+</span><span id="line-36"></span><span>
+</span><span id="line-37"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679451967"><span id="local-6989586621679451971"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadSeed"><span class="hs-identifier hs-type">HeadSeed</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-38"></span><span>  </span><span id="local-6989586621679451981"><span class="annot"><span class="annottext">toCBOR :: HeadSeed -&gt; Encoding
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">HeadSeed -&gt; Encoding
+forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
+</span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
+</span><span id="line-39"></span><span>
+</span><span id="line-40"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679451986"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadSeed"><span class="hs-identifier hs-type">HeadSeed</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-41"></span><span>  </span><span id="local-6989586621679451998"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s HeadSeed
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s HeadSeed
+forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
+</span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
+</span><span id="line-42"></span><span>
+</span><span id="line-43"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.String.html#IsString"><span class="hs-identifier hs-type">IsString</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadSeed"><span class="hs-identifier hs-type">HeadSeed</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-44"></span><span>  </span><span id="local-6989586621679452004"><span class="annot"><span class="annottext">fromString :: String -&gt; HeadSeed
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.String.html#fromString"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromString</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; HeadSeed
+</span><a href="Hydra.Tx.HeadId.Types.html#UnsafeHeadSeed"><span class="hs-identifier hs-var">UnsafeHeadSeed</span></a></span><span> </span><span class="annot"><span class="annottext">(ByteString -&gt; HeadSeed)
+-&gt; (String -&gt; ByteString) -&gt; String -&gt; HeadSeed
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ByteString
+forall a. IsString a =&gt; String -&gt; a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.String.html#fromString"><span class="hs-identifier hs-var">fromString</span></a></span><span>
+</span><span id="line-45"></span></pre></body></html>

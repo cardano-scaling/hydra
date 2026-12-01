@@ -1,0 +1,35 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Contract.KZGParameters</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Prelude.html"><span class="hs-identifier">Prelude</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier">Int</span></a></span><span class="hs-special">,</span><span> </span><span class="hs-special">(</span><span class="hs-glyph">-</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-4"></span><span>
+</span><span id="line-5"></span><span class="hs-comment">-- | Maximum element count: an accumulator of @n@ elements needs @n + 1@</span><span>
+</span><span id="line-6"></span><span class="hs-comment">-- of the embedded setup's 32768 G1 points.</span><span>
+</span><span id="line-7"></span><span class="annot"><a href="Hydra.Contract.KZGParameters.html#maxAccumulatorSize"><span class="hs-identifier hs-type">maxAccumulatorSize</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
+</span><span id="line-8"></span><span id="maxAccumulatorSize"><span class="annot"><span class="annottext">maxAccumulatorSize :: Int
+</span><a href="Hydra.Contract.KZGParameters.html#maxAccumulatorSize"><span class="hs-identifier hs-var hs-var">maxAccumulatorSize</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">32767</span></span><span>
+</span><span id="line-9"></span><span>
+</span><span id="line-10"></span><span class="hs-comment">-- | Maximum fanout batch supported by the full setup's 65 G2 points.</span><span>
+</span><span id="line-11"></span><span class="hs-comment">-- The published CRS uses fewer points; see 'deployedFanoutBatchSize'.</span><span>
+</span><span id="line-12"></span><span class="annot"><a href="Hydra.Contract.KZGParameters.html#maxFanoutBatchSize"><span class="hs-identifier hs-type">maxFanoutBatchSize</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
+</span><span id="line-13"></span><span id="maxFanoutBatchSize"><span class="annot"><span class="annottext">maxFanoutBatchSize :: Int
+</span><a href="Hydra.Contract.KZGParameters.html#maxFanoutBatchSize"><span class="hs-identifier hs-var hs-var">maxFanoutBatchSize</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">64</span></span><span>
+</span><span id="line-14"></span><span>
+</span><span id="line-15"></span><span class="hs-comment">-- | Maximum fanout batch for the published CRS. Verifying @n@ outputs</span><span>
+</span><span id="line-16"></span><span class="hs-comment">-- needs @n + 1@ G2 points.</span><span>
+</span><span id="line-17"></span><span class="annot"><a href="Hydra.Contract.KZGParameters.html#deployedFanoutBatchSize"><span class="hs-identifier hs-type">deployedFanoutBatchSize</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
+</span><span id="line-18"></span><span id="deployedFanoutBatchSize"><span class="annot"><span class="annottext">deployedFanoutBatchSize :: Int
+</span><a href="Hydra.Contract.KZGParameters.html#deployedFanoutBatchSize"><span class="hs-identifier hs-var hs-var">deployedFanoutBatchSize</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="Hydra.Contract.KZGParameters.html#defaultItems"><span class="hs-identifier hs-var">defaultItems</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Int
+forall a. Num a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#-"><span class="hs-glyph hs-var">-</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">1</span></span><span>
+</span><span id="line-19"></span><span>
+</span><span id="line-20"></span><span class="hs-comment">-- | G2 points in the published CRS. The head validator binds its hash, so</span><span>
+</span><span id="line-21"></span><span class="hs-comment">-- changing this requires both republishing the CRS and recompiling the validator.</span><span>
+</span><span id="line-22"></span><span class="annot"><a href="Hydra.Contract.KZGParameters.html#defaultItems"><span class="hs-identifier hs-type">defaultItems</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
+</span><span id="line-23"></span><span id="defaultItems"><span class="annot"><span class="annottext">defaultItems :: Int
+</span><a href="Hydra.Contract.KZGParameters.html#defaultItems"><span class="hs-identifier hs-var hs-var">defaultItems</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">30</span></span><span>
+</span><span id="line-24"></span></pre></body></html>
