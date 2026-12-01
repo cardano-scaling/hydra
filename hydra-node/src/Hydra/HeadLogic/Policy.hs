@@ -3,6 +3,7 @@
 module Hydra.HeadLogic.Policy where
 
 import Hydra.HeadLogic.Program (Program, getUserValidation)
+import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.HeadLogic.Snapshot.Settlement (settledUTxO)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), SeenSnapshot (..))
 import Hydra.Prelude
@@ -37,7 +38,7 @@ localPolicyUTxO chs =
   (active <> incoming, outgoing)
  where
   snapshot = case chs.seenSnapshot of
-    SeenSnapshot{snapshot = seen} -> seen
+    SeenSnapshot{cachedSnapshot = seen} -> Cached.snapshot seen
     _ -> getSnapshot chs.confirmedSnapshot
   incoming
     | chs.version == snapshot.version = fold snapshot.utxoToCommit
