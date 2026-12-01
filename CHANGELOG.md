@@ -15,7 +15,7 @@ changes.
   [#2974](https://github.com/cardano-scaling/hydra/pull/2974/)
 
 - Cap increment transaction validity at the deposit deadline.
-  [#2931](https://github.com/cardano-scaling/hydra/issues/2931)
+  [#2973](https://github.com/cardano-scaling/hydra/issues/2973)
 
 - Internal wallet outputs bellow min ADA are now rejected on tx construction.
 
