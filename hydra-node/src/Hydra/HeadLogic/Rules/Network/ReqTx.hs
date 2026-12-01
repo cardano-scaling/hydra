@@ -17,6 +17,7 @@ import Data.Sequence qualified as Seq ((|>))
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic.Input (TTL)
 import Hydra.HeadLogic.Outcome (WaitReason (..))
+import Hydra.HeadLogic.Policy (checkTransactionPolicy, checkTransactionUTxO)
 import Hydra.HeadLogic.Program (
   suspend,
   traceB,
@@ -57,6 +58,7 @@ import Hydra.HeadLogic.State (
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated (
   Runtime,
   applyTransaction,
+  currentState,
   markTransactionInvalid,
   receiveTransaction,
   start,
@@ -146,14 +148,27 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
           continue (const Done) $ traceB "transaction is retained by the candidate decommit" True
       | Map.member (txId transaction) allTxs && any ((== txId transaction) . txId) localTxs ->
           continue (const Done) $ traceB "transaction is already applied locally" True
-      | otherwise -> continue OutputCheck $ do
+      | otherwise -> choose $ do
           void $ traceB "transaction is already applied locally" False
-          Staging.stage (Coordinated.start openState) $ Coordinated.receiveTransaction transaction
+          eviolation <- checkTransactionPolicy transaction
+          case eviolation of
+            Left violation -> do
+              void $
+                Staging.stage (Coordinated.start openState) $
+                  Coordinated.markTransactionInvalid localUTxO transaction (PolicyValidationError violation)
+              pure $ next Done
+            Right _ -> do
+              runtime <- Staging.stage (Coordinated.start openState) $ Coordinated.receiveTransaction transaction
+              pure $ next (OutputCheck runtime)
     OutputCheck runtime -> choose $ do
-      result <- validateTransaction "outputs do not collide with the local UTxO" currentSlot localUTxO transaction
-      pure $ case result of
-        Right checked -> next $ DepositCheck runtime checked
-        Left err -> next $ Retry runtime err
+      eviolation <- checkTransactionUTxO (Coordinated.currentState runtime) transaction
+      case eviolation of
+        Left violation -> pure $ next $ Retry runtime (PolicyValidationError violation)
+        Right _ -> do
+          result <- validateTransaction "outputs do not collide with the local UTxO" currentSlot localUTxO transaction
+          pure $ case result of
+            Right checked -> next $ DepositCheck runtime checked
+            Left err -> next $ Retry runtime err
     DepositCheck runtime checked
       | namesNoneOf (utxoFromTx transaction) namedByDepositsInPlay -> continue Select $ do
           void $ traceB "outputs do not collide with pending deposits" True
@@ -166,7 +181,7 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
       when noSnapshot $ do
         leader <- traceB "this party leads the next snapshot" (isLeader parameters env.party nextSn)
         when leader $ do
-          let nextRequest = chainedRequest env.snapshotLimits context
+          nextRequest <- chainedRequest env.snapshotLimits context
           case nextRequest of
             Nothing -> void $ traceB "snapshot request has useful work" False
             Just request -> do

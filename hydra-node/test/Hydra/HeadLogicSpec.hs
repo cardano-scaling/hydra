@@ -16,7 +16,7 @@ import Data.Secret (Secret, mkSecret)
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Rules.Transactions (applyTransactionsProgram)
 import Hydra.Prelude
-import Test.Hydra.HeadLogic.Interpreter (evaluateResult, testInterpreterConfig)
+import Test.Hydra.HeadLogic.Interpreter (evaluateResult, expectResult, testInterpreterConfig)
 import Test.Hydra.Prelude (
   Arbitrary (arbitrary, shrink),
   Gen,
@@ -133,6 +133,7 @@ spec =
             , unsyncedPeriod = defaultUnsyncedPeriod
             , participants = deriveOnChainId <$> threeParties
             , configuredPeers = ""
+            , configuredPolicy = Nothing
             }
         aliceEnv =
           Environment
@@ -145,6 +146,7 @@ spec =
             , unsyncedPeriod = defaultUnsyncedPeriod
             , participants = deriveOnChainId <$> threeParties
             , configuredPeers = ""
+            , configuredPolicy = Nothing
             }
 
     describe "Coordinated Head Protocol" $ do
@@ -195,21 +197,21 @@ spec =
 
         it "requests transactions only up to the capacity limit" $ do
           let u0 = utxoRefs [1 .. limit - 1]
-          (requestTxs <$> nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit Nothing) `shouldBe` Just [split]
-          (requestTxs <$> nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton split) mempty Nothing NoDecommit Nothing) `shouldBe` Just []
+          (requestTxs <$> expectResult (testInterpreterConfig simpleLedger) (nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit Nothing)) `shouldBe` Just [split]
+          (requestTxs <$> expectResult (testInterpreterConfig simpleLedger) (nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton split) mempty Nothing NoDecommit Nothing)) `shouldBe` Just []
 
         it "reserves outputs owed by pending commits and decommits" $ do
           now <- getCurrentTime
           let u0 = utxoRefs [1 .. limit - 1]
               deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active}
               requests =
-                [ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))
-                , chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing (ReadyToDecommit $ SimpleTx 3 mempty deposit.deposited) Nothing
+                [ expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))
+                , expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing (ReadyToDecommit $ SimpleTx 3 mempty deposit.deposited) Nothing
                 ]
           forM_ requests $ \request -> do
             isJust request `shouldBe` True
             fmap requestTxs request `shouldBe` Just []
-          isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))) `shouldBe` True
+          isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))) `shouldBe` True
 
         it "prunes transactions blocked by a settling commit so an independent merge can proceed" $ do
           now <- getCurrentTime
@@ -230,7 +232,7 @@ spec =
             headState pruned `shouldSatisfy` \case
               Open OpenState{coordinatedHeadState = CoordinatedHeadState{localTxs}} -> localTxs == Seq.singleton independentMerge
               _ -> False
-            fmap requestTxs (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton independentMerge) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit)))
+            fmap requestTxs (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton independentMerge) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit)))
               `shouldBe` Just [independentMerge]
 
         it "keeps competing optimistic transactions available for a delayed valid snapshot" $ do
@@ -283,16 +285,16 @@ spec =
           now <- getCurrentTime
           forM_ [(1, Just 7), (3, Nothing)] $ \(count, expectedDeposit) -> do
             let deposit = Deposit{headId = testHeadId, deposited = utxoRefs [limit + 10 .. limit + 9 + count], created = now, deadline = addUTCTime 3600 now, status = Active}
-                request = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton merge) (Map.singleton 7 deposit) (Just 7) NoDecommit Nothing
+                request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton merge) (Map.singleton 7 deposit) (Just 7) NoDecommit Nothing
             fmap requestDepositTxId request `shouldBe` Just expectedDeposit
             fmap requestTxs request `shouldBe` Just [merge]
 
         it "cuts and prunes an overflowing prefix even if a later merge fits" $ do
           let laterMerge = SimpleTx 2 (utxoRefs [2, 3]) (utxoRef (limit + 3))
               txs = Seq.fromList [split, laterMerge]
-              request = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing
+              request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing
           fmap requestTxs request `shouldBe` Just []
-          isJust (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing) `shouldBe` True
+          isJust (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing) `shouldBe` True
           -- The empty snapshot prunes the overflowing tx while retaining the
           -- independent merge, including pending state from before upgrade.
           let st = inOpenState' threeParties coordinatedHeadState{localUTxO = foldl' (flip applyTxTo) fullUTxO txs, localTxs = txs, allTxs = Map.fromList [(txId tx, tx) | tx <- toList txs], confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] fullUTxO) mempty}
@@ -1758,16 +1760,16 @@ spec =
                 summary :: SnapshotRequest SimpleTx -> ([Integer], Maybe Integer, Maybe Integer)
                 summary r = (txId <$> requestTxs r, txId <$> requestDecommitTx r, requestDepositTxId r)
             -- A carried decommit does not start another round. A newly ready one does.
-            isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (ReadyToDecommit decommit) Nothing) `shouldBe` Just ([], Just 5, Nothing)
+            isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (ReadyToDecommit decommit) Nothing)) `shouldBe` Just ([], Just 5, Nothing)
             -- A fresh deposit alone: chained.
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit Nothing) `shouldBe` Just ([], Nothing, Just 7)
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit Nothing)) `shouldBe` Just ([], Nothing, Just 7)
             -- Only the settling commit: not chained. With txs: cut before the colliding one.
-            isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit settling) `shouldBe` True
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [fine, naming, SimpleTx 3 (utxoRef 9) (utxoRef 3)]) fresh Nothing NoDecommit settling)
+            isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit settling) `shouldBe` True
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [fine, naming, SimpleTx 3 (utxoRef 9) (utxoRef 3)]) fresh Nothing NoDecommit settling))
               `shouldBe` Just ([txId fine], Nothing, Just 7)
             -- A pending tx re-creating a held output: chained, even empty, to prune it.
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [recreating]) mempty Nothing NoDecommit Nothing) `shouldBe` Just ([], Nothing, Nothing)
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [recreating]) mempty Nothing NoDecommit Nothing)) `shouldBe` Just ([], Nothing, Nothing)
 
         it "never requests a commit and a decommit in the same snapshot" $ do
           -- An in-flight commit wins: its deposit expires on-chain while a
@@ -1786,8 +1788,8 @@ spec =
                     , status = Active
                     }
               decommitTx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
-              withDeposit = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits (Just depositTxId) (ReadyToDecommit decommitTx) Nothing
-              withoutDeposit = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits Nothing (ReadyToDecommit decommitTx) Nothing
+              withDeposit = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits (Just depositTxId) (ReadyToDecommit decommitTx) Nothing
+              withoutDeposit = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits Nothing (ReadyToDecommit decommitTx) Nothing
           ((\r -> (requestDecommitTx r, requestDepositTxId r)) <$> withDeposit) `shouldBe` Just (Nothing, Just depositTxId)
           ((\r -> (requestDecommitTx r, requestDepositTxId r)) <$> withoutDeposit) `shouldBe` Just (Just decommitTx, Nothing)
 
@@ -5313,6 +5315,7 @@ spec =
               , unsyncedPeriod = defaultUnsyncedPeriod
               , participants = ctxParticipants hydraContext
               , configuredPeers = ""
+              , configuredPolicy = Nothing
               }
            where
             party = deriveParty signingKey

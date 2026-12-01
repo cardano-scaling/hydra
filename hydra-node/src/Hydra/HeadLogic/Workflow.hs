@@ -60,6 +60,19 @@ continue ::
 continue destination operation =
   ActionResult $ (\reply -> (Nothing, destination reply)) <$> operation
 
+-- | Choose the next state from an operation's failure or success result.
+-- Both destinations must be allowed by the topology.
+branch ::
+  ( AllowedTransition topology from failurePhase
+  , AllowedTransition topology from successPhase
+  ) =>
+  (failure -> state failurePhase) ->
+  (success -> state successPhase) ->
+  Program tx (Either failure success) ->
+  Transition tx topology state from result
+branch onFailure onSuccess operation =
+  choose $ either (next . onFailure) (next . onSuccess) <$> operation
+
 -- | Complete the state transformations.
 finish ::
   state phase ->

@@ -30,6 +30,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (Chain (..), ChainEvent (..), ChainStateHistory (lastKnown), PostTxError, initHistory, postChainTxName)
 import Hydra.Chain.ChainState (IsChainState (..))
+import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Outcome (StateChanged (..))
 import Hydra.HeadLogic.Retry (RetryDecision (..), retryDecision)
 import Hydra.HeadLogic.State (getHeadParameters)
@@ -39,6 +40,7 @@ import Hydra.Network (Host (..), Network (..), NetworkCallback (..))
 import Hydra.Network qualified as Network
 import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
+import Hydra.Network.Policy (PolicyFingerprint)
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (
   Effect (..),
@@ -61,12 +63,13 @@ import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificat
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
 import Hydra.Tx (HeadParameters (..), Party (..), deriveParty)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
+import Hydra.UserValidationRules (UserValidation)
 
 -- * Environment Handling
 
 -- | Initialize the 'Environment' from command line options.
-initEnvironment :: RunOptions -> IO Environment
-initEnvironment options = do
+initEnvironment :: RunOptions -> Maybe PolicyFingerprint -> IO Environment
+initEnvironment options configuredPolicy = do
   -- Wrap the raw key as soon as it leaves disk: every in-process holder
   -- after this point sees only a 'Secret'.
   sk <- mkSecret <$> readFileTextEnvelopeThrow hydraSigningKey
@@ -83,6 +86,7 @@ initEnvironment options = do
       , depositActivation
       , unsyncedPeriod
       , configuredPeers
+      , configuredPolicy
       }
  where
   -- XXX: This is mostly a cardano-specific initialization step of loading
@@ -176,6 +180,7 @@ data DraftHydraNode tx m = DraftHydraNode
   { tracer :: Tracer m (HydraNodeLog tx)
   , env :: Environment
   , ledger :: Ledger tx
+  , userValidation :: Maybe (UserValidation tx)
   , nodeStateHandler :: NodeStateHandler tx m
   , inputQueue :: InputQueue m (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
@@ -231,6 +236,7 @@ hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} e
       { tracer
       , env
       , ledger
+      , userValidation = Nothing
       , nodeStateHandler
       , inputQueue
       , eventSource
@@ -288,15 +294,16 @@ connect ::
   DraftHydraNode tx m ->
   m (HydraNode tx m)
 connect chain network server node =
-  pure HydraNode{tracer, env, ledger, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
+  pure HydraNode{tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
  where
-  DraftHydraNode{tracer, env, ledger, nodeStateHandler, inputQueue, eventSource, eventSinks, networkOutbox} = node
+  DraftHydraNode{tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, networkOutbox} = node
 
 -- | Fully connected hydra node with everything wired in.
 data HydraNode tx m = HydraNode
   { tracer :: Tracer m (HydraNodeLog tx)
   , env :: Environment
   , ledger :: Ledger tx
+  , userValidation :: Maybe (UserValidation tx)
   , nodeStateHandler :: NodeStateHandler tx m
   , inputQueue :: InputQueue m (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
@@ -598,9 +605,10 @@ processNextInput ::
   Input tx ->
   UTCTime ->
   STM m (Outcome tx)
-processNextInput HydraNode{nodeStateHandler, ledger, env} e now =
+processNextInput HydraNode{nodeStateHandler, ledger, env, userValidation} e now =
   modifyNodeState $ \s ->
-    let outcome = HeadLogic.update env ledger now s e
+    let config = (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = userValidation}
+        outcome = HeadLogic.updateWithConfig config env now s e
      in (outcome, aggregateState s outcome)
  where
   NodeStateHandler{modifyNodeState} = nodeStateHandler

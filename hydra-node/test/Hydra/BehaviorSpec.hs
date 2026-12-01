@@ -1931,6 +1931,7 @@ createHydraNodeWithEventStore EventStore{eventSource, eventSink} events tracer l
         { tracer
         , env
         , ledger
+        , userValidation = Nothing
         , nodeStateHandler
         , inputQueue
         , eventSource
@@ -1957,6 +1958,7 @@ createHydraNodeWithEventStore EventStore{eventSource, eventSink} events tracer l
       , unsyncedPeriod = defaultUnsyncedPeriodFor cp
       , participants
       , configuredPeers = ""
+      , configuredPolicy = Nothing
       }
   party = deriveParty signingKey
 

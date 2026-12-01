@@ -28,6 +28,50 @@ A few things to keep in mind:
 - **Scalar fields**: CLI flags override YAML values. There is one known limitation: if you pass a CLI flag whose value happens to equal the compiled-in default (e.g. `--api-port 4001` when 4001 is the default), the YAML value wins silently. The node logs a warning when this happens, so watch for it on startup.
 - **List fields** (`peers`, `hydra-verification-keys`, `cardano-verification-keys`): CLI and YAML values are **unioned**, not overridden. There is no way to "clear" the YAML list from the CLI — if you need full CLI control over a list, omit it from the config file.
 
+#### User policy file
+
+Specify a policy file with `--policy`:
+
+```shell
+hydra-node --policy policies/head.yaml
+```
+
+The equivalent node configuration entry is `policy: policies/head.yaml`.
+The CLI option takes precedence over the YAML entry. Relative paths supplied
+on the command line are relative to the working directory; paths in the node
+configuration are relative to that configuration file's directory.
+
+The policy file uses YAML with settings under a top-level `head-policy` object.
+The option is unset by default, and the configured path is included in `GET /config`.
+The node reads the file once at startup and rejects unreadable or invalid files.
+Restart the node to load a changed file.
+
+The `configuredPolicy` field in the API's `Greetings` environment identifies the
+loaded policy by its fingerprint. Nodes exchange signed policy announcements in
+the background and log missing or mismatching peers. This exchange does not block
+node startup, chain processing, or the API.
+
+Nodes check the complete snapshot against their configured policy before proposing
+or signing it, including ordinary transactions, deposits and decommits. A deposit
+already authorised by a confirmed snapshot continues through settlement even when
+new deposit admission is restricted. If the leader rejects a proposed snapshot,
+it emits `SnapshotRequestRejectedByPolicy` with the policy violation.
+
+A new deposit must also satisfy policy at every intermediate transaction state.
+If it does not, the node tries another deposit or proposes the ordinary
+transactions without a deposit. After accepting a snapshot, the node removes
+pending transactions that no longer satisfy policy from its local proposal queue
+and emits `TxPrunedByPolicy` for each one. Their payloads remain available to
+resolve later snapshot requests.
+
+Transactions submitted before their inputs arrive are broadcast after checking
+transaction-only policy rules. The node checks their resulting UTxO through the
+normal transaction retry path, once their dependencies are available.
+
+When a submitted transaction violates a configured policy, `POST /transaction`
+returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured
+`policyViolation`. Ledger failures retain the `SubmitTxInvalid` response.
+
 #### Peer list with co-located keys
 
 The YAML format lets you list each peer's addresses and verification keys together in one block. You can include your own node in the list — the node drops any entry whose address matches its own `listen`/`advertise` address, so a single peer block can be shared across all participants.

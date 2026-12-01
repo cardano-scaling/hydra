@@ -24,8 +24,12 @@ import Hydra.Tx (IsTx, UTxOType)
 
 -- | The node and tools execute the same admission checks and rule programs.
 update :: IsChainState tx => Environment -> Ledger tx -> UTCTime -> NodeState tx -> Input tx -> Outcome tx
-update env ledger now st input =
-  Interpreter.runProgram (interpreterConfig env ledger) $
+update env ledger = updateWithConfig (interpreterConfig env ledger) env
+
+-- | Supply runtime capabilities while keeping the same rule program.
+updateWithConfig :: IsChainState tx => Interpreter.InterpreterConfig tx -> Environment -> UTCTime -> NodeState tx -> Input tx -> Outcome tx
+updateWithConfig config env now st input =
+  Interpreter.runProgram config $
     Workflow.run $
       Input.workflow Input.Args{env = ruleEnvironment env, nodeState = st, ..}
 
