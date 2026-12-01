@@ -6,7 +6,7 @@
     };
     selfci.url = "git+https://radicle.dpc.pw/z2tDzYbAXxTQEKTGFVwiJPajkbeDU.git";
     aiken.url = "github:aiken-lang/aiken/v1.1.24";
-    cardano-node.url = "github:intersectmbo/cardano-node/11.1.3";
+    cardano-node.url = "github:intersectmbo/cardano-node/11.2.1";
     crem = {
       url = "github:cardano-scaling/crem";
       flake = false;

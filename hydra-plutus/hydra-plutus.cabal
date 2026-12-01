@@ -102,6 +102,7 @@ library
   else
     exposed-modules: Hydra.Contract.Dummy
     build-depends:   plutus-tx-plugin >=1.53
+    ghc-options:     -fplugin-opt Plinth.Plugin:target-version=1.1.0
 
 library testlib
   import:          project-config

@@ -50,6 +50,9 @@ spec = do
             withHydraNode hydraTracer blockTime aliceChainConfig tmpDir 1 aliceSk [] nodePorts $ \hydraNode -> do
               scriptHashesFile <- writeCurrentScriptHashes tmpDir
               withChainObserver directOpts scriptHashesFile $ \observer -> do
+                -- Select the observer's starting tip before submitting transactions.
+                awaitMatch observer 10 $ \v ->
+                  guard $ v ^? key "message" . key "tag" == Just "StartObservingFrom"
                 seedFromFaucet_ (Direct directOpts) aliceCardanoVk 100_000_000 (contramap FromFaucet tracer)
 
                 send hydraNode $ input "Init" []

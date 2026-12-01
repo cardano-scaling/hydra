@@ -148,6 +148,12 @@ this record for well-shaped datums, and is empty otherwise.)
 Haskell by Agda's GHC backend (MAlonzo) and run in the `hydra-tx` test suite as a
 second oracle against the real Plutus validator (see @sec:security).
 
+#dparagraph[Compiler compatibility.] The Agda relations describe validator
+conditions independently of the compiled representation. The native PlutusTx
+build targets UPLC 1.1.0. Agreement with the extracted checker does not replace
+execution of the compiled scripts under the target ledger's protocol version
+and cost model.
+
 == What the formalisation assumes <sec:assumption-inventory>
 
 The trust base, in five families:

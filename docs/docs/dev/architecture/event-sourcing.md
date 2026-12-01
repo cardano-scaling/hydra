@@ -117,11 +117,9 @@ compatibility boundary in `SQLiteBasedSpec`.
 
 ## Examples
 
-Besides the default event source and sinks, there are two examples in the `hydra-node:examples` library:
+Besides the default event source and sinks, the `hydra-node:examples` library includes a UDP event sink:
 
 - [`Hydra.Events.UDP`](https://github.com/cardano-scaling/hydra/blob/master/hydra-node/examples/Hydra/Events/UDP.hs): A simple UDP sink that sends all events to a UDP socket. This is a simple example of an event sink that can be used to send events to other applications or services.
-
-- [`Hydra.Events.S3`](https://github.com/cardano-scaling/hydra/blob/master/hydra-node/examples/Hydra/Events/S3.hs): This example shows how to use AWS S3 to create a complete event store - that is, an event source and sink. It uses the `amazonka` to interact with S3 and store events in a bucket. This is a more complex example that demonstrates how to use an external service to store events.
 
 ### What to test
 

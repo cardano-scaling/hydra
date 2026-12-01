@@ -21,7 +21,6 @@ import Hydra.Chain.ScriptRegistrySpec qualified
 import Hydra.ConfigSpec qualified
 import Hydra.CryptoSpec qualified
 import Hydra.Events.RotationSpec qualified
-import Hydra.Events.S3Spec qualified
 import Hydra.Events.SQLiteBasedSpec qualified
 import Hydra.Events.UDPSpec qualified
 import Hydra.HeadLogic.CapacitySpec qualified
@@ -94,7 +93,6 @@ main =
     , testSpec "Config" Hydra.ConfigSpec.spec
     , testSpec "Crypto" Hydra.CryptoSpec.spec
     , testSpec "Events.Rotation" Hydra.Events.RotationSpec.spec
-    , testSpec "Events.S3" Hydra.Events.S3Spec.spec
     , testSpec "Events.SQLiteBased" Hydra.Events.SQLiteBasedSpec.spec
     , testSpec "Events.UDP" Hydra.Events.UDPSpec.spec
     , testSpec "HeadLogic.Capacity" Hydra.HeadLogic.CapacitySpec.spec

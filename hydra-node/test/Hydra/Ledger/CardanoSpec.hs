@@ -468,7 +468,7 @@ multiEraHistory =
               { boundTime = RelativeTime byronDurationSeconds
               , boundSlot = SlotNo byronSlots
               , boundEpoch = EpochNo byronEpochs
-              , boundPerasRound = NoPerasEnabled
+              , boundNextPerasRound = boundNextPerasRound initBound
               }
       , eraParams =
           EraParams
@@ -487,7 +487,7 @@ multiEraHistory =
             { boundTime = RelativeTime byronDurationSeconds
             , boundSlot = SlotNo byronSlots
             , boundEpoch = EpochNo byronEpochs
-            , boundPerasRound = NoPerasEnabled
+            , boundNextPerasRound = boundNextPerasRound initBound
             }
       , eraEnd = EraUnbounded
       , eraParams =

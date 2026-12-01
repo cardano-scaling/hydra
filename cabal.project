@@ -12,8 +12,8 @@ repository cardano-haskell-packages
 
 -- See CONTRIBUTING.md for information about when and how to update these.
 index-state:
-  , hackage.haskell.org 2026-09-06T00:00:00Z
-  , cardano-haskell-packages 2026-09-23T18:57:23Z
+  , hackage.haskell.org 2026-09-29T11:48:37Z
+  , cardano-haskell-packages 2026-11-05T22:55:22Z
 
 packages:
   **/*.cabal
@@ -38,35 +38,30 @@ allow-newer:
   grapesy-etcd:grapesy,
   servant-multipart-client:random,
   -- haskell-accumulator 1.2.0.0 declares cardano-crypto-class ^>=2.3 but
-  -- cardano-node 11.1.3 builds with 2.5.1.0; relax until a new release.
+  -- this upgrade requires ^>=2.6; relax until a new release.
   haskell-accumulator:cardano-crypto-class
 
--- cardano-api 11.7.0.0 was revised on CHaP to require plutus ^>=1.70, but
--- was released against ^>=1.65; relax so it builds with the plutus 1.68 pin
--- below.
+-- The 1.72 compiler fixes Data casing when targeting UPLC 1.1.0.
+-- Keep the libraries on 1.71 for cardano-api 11.12 compatibility.
 allow-older:
-  cardano-api:plutus-core,
-  cardano-api:plutus-ledger-api,
-  cardano-api:plutus-tx
+  plutus-tx-plugin:plutus-core,
+  plutus-tx-plugin:plutus-metatheory,
+  plutus-tx-plugin:plutus-tx
 
--- Pin plutus explicitly. cardano-node 11.1.3 evaluates with plutus 1.70, but
--- plutus-tx >= 1.69 derives 'unsafeFromBuiltinData' with casing on builtin
--- Data when compiled with sums-of-products, which the ledger only enables
--- from protocol version 12 (Dijkstra). Keep our current compilation strategy
--- and hold plutus at 1.68 until we target protocol version 12.
--- UPLC target-version=1.1.0 does not disable this generated builtin casing.
+-- Align the Plutus libraries with the cardano-node 11.2.1 dependency set.
+-- Conway compatibility of the compiled validators must be verified.
 --
 -- vector-map 1.2.1.0 carries the nothunks <0.3.2 bound itself, so no
 -- project-level bound is needed. ouroboros-consensus 4.2.1.0 uses the new
 -- validation API and requires >=1.2, so the old validation <1.2 pin is obsolete.
 constraints:
-  -- Match the cardano-crypto-class series used by cardano-node 11.1.3.
-  cardano-crypto-class ^>=2.5,
-  plutus-core == 1.68.0.0,
-  plutus-tx == 1.68.0.0,
-  plutus-tx-plugin == 1.68.0.0,
-  plutus-ledger-api == 1.68.0.0,
-  plutus-metatheory == 1.68.0.0,
+  -- Match the cardano-crypto-class series used by cardano-node 11.2.1.
+  cardano-crypto-class ^>=2.6,
+  plutus-core == 1.71.0.0,
+  plutus-tx == 1.71.0.0,
+  plutus-tx-plugin == 1.72.0.0,
+  plutus-ledger-api == 1.71.0.0,
+  plutus-metatheory == 1.71.0.0,
   -- proto-lens 0.7.1.7 (and its runtime/protobuf-types companions) breaks
   -- type inference at the grapesy-etcd RPC call sites with ambiguous
   -- 'Message' constraints; hold the family at the last working versions.

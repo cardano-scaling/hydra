@@ -79,6 +79,8 @@ The [Head logic machines](./head-logic-machines.md) page renders the Crem topolo
 
 This component represents all the Hydra smart contracts needed for the Hydra Head protocol operation. The head, minting, and CRS contracts use PlutusTx; the deposit validator uses Aiken. The implementation uses a KZG accumulator for UTxO commitments and fanout proofs, with native support in `rust-accumulator`.
 
+The native PlutusTx build targets UPLC 1.1.0 with sums-of-products encoding. The compiler is pinned to 1.72, which fixes unsupported builtin-data casing emitted by 1.71 at this target; the Plutus libraries remain at 1.71 for cardano-api compatibility. Compiler upgrades require execution tests against Conway, since the UPLC version alone does not guarantee ledger support for every emitted operation.
+
 ### Partial fanout
 
 A head with many outputs can be fanned out across several transactions, each distributing a chosen subset, using a KZG accumulator commitment and membership proofs. See [Partial fanout](./partial-fanout.md) for details.
