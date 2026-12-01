@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { fundsValue, person, targets } from "./model.mjs";
 import styles from "./styles.module.css";
 
-export default function Payment({ state, disabled, onPay }) {
+export default function Payment({ state, disabled, atStepLimit, onPay }) {
   const [senderId, setSenderId] = useState("");
   const [recipientId, setRecipientId] = useState("");
   const [count, setCount] = useState(1);
@@ -27,7 +27,9 @@ export default function Payment({ state, disabled, onPay }) {
       )
     );
   const paused = disabled || Boolean(state.pending);
-  const reason = paused
+  const reason = atStepLimit
+    ? "Rewind or start over to make another payment."
+    : paused
     ? "Payment paused until this step finishes."
     : !sender
     ? "Deposit funds to make a payment."

@@ -106,12 +106,20 @@ and feeds resulting events into `State.Node.applyEvents`. Rewind replays inputs.
 This page hides its sidebar and pagination through its front matter. Step
 explanations, message history, and runtime details are expandable.
 
-From `docs/`, build the runtime, then start the docs server:
+From the repository root, enter the development shell, install the docs
+dependencies, build the runtime, then start the docs server:
 
 ```console
+nix develop
+cd docs
+yarn install --frozen-lockfile
 yarn playground:runtime
-yarn docusaurus start --host 127.0.0.1
+yarn start --host 127.0.0.1
 ```
+
+Use `yarn start` to generate the HeadLogic diagrams and create a placeholder
+spec PDF when it is missing. Open
+[the playground](http://127.0.0.1:3000/head-protocol/docs/head-playground).
 
 The runtime build uses the unmodified GHC 9.10 JavaScript backend and only Crem's
 main library. The compiler is available from Nix's binary cache on macOS.

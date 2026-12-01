@@ -5,6 +5,7 @@ import {
   exercisePlayground,
   exercisePayments,
   exerciseTokenLifecycle,
+  exerciseStepLimit,
   rejectionRequests,
 } from "./playground-scenarios.mjs";
 
@@ -60,7 +61,11 @@ test("real protocol guards reject or defer invalid client requests", () => {
   }
 });
 
-test("invalid setup, impossible moves and excessive replay are explicit errors", () => {
+test("valid histories reach the step limit and recover after excessive replay", () => {
+  exerciseStepLimit(evaluate);
+});
+
+test("invalid setup and impossible moves are explicit errors", () => {
   const setup = { operators: 2, users: 2 };
   for (const request of [
     { setup: { ...setup, operators: 0 } },
@@ -73,7 +78,6 @@ test("invalid setup, impossible moves and excessive replay are explicit errors",
       ],
     },
     { setup, actions: [{ type: "step" }] },
-    { setup, actions: Array.from({ length: 257 }, () => ({ type: "step" })) },
   ])
     assert.equal(evaluate(request).status, "error");
 });

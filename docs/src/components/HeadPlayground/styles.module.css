@@ -154,6 +154,16 @@
   font-size: 0.875rem;
   color: var(--muted);
 }
+.playground .stepBudget {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.playground .stepBudget[data-exhausted="true"] {
+  color: var(--pending-ink);
+  background: var(--pending);
+  padding: 0.65rem 0.8rem;
+  border-radius: 7px;
+}
 .actionDetails summary {
   cursor: pointer;
   width: fit-content;

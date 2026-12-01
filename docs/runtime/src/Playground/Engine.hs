@@ -466,9 +466,12 @@ tick next w = foldl' (\world i -> deliver i (ChainInput $ Chain.Tick next nextSl
  where
   nextSlot = w.slot + fromIntegral (max 1 $ ceiling $ diffUTCTime next w.now :: Integer)
 
+maxSteps :: Int
+maxSteps = 256
+
 replayFrom :: Maybe (Request, World) -> Request -> Either Text World
 replayFrom cached Request{setup, actions}
-  | length actions > 256 = Left "This walkthrough is limited to 256 steps. Start over to explore another flow."
+  | length actions > maxSteps = Left $ "This walkthrough is limited to " <> show maxSteps <> " steps. Rewind or start over to explore another flow."
   | Just (previous, world) <- cached
   , setup == previous.setup
   , previous.actions `isPrefixOf` actions =

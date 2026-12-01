@@ -62,8 +62,10 @@ export default function useProtocol() {
     });
   }, [ready, config, history, cursor]);
 
+  const remainingSteps = state ? Math.max(0, state.stepLimit - cursor) : 0;
+  const atStepLimit = Boolean(state) && remainingSteps === 0;
   const act = (action) => {
-    if (waiting) return;
+    if (waiting || !state || atStepLimit) return;
     setWaiting(true);
     setHistory((current) => [...current.slice(0, cursor), action]);
     setCursor(cursor + 1);
@@ -79,5 +81,17 @@ export default function useProtocol() {
     setCursor(0);
     setConfig({ ...next });
   };
-  return { state, waiting, error, config, history, cursor, act, seek, reset };
+  return {
+    state,
+    waiting,
+    error,
+    config,
+    history,
+    cursor,
+    remainingSteps,
+    atStepLimit,
+    act,
+    seek,
+    reset,
+  };
 }

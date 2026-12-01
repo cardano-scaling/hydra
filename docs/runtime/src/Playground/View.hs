@@ -33,6 +33,7 @@ render :: Bool -> World -> Value
 render includeAudit w =
   object
     [ "status" .= ("ok" :: Text)
+    , "stepLimit" .= maxSteps
     , "phase" .= phase
     , "pending" .= if busy w then Just (object ["kind" .= ("delivery" :: Text)]) else Nothing
     , "canClose" .= canPost w Client.Close

@@ -312,6 +312,75 @@ export function exercisePayments(evaluate) {
   return requests;
 }
 
+export function exerciseStepLimit(evaluate) {
+  const setup = { operators: 1, users: 1 };
+  const initialRequest = { setup, actions: [], audit: true };
+  const initial = evaluate(initialRequest);
+  assert.equal(initial.stepLimit, 256);
+  const actions = [];
+  const boundaries = [];
+  let state = initial;
+  while (actions.length < initial.stepLimit) {
+    const fund = state.funds.find((fund) => fund.id === "coin-0");
+    const action =
+      state.phase === "setup"
+        ? { type: "open" }
+        : state.pending
+        ? { type: "step" }
+        : fund.place === "l1"
+        ? { type: "move", fund: fund.id, owner: fund.owner, layer: "l2" }
+        : {
+            type: "pay",
+            funds: [fund.id],
+            owner: fund.owner === "operator-0" ? "user-0" : "operator-0",
+          };
+    actions.push(action);
+    const request = {
+      setup,
+      actions: structuredClone(actions),
+      audit: actions.length >= initial.stepLimit - 1,
+    };
+    state = evaluate(request);
+    assert.equal(state.status, "ok", state.reason);
+    assert.equal(state.stepLimit, initial.stepLimit);
+    assertAssets(state, initial);
+    if (actions.length >= initial.stepLimit - 1)
+      boundaries.push({ request, state });
+  }
+  assert.equal(state.canClose, true, "the next action is valid below the cap");
+  const overflow = {
+    setup,
+    actions: [...actions, { type: "close" }],
+    audit: true,
+  };
+  const rejection = {
+    status: "error",
+    reason:
+      "This walkthrough is limited to 256 steps. Rewind or start over to explore another flow.",
+  };
+  assert.deepEqual(evaluate(overflow), rejection);
+  assert.deepEqual(evaluate(boundaries[1].request), state);
+
+  // Reset the evaluator before replaying each complete boundary history.
+  for (const boundary of boundaries) {
+    assert.deepEqual(evaluate(initialRequest), initial);
+    assert.deepEqual(evaluate(boundary.request), boundary.state);
+  }
+  assert.deepEqual(evaluate(initialRequest), initial);
+  assert.deepEqual(evaluate(overflow), rejection);
+  assert.deepEqual(evaluate(boundaries[0].request), boundaries[0].state);
+  return [
+    initialRequest,
+    boundaries[0].request,
+    boundaries[1].request,
+    overflow,
+    boundaries[1].request,
+    initialRequest,
+    overflow,
+    boundaries[0].request,
+  ];
+}
+
 export function rejectionRequests() {
   const setup = { operators: 2, users: 1 };
   const client = (input) => ({ type: "client", node: 0, input });

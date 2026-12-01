@@ -11,8 +11,18 @@ import styles from "./styles.module.css";
 
 export default function HeadPlayground() {
   const protocol = useProtocol();
-  const { state, waiting, error, config, history, cursor, act, seek } =
-    protocol;
+  const {
+    state,
+    waiting,
+    error,
+    config,
+    history,
+    cursor,
+    remainingSteps,
+    atStepLimit,
+    act,
+    seek,
+  } = protocol;
   const [selected, setSelected] = useState(null);
   const [boardKey, setBoardKey] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
@@ -34,7 +44,7 @@ export default function HeadPlayground() {
       </section>
     );
   const setup = state.phase === "setup";
-  const disabled = waiting || Boolean(error);
+  const disabled = waiting || Boolean(error) || atStepLimit;
   const beforeOpen = setup || state.phase === "opening";
   const fundsDisabled = disabled || state.phase !== "open";
   const action = state.action;
@@ -124,6 +134,16 @@ export default function HeadPlayground() {
         </button>
       </div>
 
+      <p
+        className={styles.stepBudget}
+        role="status"
+        aria-label="Walkthrough step budget"
+        data-exhausted={atStepLimit}
+      >
+        {remainingSteps} of {state.stepLimit} steps remaining.
+        {atStepLimit && " Rewind to explore another path, or start over."}
+      </p>
+
       <div
         className={styles.action}
         data-pending={Boolean(state.pending)}
@@ -134,6 +154,8 @@ export default function HeadPlayground() {
           <span className={styles.status}>
             {waiting
               ? "Processing…"
+              : atStepLimit
+              ? "Walkthrough limit reached"
               : state.pending
               ? "Request in progress · funds paused"
               : setup
@@ -194,7 +216,7 @@ export default function HeadPlayground() {
       <section
         className={styles.fundsArea}
         aria-label="Funds"
-        aria-disabled={state.phase !== "open"}
+        aria-disabled={fundsDisabled}
         data-unavailable={beforeOpen}
       >
         {beforeOpen && (
@@ -204,6 +226,19 @@ export default function HeadPlayground() {
           className={styles.fundsContent}
           inert={beforeOpen ? "" : undefined}
         >
+          {!beforeOpen && (
+            <p className={styles.hint}>
+              {atStepLimit
+                ? "Rewind or start over to move funds again."
+                : state.pending
+                ? "Finish the current step to move more funds."
+                : ["closed", "fanout"].includes(state.phase)
+                ? "Funds stay locked until fanout confirms on L1."
+                : state.phase === "finalized"
+                ? "Rewind to inspect a step, or start over."
+                : "Drag or select funds to deposit, pay, or withdraw."}
+            </p>
+          )}
           <div className={styles.ledgerHeaders}>
             <div>
               <h3>Cardano · L1</h3>
@@ -280,24 +315,13 @@ export default function HeadPlayground() {
                 </button>
               </div>
             )}
-          {!beforeOpen && (
-            <p className={styles.hint}>
-              {state.pending
-                ? "Finish the current step to move more funds."
-                : ["closed", "fanout"].includes(state.phase)
-                ? "Funds stay locked until fanout confirms on L1."
-                : state.phase === "finalized"
-                ? "Rewind to inspect a step, or start over."
-                : "Drag or select funds to deposit, pay, or withdraw."}
-            </p>
-          )}
-
           {state.phase === "open" &&
             (value.backing > 0 || value.tokens.backing > 0) && (
               <>
                 <Payment
                   state={state}
                   disabled={disabled}
+                  atStepLimit={atStepLimit}
                   onPay={(funds, owner) => {
                     act({ type: "pay", funds, owner });
                     setSelected(null);
@@ -306,6 +330,7 @@ export default function HeadPlayground() {
                 <Swap
                   state={state}
                   disabled={disabled}
+                  atStepLimit={atStepLimit}
                   onSwap={(fund, owner) => {
                     act({ type: "swap", fund, owner });
                     setSelected(null);

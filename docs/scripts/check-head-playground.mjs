@@ -27,6 +27,8 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   const app = page.getByRole("region", { name: "Hydra Head playground" });
   await expect(app).toBeVisible();
+  const budget = app.getByRole("status", { name: "Walkthrough step budget" });
+  await expect(budget).toHaveText("256 of 256 steps remaining.");
   await expect(
     page.getByRole("navigation", { name: "Docs sidebar" })
   ).toHaveCount(0);
@@ -73,6 +75,17 @@ try {
   ).toHaveCount(3);
   await expect(fundsArea).toHaveAttribute("aria-disabled", "false");
   await expect(fundsArea.locator("[inert]")).toHaveCount(0);
+  const checkInstructions = async () => {
+    const hint = fundsArea.getByText(
+      "Drag or select funds to deposit, pay, or withdraw.",
+      { exact: true }
+    );
+    await expect(hint).toBeVisible();
+    const instructions = await hint.boundingBox();
+    const board = await fundsArea.locator("svg").first().boundingBox();
+    assert.ok(instructions.y + instructions.height <= board.y);
+  };
+  await checkInstructions();
   const operatorBadges = app.getByLabel("Head operators");
   await expect(operatorBadges.locator('[data-leader="true"]')).toHaveCount(1);
   await expect(
@@ -278,6 +291,7 @@ try {
   await app
     .getByRole("button", { name: "Confirm opening on L1", exact: true })
     .click();
+  await checkInstructions();
   const touchFund = app
     .locator('[data-owner="user-0"][data-place="l1"]')
     .first();
@@ -497,6 +511,121 @@ try {
   await expect(nativeToken).toHaveAttribute("data-place", "closed");
   await app.getByRole("button", { name: "Forward", exact: true }).click();
   await expect(nativeToken).toHaveAttribute("data-place", "l1");
+
+  await app.getByRole("button", { name: "Start over", exact: true }).click();
+  await app.getByLabel("Number of operators").selectOption("1");
+  await app.getByLabel("Number of wallet users").selectOption("1");
+  const replay = app.getByRole("group", { name: "Replay steps" });
+  for (let step = 1; step <= 256; step++) {
+    if (step === 1) {
+      await app
+        .getByRole("button", { name: "Open the Head", exact: true })
+        .click();
+    } else if (await app.locator('[data-pending="true"]').count()) {
+      await app
+        .locator('[data-pending="true"]')
+        .getByRole("button")
+        .first()
+        .click();
+    } else if ((await nativeToken.getAttribute("data-place")) === "l1") {
+      await nativeToken.getByRole("button").focus();
+      await page.keyboard.press("Enter");
+      await app
+        .getByRole("button", { name: "Put into the Head", exact: true })
+        .click();
+    } else {
+      await payment
+        .getByRole("button", { name: "Send payment", exact: true })
+        .click();
+    }
+    await expect(app).toHaveAttribute("aria-busy", "false");
+    await expect(replay).toContainText(`Step ${step} of ${step}`);
+    await expect(budget).toContainText(`${256 - step} of 256 steps remaining.`);
+  }
+  await expect(app.getByRole("alert")).toHaveCount(0);
+  await expect(budget).toContainText(
+    "Rewind to explore another path, or start over."
+  );
+  await expect(
+    app.getByText("Walkthrough limit reached", { exact: true })
+  ).toBeVisible();
+  await expect(fundsArea).toHaveAttribute("aria-disabled", "true");
+  await expect(fundsArea.locator('[data-enabled="true"]')).toHaveCount(0);
+  await expect(fundsArea.locator('[role="button"][tabindex="0"]')).toHaveCount(
+    0
+  );
+  await expect(
+    payment.getByRole("button", { name: "Send payment", exact: true })
+  ).toBeDisabled();
+  await expect(swap.getByLabel("Token output")).toBeDisabled();
+  await expect(
+    app.getByRole("button", { name: "Close the Head", exact: true })
+  ).toBeDisabled();
+  await expect(
+    replay.getByRole("button", { name: "Back", exact: true })
+  ).toBeEnabled();
+  await expect(
+    app.getByRole("button", { name: "Start over", exact: true })
+  ).toBeEnabled();
+  await app.getByText("See what the nodes know", { exact: true }).click();
+  await expect(
+    app.locator("summary").filter({ hasText: "Alice’s node · snapshot" })
+  ).toBeVisible();
+  await app.getByText("See what the nodes know", { exact: true }).click();
+  await app.screenshot({ path: `${output}/step-limit-mobile-dark.png` });
+  assert.ok(
+    await app.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1
+    )
+  );
+
+  await replay.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(budget).toHaveText("1 of 256 steps remaining.");
+  await replay.getByRole("button", { name: "Forward", exact: true }).click();
+  await expect(replay).toContainText("Step 256 of 256");
+  await expect(budget).toContainText("0 of 256 steps remaining.");
+  await replay
+    .getByRole("button", { name: "Rewind to beginning", exact: true })
+    .click();
+  await expect(budget).toHaveText("256 of 256 steps remaining.");
+  await replay
+    .getByRole("button", { name: "Fast-forward to latest step", exact: true })
+    .click();
+  await expect(budget).toContainText("0 of 256 steps remaining.");
+
+  for (let step = 255; step >= 252; step--) {
+    await replay.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(replay).toContainText(`Step ${step} of 256`);
+  }
+  await expect(budget).toHaveText("4 of 256 steps remaining.");
+  await expect(
+    payment.getByRole("button", { name: "Send payment", exact: true })
+  ).toBeEnabled();
+  await expect(nativeToken).toHaveAttribute("data-enabled", "true");
+  await app
+    .getByRole("button", { name: "Close the Head", exact: true })
+    .click();
+  await expect(replay).toContainText("Step 253 of 253");
+  await expect(
+    replay.getByRole("button", { name: "Forward", exact: true })
+  ).toBeDisabled();
+  for (const name of [
+    "Confirm close on L1",
+    "Wait contestation period",
+    "Fan out to L1",
+  ])
+    await app.getByRole("button", { name, exact: true }).click();
+  await expect(replay).toContainText("Step 256 of 256");
+  await expect(
+    app.getByRole("button", { name: "Confirm fanout on L1", exact: true })
+  ).toBeDisabled();
+  await expect(app.getByRole("alert")).toHaveCount(0);
+  await app.getByRole("button", { name: "Start over", exact: true }).click();
+  await expect(replay).toContainText("Step 0 of 0");
+  await expect(budget).toHaveText("256 of 256 steps remaining.");
+  await expect(
+    app.getByRole("button", { name: "Open the Head", exact: true })
+  ).toBeEnabled();
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(new URL("./protocol-overview", url).href);
   const sidebar = page.getByRole("navigation", { name: "Docs sidebar" });
@@ -509,7 +638,7 @@ try {
   ).toHaveCount(0);
   assert.deepEqual(errors, [], "browser exceptions");
   console.log(
-    `Opening, dragging, deposits, payments, token swaps, withdrawals, close/fanout, keyboard actions, replay, protocol inspection and mobile layout passed. Screenshots: ${output}`
+    `Opening, dragging, deposits, payments, token swaps, withdrawals, close/fanout, keyboard actions, replay, step limits, protocol inspection and mobile layout passed. Screenshots: ${output}`
   );
 } finally {
   await browser.close();

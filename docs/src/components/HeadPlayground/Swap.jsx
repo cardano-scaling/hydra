@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { fundsValue, person, targets } from "./model.mjs";
 import styles from "./styles.module.css";
 
-export default function Swap({ state, disabled, onSwap }) {
+export default function Swap({ state, disabled, atStepLimit, onSwap }) {
   const [buyerId, setBuyerId] = useState("");
   const [tokenId, setTokenId] = useState("");
   const tokens = state.funds.filter((fund) => fund.tokens > 0);
@@ -79,7 +79,9 @@ export default function Swap({ state, disabled, onSwap }) {
         </button>
       </fieldset>
       <p className={styles.hint} aria-live="polite">
-        {paused
+        {atStepLimit
+          ? "Rewind or start over to make another swap."
+          : paused
           ? "Swap paused until this step finishes."
           : canSwap
           ? "Both wallets agree. One NewTx exchanges both sides on L2."

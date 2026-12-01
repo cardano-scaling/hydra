@@ -68,6 +68,11 @@ are separate steps. Each operator’s `AckSn` is delivered separately. When seve
 nodes post the same settlement, one L1 transaction wins. These are explicit
 simulation choices; Cardano transaction construction and validators do not run.
 
+The shell limits replay to 256 actions per walkthrough and returns that limit
+with each view. The UI shows the remaining steps and stops new actions at the
+limit while keeping replay and reset available. Rewinding restores the budget
+from that point; a new action replaces the later history.
+
 ADA values, the sample DEMO native token and wallet ownership are metadata on
 SimpleTx outputs. Starting ADA balances differ, and Alice has both a mixed-asset
 output and a token-only output. Transfers preserve each output’s assets. A swap

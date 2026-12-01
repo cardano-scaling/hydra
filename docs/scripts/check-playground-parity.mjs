@@ -9,6 +9,7 @@ import {
   exercisePlayground,
   exercisePayments,
   exerciseTokenLifecycle,
+  exerciseStepLimit,
   rejectionRequests,
 } from "./playground-scenarios.mjs";
 
@@ -77,6 +78,7 @@ try {
     ...exercisePlayground(runtime.evaluate),
     ...exercisePayments(runtime.evaluate),
     ...exerciseTokenLifecycle(runtime.evaluate),
+    ...exerciseStepLimit(runtime.evaluate),
     ...rejectionRequests(),
     { diagnostic: "witnesses" },
   ];
