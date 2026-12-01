@@ -10,6 +10,10 @@ changes.
 
 ## [UNRELEASED]
 
+- Add a page to the docs - "Try Hydra" - to experiment with the protocol steps
+  of a Hydra Head, using the same Haskell logic that drives head operation.
+  [#2974](https://github.com/cardano-scaling/hydra/pull/2974/)
+
 - Internal wallet outputs bellow min ADA are now rejected on tx construction.
 
 - **BREAKING** Switched to a new trusted CRS which bumps the maximum UTxO in the snapshot
