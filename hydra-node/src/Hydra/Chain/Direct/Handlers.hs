@@ -613,16 +613,23 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
     InitTx{} -> throwSTM (NoSeedInput @Tx)
     IncrementTx{headSeed, headId, headParameters, incrementingSnapshot} -> do
       (currentSlot, currentTime) <- throwLeft currentPointInTime
-      let failIncrement :: IncrementTxError -> STM m a
-          failIncrement err = throwSTM (FailedToConstructIncrementTx{failureReason = show err} :: PostTxError Tx)
-      (deadline, build) <- either failIncrement pure $ prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot
+      (deadline, build) <-
+        case prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot of
+          Left err -> throwSTM (FailedToConstructIncrementTx{failureReason = show err} :: PostTxError Tx)
+          Right prepared -> pure prepared
       let HeadParameters{contestationPeriod} = headParameters
           effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
           -- Claim requires the whole validity interval to end by the deposit deadline.
           upperBoundTime = min (addUTCTime effectiveDelay currentTime) deadline
       upperBound <- throwLeft $ slotFromUTCTime upperBoundTime
-      when (upperBound <= currentSlot) $
-        failIncrement IncrementValidityExpired{currentSlot, upperValiditySlot = upperBound}
+      -- The upper bound is exclusive and inclusion must occur after the chain tip.
+      when (upperBound <= currentSlot + 1) $
+        throwSTM
+          ( FailedToConstructIncrementTx
+              { failureReason = show IncrementValidityExpired{currentSlot, upperValiditySlot = upperBound}
+              } ::
+              PostTxError Tx
+          )
       pure $ build upperBound
     RecoverTx{headId, recoverTxId, deadline} -> do
       case recover ctx headId recoverTxId spendableUTxO (fromChainSlot deadline) of

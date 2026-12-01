@@ -179,6 +179,7 @@ spec = do
     forM_
       [ ("caps the bound at a fractional deposit deadline", 300, 1169.417, 1169)
       , ("accepts a deadline exactly on a slot boundary", 300, 1169, 1169)
+      , ("accepts a deadline leaving exactly one future valid slot", 300, 1002, 1002)
       , ("accepts a deadline equal to the normal upper bound", 300, 1200, 1200)
       , ("preserves the normal upper bound for a distant deadline", 300, 1600, 1200)
       , ("preserves a contestation period shorter than the grace time", 60, 1600, 1060)
@@ -217,7 +218,7 @@ spec = do
       txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound 1169
       shouldEvaluateScripts $ evaluateTx tx (spendableUTxO <> getKnownUTxO cctx)
 
-    forM_ [999, 1000, 1000.417] $ \deadlineSeconds ->
+    forM_ [999, 1000, 1000.417, 1001, 1001.417] $ \deadlineSeconds ->
       it ("rejects a deadline with no remaining valid slot: " <> show deadlineSeconds) $ do
         (cctx, spendableUTxO, post, _) <- generate $ genIncrementToPost 300 (posixSecondsToUTCTime deadlineSeconds)
         atomically (prepareTxToPost incrementTimeHandle cctx spendableUTxO post)

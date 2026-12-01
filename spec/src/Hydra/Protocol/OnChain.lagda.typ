@@ -805,7 +805,8 @@ The node constructs an increment's upper validity bound as the earlier of the
 claimed deposit's deadline and chain time plus the smaller of the contestation
 period and 200 seconds. Conversion to a slot rounds down, preserving
 $txValidityMax <= t_(sans("recover"))$. Construction fails if the resulting
-upper bound leaves no valid slot after the current slot.
+exclusive upper bound is at most the chain-tip slot plus one, leaving no
+valid slot for inclusion after the tip.
 
 The Claim arm's own checks - the head binding and the before-deadline check, the
 two checks $nuDeposit$ performs that $nuHead$ does not - form the `ClaimValid`
