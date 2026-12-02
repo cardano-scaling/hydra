@@ -183,6 +183,7 @@ spec = do
       , ("accepts a deadline equal to the normal upper bound", 300, 1200, 1200)
       , ("preserves the normal upper bound for a distant deadline", 300, 1600, 1200)
       , ("preserves a contestation period shorter than the grace time", 60, 1600, 1060)
+      , ("accepts a contestation period leaving one future valid slot", 2, 1600, 1002)
       ]
       $ \(name, contestationPeriod, deadlineSeconds, expectedSlot) ->
         it name $ do
@@ -217,6 +218,13 @@ spec = do
       tx <- atomically $ prepareTxToPost timeHandle cctx spendableUTxO post
       txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound 1169
       shouldEvaluateScripts $ evaluateTx tx (spendableUTxO <> getKnownUTxO cctx)
+
+    it "rejects a contestation period with no future valid slot" $ do
+      (cctx, spendableUTxO, post, _) <- generate $ genIncrementToPost 1 (posixSecondsToUTCTime 1600)
+      atomically (prepareTxToPost incrementTimeHandle cctx spendableUTxO post)
+        `shouldThrow` \(err :: PostTxError Tx) -> case err of
+          FailedToConstructIncrementTx{failureReason} -> "IncrementValidityExpired" `Text.isInfixOf` failureReason
+          _ -> False
 
     forM_ [999, 1000, 1000.417, 1001, 1001.417] $ \deadlineSeconds ->
       it ("rejects a deadline with no remaining valid slot: " <> show deadlineSeconds) $ do

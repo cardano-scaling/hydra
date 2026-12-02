@@ -679,7 +679,9 @@ genSeedWith concurrentSettlements = do
 
 genContestationPeriod :: Gen ContestationPeriod
 genContestationPeriod =
-  chooseEnum (1, 200)
+  -- The one-second-slot mock needs an exclusive upper bound beyond tip + 1
+  -- for increments to settle; a one-second period leaves no future valid slot.
+  chooseEnum (2, 200)
 
 genInit :: [(Secret (SigningKey HydraKey), b)] -> Gen (Action WorldState HeadId)
 genInit hydraParties = do

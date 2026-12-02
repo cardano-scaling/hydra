@@ -157,6 +157,20 @@ spec = do
   -- next action, see 'concurrentSettlements'.
   prop "check model" propHydraModel
   prop "check model balances" propCheckModelBalances
+  prop "settles a deposit with a two-second contestation period" $ propScripted $ do
+    cardanoKey <- forAllNonVariableQ $ withGenQ arbitrary (const True) (const [])
+    let utxo = [(cardanoKey, lovelaceToValue 10_000_000)]
+    action_ $
+      Seed
+        { seedKeys = [(aliceSk, cardanoKey)]
+        , contestationPeriod = UnsafeContestationPeriod 2
+        , additionalUTxO = utxo
+        , concurrentSettlements = False
+        , networkLatencySeed = 0
+        }
+    headId <- action $ Init alice
+    action_ $ Deposit{headIdVar = headId, utxoToDeposit = utxo}
+    action_ StopTheWorld
   -- This scenario seeds a head with a single party and an UTxO set of elements.
   -- See https://github.com/cardano-scaling/hydra/issues/2270
   context "fanout limit" $ do
