@@ -144,6 +144,7 @@
 
         head-state-viewer-tests = mkTestShell "head-state-viewer";
         hydra-agda-tests = mkTestShell "hydra-agda";
+        hydra-cardano-api-tests = mkTestShell "hydra-cardano-api";
         hydra-plutus-tests = mkTestShell "hydra-plutus";
         hydra-plutus-extras-tests = mkTestShell "hydra-plutus-extras";
         hydra-tx-tests = mkTestShell "hydra-tx";

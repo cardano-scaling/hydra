@@ -31,6 +31,21 @@ renderUTxO :: (TxIn, TxOut ctx era) -> Text
 renderUTxO (k, TxOut _ (txOutValueToValue -> v) _ _) =
   T.drop 54 (renderTxIn k) <> " ↦ " <> renderValue v
 
+-- | Pretty print a transaction output datum.
+prettyDatumUtxo :: Api.TxOutDatum ctx -> String
+prettyDatumUtxo = \case
+  TxOutDatumNone ->
+    "TxOutDatumNone"
+  TxOutDatumHash _ h ->
+    "TxOutDatumHash " <> show h
+  TxOutDatumInline _ scriptData ->
+    "TxOutDatumInline " <> prettyScriptData scriptData
+  TxOutSupplementalDatum _ scriptData ->
+    "TxOutSupplementalDatum " <> prettyScriptData scriptData
+ where
+  prettyScriptData =
+    T.unpack . decodeUtf8 . BL.toStrict . Aeson.encode . scriptDataToJson ScriptDataJsonNoSchema
+
 -- | Like 'renderTx', but uses the given UTxO to resolve inputs.
 renderTxWithUTxO :: UTxO Era -> Api.Tx -> String
 renderTxWithUTxO utxo (Tx body _wits) =
@@ -97,11 +112,12 @@ renderTxWithUTxO utxo (Tx body _wits) =
     ]
       <> (("- " <>) . prettyOut <$> outs)
 
+  prettyOut :: Api.TxOut Api.CtxTx -> String
   prettyOut o =
     mconcat
       [ prettyAddr (Api.txOutAddress o)
       , "\n      " <> prettyValue 1 (Api.txOutValue o)
-      , "\n      " <> prettyDatumCtx (Api.txOutDatum o)
+      , "\n      " <> prettyDatumUtxo (Api.txOutDatum o)
       ]
 
   prettyAddr = \case
@@ -146,31 +162,11 @@ renderTxWithUTxO utxo (Tx body _wits) =
    where
     indent = "\n  " <> T.replicate n "    "
 
-  prettyDatumUtxo :: Api.TxOutDatum ctx -> String
-  prettyDatumUtxo = \case
-    TxOutDatumNone ->
-      "TxOutDatumNone"
-    Api.TxOutDatumHash h ->
-      "TxOutDatumHash " <> show h
-    Api.TxOutDatumInline scriptData ->
-      "TxOutDatumInline " <> prettyScriptData scriptData
-    _ -> error "absurd"
-
   prettyReferenceScript = \case
     Api.ReferenceScriptNone ->
       "ReferenceScriptNone"
     (Api.ReferenceScript (Api.ScriptInAnyLang l s)) ->
       "ReferenceScript " <> show l <> " " <> show (serialiseToRawBytesHexText (hashScript s))
-
-  prettyDatumCtx = \case
-    Api.TxOutDatumNone ->
-      "TxOutDatumNone"
-    Api.TxOutDatumHash h ->
-      "TxOutDatumHash " <> show h
-    Api.TxOutDatumInline scriptData ->
-      "TxOutDatumInline " <> prettyScriptData scriptData
-    Api.TxOutSupplementalDatum scriptData ->
-      "TxOutSupplementalDatum " <> prettyScriptData scriptData
 
   scriptLines =
     [ "== SCRIPTS (" <> show (length scripts) <> ")"

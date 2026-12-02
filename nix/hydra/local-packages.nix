@@ -34,6 +34,7 @@ _: {
     _module.args.testSuitePackageNames = [
       "head-state-viewer"
       "hydra-agda"
+      "hydra-cardano-api"
       "hydra-chain-observer"
       "hydra-cluster"
       "hydra-node"
