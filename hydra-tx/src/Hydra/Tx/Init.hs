@@ -1,10 +1,8 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 module Hydra.Tx.Init where
 
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Hydra.Prelude hiding (toList)
 
 import Data.ByteString qualified as BS
@@ -13,7 +11,7 @@ import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Contract.MintAction (MintAction (..))
-import Hydra.Ledger.Cardano.Builder (addTxInsSpending, mintTokens, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
@@ -40,12 +38,12 @@ initTx ::
   HeadParameters ->
   Tx
 initTx networkId pparams seedTxIn participants parameters =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxInsSpending [seedTxIn]
-      & addTxOuts [openHeadOutput]
-      & mintTokens (HeadTokens.mkHeadTokenScript seedTxIn) Mint (fromList $ (hydraHeadV2AssetName, 1) : participationTokens)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "InitTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs [seedTxIn]
+      & Builder.addOutputs [openHeadOutput]
+      & Builder.mintAssets (HeadTokens.mkHeadTokenScript seedTxIn) Mint (fromList $ (hydraHeadV2AssetName, 1) : participationTokens)
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "InitTx")
  where
   participationTokens =
     [(onChainIdToAssetName oid, 1) | oid <- participants]
@@ -178,7 +176,7 @@ observeInitTx tx = do
     _ -> Left NotAHeadDatum
 
   -- Check minted value to distinguish from increment/decrement
-  let mintedValue = txMintValueToValue . txMintValue . getTxBodyContent $ getTxBody tx
+  let mintedValue = txMintedValue tx
       stAssetId = AssetId pid hydraHeadV2AssetName
   unless (selectAsset mintedValue stAssetId == 1) $
     Left NoTokensMinted
@@ -229,7 +227,7 @@ observeInitTx tx = do
 
   mintedTokenNames pid =
     [ assetName
-    | (AssetId policyId assetName, q) <- toList $ txMintValueToValue $ txMintValue $ getTxBodyContent $ getTxBody tx
+    | (AssetId policyId assetName, q) <- toList $ txMintedValue tx
     , q == 1 -- NOTE: Only consider unique tokens
     , policyId == pid
     , assetName /= hydraHeadV2AssetName

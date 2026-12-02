@@ -16,12 +16,14 @@ import Hydra.Chain.Backend (ChainBackend)
 import Hydra.Chain.Backend qualified as Backend
 import Hydra.Chain.CardanoClient
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Data.Map qualified as Map
 import Data.Secret (Secret, withSecret)
 import Hydra.Chain.Blockfrost (runBlockfrostBackend)
 import Hydra.Chain.CardanoClient qualified as CardanoClient
 import Hydra.Chain.Direct (runDirectBackend)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Options (ChainBackendOptions (..))
 import Hydra.Tx.Crypto (getVerificationKey)
 import System.IO.Error (userError)
@@ -104,15 +106,14 @@ mkGenesisTx ::
   [(VerificationKey PaymentKey, Coin)] ->
   Tx
 mkGenesisTx networkId signingKey initialAmount recipients =
-  case createAndValidateTransactionBody body of
+  case Builder.makeTransaction (recipientOutputs <> [changeOutput]) body of
     Left err -> error $ "Fail to build genesis transactions: " <> show err
-    Right tx -> sign signingKey tx
+    Right tx -> sign signingKey (getTxBody tx)
  where
   body =
-    defaultTxBodyContent
-      & setTxIns [(initialInput, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
-      & setTxOuts (recipientOutputs <> [changeOutput])
-      & setTxFee (TxFeeExplicit 2_000_000)
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs [initialInput]
+      & Exp.setTxFee 2_000_000
 
   initialInput =
     genesisUTxOPseudoTxIn

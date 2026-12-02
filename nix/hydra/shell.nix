@@ -109,8 +109,9 @@
           pkgs.pkg-config
         ] ++ buildInputs;
 
-        # Ensure that libz.so and other libraries are available to TH splices.
+        # Ensure native libraries are available to TH splices on Linux and macOS.
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libs;
+        DYLD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libs;
 
         # Force a UTF-8 locale because many Haskell programs and tests
         # assume this.

@@ -1,7 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 module Hydra.Cardano.Api.TxOut where
 
 import Hydra.Cardano.Api.Prelude
@@ -14,6 +10,7 @@ import Cardano.Ledger.Babbage.TxInfo qualified as Ledger
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Credential qualified as Ledger
 import Control.DeepSeq (deepseq)
+import Control.Lens ((^.))
 import Data.List qualified as List
 import Hydra.Cardano.Api.AddressInEra (fromPlutusAddress)
 import Hydra.Cardano.Api.Hash (safeScriptDataHashFromBytes)
@@ -24,10 +21,21 @@ import PlutusLedgerApi.V3 qualified as Plutus
 
 -- * Extras
 
-txOuts' :: Tx era -> [TxOut CtxTx era]
-txOuts' (getTxBodyContent . getTxBody -> txBody) =
-  let TxBodyContent{txOuts} = txBody
-   in txOuts
+txOuts' :: forall era. Tx era -> [TxOut CtxTx era]
+txOuts' (ShelleyTx era tx) =
+  shelleyBasedEraConstraints era $
+    fromLedgerTxOuts era (tx ^. Ledger.bodyTxL) scriptData
+ where
+  -- Supplemental datums live in the witnesses, separately from output hashes.
+  scriptData :: TxBodyScriptData era
+  scriptData =
+    forEraInEon
+      (toCardanoEra era)
+      TxBodyNoScriptData
+      ( \alonzo ->
+          alonzoEraOnwardsConstraints alonzo $
+            TxBodyScriptData alonzo (tx ^. Ledger.witsTxL . Ledger.datsTxWitsL) (tx ^. Ledger.witsTxL . Ledger.rdmrsTxWitsL)
+      )
 
 -- | Automatically balance a given output with the minimum required amount.
 -- Number of assets, presence of datum and/or reference scripts may affect this

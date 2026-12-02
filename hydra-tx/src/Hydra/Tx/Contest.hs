@@ -1,6 +1,9 @@
 module Hydra.Tx.Contest where
 
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Data.Set qualified as Set
 import Hydra.Prelude
 
 import Hydra.Contract.Head qualified as Head
@@ -8,7 +11,7 @@ import Hydra.Contract.HeadState qualified as Head
 import Hydra.Data.ContestationPeriod (addContestationPeriod)
 import Hydra.Data.DepositPeriod qualified as OnChain
 import Hydra.Data.Party qualified as OnChain
-import Hydra.Ledger.Cardano.Builder (unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Plutus.Extras (posixToUTCTime)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Close (PointInTime)
@@ -59,14 +62,14 @@ contestTx ::
   ClosedThreadOutput ->
   Tx
 contestTx scriptRegistry vk headId contestationPeriod openVersion snapshot sig (slotNo, _) closedThreadOutput =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns [(headInput, headWitness)]
-      & addTxInsReference [headScriptRef] mempty
-      & addTxOuts [headOutputAfter]
-      & addTxExtraKeyWits [verificationKeyHash vk]
-      & setTxValidityUpperBound (TxValidityUpperBound slotNo)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "ContestTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs [(headInput, headWitness)]
+      & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef] Set.empty)
+      & Builder.addOutputs [headOutputAfter]
+      & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
+      & Exp.setTxValidityUpperBound slotNo
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "ContestTx")
  where
   Snapshot{number, accumulator, appliedAccumulator} = snapshot
 

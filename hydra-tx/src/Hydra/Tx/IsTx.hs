@@ -1,4 +1,3 @@
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module Hydra.Tx.IsTx (
@@ -8,10 +7,12 @@ module Hydra.Tx.IsTx (
 import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Binary (decCBOR, decodeFullAnnotator)
 import Cardano.Ledger.Shelley.UTxO qualified as Ledger
 import Codec.CBOR.Decoding qualified as CBOR
 import Codec.CBOR.Encoding qualified as CBOR
+import Control.Lens ((^.))
 import Data.Aeson ((.:), (.:?))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
@@ -32,13 +33,11 @@ import PlutusLedgerApi.V3 (fromBuiltin)
 
 instance IsShelleyBasedEra era => ToJSON (Api.Tx era) where
   toJSON tx =
-    -- XXX: This is a deprecated function, but the only one that produces the
-    -- right 'Tx ConwayEra' in the envelope type. Cardano-api will be
-    -- fixing the 'HasTextEnvelope' instance for 'Tx era' and then we can use
-    -- 'serialiseToTextEnvelope' here.
     case toJSON $ serialiseToTextEnvelope Nothing tx of
       Aeson.Object km ->
-        Aeson.Object $ KeyMap.insert "txId" (toJSON $ getTxId $ getTxBody tx) km
+        Cardano.shelleyBasedEraConstraints (shelleyBasedEra @era) $
+          Aeson.Object $
+            KeyMap.insert "txId" (toJSON $ Cardano.fromShelleyTxId $ Ledger.txIdTxBody $ Cardano.toLedgerTx tx ^. Ledger.bodyTxL) km
       v -> v
 
 -- | Orphan 'Ord' instance for 'TxOut CtxUTxO' using JSON encoding for comparison.
@@ -118,14 +117,14 @@ instance IsTx Tx where
 
   txInputsAvailable tx (UTxO available) = all (`Map.member` available) required
    where
-    body = Cardano.getTxBodyContent $ getTxBody tx
-    required = (fst <$> Cardano.txIns body) <> references <> collateral
-    references = case Cardano.txInsReference body of
-      Cardano.TxInsReferenceNone -> []
-      Cardano.TxInsReference inputs _ -> inputs
-    collateral = case Cardano.txInsCollateral body of
-      Cardano.TxInsCollateralNone -> []
-      Cardano.TxInsCollateral inputs -> inputs
+    body = Api.toLedgerTx tx ^. Ledger.bodyTxL
+    required =
+      Cardano.fromLedgerTxIn
+        <$> Set.toList
+          ( (body ^. Ledger.inputsTxBodyL)
+              <> (body ^. Ledger.referenceInputsTxBodyL)
+              <> (body ^. Ledger.collateralInputsTxBodyL)
+          )
 
   withoutTxInputs tx utxo = utxo `UTxO.difference` Api.resolveInputsUTxO utxo tx
 

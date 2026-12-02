@@ -1,14 +1,15 @@
 module Hydra.Tx.Decrement where
 
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Data.Set qualified as Set
 import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
-import Hydra.Ledger.Cardano.Builder (
-  unsafeBuildTransaction,
- )
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.Crypto (MultiSignature (..), observedSignatures, toPlutusSignatures)
@@ -42,13 +43,13 @@ decrementTx ::
   MultiSignature (Snapshot Tx) ->
   Tx
 decrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, headOutput) snapshot signatures =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns [(headInput, headWitness)]
-      & addTxInsReference [headScriptRef] mempty
-      & addTxOuts (headOutput' : map fromCtxUTxOTxOut decommitOutputs)
-      & addTxExtraKeyWits [verificationKeyHash vk]
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "DecrementTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs [(headInput, headWitness)]
+      & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef] Set.empty)
+      & Builder.addOutputs (headOutput' : map fromCtxUTxOTxOut decommitOutputs)
+      & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "DecrementTx")
  where
   headRedeemer =
     toScriptData $

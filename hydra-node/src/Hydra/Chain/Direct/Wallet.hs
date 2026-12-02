@@ -10,6 +10,7 @@ import Cardano.Api.Ledger (ExUnits)
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address qualified as Ledger
 import Cardano.Ledger.Alonzo.Plutus.Context (ContextError, EraPlutusContext)
+import Cardano.Ledger.Alonzo.Plutus.TxInfo (AlonzoContextError)
 import Cardano.Ledger.Alonzo.Scripts (
   AlonzoEraScript (..),
   AsIx (..),
@@ -42,6 +43,7 @@ import Cardano.Ledger.Api (
  )
 import Cardano.Ledger.Api.UTxO (ScriptsNeeded, getScriptsHashesNeeded, getScriptsNeeded, getScriptsProvided)
 import Cardano.Ledger.Babbage.TxBody qualified as Babbage
+import Cardano.Ledger.BaseTypes (Inject)
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Core (TxLevel (..), ppMaxTxSizeL)
@@ -258,6 +260,7 @@ coverFee_ ::
   , AlonzoEraTx era
   , ScriptsNeeded era ~ AlonzoScriptsNeeded era
   , AlonzoEraUTxO era
+  , Inject (AlonzoContextError era) (ContextError era)
   ) =>
   PParams era ->
   SystemStart ->
@@ -444,7 +447,12 @@ findLargestUTxO utxo =
 -- cost a little.
 estimateScriptsCost ::
   forall era.
-  (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era) =>
+  ( AlonzoEraTx era
+  , EraPlutusContext era
+  , ScriptsNeeded era ~ AlonzoScriptsNeeded era
+  , AlonzoEraUTxO era
+  , Inject (AlonzoContextError era) (ContextError era)
+  ) =>
   -- | Protocol parameters
   Core.PParams era ->
   -- | Start of the blockchain, for converting slots to UTC times

@@ -76,7 +76,7 @@ import Hydra.Ledger.Cardano.Evaluate (
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.Cardano.Block (CardanoEras)
 import Ouroboros.Consensus.HardFork.History (
-  Bound (Bound, boundEpoch, boundPerasRound, boundSlot, boundTime),
+  Bound (Bound, boundEpoch, boundNextPerasRound, boundSlot, boundTime),
   EraEnd (..),
   EraParams (..),
   EraSummary (..),
@@ -172,7 +172,7 @@ eraHistoryWithHorizonAt slotNo@(SlotNo n) =
                 { boundTime = RelativeTime $ fromIntegral n
                 , boundSlot = slotNo
                 , boundEpoch = EpochNo n
-                , boundPerasRound = NoPerasEnabled
+                , boundNextPerasRound = boundNextPerasRound initBound
                 }
         , eraParams
         }

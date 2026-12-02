@@ -8,7 +8,6 @@
 -- Avoid trace calls to be optimized away when inlining functions.
 {-# OPTIONS_GHC -fplugin-opt Plinth.Plugin:no-simplifier-inline #-}
 {-# OPTIONS_GHC -fplugin-opt Plinth.Plugin:optimize #-}
-{-# OPTIONS_GHC -fplugin-opt Plinth.Plugin:target-version=1.1.0 #-}
 
 -- | Minting policy for a single head tokens.
 module Hydra.Contract.HeadTokens where

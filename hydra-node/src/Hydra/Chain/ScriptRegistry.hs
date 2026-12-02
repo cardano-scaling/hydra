@@ -9,7 +9,6 @@ import Data.List ((!!))
 import Data.Secret (Secret, withSecret)
 import Hydra.Cardano.Api (
   CardanoSigningKey,
-  Era,
   EraHistory,
   LedgerEra,
   NetworkId,
@@ -17,7 +16,6 @@ import Hydra.Cardano.Api (
   PoolId,
   SystemStart,
   Tx,
-  TxBodyErrorAutoBalance,
   TxId,
   TxIn (..),
   TxIx (..),
@@ -37,7 +35,7 @@ import Hydra.Cardano.Api (
   txOuts',
   pattern TxOutDatumNone,
  )
-import Hydra.Chain.Backend (ChainBackend (..), buildTransactionWithPParams')
+import Hydra.Chain.Backend (BuildTransactionError, ChainBackend (..), buildTransactionWithPParams')
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), BlockfrostException (..))
 import Hydra.Chain.CardanoClient (
   QueryPoint (..),
@@ -101,7 +99,7 @@ handleError e =
 -- | Exception raised when publishing Hydra scripts.
 data PublishScriptException
   = PublishingFundsMissing Text
-  | FailedToBuildPublishingTx (TxBodyErrorAutoBalance Era)
+  | FailedToBuildPublishingTx BuildTransactionError
   deriving stock (Show)
 
 instance Exception PublishScriptException where

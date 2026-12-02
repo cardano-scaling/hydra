@@ -1,7 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 module Hydra.Cardano.Api.UTxO where
 
 import Hydra.Cardano.Api.Prelude
@@ -9,7 +5,7 @@ import Hydra.Cardano.Api.TxIn (forceTxIn, txIns')
 import Hydra.Cardano.Api.TxOut (forceTxOut)
 
 import Cardano.Api.UTxO qualified as UTxO
-import Cardano.Ledger.Api (outputsTxBodyL)
+import Cardano.Ledger.Api (bodyTxL, outputsTxBodyL, txIdTxBody)
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Shelley.UTxO qualified as Ledger
 import Cardano.Ledger.TxIn qualified as Ledger
@@ -29,10 +25,11 @@ parseUTxOFromJSON = fmap forceUTxO . parseJSON
 -- (a.k.a output reference) from the transaction itself, zipping them to the
 -- outputs they correspond to.
 utxoFromTx :: Tx Era -> UTxO Era
-utxoFromTx (Tx body@(ShelleyTxBody _ ledgerBody _ _ _ _) _) =
-  let txOuts = toList $ ledgerBody ^. outputsTxBodyL
+utxoFromTx (ShelleyTx _ tx) =
+  let ledgerBody = tx ^. bodyTxL
+      txOuts = toList $ ledgerBody ^. outputsTxBodyL
       txIns =
-        [ Ledger.TxIn (toShelleyTxId $ getTxId body) ix
+        [ Ledger.TxIn (txIdTxBody ledgerBody) ix
         | ix <- [Ledger.TxIx 0 ..]
         ]
    in forceUTxO (UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.UTxO $ Map.fromList $ zip txIns txOuts)

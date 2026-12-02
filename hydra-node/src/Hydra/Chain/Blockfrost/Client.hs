@@ -68,7 +68,7 @@ import Hydra.Cardano.Api.Prelude (fromNetworkMagic)
 import Hydra.Tx (ScriptRegistry, newScriptRegistry, txId)
 import Money qualified
 import Ouroboros.Consensus.Block (GenesisWindow (..))
-import Ouroboros.Consensus.HardFork.History (Bound (..), EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (..), pattern NoPerasEnabled)
+import Ouroboros.Consensus.HardFork.History (Bound (..), EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (..), initBound, pattern NoPerasEnabled)
 
 data BlockfrostException
   = TimeoutOnUTxO TxId
@@ -482,7 +482,7 @@ queryEraHistory = do
       { boundTime = RelativeTime _boundTime
       , boundSlot = SlotNo $ fromIntegral _boundSlot
       , boundEpoch = EpochNo $ fromIntegral _boundEpoch
-      , boundPerasRound = NoPerasEnabled
+      , boundNextPerasRound = boundNextPerasRound initBound
       }
   mkEraParams Blockfrost.NetworkEraParameters{_parametersEpochLength, _parametersSlotLength, _parametersSafeZone} =
     EraParams

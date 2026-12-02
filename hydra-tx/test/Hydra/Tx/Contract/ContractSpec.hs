@@ -1,5 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
-{-# OPTIONS_GHC -Wno-deprecations #-}
 
 -- XXX: Move this one level up to avoid weird naming?
 module Hydra.Tx.Contract.ContractSpec where
@@ -9,9 +8,11 @@ import Test.Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Crypto.Util (SignableRepresentation (getSignableRepresentation))
-import Cardano.Ledger.Alonzo.Plutus.TxInfo (TxOutSource (TxOutFromOutput))
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Babbage.TxInfo (transTxOutV2)
 import Cardano.Ledger.BaseTypes qualified as Ledger
+import Cardano.Ledger.Plutus.TxInfo (TxOutSource (TxOutFromOutput))
+import Control.Lens ((^.))
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.List qualified as List
@@ -26,8 +27,6 @@ import Hydra.Cardano.Api (
   UTxO,
   filterValue,
   fromCtxUTxOTxOut,
-  getTxBody,
-  getTxBodyContent,
   minUTxOValue,
   mkTxOutDatumInline,
   modifyTxOutDatum,
@@ -42,7 +41,6 @@ import Hydra.Cardano.Api (
   toShelleyNetwork,
   txOutValue,
   txOuts',
-  txValidityLowerBound,
  )
 import Hydra.Cardano.Api qualified as Api
 import Hydra.Cardano.Api.Pretty (renderTxWithUTxO)
@@ -282,7 +280,7 @@ spec = parallel $ do
               & applyMutation
                 ( Changes
                     [ ChangeOutput 0 depositShaped
-                    , ChangeValidityInterval (txValidityLowerBound $ getTxBodyContent $ getTxBody healthy, Api.TxValidityUpperBound 10_000_000)
+                    , ChangeValidityInterval (fst $ Api.fromLedgerValidityInterval $ Api.toLedgerTx healthy ^. Ledger.bodyTxL . Ledger.vldtTxBodyL, Api.TxValidityUpperBound 10_000_000)
                     ]
                 )
           isDeposit = \case Observation.Deposit{} -> True; _ -> False

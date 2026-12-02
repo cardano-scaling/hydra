@@ -60,7 +60,7 @@ that you have a good version of jq with this command:
 ```shell
 mkdir -p bin
 
-cardano_node_version=11.1.3
+cardano_node_version=11.2.1
 curl --fail -L -O https://github.com/IntersectMBO/cardano-node/releases/download/${cardano_node_version}/cardano-node-${cardano_node_version}-linux-amd64.tar.gz
 tar xf cardano-node-${cardano_node_version}-linux-amd64.tar.gz ./bin/cardano-node ./bin/cardano-cli
 tar xf cardano-node-${cardano_node_version}-linux-amd64.tar.gz ./share/preprod --strip-components=3
@@ -78,7 +78,7 @@ Finally, verify your node installation by running `./bin/hydra-node --help`
 ```shell
 mkdir -p bin
 
-cardano_node_version=11.1.3
+cardano_node_version=11.2.1
 curl --fail -L -O https://github.com/IntersectMBO/cardano-node/releases/download/${cardano_node_version}/cardano-node-${cardano_node_version}-macos-arm64.tar.gz
 tar xf cardano-node-${cardano_node_version}-macos-arm64.tar.gz ./bin/cardano-node ./bin/cardano-cli './bin/*.dylib'
 tar xf cardano-node-${cardano_node_version}-macos-arm64.tar.gz --strip-components=3 ./share/preprod/

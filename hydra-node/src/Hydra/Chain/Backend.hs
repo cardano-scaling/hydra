@@ -2,11 +2,26 @@ module Hydra.Chain.Backend where
 
 import Hydra.Prelude
 
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
+import Control.Monad (foldM)
 import Data.Map.Strict qualified as Map
 import Hydra.Cardano.Api
 import Hydra.Chain.CardanoClient qualified as CardanoClient
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx (ScriptRegistry)
+
+-- | Failures from witness conversion and Experimental transaction balancing.
+data BuildTransactionError
+  = BuildTransactionBodyError TxBodyError
+  | BuildTransactionBalanceError (Exp.TxBodyErrorAutoBalance LedgerEra)
+  deriving stock (Show)
+
+instance Error BuildTransactionError where
+  prettyError = \case
+    BuildTransactionBodyError err -> prettyError err
+    BuildTransactionBalanceError err -> prettyError err
 
 blockfrostProjectPath :: FilePath
 blockfrostProjectPath = "blockfrost-project.txt"
@@ -36,7 +51,7 @@ buildTransaction ::
   UTxO ->
   -- | Outputs to create.
   [TxOut CtxTx] ->
-  m (Either (TxBodyErrorAutoBalance Era) Tx)
+  m (Either BuildTransactionError Tx)
 buildTransaction changeAddress utxoToSpend outs = do
   pparams <- queryProtocolParameters CardanoClient.QueryTip
   buildTransactionWithPParams pparams changeAddress utxoToSpend outs Nothing
@@ -52,7 +67,7 @@ buildTransactionWithMintingScript ::
   [TxOut CtxTx] ->
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
-  m (Either (TxBodyErrorAutoBalance Era) Tx)
+  m (Either BuildTransactionError Tx)
 buildTransactionWithMintingScript changeAddress utxoToSpend outs minting = do
   pparams <- queryProtocolParameters CardanoClient.QueryTip
   buildTransactionWithPParams pparams changeAddress utxoToSpend outs minting
@@ -75,7 +90,7 @@ buildTransactionWithPParams ::
   [TxOut CtxTx] ->
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
-  m (Either (TxBodyErrorAutoBalance Era) Tx)
+  m (Either BuildTransactionError Tx)
 buildTransactionWithPParams pparams changeAddress utxoToSpend outs minting = do
   systemStart <- querySystemStart CardanoClient.QueryTip
   eraHistory <- queryEraHistory CardanoClient.QueryTip
@@ -98,75 +113,26 @@ buildTransactionWithPParams' ::
   [TxOut CtxTx] ->
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
-  Either (TxBodyErrorAutoBalance Era) Tx
+  Either BuildTransactionError Tx
 buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting = do
-  buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress bodyContent utxoToSpend
+  first (BuildTransactionBodyError . TxBodyOutputError) $ Builder.validateReferenceScripts outs
+  body <- first BuildTransactionBodyError $ withMinting bodyContent
+  buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
  where
-  mintValue =
-    case minting of
-      Nothing -> TxMintValueNone
-      Just (mintingScript, _) ->
-        let mintingWitness =
-              mkScriptWitness mintingScript NoScriptDatumForMint (toScriptData ())
-            toMint = valueToPolicyAssets (foldMap txOutValue outs)
-         in if null toMint
-              then TxMintValueNone
-              else
-                TxMintValue $
-                  Map.fromList $
-                    ( \(pid, assets) ->
-                        ( pid
-                        ,
-                          ( assets
-                          , BuildTxWith mintingWitness
-                          )
-                        )
-                    )
-                      <$> Map.toList toMint
-  auxScripts =
-    case minting of
-      Just (mintingScript, _)
-        | mintValue /= TxMintValueNone ->
-            TxAuxScripts
-              ( maybeToList $
-                  toScriptInEra
-                    ShelleyBasedEraConway
-                    (toScriptInAnyLang $ PlutusScript mintingScript)
-              )
-      _ -> TxAuxScriptsNone
-  -- NOTE: Since cardano-api 11.4, balancing rejects collateral inputs on
-  -- transactions that run no Plutus script, and the minting script is the only
-  -- script this builder can attach.
-  collateralInputs
-    | mintValue == TxMintValueNone = TxInsCollateralNone
-    | otherwise = maybe TxInsCollateralNone (TxInsCollateral . snd) minting
+  assetsToMint = valueToPolicyAssets (foldMap txOutValue outs)
+  withMinting :: Exp.TxBodyContent LedgerEra -> Either TxBodyError (Exp.TxBodyContent LedgerEra)
+  withMinting body = case minting of
+    Just (script, collateral)
+      | not (Map.null assetsToMint) ->
+          Exp.setTxInsCollateral collateral
+            <$> foldM (\b (policy, assets) -> Builder.mintAssetsWithPolicy policy script () assets b) body (Map.toList assetsToMint)
+    _ -> Right body
 
-  -- NOTE: 'makeTransactionBodyAutoBalance' overwrites this.
   bodyContent =
-    TxBodyContent
-      { txIns = withWitness <$> toList (UTxO.inputSet utxoToSpend)
-      , txInsCollateral = collateralInputs
-      , txInsReference = TxInsReferenceNone
-      , txOuts = outs
-      , txTotalCollateral = TxTotalCollateralNone
-      , txReturnCollateral = TxReturnCollateralNone
-      , txFee = TxFeeExplicit 0
-      , txValidityLowerBound = TxValidityNoLowerBound
-      , txValidityUpperBound = TxValidityNoUpperBound
-      , txMetadata = TxMetadataNone
-      , txAuxScripts = auxScripts
-      , txExtraKeyWits = TxExtraKeyWitnessesNone
-      , txProtocolParams = BuildTxWith $ Just $ LedgerProtocolParameters pparams
-      , txWithdrawals = TxWithdrawalsNone
-      , txCertificates = TxCertificatesNone
-      , txUpdateProposal = TxUpdateProposalNone
-      , txMintValue = mintValue
-      , txScriptValidity = TxScriptValidityNone
-      , txProposalProcedures = Nothing
-      , txVotingProcedures = Nothing
-      , txCurrentTreasuryValue = Nothing
-      , txTreasuryDonation = Nothing
-      }
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs (toList $ UTxO.inputSet utxoToSpend)
+      & Builder.addOutputs outs
+      & Exp.setTxProtocolParams pparams
 
 buildTransactionWithBody ::
   -- | Protocol parameters
@@ -178,20 +144,21 @@ buildTransactionWithBody ::
   Set PoolId ->
   AddressInEra ->
   -- | Body
-  TxBodyContent BuildTx ->
+  Exp.TxBodyContent LedgerEra ->
   -- | Unspent transaction outputs to spend.
   UTxO ->
-  Either (TxBodyErrorAutoBalance Era) Tx
+  Either BuildTransactionError Tx
 buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
-  second (flip Tx [] . balancedTxBody) $
-    makeTransactionBodyAutoBalance
-      shelleyBasedEra
-      systemStart
-      (toLedgerEpochInfo eraHistory)
-      (LedgerProtocolParameters pparams)
-      stakePools
-      mempty
-      utxoToSpend
-      body
-      changeAddress
-      Nothing
+  (Exp.UnsignedTx tx, _) <-
+    first BuildTransactionBalanceError $
+      Exp.makeTransactionBodyAutoBalance @Era
+        systemStart
+        (toLedgerEpochInfo eraHistory)
+        pparams
+        stakePools
+        mempty
+        (toLedgerUTxO shelleyBasedEra utxoToSpend)
+        body
+        changeAddress
+        Nothing
+  pure $ fromLedgerTx tx

@@ -2,6 +2,8 @@
 
 module Hydra.Tx.Close where
 
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Data.Set qualified as Set
 import Hydra.Cardano.Api hiding (utxo)
 import Hydra.Prelude
 
@@ -12,7 +14,7 @@ import Hydra.Data.ContestationPeriod (addContestationPeriod)
 import Hydra.Data.ContestationPeriod qualified as OnChain
 import Hydra.Data.DepositPeriod qualified as OnChain
 import Hydra.Data.Party qualified as OnChain
-import Hydra.Ledger.Cardano.Builder (unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Plutus.Extras.Time (posixFromUTCTime, posixToUTCTime)
 import Hydra.Tx (
   ConfirmedSnapshot (..),
@@ -91,15 +93,15 @@ closeTx ::
   IncrementalAction ->
   Tx
 closeTx scriptRegistry vk headId openVersion confirmedSnapshot startSlotNo (endSlotNo, utcTime) openThreadOutput incrementalAction =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns [(headInput, headWitness)]
-      & addTxInsReference [headScriptRef] mempty
-      & addTxOuts [headOutputAfter]
-      & addTxExtraKeyWits [verificationKeyHash vk]
-      & setTxValidityLowerBound (TxValidityLowerBound startSlotNo)
-      & setTxValidityUpperBound (TxValidityUpperBound endSlotNo)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "CloseTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs [(headInput, headWitness)]
+      & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef] Set.empty)
+      & Builder.addOutputs [headOutputAfter]
+      & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
+      & Exp.setTxValidityLowerBound startSlotNo
+      & Exp.setTxValidityUpperBound endSlotNo
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "CloseTx")
  where
   OpenThreadOutput
     { openThreadUTxO = (headInput, headOutputBefore)

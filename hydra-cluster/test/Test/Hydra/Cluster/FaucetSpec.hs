@@ -2,6 +2,7 @@
 
 module Test.Hydra.Cluster.FaucetSpec where
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -11,7 +12,7 @@ import Control.Concurrent.Async (replicateConcurrently)
 import Control.Tracer.JSON (Tracer, showLogsOnFailure)
 import Hydra.Cardano.Api (Coin (..), lovelaceToValue, selectLovelace)
 import Hydra.Cardano.Api qualified as Api
-import Hydra.Chain.Backend (ChainBackend (..))
+import Hydra.Chain.Backend (BuildTransactionError (..), ChainBackend (..))
 import Hydra.Chain.CardanoClient (QueryPoint (..))
 import Hydra.Cluster.Faucet (FaucetException (..), FaucetLog, publishHydraScriptsAs, returnFundsToFaucet, seedFromFaucet, seedFromFaucetWithMinting)
 import Hydra.Cluster.Fixture (Actor (..))
@@ -69,7 +70,7 @@ spec =
         let asset = Api.AssetId (Api.scriptPolicyId $ Api.PlutusScript dummyValidatorScript) (Api.UnsafeAssetName "test")
         let value = lovelaceToValue 2_000_000 <> fromList [(asset, Api.Quantity 1)]
         seedFromFaucetWithMinting opts vk value tracer (Just dummyValidatorScript) `shouldThrow` \case
-          FaucetFailedToBuildTx{reason = Api.TxBodyScriptExecutionError [(_, Api.ScriptErrorEvaluationFailed _)]} -> True
+          FaucetFailedToBuildTx{reason = BuildTransactionBalanceError (Exp.TxBodyScriptExecutionError [(_, Api.ScriptErrorEvaluationFailed _)])} -> True
           _ -> False
 
     describe "returnFundsToFaucet" $ do

@@ -360,19 +360,11 @@ library examples
   import:          project-config
   visibility:      public
   hs-source-dirs:  examples
-  exposed-modules:
-    Hydra.Events.S3
-    Hydra.Events.UDP
-
+  exposed-modules: Hydra.Events.UDP
   build-depends:
     , aeson
-    , amazonka
-    , amazonka-s3
-    , base
-    , conduit
     , event-sourcing
     , hydra-prelude
-    , lens
     , network
     , network-udp
     , resourcet
@@ -495,7 +487,6 @@ test-suite tests
     Hydra.ConfigSpec
     Hydra.CryptoSpec
     Hydra.Events.RotationSpec
-    Hydra.Events.S3Spec
     Hydra.Events.SQLiteBasedSpec
     Hydra.Events.UDPSpec
     Hydra.HeadLogic.CapacitySpec
@@ -552,8 +543,6 @@ test-suite tests
   type:           exitcode-stdio-1.0
   build-depends:
     , aeson
-    , amazonka
-    , amazonka-s3
     , base
     , blockfrost-client
     , bytestring

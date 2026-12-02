@@ -1,7 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 -- | Pretty printing transactions and utxo's
 module Hydra.Cardano.Api.Pretty where
 
@@ -12,12 +8,14 @@ import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (serialize)
 import Cardano.Ledger.Alonzo.Scripts qualified as Ledger
 import Cardano.Ledger.Alonzo.TxWits qualified as Ledger
-import Cardano.Ledger.Core qualified as Ledger
-import Cardano.Ledger.Plutus.Data qualified as Ledger
+import Cardano.Ledger.Api qualified as Ledger
+import Cardano.Ledger.BaseTypes qualified as Ledger
+import Cardano.Ledger.Hashes qualified as Ledger
+import Cardano.Ledger.Keys qualified as Ledger
+import Control.Lens ((^.))
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Lazy qualified as BL
-import Data.Function (on)
-import Data.List (intercalate, sort, sortBy)
+import Data.List (intercalate, sort)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import GHC.IsList (IsList (..))
@@ -48,11 +46,11 @@ prettyDatumUtxo = \case
 
 -- | Like 'renderTx', but uses the given UTxO to resolve inputs.
 renderTxWithUTxO :: UTxO Era -> Api.Tx -> String
-renderTxWithUTxO utxo (Tx body _wits) =
+renderTxWithUTxO utxo tx =
   unlines $
     intercalate
       [""]
-      [ pure $ show (getTxId body)
+      [ pure $ show (Api.getTxId $ Api.getTxBody tx)
       , inputLines
       , collateralInputLines
       , referenceInputLines
@@ -69,31 +67,26 @@ renderTxWithUTxO utxo (Tx body _wits) =
       , metadataLines
       ]
  where
-  Api.ShelleyTxBody _lbody scripts scriptsData _auxData _validity = body
-  outs = txOuts content
-  content = getTxBodyContent body
+  Api.ShelleyTxBody body scripts scriptsData auxiliary _validity = Api.getTxBody tx
+  outs = Api.txOuts' tx
+  inputs = Api.txIns' tx
+  (lower, upper) = Api.fromLedgerValidityInterval (body ^. Ledger.vldtTxBodyL)
 
   inputLines =
-    "== INPUTS (" <> show (length (txIns content)) <> ")"
-      : (("- " <>) . prettyTxIn . fst <$> sortBy (compare `on` fst) (txIns content))
+    "== INPUTS (" <> show (length inputs) <> ")"
+      : (("- " <>) . prettyTxIn <$> sort inputs)
 
   referenceInputLines =
     "== REFERENCE INPUTS (" <> show (length referenceInputs) <> ")"
       : (("- " <>) . prettyTxIn <$> sort referenceInputs)
 
-  referenceInputs =
-    case txInsReference content of
-      Api.TxInsReferenceNone -> []
-      Api.TxInsReference refInputs _ -> refInputs
+  referenceInputs = fromShelleyTxIn <$> toList (body ^. Ledger.referenceInputsTxBodyL)
 
   collateralInputLines =
     "== COLLATERAL INPUTS (" <> show (length collateralInputs) <> ")"
       : (("- " <>) . prettyTxIn <$> sort collateralInputs)
 
-  collateralInputs =
-    case txInsCollateral content of
-      Api.TxInsCollateralNone -> []
-      Api.TxInsCollateral refInputs -> refInputs
+  collateralInputs = fromShelleyTxIn <$> toList (body ^. Ledger.collateralInputsTxBodyL)
 
   prettyTxIn i =
     case UTxO.resolveTxIn i utxo of
@@ -131,30 +124,34 @@ renderTxWithUTxO utxo (Tx body _wits) =
   totalCollateralLines :: [String]
   totalCollateralLines =
     [ "== TOTAL COLLATERAL"
-    , show $ txTotalCollateral content
+    , show $ case body ^. Ledger.totalCollateralTxBodyL of
+        Ledger.SNothing -> TxTotalCollateralNone
+        Ledger.SJust amount -> TxTotalCollateral (babbageBasedEra @Era) amount
     ]
 
   returnCollateralLines :: [String]
   returnCollateralLines =
     [ "== RETURN COLLATERAL"
-    , show $ txReturnCollateral content
+    , show $ case body ^. Ledger.collateralReturnTxBodyL of
+        Ledger.SNothing -> TxReturnCollateralNone
+        Ledger.SJust output -> TxReturnCollateral babbageBasedEra (Api.fromLedgerTxOut output :: TxOut CtxTx Era)
     ]
 
   feeLines :: [String]
   feeLines =
     [ "== FEE"
-    , show $ txFee content
+    , show $ Api.TxFeeExplicit (body ^. Ledger.feeTxBodyL)
     ]
 
   validityLines :: [String]
   validityLines =
     [ "== VALIDITY"
-    , show (txValidityLowerBound content)
-    , show (txValidityUpperBound content)
+    , show lower
+    , show upper
     ]
 
   mintLines =
-    [ "== MINT/BURN\n" <> prettyValue 0 (txMintValueToValue $ txMintValue content)
+    [ "== MINT/BURN\n" <> prettyValue 0 (Api.txMintedValue tx)
     ]
 
   prettyValue n =
@@ -216,11 +213,13 @@ renderTxWithUTxO utxo (Tx body _wits) =
       ]
 
   requiredSignersLines =
-    "== REQUIRED SIGNERS" : case txExtraKeyWits content of
-      Api.TxExtraKeyWitnessesNone -> ["[]"]
-      Api.TxExtraKeyWitnesses xs -> ("- " <>) . show <$> xs
+    "== REQUIRED SIGNERS" : case toList (body ^. Ledger.reqSignerHashesTxBodyL) of
+      [] -> ["[]"]
+      hashes -> ("- " <>) . show . PaymentKeyHash . Ledger.coerceKeyRole <$> hashes
 
   metadataLines =
     [ "== METADATA"
-    , show (txMetadata content)
+    , show $ case auxiliary of
+        Nothing -> Api.TxMetadataNone
+        Just (Ledger.AlonzoTxAuxData metadata _ _) -> Api.TxMetadataInEra $ TxMetadata $ fromShelleyMetadata metadata
     ]

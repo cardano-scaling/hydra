@@ -1,6 +1,5 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
+-- The legacy API is used only as an independent encoding oracle in migration tests.
 {-# OPTIONS_GHC -Wno-deprecations #-}
 
 module Hydra.Ledger.CardanoSpec where
@@ -9,9 +8,13 @@ import Hydra.Cardano.Api hiding (utxoFromTx)
 import Hydra.Prelude hiding (toList)
 import Test.Hydra.Prelude
 
+import Cardano.Api qualified as Legacy
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
 import Cardano.Ledger.Api (ensureMinCoinTxOut)
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Credential (Credential (..))
 import Cardano.Slotting.EpochInfo (EpochInfo, epochInfoSlotToRelativeTime, fixedEpochInfo, hoistEpochInfo)
 import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
@@ -20,14 +23,18 @@ import Data.Aeson qualified as Aeson
 import Data.Aeson.Lens (key)
 import Data.Aeson.Types (parseEither)
 import Data.ByteString qualified as BS
+import Data.Map.Strict qualified as Map
 import Data.SOP.NonEmpty (NonEmpty (NonEmptyCons, NonEmptyOne))
+import Data.Set qualified as Set
 import Data.Text (isInfixOf, unpack)
 import GHC.IsList (IsList (..))
 import Hydra.Cardano.Api.Pretty (renderTx)
 import Hydra.Chain.ChainState (ChainSlot (ChainSlot))
+import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.JSONSchema (prop_validateJSONSchema)
 import Hydra.Ledger (ValidationError (..), applyTransactions)
 import Hydra.Ledger.Cardano (adjustUTxO, cardanoLedger)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.IsTx (IsTx (..))
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.Cardano.Block (CardanoEras)
@@ -70,6 +77,106 @@ spec :: Spec
 spec =
   parallel $ do
     roundtripAndGoldenSpecs (Proxy @AssetName)
+
+    describe "Experimental transactions" $ do
+      prop "signing preserves the body and existing witnesses" $
+        forAll genKeyPair $ \(_, signingKey) ->
+          forAllBlind (arbitrary @Tx) $ \tx ->
+            let signed = signTx signingKey tx
+                body = Legacy.getTxBody tx
+                expected = Legacy.makeSignedTransaction (Legacy.makeShelleyKeyWitness shelleyBasedEra body (WitnessPaymentKey signingKey) : getTxWitnesses tx) body
+             in serialiseToCBOR signed === serialiseToCBOR expected
+
+      prop "unsigned view reconstruction preserves the legacy transaction encoding" $
+        forAllBlind (arbitrary @Tx) $ \tx ->
+          let witnesses = getTxWitnesses tx
+              reconstructed = makeSignedTransaction witnesses (getTxBody tx)
+              expected = Legacy.makeSignedTransaction witnesses (Legacy.getTxBody tx)
+           in serialiseToCBOR reconstructed === serialiseToCBOR expected
+
+      prop "partial construction preserves the legacy transaction encoding" $
+        forAll (arbitrary @TxIn) $ \seed ->
+          forAll genNonCanonicalHashableScriptData $ \datum ->
+            let (vk, _) = genKeyPair `generateWith` 42
+                TxIn ident (TxIx ix) = seed
+                scriptInput = TxIn ident (TxIx $ (ix + 1) `mod` 65536)
+                reference = TxIn ident (TxIx $ (ix + 2) `mod` 65536)
+                script = HeadTokens.mkHeadTokenScript seed
+                policy = PolicyId $ hashScript $ PlutusScript script
+                assets = PolicyAssets $ Map.singleton (either (error . show) id $ deserialiseFromRawBytes AsAssetName "migration") 1
+                spendingWitness = mkScriptReference reference script InlineScriptDatum (toScriptData ())
+                inputs = [withWitness seed, (scriptInput, BuildTxWith $ ScriptWitness ScriptWitnessForSpending spendingWitness)]
+                output :: TxOutDatum CtxTx -> TxOut CtxTx
+                output dat = TxOut (mkVkAddress testNetworkId vk) (lovelaceToValue 2_000_000) dat ReferenceScriptNone
+                outputs = [output (TxOutDatumInline datum), output (TxOutSupplementalDatum datum)]
+                modern =
+                  Builder.buildPartialTransaction $
+                    Exp.defaultTxBodyContent
+                      & Builder.addInputs inputs
+                      & Builder.addOutputs outputs
+                      & Builder.mintAssets script () assets
+                      & Exp.setTxInsReference (Exp.TxInsReference [reference] Set.empty)
+                      & Exp.setTxValidityLowerBound 10
+                      & Exp.setTxValidityUpperBound 20
+                      & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
+                legacy =
+                  either (error . show) (Legacy.makeSignedTransaction []) $
+                    Legacy.createTransactionBody shelleyBasedEra $
+                      Legacy.defaultTxBodyContent shelleyBasedEra
+                        & addTxIns inputs
+                        & addTxOuts outputs
+                        & addTxMintValue (Map.singleton policy (assets, BuildTxWith $ mkScriptWitness script NoScriptDatumForMint (toScriptData ())))
+                        & addTxInsReference [reference] mempty
+                        & setTxValidityLowerBound (TxValidityLowerBound 10)
+                        & setTxValidityUpperBound (TxValidityUpperBound 20)
+                        & addTxExtraKeyWits [verificationKeyHash vk]
+             in serialiseToCBOR modern === serialiseToCBOR legacy
+
+      prop "zero-fee construction preserves outputs, metadata and legacy encoding" $
+        forAll (arbitrary @TxIn) $ \seed ->
+          forAll genNonCanonicalHashableScriptData $ \datum ->
+            let (vk, sk) = genKeyPair `generateWith` 42
+                outputs = [TxOut (mkVkAddress testNetworkId vk) (lovelaceToValue 2_000_000) (TxOutSupplementalDatum datum) ReferenceScriptNone]
+                metadata = TxMetadata $ Map.singleton 14 $ TxMetaList $ TxMetaNumber <$> [1, 2, 3, 4, 5]
+                modern =
+                  Builder.makeTransaction outputs $
+                    Exp.defaultTxBodyContent
+                      & Builder.addKeyInputs [seed]
+                      & Exp.setTxFee 0
+                      & Exp.setTxMetadata metadata
+                legacy =
+                  either (error . show) (\body -> Legacy.signShelleyTransaction shelleyBasedEra body [WitnessPaymentKey sk]) $
+                    Legacy.createTransactionBody shelleyBasedEra $
+                      Legacy.defaultTxBodyContent shelleyBasedEra
+                        & addTxIns [withWitness seed]
+                        & addTxOuts outputs
+                        & setTxFee (TxFeeExplicit 0)
+                        & setTxMetadata (TxMetadataInEra metadata)
+             in case modern of
+                  Left err -> counterexample (show err) False
+                  Right tx -> serialiseToCBOR (signTx sk tx) === serialiseToCBOR legacy
+
+      prop "output inspection preserves inline and supplemental datum bytes" $
+        forAll genNonCanonicalHashableScriptData $ \datum ->
+          let (vk, _) = genKeyPair `generateWith` 42
+              output :: TxOutDatum CtxTx -> TxOut CtxTx
+              output dat = TxOut (mkVkAddress testNetworkId vk) (lovelaceToValue 2_000_000) dat ReferenceScriptNone
+              outputs = [output (TxOutDatumInline datum), output (TxOutSupplementalDatum datum)]
+              ledgerDatum = toLedgerData datum
+              content =
+                Exp.defaultTxBodyContent
+                  & Exp.setTxOuts (Exp.TxOut . toLedgerTxOut . toCtxUTxOTxOut <$> outputs)
+                  & Exp.setTxSupplementalDatums (Map.singleton (Ledger.hashData ledgerDatum) ledgerDatum)
+                  & Exp.setTxProtocolParams (Ledger.emptyPParams @LedgerEra)
+           in case Exp.makeUnsignedTx Exp.ConwayEra content of
+                Left err -> counterexample (show err) False
+                Right (Exp.UnsignedTx ledgerTx) ->
+                  let inspected = txOuts' (fromLedgerTx ledgerTx)
+                   in conjoin
+                        [ inspected === outputs
+                        , (getOriginalScriptDataBytes <$> mapMaybe txOutScriptData inspected)
+                            === replicate 2 (getOriginalScriptDataBytes datum)
+                        ]
 
     describe "EpochInfo" $ do
       it "fixedEpochInfo gives wrong slot-to-time for multi-era chains" $ do
@@ -468,7 +575,7 @@ multiEraHistory =
               { boundTime = RelativeTime byronDurationSeconds
               , boundSlot = SlotNo byronSlots
               , boundEpoch = EpochNo byronEpochs
-              , boundPerasRound = NoPerasEnabled
+              , boundNextPerasRound = boundNextPerasRound initBound
               }
       , eraParams =
           EraParams
@@ -487,7 +594,7 @@ multiEraHistory =
             { boundTime = RelativeTime byronDurationSeconds
             , boundSlot = SlotNo byronSlots
             , boundEpoch = EpochNo byronEpochs
-            , boundPerasRound = NoPerasEnabled
+            , boundNextPerasRound = boundNextPerasRound initBound
             }
       , eraEnd = EraUnbounded
       , eraParams =

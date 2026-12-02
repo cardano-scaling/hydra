@@ -4,6 +4,7 @@ import Hydra.Cardano.Api hiding (getVerificationKey, signTx)
 import Hydra.Prelude hiding (size)
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import CardanoClient (QueryPoint (QueryTip), localNodeConnectInfo, mkGenesisTx, queryUTxOFor)
 import Control.Monad (foldM)
@@ -15,6 +16,7 @@ import Hydra.Chain.Direct (runDirectBackend)
 import Hydra.Cluster.Faucet (FaucetException (..))
 import Hydra.Cluster.Fixture (availableInitialFunds)
 import Hydra.Ledger.Cardano (mkSimpleTx, mkTransferTx)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Options qualified as Options
 import Hydra.Tx.Crypto (getVerificationKey, signTx)
 import Test.Hydra.Tx.Gen (genSigningKey)
@@ -398,11 +400,10 @@ mkSplitTx ::
   -- | Value of each chunk output
   Coin ->
   (TxIn, TxOut CtxUTxO) ->
-  Either TxBodyError Tx
+  Either Builder.TransactionConstructionError Tx
 mkSplitTx network sk nChunks chunkValue (txIn, txOut) = do
-  body <- createAndValidateTransactionBody bodyContent
-  let witnesses = [makeShelleyKeyWitness body (WitnessPaymentKey sk)]
-  pure $ makeSignedTransaction witnesses body
+  tx <- Builder.makeTransaction outputs bodyContent
+  pure $ signShelleyTransaction (getTxBody tx) [WitnessPaymentKey sk]
  where
   vk = getVerificationKey sk
   addr = mkVkAddress network vk
@@ -415,12 +416,8 @@ mkSplitTx network sk nChunks chunkValue (txIn, txOut) = do
       (txOutValue txOut <> negateValue chunksTotal)
       TxOutDatumNone
       ReferenceScriptNone
-  bodyContent =
-    defaultTxBodyContent
-      { txIns = [(txIn, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
-      , txOuts = replicate nChunks chunkOut <> [changeOut]
-      , txFee = TxFeeExplicit (Coin 0)
-      }
+  outputs = replicate nChunks chunkOut <> [changeOut]
+  bodyContent = Exp.defaultTxBodyContent & Builder.addKeyInputs [txIn]
 
 -- | Build a zero-fee 2-in 1-out transaction that merges two of a sender's own
 -- outputs into one. Used by the Mixed generator to contract the UTxO set.
@@ -429,29 +426,15 @@ mkMergeTx ::
   SigningKey PaymentKey ->
   (TxIn, TxOut CtxUTxO) ->
   (TxIn, TxOut CtxUTxO) ->
-  Either TxBodyError Tx
+  Either Builder.TransactionConstructionError Tx
 mkMergeTx network sk (in1, out1) (in2, out2) = do
-  body <- createAndValidateTransactionBody bodyContent
-  let witnesses = [makeShelleyKeyWitness body (WitnessPaymentKey sk)]
-  pure $ makeSignedTransaction witnesses body
+  tx <- Builder.makeTransaction outputs bodyContent
+  pure $ signShelleyTransaction (getTxBody tx) [WitnessPaymentKey sk]
  where
   vk = getVerificationKey sk
   combined = txOutValue out1 <> txOutValue out2
-  bodyContent =
-    defaultTxBodyContent
-      { txIns =
-          [ (in1, BuildTxWith $ KeyWitness KeyWitnessForSpending)
-          , (in2, BuildTxWith $ KeyWitness KeyWitnessForSpending)
-          ]
-      , txOuts =
-          [ TxOut @CtxTx
-              (mkVkAddress network vk)
-              combined
-              TxOutDatumNone
-              ReferenceScriptNone
-          ]
-      , txFee = TxFeeExplicit (Coin 0)
-      }
+  outputs = [TxOut @CtxTx (mkVkAddress network vk) combined TxOutDatumNone ReferenceScriptNone]
+  bodyContent = Exp.defaultTxBodyContent & Builder.addKeyInputs [in1, in2]
 
 -- | Generate a 'Dataset' from an already running network by querying available
 -- funds of the well-known 'faucet.sk' and assuming the hydra-nodes we connect

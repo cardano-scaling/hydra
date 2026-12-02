@@ -4,12 +4,12 @@ import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Contract.Head qualified as Head
-import Hydra.Ledger.Cardano.Builder (
-  unsafeBuildTransaction,
- )
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Plutus (depositValidatorScript)
 import Hydra.Tx (HeadId, mkHeadId)
 import Hydra.Tx.Utils (mkHydraHeadV2TxName)
@@ -24,12 +24,12 @@ recoverTx ::
   SlotNo ->
   Tx
 recoverTx depositTxId deposited lowerBoundSlot =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns recoverInputs
-      & addTxOuts depositOutputs
-      & setTxValidityLowerBound (TxValidityLowerBound lowerBoundSlot)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "RecoverTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs recoverInputs
+      & Builder.addOutputs depositOutputs
+      & Exp.setTxValidityLowerBound lowerBoundSlot
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "RecoverTx")
  where
   recoverInputs = (,depositWitness) <$> [TxIn depositTxId (TxIx 0)]
 

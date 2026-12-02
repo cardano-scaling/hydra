@@ -185,9 +185,10 @@ instance CanSignTx (Secret (SigningKey Cardano.PaymentKey)) where
   signTx s tx = withSecret s (`Cardano.signTx` tx)
 
 instance HasTextEnvelope (SigningKey HydraKey) where
-  textEnvelopeType _ =
-    "HydraSigningKey_"
-      <> fromString (algorithmNameDSIGN (Proxy :: Proxy Ed25519DSIGN))
+  textEnvelopeTypes _ =
+    pure $
+      "HydraSigningKey_"
+        <> fromString (algorithmNameDSIGN (Proxy :: Proxy Ed25519DSIGN))
 
 instance SerialiseAsRawBytes (SigningKey HydraKey) where
   serialiseToRawBytes (HydraSigningKey sk) =
@@ -233,9 +234,10 @@ deriving via UsingRawBytesHex (VerificationKey HydraKey) instance ToJSONKey (Ver
 deriving via UsingRawBytesHex (VerificationKey HydraKey) instance FromJSONKey (VerificationKey HydraKey)
 
 instance HasTextEnvelope (VerificationKey HydraKey) where
-  textEnvelopeType _ =
-    "HydraVerificationKey_"
-      <> fromString (algorithmNameDSIGN (Proxy :: Proxy Ed25519DSIGN))
+  textEnvelopeTypes _ =
+    pure $
+      "HydraVerificationKey_"
+        <> fromString (algorithmNameDSIGN (Proxy :: Proxy Ed25519DSIGN))
 
 -- | CBOR encode by delegating to the inner 'SignKeyDSIGN' (which has its own
 -- 'ToCBOR' / 'FromCBOR'). This keeps the on-disk text-envelope format

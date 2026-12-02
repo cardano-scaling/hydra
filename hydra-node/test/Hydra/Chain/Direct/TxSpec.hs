@@ -1,6 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-missing-local-signatures #-}
 
 -- | Remainder of tests covering observation and tx creation by the "direct"
@@ -12,6 +9,7 @@ import Hydra.Cardano.Api
 import Hydra.Prelude hiding (label)
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Alonzo.TxAuxData (AlonzoTxAuxData (..))
 import Cardano.Ledger.Api (
@@ -42,12 +40,12 @@ import Cardano.Ledger.Credential (Credential (..))
 import Cardano.Ledger.Val (pointwise)
 import Control.Lens ((.~), (^.))
 import Data.Map.Strict qualified as Map
-import Data.Maybe.Strict (StrictMaybe (..))
+import Data.Maybe.Strict (StrictMaybe (..), strictMaybeToMaybe)
 import Data.Set qualified as Set
 import Hydra.Cardano.Api.Pretty (renderTxWithUTxO)
 import Hydra.Chain.Direct.State (HasKnownUTxO (getKnownUTxO))
 import Hydra.Contract.Dummy (dummyRewardingScript, dummyValidatorScript)
-import Hydra.Ledger.Cardano.Builder (addTxInsSpending, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
 import Hydra.Tx.BlueprintTx (CommitBlueprintTx (..))
 import Hydra.Tx.Deposit (depositTx)
@@ -390,8 +388,8 @@ propIsSubmapOf as bs =
 
 genBlueprintTxWithUTxO :: Gen (UTxO, Tx)
 genBlueprintTxWithUTxO =
-  fmap (second unsafeBuildTransaction) $
-    spendingPubKeyOutput (mempty, defaultTxBodyContent)
+  fmap (second Builder.buildPartialTransaction) $
+    spendingPubKeyOutput (mempty, Exp.defaultTxBodyContent)
       >>= spendSomeScriptInputs
       >>= addSomeReferenceInputs
       >>= addValidityRange
@@ -404,7 +402,7 @@ genBlueprintTxWithUTxO =
     utxoToSpend <- genUTxOAdaOnlyOfSize =<< choose (0, 3)
     pure
       ( utxo <> utxoToSpend
-      , txbody & addTxInsSpending (toList $ UTxO.inputSet utxoToSpend)
+      , txbody & Builder.addKeyInputs (toList $ UTxO.inputSet utxoToSpend)
       )
 
   spendSomeScriptInputs (utxo, txbody) = do
@@ -419,7 +417,7 @@ genBlueprintTxWithUTxO =
     pure
       ( utxo <> utxoToSpend
       , txbody
-          & addTxIns
+          & Builder.addInputs
             ( map
                 ( \(x, _) ->
                     ( x
@@ -432,35 +430,37 @@ genBlueprintTxWithUTxO =
             )
       )
 
-  addSomeReferenceInputs :: (UTxO, TxBodyContent BuildTx) -> Gen (UTxO, TxBodyContent BuildTx)
+  addSomeReferenceInputs :: (UTxO, Exp.TxBodyContent LedgerEra) -> Gen (UTxO, Exp.TxBodyContent LedgerEra)
   addSomeReferenceInputs (utxo, txbody) = do
     txout <- genTxOutWithReferenceScript
     txin <- arbitrary
-    pure (utxo <> UTxO.singleton txin txout, txbody & addTxInsReference [txin] mempty)
+    pure (utxo <> UTxO.singleton txin txout, txbody & Exp.setTxInsReference (Exp.TxInsReference [txin] Set.empty))
 
-  addValidityRange :: (UTxO, TxBodyContent BuildTx) -> Gen (UTxO, TxBodyContent BuildTx)
+  addValidityRange :: (UTxO, Exp.TxBodyContent LedgerEra) -> Gen (UTxO, Exp.TxBodyContent LedgerEra)
   addValidityRange (utxo, txbody) = do
-    start <- hedgehog $ Gen.genTxValidityLowerBound cardanoEra
-    end <- hedgehog $ Gen.genTxValidityUpperBound shelleyBasedEra
+    start <- hedgehog $ Gen.genTxValidityLowerBound (cardanoEra @Era)
+    end <- hedgehog $ Gen.genTxValidityUpperBound (shelleyBasedEra @Era)
     pure
       ( utxo
-      , txbody{txValidityLowerBound = start, txValidityUpperBound = end}
+      , txbody
+          & maybe id Exp.setTxValidityLowerBound (strictMaybeToMaybe $ invalidBefore $ toLedgerValidityInterval (start, end))
+          & maybe id Exp.setTxValidityUpperBound (strictMaybeToMaybe $ invalidHereafter $ toLedgerValidityInterval (start, end))
       )
 
-  addRandomMetadata :: (UTxO, TxBodyContent BuildTx) -> Gen (UTxO, TxBodyContent BuildTx)
+  addRandomMetadata :: (UTxO, Exp.TxBodyContent LedgerEra) -> Gen (UTxO, Exp.TxBodyContent LedgerEra)
   addRandomMetadata (utxo, txbody) = do
     mtdt <- genMetadata
-    pure (utxo, txbody{txMetadata = mtdt})
+    pure (utxo, txbody & Exp.setTxMetadata mtdt)
 
-  addCollateralInput :: (UTxO, TxBodyContent BuildTx) -> Gen (UTxO, TxBodyContent BuildTx)
+  addCollateralInput :: (UTxO, Exp.TxBodyContent LedgerEra) -> Gen (UTxO, Exp.TxBodyContent LedgerEra)
   addCollateralInput (utxo, txbody) = do
     utxoToSpend <- genUTxOAdaOnlyOfSize 1
     pure
       ( utxo <> utxoToSpend
-      , txbody{txInsCollateral = TxInsCollateral $ toList (UTxO.inputSet utxoToSpend)}
+      , txbody & Exp.setTxInsCollateral (toList $ UTxO.inputSet utxoToSpend)
       )
 
-  sometimesAddRewardRedeemer :: (UTxO, TxBodyContent BuildTx) -> Gen (UTxO, TxBodyContent BuildTx)
+  sometimesAddRewardRedeemer :: (UTxO, Exp.TxBodyContent LedgerEra) -> Gen (UTxO, Exp.TxBodyContent LedgerEra)
   sometimesAddRewardRedeemer (utxo, txbody) =
     oneof
       [ pure (utxo, txbody)
@@ -475,16 +475,8 @@ genBlueprintTxWithUTxO =
           pure
             ( utxo
             , txbody
-                & setTxWithdrawals
-                  ( TxWithdrawals
-                      shelleyBasedEra
-                      [
-                        ( stakeAddress
-                        , lovelace
-                        , BuildTxWith $ ScriptWitness ScriptWitnessForStakeAddr scriptWitness
-                        )
-                      ]
-                  )
+                & Builder.addWithdrawals
+                  [(stakeAddress, lovelace, BuildTxWith $ ScriptWitness ScriptWitnessForStakeAddr scriptWitness)]
             )
       ]
 
@@ -494,17 +486,18 @@ genBlueprintTxWithUTxO =
       [ pure (utxo, txbody)
       , -- Add an output with more value than the total input value
         do
-          out <- modifyTxOutValue (<> txInsTotalValue utxo txbody) <$> genTxOut
+          out <- modifyTxOutValue (<> txInsTotalValue utxo (fst <$> Exp.txIns txbody)) <$> genTxOut
+          let withOutput = Builder.addOutputs [out] $ Exp.setTxOuts [] txbody
           pure
             ( utxo
-            , txbody{txOuts = out : txOuts txbody}
+            , withOutput & Exp.setTxOuts (Exp.txOuts withOutput <> Exp.txOuts txbody)
             )
       ]
 
-genMetadata :: Gen TxMetadataInEra
+genMetadata :: Gen TxMetadata
 genMetadata =
   genMetadata' @LedgerEra >>= \(ShelleyTxAuxData m) ->
-    pure . TxMetadataInEra . TxMetadata $ fromShelleyMetadata m
+    pure . TxMetadata $ fromShelleyMetadata m
 
 getAuxMetadata :: Tx -> Map Word64 Metadatum
 getAuxMetadata tx =
@@ -568,13 +561,10 @@ prop_interestingBlueprintTx = forAll genBlueprintTxWithUTxO $ \(utxo, tx) ->
         )
 
   hasMoreOutputThanInput (utxo, tx) =
-    let inputsValue = toMaryValue . txInsTotalValue utxo $ getTxBodyContent $ getTxBody tx
+    let inputsValue = toMaryValue $ txInsTotalValue utxo (txIns' tx)
         outputsValue = toMaryValue . UTxO.totalValue $ utxoFromTx tx
      in pointwise (>=) outputsValue inputsValue
 
-txInsTotalValue :: UTxO -> TxBodyContent build -> Value
-txInsTotalValue utxo txbody =
-  foldMap txOutValue
-    . mapMaybe ((`UTxO.resolveTxIn` utxo) . fst)
-    . toList
-    $ txIns txbody
+txInsTotalValue :: UTxO -> [TxIn] -> Value
+txInsTotalValue utxo inputs =
+  foldMap txOutValue $ mapMaybe (`UTxO.resolveTxIn` utxo) inputs
