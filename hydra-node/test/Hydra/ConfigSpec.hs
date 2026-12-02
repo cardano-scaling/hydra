@@ -204,6 +204,12 @@ spec = do
         (show (apiHost opts) :: String) `shouldBe` "0.0.0.0"
         apiPort opts `shouldBe` 9000
 
+    it "parses monitoring-host and monitoring-port" $ do
+      withYaml "monitoring-host: \"0.0.0.0\"\nmonitoring-port: 6001\n" $ \path _dir -> do
+        opts <- loadConfig path
+        (show (monitoringHost opts) :: String) `shouldBe` "0.0.0.0"
+        monitoringPort opts `shouldBe` Just 6001
+
     it "parses quiet flag" $ do
       withYaml "quiet: true\n" $ \path _dir -> do
         opts <- loadConfig path
@@ -354,6 +360,12 @@ spec = do
         base <- loadConfig path
         cli <- parseRunOptions []
         nodeId (base <> cli) `shouldBe` "from-yaml"
+
+    it "CLI monitoring-host overrides YAML value" $ do
+      withYaml "monitoring-host: \"0.0.0.0\"\n" $ \path _dir -> do
+        base <- loadConfig path
+        cli <- parseRunOptions ["--monitoring-host", "127.0.0.2"]
+        (show (monitoringHost (base <> cli)) :: String) `shouldBe` "127.0.0.2"
 
     it "CLI hydra-scripts-tx-id merges into YAML chain config" $ do
       let yaml =

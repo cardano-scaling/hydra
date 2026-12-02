@@ -89,7 +89,7 @@ instance Exception ConfigurationException where
 run :: RunOptions -> IO ()
 run opts = do
   either (throwIO . InvalidOptionException) pure $ validateRunOptions opts
-  withMonitoringForBackend backend monitoringPort nullTracer $ \metricTracer ->
+  withMonitoringForBackend backend monitoringHost monitoringPort nullTracer $ \metricTracer ->
     withTracer verbosity $ \logTracer -> do
       let tracer = Tracer . emit $ \message -> do
             traceWith metricTracer message
@@ -182,6 +182,7 @@ run opts = do
 
   RunOptions
     { verbosity
+    , monitoringHost
     , monitoringPort
     , persistenceDir
     , persistenceRotateAfter
