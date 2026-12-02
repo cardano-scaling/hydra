@@ -62,6 +62,24 @@
             packages.proto-lens-etcd.components.library.build-tools = [ pkgs.buildPackages.protobuf ];
           })
           ({ pkgs, lib, ... }: lib.mkIf pkgs.stdenv.hostPlatform.isWindows {
+            # Avoid GHC 9.6.7's MinGW runtime-linker crash in cost-model TH.
+            # https://github.com/IntersectMBO/plutus/pull/7974
+            packages.plutus-core.components.library.ghcOptions = [
+              "-fbyte-code-and-object-code"
+              "-fprefer-byte-code"
+            ];
+            # cardano-addresses vendors cardano-crypto's C code. Give its symbols
+            # a separate namespace so the Windows TH linker can load both.
+            packages.cardano-addresses.postPatch = ''
+              substituteInPlace cbits/ed25519/ed25519.c cbits/ed25519/ed25519.h cbits/encrypted_sign.c \
+                --replace-fail 'cardano_crypto_' 'cardano_addresses_'
+              substituteInPlace cbits/encrypted_sign.c \
+                --replace-fail 'wallet_encrypted_' 'cardano_addresses_wallet_encrypted_' \
+                --replace-fail 'clear(' 'cardano_addresses_clear(' \
+                --replace-fail 'scalar_add_no_overflow' 'cardano_addresses_scalar_add_no_overflow'
+              substituteInPlace lib/Cardano/Address/Crypto/Wallet/Encrypted.hs \
+                --replace-fail '"wallet_encrypted_' '"cardano_addresses_wallet_encrypted_'
+            '';
             # network >= 3.2.8 sets an unsupported option when creating IPv4 sockets.
             # https://github.com/haskell/network/issues/608
             packages.network.patches = [ ./network-windows-sockets.patch ];

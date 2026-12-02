@@ -25,9 +25,9 @@ import Hydra.Cardano.Api (
   calculateMinimumUTxO,
   fromCtxUTxOTxOut,
   fromLedgerTx,
+  fromLedgerValidityInterval,
   getChainPoint,
   getTxBody,
-  getTxBodyContent,
   getTxId,
   lovelaceToValue,
   mkTxIn,
@@ -37,7 +37,6 @@ import Hydra.Cardano.Api (
   shelleyBasedEra,
   toLedgerTx,
   txOuts',
-  txValidityUpperBound,
   utxoFromTx,
   pattern TxIn,
   pattern TxValidityUpperBound,
@@ -47,12 +46,12 @@ import Test.Gen.Cardano.Api.Typed (genBlockHeader)
 import Test.QuickCheck.Hedgehog (hedgehog)
 
 import Cardano.Api.UTxO qualified as UTxO
-import Cardano.Ledger.Api (IsPhase2Valid (..), isPhase2ValidTxL, ppMaxTxSizeL)
+import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxSizeL, vldtTxBodyL)
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Slotting.EpochInfo (fixedEpochInfo)
 import Cardano.Slotting.Slot (EpochSize (..))
 import Cardano.Slotting.Time (mkSlotLength)
-import Control.Lens ((.~))
+import Control.Lens ((.~), (^.))
 import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
@@ -196,13 +195,13 @@ spec = do
               spendableWithCompetitors = spendableUTxO <> competingDeposits
           UTxO.toList spendableUTxO `shouldSatisfy` all (\(input, _) -> firstInput < input && input < lastInput)
           tx <- atomically $ prepareTxToPost incrementTimeHandle cctx spendableWithCompetitors post
-          txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound expectedSlot
+          snd (fromLedgerValidityInterval $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL) `shouldBe` TxValidityUpperBound expectedSlot
           shouldEvaluateScripts $ evaluateTx tx (spendableWithCompetitors <> getKnownUTxO cctx)
 
     it "rounds a fractional deadline down with 0.1-second slots" $ do
       (cctx, spendableUTxO, post, _) <- generate $ genIncrementToPost 300 (posixSecondsToUTCTime 1169.417)
       tx <- atomically $ prepareTxToPost subsecondIncrementTimeHandle cctx spendableUTxO post
-      txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound 11694
+      snd (fromLedgerValidityInterval $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL) `shouldBe` TxValidityUpperBound 11694
       slotToUTCTime subsecondIncrementTimeHandle 11694 `shouldBe` Right (posixSecondsToUTCTime 1169.4)
       let epochInfo = fixedEpochInfo (EpochSize 1) (mkSlotLength 0.1)
       shouldEvaluateScripts $ evaluateTxWith Fixture.systemStart epochInfo Fixture.pparams tx (spendableUTxO <> getKnownUTxO cctx)
@@ -213,7 +212,7 @@ spec = do
       slotFromUTCTime timeHandle (posixSecondsToUTCTime 1169.417) `shouldBe` Right 1169
       (cctx, spendableUTxO, post, _) <- generate $ genIncrementToPost 300 (posixSecondsToUTCTime 1169.417)
       tx <- atomically $ prepareTxToPost timeHandle cctx spendableUTxO post
-      txValidityUpperBound (getTxBodyContent $ getTxBody tx) `shouldBe` TxValidityUpperBound 1169
+      snd (fromLedgerValidityInterval $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL) `shouldBe` TxValidityUpperBound 1169
       shouldEvaluateScripts $ evaluateTx tx (spendableUTxO <> getKnownUTxO cctx)
 
     it "rejects a contestation period with no future valid slot" $ do
