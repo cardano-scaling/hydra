@@ -185,6 +185,15 @@ genRollbackBlocks :: [TestBlock] -> Gen (ChainPoint, [TestBlock])
 --   levels of rollback.
 genSequenceOfObservableBlocks :: Gen (ChainContext, ChainStateAt, [TestBlock])
 
+-- | A one-second-slot chain at time 1000, matching the script evaluator's
+--   clock.
+incrementTimeHandle :: TimeHandle
+genIncrementToPost :: ContestationPeriod -> UTCTime -> Gen (ChainContext, UTxO, PostChainTx Tx, HeadId)
+
+-- | A devnet clock at time 1000 with 0.1-second slots.
+subsecondIncrementTimeHandle :: TimeHandle
+shouldEvaluateScripts :: Either EvaluationError EvaluationReport -> Expectation
+
 module Hydra.Chain.Direct.ScriptRegistrySpec
 spec :: Spec
 

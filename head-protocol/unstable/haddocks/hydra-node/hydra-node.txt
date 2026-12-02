@@ -522,6 +522,10 @@ CannotFindDepositOutputInIncrement :: TxId -> IncrementTxError
 [$sel:depositTxId:InvalidHeadSeedInIncrement] :: IncrementTxError -> TxId
 SnapshotMissingIncrementUTxO :: IncrementTxError
 SnapshotIncrementUTxOIsNull :: IncrementTxError
+CannotDecodeDepositDatumInIncrement :: IncrementTxError
+IncrementValidityExpired :: SlotNo -> SlotNo -> IncrementTxError
+[$sel:currentSlot:InvalidHeadSeedInIncrement] :: IncrementTxError -> SlotNo
+[$sel:upperValiditySlot:InvalidHeadSeedInIncrement] :: IncrementTxError -> SlotNo
 CannotObserveDraftedDeposit :: IncrementTxError
 CannotDecodeHeadDatumInIncrement :: IncrementTxError
 
@@ -529,6 +533,15 @@ CannotDecodeHeadDatumInIncrement :: IncrementTxError
 --   outputs in given <a>UTxO</a>, and producing single head output for
 --   pending <a>$sel:utxoToCommit:Snapshot</a> of given <a>Snapshot</a>.
 increment :: ChainContext -> UTxO -> (HeadSeed, HeadId) -> HeadParameters -> ConfirmedSnapshot Tx -> SlotNo -> Either IncrementTxError Tx
+
+-- | Resolve and validate an increment once, returning the deposit deadline
+--   and a builder that retains the exact deposit authorized by the
+--   snapshot.
+prepareIncrement :: ChainContext -> UTxO -> (HeadSeed, HeadId) -> HeadParameters -> ConfirmedSnapshot Tx -> Either IncrementTxError (UTCTime, SlotNo -> Tx)
+
+-- | Resolve the exact deposit authorized by a snapshot and its on-chain
+--   deadline.
+resolveDepositToIncrement :: ChainContext -> UTxO -> ConfirmedSnapshot Tx -> Either IncrementTxError ((TxIn, TxOut CtxUTxO), UTCTime)
 
 -- | Build an increment transaction claiming a drafted (not yet submitted)
 --   deposit transaction against the current head output. The incrementing
