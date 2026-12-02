@@ -35,6 +35,7 @@ jobs:
           - hydra-plutus
           - hydra-plutus-extras
           - hydra-tx
+          - hydra-cardano-api
           - hydra-chain-observer
           - hydra-node
           - hydra-cluster
