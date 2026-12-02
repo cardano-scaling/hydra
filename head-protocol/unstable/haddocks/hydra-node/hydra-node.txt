@@ -6560,7 +6560,7 @@ Run :: RunOptions -> Command
 Publish :: PublishOptions -> Command
 GenHydraKey :: GenerateKeyPair -> Command
 data RunOptions
-RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortNumber -> Maybe FilePath -> Maybe FilePath -> Maybe PortNumber -> FilePath -> [FilePath] -> FilePath -> Maybe (Positive Natural) -> ChainConfig -> LedgerConfig -> WhichEtcd -> ApiTransactionTimeout -> RunOptions
+RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortNumber -> Maybe FilePath -> Maybe FilePath -> IP -> Maybe PortNumber -> FilePath -> [FilePath] -> FilePath -> Maybe (Positive Natural) -> ChainConfig -> LedgerConfig -> WhichEtcd -> ApiTransactionTimeout -> RunOptions
 [$sel:verbosity:RunOptions] :: RunOptions -> Verbosity
 [$sel:nodeId:RunOptions] :: RunOptions -> NodeId
 [$sel:listen:RunOptions] :: RunOptions -> Host
@@ -6570,6 +6570,7 @@ RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortN
 [$sel:apiPort:RunOptions] :: RunOptions -> PortNumber
 [$sel:tlsCertPath:RunOptions] :: RunOptions -> Maybe FilePath
 [$sel:tlsKeyPath:RunOptions] :: RunOptions -> Maybe FilePath
+[$sel:monitoringHost:RunOptions] :: RunOptions -> IP
 [$sel:monitoringPort:RunOptions] :: RunOptions -> Maybe PortNumber
 [$sel:hydraSigningKey:RunOptions] :: RunOptions -> FilePath
 [$sel:hydraVerificationKeys:RunOptions] :: RunOptions -> [FilePath]
@@ -6725,6 +6726,7 @@ apiHostParser :: Parser IP
 apiPortParser :: Parser PortNumber
 tlsCertPathParser :: Parser FilePath
 tlsKeyPathParser :: Parser FilePath
+monitoringHostParser :: Parser IP
 monitoringPortParser :: Parser PortNumber
 hydraSigningKeyFileParser :: Parser FilePath
 hydraVerificationKeyFileParser :: Parser FilePath
@@ -7429,8 +7431,8 @@ instance Data.Aeson.Types.ToJSON.ToJSON (Hydra.Node.HydraNodeLog tx) => Data.Aes
 --   this process; state gauges are sampled independently of the processing
 --   queue.
 module Hydra.Logging.Monitoring
-withMonitoring :: IsTx tx => Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
-withMonitoringForBackend :: IsTx tx => Text -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
+withMonitoring :: IsTx tx => IP -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
+withMonitoringForBackend :: IsTx tx => Text -> IP -> Maybe PortNumber -> Tracer IO (HydraLog tx) -> (Tracer IO (HydraLog tx) -> IO a) -> IO a
 
 -- | Serve metrics on an already-bound socket, without releasing its port
 --   between allocation and server startup.

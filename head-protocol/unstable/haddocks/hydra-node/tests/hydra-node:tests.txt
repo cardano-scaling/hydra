@@ -1081,8 +1081,8 @@ module Hydra.Logging.MonitoringSpec
 spec :: Spec
 withTestMonitoring :: (Int -> Tracer IO (HydraLog SimpleTx) -> IO a) -> IO a
 
--- | Occupy both wildcard addresses: Warp can fall back from IPv4 to IPv6,
---   and a loopback listener does not exclude a wildcard listener on macOS.
+-- | Occupy the exact IPv4 loopback address used by the test above. Unlike
+--   a wildcard listener, this must conflict on both Linux and macOS.
 withOccupiedMonitoringPort :: (PortNumber -> IO a) -> IO a
 
 -- | The metrics <a>withMonitoring</a> always registers.
