@@ -33,7 +33,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-20"></span><span>    </span><span class="annot"><span class="annottext">Tx -&gt; Either NotAnInitReason InitObservation
 </span><span class="hs-identifier hs-var">observeInitTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513716"><span class="hs-identifier hs-var">healthy</span></a></span><span> </span><span class="annot"><span class="annottext">Either NotAnInitReason InitObservation
+</span><a href="#local-6989586621679513725"><span class="hs-identifier hs-var">healthy</span></a></span><span> </span><span class="annot"><span class="annottext">Either NotAnInitReason InitObservation
 -&gt; (Either NotAnInitReason InitObservation -&gt; Bool) -&gt; Expectation
 forall a. (HasCallStack, Show a) =&gt; a -&gt; (a -&gt; Bool) -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldSatisfy`</span></span><span> </span><span class="annot"><span class="annottext">Either NotAnInitReason InitObservation -&gt; Bool
@@ -50,8 +50,8 @@ t a -&gt; (a -&gt; m b) -&gt; m ()
 </span><span class="hs-number">42</span></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">((SnapshotVersion -&gt; Spec) -&gt; Spec)
 -&gt; (SnapshotVersion -&gt; Spec) -&gt; Spec
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513720"><span class="annot"><span class="annottext">SnapshotVersion
-</span><a href="#local-6989586621679513720"><span class="hs-identifier hs-var">v</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513729"><span class="annot"><span class="annottext">SnapshotVersion
+</span><a href="#local-6989586621679513729"><span class="hs-identifier hs-var">v</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-23"></span><span>    </span><span class="annot"><span class="annottext">String -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a.
 (HasCallStack, Example a) =&gt;
@@ -62,18 +62,18 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion -&gt; String
 forall b a. (Show a, IsString b) =&gt; a -&gt; b
 </span><span class="hs-identifier hs-var">show</span></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion
-</span><a href="#local-6989586621679513720"><span class="hs-identifier hs-var">v</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Expectation -&gt; SpecM (Arg Expectation) ())
+</span><a href="#local-6989586621679513729"><span class="hs-identifier hs-var">v</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Expectation -&gt; SpecM (Arg Expectation) ())
 -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-24"></span><span>      </span><span class="annot"><span class="annottext">TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
-</span><a href="#local-6989586621679513722"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
-</span><a href="#local-6989586621679513723"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
+</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
+</span><a href="#local-6989586621679513732"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
 -&gt; (OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513724"><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513724"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513724"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">version</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679513720"><span class="hs-identifier hs-type">v</span></a></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513733"><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513733"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513733"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">version</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679513729"><span class="hs-identifier hs-type">v</span></a></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
 </span><span class="hs-identifier hs-var">InvalidInitialVersion</span></span><span>
 </span><span id="line-25"></span><span>
 </span><span id="line-26"></span><span>  </span><span class="annot"><span class="annottext">[SnapshotVersion] -&gt; (SnapshotVersion -&gt; Spec) -&gt; Spec
@@ -86,8 +86,8 @@ t a -&gt; (a -&gt; m b) -&gt; m ()
 </span><span class="hs-number">1</span></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">((SnapshotVersion -&gt; Spec) -&gt; Spec)
 -&gt; (SnapshotVersion -&gt; Spec) -&gt; Spec
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513727"><span class="annot"><span class="annottext">SnapshotVersion
-</span><a href="#local-6989586621679513727"><span class="hs-identifier hs-var">overhead</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513736"><span class="annot"><span class="annottext">SnapshotVersion
+</span><a href="#local-6989586621679513736"><span class="hs-identifier hs-var">overhead</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-27"></span><span>    </span><span class="annot"><span class="annottext">String -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a.
 (HasCallStack, Example a) =&gt;
@@ -98,18 +98,18 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion -&gt; String
 forall b a. (Show a, IsString b) =&gt; a -&gt; b
 </span><span class="hs-identifier hs-var">show</span></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion
-</span><a href="#local-6989586621679513727"><span class="hs-identifier hs-var">overhead</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Expectation -&gt; SpecM (Arg Expectation) ())
+</span><a href="#local-6989586621679513736"><span class="hs-identifier hs-var">overhead</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Expectation -&gt; SpecM (Arg Expectation) ())
 -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-28"></span><span>      </span><span class="annot"><span class="annottext">TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
-</span><a href="#local-6989586621679513722"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
-</span><a href="#local-6989586621679513723"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
+</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
+</span><a href="#local-6989586621679513732"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
 -&gt; (OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513728"><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513728"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513728"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">headAdaOverhead</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679513727"><span class="hs-identifier hs-type">overhead</span></a></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513737"><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513737"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513737"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">headAdaOverhead</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679513736"><span class="hs-identifier hs-type">overhead</span></a></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
 </span><span class="hs-identifier hs-var">InvalidInitialHeadValue</span></span><span>
 </span><span id="line-29"></span><span>
 </span><span id="line-30"></span><span>  </span><span class="annot"><span class="annottext">String -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
@@ -122,13 +122,13 @@ String -&gt; a -&gt; SpecWith (Arg a)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-31"></span><span>    </span><span class="annot"><span class="annottext">TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
-</span><a href="#local-6989586621679513722"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
-</span><a href="#local-6989586621679513723"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
+</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
+</span><a href="#local-6989586621679513732"><span class="hs-identifier hs-var">changeDatum</span></a></span><span> </span><span class="annot"><span class="annottext">((OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx)
 -&gt; (OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513731"><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">accumulatorHash</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="hs-string">&quot;not-the-empty-accumulator&quot;</span></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679513740"><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513740"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513740"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">accumulatorHash</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="hs-string">&quot;not-the-empty-accumulator&quot;</span></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
 </span><span class="hs-identifier hs-var">InvalidInitialAccumulator</span></span><span>
 </span><span id="line-32"></span><span>
 </span><span id="line-33"></span><span>  </span><span class="annot"><span class="annottext">String -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
@@ -141,7 +141,7 @@ String -&gt; a -&gt; SpecWith (Arg a)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-34"></span><span>    </span><span class="annot"><span class="annottext">TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
-</span><a href="#local-6989586621679513722"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(Value -&gt; Value) -&gt; TxOut CtxTx -&gt; TxOut CtxTx
+</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var">rejects</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(Value -&gt; Value) -&gt; TxOut CtxTx -&gt; TxOut CtxTx
 forall era ctx.
 IsMaryBasedEra era =&gt;
 (Value -&gt; Value) -&gt; TxOut ctx era -&gt; TxOut ctx era
@@ -155,15 +155,15 @@ forall l. IsList l =&gt; [Item l] -&gt; l
 </span><span class="hs-identifier hs-var">UnsafeAssetName</span></span><span> </span><span class="annot"><span class="annottext">ByteString
 </span><span class="hs-string">&quot;extra&quot;</span></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Quantity
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span class="hs-special">]</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx
-</span><a href="#local-6989586621679513734"><span class="hs-identifier hs-var">headOutput</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
+</span><a href="#local-6989586621679513743"><span class="hs-identifier hs-var">headOutput</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
 </span><span class="hs-identifier hs-var">InvalidInitialHeadValue</span></span><span>
 </span><span id="line-35"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-36"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679513716"><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513716"><span class="hs-identifier hs-var">healthy</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><span id="line-36"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679513725"><span class="annot"><span class="annottext">Tx
+</span><a href="#local-6989586621679513725"><span class="hs-identifier hs-var">healthy</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(Tx, UTxO)
 </span><a href="Hydra.Tx.Contract.Init.html#healthyInitTx"><span class="hs-identifier hs-var">healthyInitTx</span></a></span><span>
-</span><span id="line-37"></span><span>  </span><span id="local-6989586621679513734"><span class="annot"><span class="annottext">headOutput :: TxOut CtxTx
-</span><a href="#local-6989586621679513734"><span class="hs-identifier hs-var hs-var">headOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Maybe (TxOut CtxTx) -&gt; TxOut CtxTx
+</span><span id="line-37"></span><span>  </span><span id="local-6989586621679513743"><span class="annot"><span class="annottext">headOutput :: TxOut CtxTx
+</span><a href="#local-6989586621679513743"><span class="hs-identifier hs-var hs-var">headOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Maybe (TxOut CtxTx) -&gt; TxOut CtxTx
 forall a. HasCallStack =&gt; Maybe a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#fromJust"><span class="hs-identifier hs-var">fromJust</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe (TxOut CtxTx) -&gt; TxOut CtxTx)
 -&gt; Maybe (TxOut CtxTx) -&gt; TxOut CtxTx
@@ -171,58 +171,58 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Tx -&gt; [TxOut CtxTx]
 forall era. Tx era -&gt; [TxOut CtxTx era]
 </span><span class="hs-identifier hs-var">txOuts'</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513716"><span class="hs-identifier hs-var">healthy</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx] -&gt; Int -&gt; Maybe (TxOut CtxTx)
+</span><a href="#local-6989586621679513725"><span class="hs-identifier hs-var">healthy</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx] -&gt; Int -&gt; Maybe (TxOut CtxTx)
 forall a. [a] -&gt; Int -&gt; Maybe a
 </span><span class="hs-operator hs-var">!!?</span></span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">0</span></span><span>
-</span><span id="line-38"></span><span>  </span><span id="local-6989586621679513723"><span class="annot"><span class="annottext">changeDatum :: (OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
-</span><a href="#local-6989586621679513723"><span class="hs-identifier hs-var hs-var">changeDatum</span></a></span></span><span> </span><span id="local-6989586621679513742"><span class="annot"><span class="annottext">OpenDatum -&gt; OpenDatum
-</span><a href="#local-6989586621679513742"><span class="hs-identifier hs-var">f</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(State -&gt; State) -&gt; TxOut CtxTx -&gt; TxOut CtxTx
+</span><span id="line-38"></span><span>  </span><span id="local-6989586621679513732"><span class="annot"><span class="annottext">changeDatum :: (OpenDatum -&gt; OpenDatum) -&gt; TxOut CtxTx
+</span><a href="#local-6989586621679513732"><span class="hs-identifier hs-var hs-var">changeDatum</span></a></span></span><span> </span><span id="local-6989586621679513751"><span class="annot"><span class="annottext">OpenDatum -&gt; OpenDatum
+</span><a href="#local-6989586621679513751"><span class="hs-identifier hs-var">f</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(State -&gt; State) -&gt; TxOut CtxTx -&gt; TxOut CtxTx
 forall a.
 (FromScriptData a, ToScriptData a) =&gt;
 (a -&gt; a) -&gt; TxOut CtxTx -&gt; TxOut CtxTx
-</span><span class="hs-identifier hs-var">modifyInlineDatum</span></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Open</span></span><span> </span><span id="local-6989586621679513744"><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513744"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum -&gt; State
+</span><span class="hs-identifier hs-var">modifyInlineDatum</span></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Open</span></span><span> </span><span id="local-6989586621679513753"><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513753"><span class="hs-identifier hs-var">st</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OpenDatum -&gt; State
 </span><span class="hs-identifier hs-var">Open</span></span><span> </span><span class="annot"><span class="annottext">(OpenDatum -&gt; State) -&gt; OpenDatum -&gt; State
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">OpenDatum -&gt; OpenDatum
-</span><a href="#local-6989586621679513742"><span class="hs-identifier hs-var">f</span></a></span><span> </span><span class="annot"><span class="annottext">OpenDatum
-</span><a href="#local-6989586621679513744"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">;</span><span> </span><span id="local-6989586621679513745"><span class="annot"><span class="annottext">State
-</span><a href="#local-6989586621679513745"><span class="hs-identifier hs-var">other</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">State
-</span><a href="#local-6989586621679513745"><span class="hs-identifier hs-var">other</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx
-</span><a href="#local-6989586621679513734"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
-</span><span id="line-39"></span><span>  </span><span id="local-6989586621679513722"><span class="annot"><span class="annottext">rejects :: TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
-</span><a href="#local-6989586621679513722"><span class="hs-identifier hs-var hs-var">rejects</span></a></span></span><span> </span><span id="local-6989586621679513775"><span class="annot"><span class="annottext">TxOut CtxTx
-</span><a href="#local-6989586621679513775"><span class="hs-identifier hs-var">output</span></a></span></span><span> </span><span id="local-6989586621679513776"><span class="annot"><span class="annottext">NotAnInitReason
-</span><a href="#local-6989586621679513776"><span class="hs-identifier hs-var">reason</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-40"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span class="hs-special">(</span><span id="local-6989586621679513777"><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513777"><span class="hs-identifier hs-var">mutated</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679513751"><span class="hs-identifier hs-var">f</span></a></span><span> </span><span class="annot"><span class="annottext">OpenDatum
+</span><a href="#local-6989586621679513753"><span class="hs-identifier hs-var">st</span></a></span><span class="hs-special">;</span><span> </span><span id="local-6989586621679513754"><span class="annot"><span class="annottext">State
+</span><a href="#local-6989586621679513754"><span class="hs-identifier hs-var">other</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">State
+</span><a href="#local-6989586621679513754"><span class="hs-identifier hs-var">other</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx
+</span><a href="#local-6989586621679513743"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
+</span><span id="line-39"></span><span>  </span><span id="local-6989586621679513731"><span class="annot"><span class="annottext">rejects :: TxOut CtxTx -&gt; NotAnInitReason -&gt; Expectation
+</span><a href="#local-6989586621679513731"><span class="hs-identifier hs-var hs-var">rejects</span></a></span></span><span> </span><span id="local-6989586621679513784"><span class="annot"><span class="annottext">TxOut CtxTx
+</span><a href="#local-6989586621679513784"><span class="hs-identifier hs-var">output</span></a></span></span><span> </span><span id="local-6989586621679513785"><span class="annot"><span class="annottext">NotAnInitReason
+</span><a href="#local-6989586621679513785"><span class="hs-identifier hs-var">reason</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-40"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span class="hs-special">(</span><span id="local-6989586621679513786"><span class="annot"><span class="annottext">Tx
+</span><a href="#local-6989586621679513786"><span class="hs-identifier hs-var">mutated</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Mutation -&gt; (Tx, UTxO) -&gt; (Tx, UTxO)
 </span><span class="hs-identifier hs-var">applyMutation</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word -&gt; TxOut CtxTx -&gt; Mutation
 </span><span class="hs-identifier hs-var">ChangeOutput</span></span><span> </span><span class="annot"><span class="annottext">Word
 </span><span class="hs-number">0</span></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx
-</span><a href="#local-6989586621679513775"><span class="hs-identifier hs-var">output</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Tx, UTxO)
+</span><a href="#local-6989586621679513784"><span class="hs-identifier hs-var">output</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Tx, UTxO)
 </span><a href="Hydra.Tx.Contract.Init.html#healthyInitTx"><span class="hs-identifier hs-var">healthyInitTx</span></a></span><span>
 </span><span id="line-41"></span><span>    </span><span class="annot"><span class="annottext">Tx -&gt; Either NotAnInitReason InitObservation
 </span><span class="hs-identifier hs-var">observeInitTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513777"><span class="hs-identifier hs-var">mutated</span></a></span><span> </span><span class="annot"><span class="annottext">Either NotAnInitReason InitObservation
+</span><a href="#local-6989586621679513786"><span class="hs-identifier hs-var">mutated</span></a></span><span> </span><span class="annot"><span class="annottext">Either NotAnInitReason InitObservation
 -&gt; Either NotAnInitReason InitObservation -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="annot"><span class="annottext">NotAnInitReason -&gt; Either NotAnInitReason InitObservation
 forall a b. a -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
-</span><a href="#local-6989586621679513776"><span class="hs-identifier hs-var">reason</span></a></span><span>
+</span><a href="#local-6989586621679513785"><span class="hs-identifier hs-var">reason</span></a></span><span>
 </span><span id="line-42"></span><span>    </span><span class="annot"><span class="annottext">NetworkId -&gt; UTxO -&gt; Tx -&gt; (HeadObservation, Maybe NotAnInitReason)
 </span><span class="hs-identifier hs-var">observeHeadTxWithReason</span></span><span> </span><span class="annot"><span class="annottext">NetworkId
 </span><span class="hs-identifier hs-var">testNetworkId</span></span><span> </span><span class="annot"><span class="annottext">UTxO
 forall a. Monoid a =&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#mempty"><span class="hs-identifier hs-var">mempty</span></a></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679513777"><span class="hs-identifier hs-var">mutated</span></a></span><span> </span><span class="annot"><span class="annottext">(HeadObservation, Maybe NotAnInitReason)
+</span><a href="#local-6989586621679513786"><span class="hs-identifier hs-var">mutated</span></a></span><span> </span><span class="annot"><span class="annottext">(HeadObservation, Maybe NotAnInitReason)
 -&gt; (HeadObservation, Maybe NotAnInitReason) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HeadObservation
 </span><span class="hs-identifier hs-var">NoHeadTx</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">NotAnInitReason -&gt; Maybe NotAnInitReason
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">NotAnInitReason
-</span><a href="#local-6989586621679513776"><span class="hs-identifier hs-var">reason</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679513785"><span class="hs-identifier hs-var">reason</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-43"></span></pre></body></html>
