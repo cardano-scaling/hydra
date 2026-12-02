@@ -1,24 +1,25 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module Hydra.Cardano.Api.TxIn where
 
 import Hydra.Cardano.Api.Prelude
 
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Plutus (transSafeHash)
 import Cardano.Ledger.TxIn qualified as Ledger
 import Control.DeepSeq (deepseq)
+import Control.Lens ((^.))
+import Data.Set qualified as Set
 import PlutusLedgerApi.V3 qualified as Plutus
 
 -- * Extras
 
 -- | Create a 'TxIn' (a.k.a UTXO) from a transaction and output index.
 mkTxIn :: Tx era -> Word -> TxIn
-mkTxIn (getTxId . getTxBody -> a) index =
-  TxIn a (TxIx index)
+mkTxIn (ShelleyTx era tx) index =
+  shelleyBasedEraConstraints era $
+    TxIn (fromShelleyTxId $ Ledger.txIdTxBody $ tx ^. Ledger.bodyTxL) (TxIx index)
 
 -- | Attach some verification-key witness to a 'TxIn'.
 withWitness :: TxIn -> (TxIn, BuildTxWith BuildTx (Witness WitCtxTxIn Era))
@@ -33,9 +34,9 @@ forceTxIn txIn@(TxIn (TxId h) (TxIx ix)) = h `deepseq` ix `seq` txIn
 
 -- | Access inputs of a transaction, as an ordered list.
 txIns' :: Tx era -> [TxIn]
-txIns' (getTxBodyContent . getTxBody -> txBodyContent) =
-  let TxBodyContent{txIns} = txBodyContent
-   in fst <$> txIns
+txIns' (ShelleyTx era tx) =
+  shelleyBasedEraConstraints era $
+    fromLedgerTxIn <$> Set.toAscList (tx ^. Ledger.bodyTxL . Ledger.inputsTxBodyL)
 
 -- * Type Conversions
 

@@ -1,6 +1,4 @@
 {-# LANGUAGE OverloadedRecordDot #-}
--- Uses the TxBody API to remove witnesses without changing the transaction body.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 
 -- | A real Cardano witness replacement through the current input rules.
 module Test.Hydra.HeadLogic.Registry (registryRegression) where

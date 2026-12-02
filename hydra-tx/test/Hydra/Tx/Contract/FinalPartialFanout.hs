@@ -1,7 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module Hydra.Tx.Contract.FinalPartialFanout where
@@ -275,7 +272,7 @@ genFinalPartialFanoutMutation (tx, _utxo) =
     ]
  where
   burntTokens =
-    case toList . txMintValueToValue . txMintValue $ getTxBodyContent $ txBody tx of
+    case toList (txMintedValue tx) of
       [] -> error "expected minted value"
       v -> v
 

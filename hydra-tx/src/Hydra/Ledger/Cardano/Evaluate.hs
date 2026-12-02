@@ -1,6 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Use <$>" #-}
@@ -28,6 +25,7 @@ module Hydra.Ledger.Cardano.Evaluate (
 
 import Hydra.Prelude hiding (label)
 
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Ledger.Alonzo.Scripts (exUnitsMem, exUnitsSteps, txscriptfee)
 import Cardano.Ledger.Api (ppMaxTxExUnitsL, ppPricesL, ppTxFeeFixedL, ppTxFeePerByteL)
 import Cardano.Ledger.Coin (Coin, CoinPerByte (..))
@@ -43,18 +41,14 @@ import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
 import Hydra.Cardano.Api (
   ExecutionUnits (..),
-  IsCardanoEra (cardanoEra),
   LedgerEpochInfo (..),
   LedgerEra,
-  LedgerProtocolParameters (..),
   ProtocolParametersConversionError,
   ScriptExecutionError,
   ScriptWitnessIndex,
   SerialiseAsCBOR (serialiseToCBOR),
   Tx,
   UTxO,
-  evaluateTransactionExecutionUnits,
-  getTxBody,
   prettyError,
   shelleyBasedEra,
   toLedgerExUnits,
@@ -101,20 +95,19 @@ evaluateTxWith' ::
   Either EvaluationError EvaluationReport
 evaluateTxWith' sysStart epochInfo' pparams' maxUnits tx utxo = do
   let pparams'' = pparams' & ppMaxTxExUnitsL .~ toLedgerExUnits maxUnits
-  let report = result $ LedgerProtocolParameters pparams''
+  let report = result pparams''
   if all isRight report
     then checkBudget maxUnits report
     else Right report
  where
   result pparams'' =
     (fmap . fmap) snd $
-      evaluateTransactionExecutionUnits
-        cardanoEra
+      Exp.evaluateTransactionExecutionUnits @Exp.ConwayEra
         sysStart
         (LedgerEpochInfo epochInfo')
         pparams''
-        utxo
-        (getTxBody tx)
+        (toLedgerUTxO shelleyBasedEra utxo)
+        (toLedgerTx tx)
 
 -- | Check the budget used by provided 'EvaluationReport' does not exceed given
 -- maximum 'ExecutionUnits'.

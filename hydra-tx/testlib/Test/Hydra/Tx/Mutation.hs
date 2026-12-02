@@ -1,8 +1,5 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE RecordWildCards #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 -- | Provides building blocks for Mutation testing of Contracts.
@@ -667,7 +664,7 @@ changeMintedValueQuantityFrom tx exclude = do
   someQuantity <- fromInteger <$> arbitrary `suchThat` (/= exclude) `suchThat` (/= 0)
   pure $ ChangeMintedValue $ fromList $ map (second $ const someQuantity) $ toList mintedValue
  where
-  mintedValue = txMintValueToValue $ txMintValue $ getTxBodyContent $ txBody tx
+  mintedValue = txMintedValue tx
 
 -- | A 'Mutation' that changes the minted/burned quantity of tokens like this:
 -- - when no value is being minted/burned -> add a value
@@ -676,7 +673,7 @@ changeMintedTokens :: Tx -> Value -> Gen Mutation
 changeMintedTokens tx mintValue =
   pure $ ChangeMintedValue $ mintedValue <> mintValue
  where
-  mintedValue = txMintValueToValue $ txMintValue $ getTxBodyContent $ txBody tx
+  mintedValue = txMintedValue tx
 
 -- | A `Mutation` that adds an `Arbitrary` participation token with some quantity.
 -- As usual the quantity can be positive for minting, or negative for burning.
@@ -694,7 +691,7 @@ addPTWithQuantity tx quantity =
         pkh <- arbitrary
         pure $ mintedValue <> fromList [(AssetId pid pkh, quantity)]
  where
-  mintedValue = txMintValueToValue $ txMintValue $ getTxBodyContent $ txBody tx
+  mintedValue = txMintedValue tx
 
 -- | Replace first given 'PolicyId' with the second argument in the whole 'TxOut' value.
 replacePolicyIdWith :: PolicyId -> PolicyId -> TxOut a -> TxOut a

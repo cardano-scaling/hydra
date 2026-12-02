@@ -4,57 +4,107 @@ module Hydra.Ledger.Cardano.Builder where
 import Hydra.Cardano.Api
 import Hydra.Prelude
 
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.Experimental.AnyScriptWitness qualified as Exp
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Cardano.Ledger.Api qualified as Ledger
+import Cardano.Ledger.BaseTypes qualified as Ledger
+import Control.Lens ((.~))
 import Data.Map.Strict qualified as Map
 
--- * Executing
-
--- | Construct a transaction from a builder. It is said 'unsafe' because the
--- underlying implementation will perform some sanity check on a transaction;
--- for example, check that it has at least one input, that no outputs are
--- negatives and whatnot.
---
--- We use the builder only internally for on-chain transaction crafted in the
--- context of Hydra.
-unsafeBuildTransaction :: HasCallStack => TxBodyContent BuildTx -> Tx
-unsafeBuildTransaction builder =
-  either
-    (\txBodyError -> bug $ InvalidTransactionException{txBodyError, builder})
-    (`Tx` mempty)
-    . createAndValidateTransactionBody
-    $ builder
-
--- | A runtime exception to capture (programmer) failures when building
--- transactions. This should never happened in practice (famous last words...)!
-data InvalidTransactionException = InvalidTransactionException
-  { txBodyError :: TxBodyError
-  , builder :: TxBodyContent BuildTx
-  }
+-- | Errors detected before or during Experimental construction.
+data TransactionConstructionError
+  = InvalidTransactionBody TxBodyError
+  | ExperimentalConstructionError Exp.MakeUnsignedTxError
   deriving stock (Show)
 
-instance Exception InvalidTransactionException
+-- | Construct a transaction, rejecting unsupported reference scripts before
+-- converting outputs to their ledger representation.
+makeTransaction :: [TxOut CtxTx] -> Exp.TxBodyContent LedgerEra -> Either TransactionConstructionError Tx
+makeTransaction outputs content = do
+  first (InvalidTransactionBody . TxBodyOutputError) $ validateReferenceScripts outputs
+  let protocolParams = Exp.txProtocolParams content
+      prepared =
+        addOutputs outputs content
+          & Exp.setTxProtocolParams (fromMaybe (Ledger.emptyPParams @LedgerEra) protocolParams)
+  Exp.UnsignedTx tx <- first ExperimentalConstructionError $ Exp.makeUnsignedTx Exp.ConwayEra prepared
+  -- Like partial Head transactions, parameter-free construction retains datums
+  -- but leaves the integrity hash for the caller to supply when needed.
+  pure $ fromLedgerTx $ case protocolParams of
+    Nothing -> tx & Ledger.bodyTxL . Ledger.scriptIntegrityHashTxBodyL .~ Ledger.SNothing
+    Just _ -> tx
 
--- | Like 'addInputs' but only for vk inputs which requires no additional data.
-addTxInsSpending :: [TxIn] -> TxBodyContent BuildTx -> TxBodyContent BuildTx
-addTxInsSpending ins =
-  addTxIns ((,BuildTxWith $ KeyWitness KeyWitnessForSpending) <$> ins)
+-- | Construct an incomplete Head transaction for the wallet to balance.
+-- The wallet supplies execution budgets and the real script integrity hash.
+-- Experimental requires parameters even for this intermediate transaction;
+-- empty parameters are used only while assembling witnesses, and their hash
+-- is discarded before the transaction leaves this function.
+buildPartialTransaction :: HasCallStack => Exp.TxBodyContent LedgerEra -> Tx
+buildPartialTransaction content =
+  case Exp.makeUnsignedTx Exp.ConwayEra (Exp.setTxProtocolParams (Ledger.emptyPParams @LedgerEra) content) of
+    Left err -> error $ "buildPartialTransaction: " <> show err
+    Right (Exp.UnsignedTx tx) ->
+      fromLedgerTx $ tx & Ledger.bodyTxL . Ledger.scriptIntegrityHashTxBodyL .~ Ledger.SNothing
 
--- | Mint tokens with given plutus minting script and redeemer.
-mintTokens :: ToScriptData redeemer => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent BuildTx -> TxBodyContent BuildTx
-mintTokens script redeemer assets = addTxMintValue newAssets
+-- | Append spending inputs, retaining their script witnesses and redeemers.
+addInputs :: HasCallStack => TxIns BuildTx -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+addInputs inputs content =
+  case Exp.legacyWitnessConversion AlonzoEraOnwardsConway [(Exp.WitTxIn i, w) | (i, w) <- inputs] of
+    Left err -> error $ "addInputs: " <> show err
+    Right witnesses ->
+      Exp.setTxIns (Exp.txIns content <> [(i, w) | (Exp.WitTxIn i, w) <- witnesses]) content
+
+addKeyInputs :: [TxIn] -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+addKeyInputs inputs content =
+  Exp.setTxIns (Exp.txIns content <> [(i, Exp.AnyKeyWitnessPlaceholder) | i <- inputs]) content
+
+-- | Append outputs and retain supplemental datums in the witness set.
+addOutputs :: [TxOut CtxTx] -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+addOutputs outputs content =
+  case validateReferenceScripts outputs of
+    Left err -> error $ "addOutputs: " <> show err
+    Right () ->
+      content
+        & Exp.setTxOuts (Exp.txOuts content <> (Exp.TxOut . toLedgerTxOut . toCtxUTxOTxOut <$> outputs))
+        & Exp.setTxSupplementalDatums (Exp.txSupplementalDatums content <> supplemental)
  where
-  newAssets :: Map PolicyId (PolicyAssets, BuildTxWith BuildTx (ScriptWitness WitCtxMint))
-  newAssets = Map.fromList [(policyId, (assets, BuildTxWith mintingWitness))]
+  supplemental = Map.fromList [(Ledger.hashData d, d) | TxOut _ _ (TxOutSupplementalDatum datum) _ <- outputs, let d = toLedgerData datum]
 
-  mintingWitness :: ScriptWitness WitCtxMint
-  mintingWitness =
-    mkScriptWitness script NoScriptDatumForMint (toScriptData redeemer)
+mintAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+mintAssets script redeemer assets content =
+  either (error . show) id $ mintAssetsWithPolicy (PolicyId $ hashScript $ PlutusScript script) script redeemer assets content
 
-  policyId :: PolicyId
-  policyId =
-    PolicyId $ hashScript $ PlutusScript script
+-- | Attach a minting witness to a policy in a requested output bundle.
+mintAssetsWithPolicy :: (HasCallStack, ToScriptData redeemer) => PolicyId -> PlutusScript -> redeemer -> PolicyAssets -> Exp.TxBodyContent LedgerEra -> Either TxBodyError (Exp.TxBodyContent LedgerEra)
+mintAssetsWithPolicy policyId script redeemer assets content =
+  case Exp.legacyWitnessConversion AlonzoEraOnwardsConway [(Exp.WitMint policyId assets, BuildTxWith $ ScriptWitness ScriptWitnessForMinting witness)] of
+    Right [(_, Exp.AnyPlutusScriptWitness plutusWitness)] ->
+      let Exp.TxMintValue existing = Exp.txMintValue content
+          minted = Map.singleton policyId (assets, Exp.AnyScriptWitnessPlutus plutusWitness)
+       in Right $ Exp.setTxMintValue (Exp.TxMintValue $ Map.unionWith (\(new, w) (old, _) -> (new <> old, w)) minted existing) content
+    Left err -> Left $ TxBodyPlutusScriptDecodeError err
+    Right _ -> error "mintAssets: expected a Plutus minting witness"
+ where
+  witness = mkScriptWitness script NoScriptDatumForMint (toScriptData redeemer)
 
--- | Burn tokens with given plutus minting script and redeemer.
--- This is really just `mintTokens` with negated 'Quantity'.
-burnTokens :: ToScriptData redeemer => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent BuildTx -> TxBodyContent BuildTx
-burnTokens script redeemer (PolicyAssets assets) =
-  mintTokens script redeemer . PolicyAssets $ negate <$> assets
+burnAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+burnAssets script redeemer (PolicyAssets assets) =
+  mintAssets script redeemer (PolicyAssets $ negate <$> assets)
+
+-- | Append reward withdrawals and their script witnesses.
+addWithdrawals :: HasCallStack => [(StakeAddress, Coin, BuildTxWith BuildTx (Witness WitCtxStake))] -> Exp.TxBodyContent LedgerEra -> Exp.TxBodyContent LedgerEra
+addWithdrawals withdrawals content =
+  case Exp.legacyWitnessConversion AlonzoEraOnwardsConway [(Exp.WitWithdrawal address amount, witness) | (address, amount, witness) <- withdrawals] of
+    Left err -> error $ "addWithdrawals: " <> show err
+    Right witnesses ->
+      let Exp.TxWithdrawals existing = Exp.txWithdrawals content
+       in Exp.setTxWithdrawals (Exp.TxWithdrawals $ existing <> [(address, amount, witness) | (Exp.WitWithdrawal address amount, witness) <- witnesses]) content
+
+-- | Reject unsupported reference scripts before ledger conversion can drop them.
+validateReferenceScripts :: [TxOut CtxTx] -> Either TxOutputError ()
+validateReferenceScripts = traverse_ $ \case
+  TxOut _ _ _ (ReferenceScript script) ->
+    when (isNothing $ toScriptInEra (shelleyBasedEra @Era) script) $
+      Left $
+        TxOutputReferenceScriptLanguageNotSupportedInEra script (anyCardanoEra $ cardanoEra @Era)
+  _ -> pure ()

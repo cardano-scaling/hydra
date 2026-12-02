@@ -1,6 +1,9 @@
 module Hydra.Tx.Increment where
 
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Data.Set qualified as Set
 import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
@@ -8,9 +11,7 @@ import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
-import Hydra.Ledger.Cardano.Builder (
-  unsafeBuildTransaction,
- )
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Plutus (depositValidatorScript)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
@@ -47,14 +48,14 @@ incrementTx ::
   MultiSignature (Snapshot Tx) ->
   Tx
 incrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, headOutput) snapshot (depositIn, _) upperValiditySlot sigs =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns [(headInput, headWitness), (depositIn, depositWitness)]
-      & addTxInsReference [headScriptRef] mempty
-      & addTxOuts [headOutput']
-      & addTxExtraKeyWits [verificationKeyHash vk]
-      & setTxValidityUpperBound (TxValidityUpperBound upperValiditySlot)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "IncrementTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs [(headInput, headWitness), (depositIn, depositWitness)]
+      & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef] Set.empty)
+      & Builder.addOutputs [headOutput']
+      & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
+      & Exp.setTxValidityUpperBound upperValiditySlot
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "IncrementTx")
  where
   headRedeemer =
     toScriptData $

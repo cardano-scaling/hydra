@@ -1,16 +1,12 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 -- | A Haskell API for Cardano, tailored to the Hydra project.
 --
 -- This package provides a wrapper around the @cardano-ledger@, @cardano-api@ and
 -- @plutus@ libraries with extra utilities and function commonly used across the
 -- Hydra project.
 --
--- NOTE: We always use the **latest era** available in our codebase, so to ease
+-- NOTE: We currently use Conway, so to ease
 -- type signatures and notations, we specialize any type of the @cardano-api@
--- normally parameterized by an era to the latest era 'Era'. As a consequence,
+-- normally parameterized by an era to 'Era'. As a consequence,
 -- we've defined pattern synonyms for most constructors in the @cardano-api@ to
 -- also get rid of era witnesses.
 --
@@ -69,8 +65,12 @@ import Cardano.Api as X hiding (
   defaultTxBodyContent,
   fromLedgerUTxO,
   fromLedgerValue,
+  getTxBody,
+  getTxBodyContent,
+  getTxId,
   green,
   makeShelleyKeyWitness,
+  makeSignedTransaction,
   queryEraHistory,
   queryProtocolParameters,
   queryStakePools,
@@ -116,13 +116,17 @@ import Hydra.Cardano.Api.Value as Extras
 import Hydra.Cardano.Api.Witness as Extras
 
 import Cardano.Api qualified
-import Cardano.Ledger.Alonzo.TxAuxData qualified as Ledger
-import Cardano.Ledger.Alonzo.TxWits qualified as Ledger
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.BaseTypes as X (Network)
+import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Core qualified as Ledger
 import Cardano.Ledger.Credential qualified as Ledger
 import Cardano.Ledger.Keys qualified as Ledger
+import Control.Lens ((&), (.~), (^.))
 import Data.ByteString.Short (ShortByteString)
+import Data.Map.Strict qualified as Map
+import Data.Set qualified as Set
 import Prelude
 
 -- ** AddressInEra
@@ -162,18 +166,6 @@ pattern ShelleyAddressInAnyEra <-
   where
     ShelleyAddressInAnyEra =
       Cardano.Api.ShelleyAddressInEra shelleyBasedEra
-
--- ** BalancedTxBody
-
-type BalancedTxBody = Cardano.Api.BalancedTxBody Era
-{-# COMPLETE BalancedTxBody #-}
-
-pattern BalancedTxBody :: TxBodyContent BuildTx -> TxBody -> TxOut CtxTx -> Coin -> BalancedTxBody
-pattern BalancedTxBody{balancedTxBodyContent, balancedTxBody, balancedTxChangeOutput, balancedTxFee} <-
-  Cardano.Api.BalancedTxBody balancedTxBodyContent balancedTxBody balancedTxChangeOutput balancedTxFee
-  where
-    BalancedTxBody =
-      Cardano.Api.BalancedTxBody
 
 -- ** KeyWitness
 
@@ -296,11 +288,28 @@ type Tx = Cardano.Api.Tx Era
 {-# COMPLETE ShelleyTxBody #-}
 
 pattern Tx :: TxBody -> [KeyWitness] -> Tx
-pattern Tx{txBody, txKeyWitnesses} <-
-  Cardano.Api.Tx txBody txKeyWitnesses
+pattern Tx{txBody, txKeyWitnesses} <- (transactionParts -> (txBody, txKeyWitnesses))
   where
-    Tx =
-      Cardano.Api.Tx
+    Tx body witnesses = makeSignedTransaction witnesses body
+
+transactionParts :: Tx -> (TxBody, [KeyWitness])
+transactionParts tx = (getTxBody tx, getTxWitnesses tx)
+
+-- | Extract the unsigned transaction, retaining scripts, datums and redeemers.
+getTxBody :: Tx -> TxBody
+getTxBody (Cardano.Api.ShelleyTx _ tx) =
+  Exp.UnsignedTx $
+    tx
+      & Ledger.witsTxL . Ledger.addrTxWitsL .~ Set.empty
+      & Ledger.witsTxL . Ledger.bootAddrTxWitsL .~ Set.empty
+
+getTxId :: TxBody -> TxId
+getTxId (Exp.UnsignedTx tx) = fromShelleyTxId $ Ledger.txIdTxBody (tx ^. Ledger.bodyTxL)
+
+makeSignedTransaction :: [KeyWitness] -> TxBody -> Tx
+makeSignedTransaction witnesses unsigned =
+  case Exp.signTx Exp.ConwayEra [w | ShelleyBootstrapWitness w <- witnesses] [w | ShelleyKeyWitness w <- witnesses] unsigned of
+    Exp.SignedTx tx -> fromLedgerTx tx
 
 pattern ShelleyTxBody ::
   Ledger.TxBody Ledger.TopTx LedgerEra ->
@@ -309,134 +318,42 @@ pattern ShelleyTxBody ::
   Maybe (Ledger.AlonzoTxAuxData LedgerEra) ->
   TxScriptValidity ->
   TxBody
-pattern ShelleyTxBody
-  { txBodyLedgerTxBody
-  , txBodyScripts
-  , txBodyScriptData
-  , txBodyAuxiliaryData
-  , txBodyScriptValidity
-  } <-
-  Cardano.Api.ShelleyTxBody
-    _
-    txBodyLedgerTxBody
-    txBodyScripts
-    txBodyScriptData
-    txBodyAuxiliaryData
-    txBodyScriptValidity
+pattern ShelleyTxBody body scripts scriptData auxiliary validity <-
+  (unsignedTransactionParts -> (body, scripts, scriptData, auxiliary, validity))
   where
-    ShelleyTxBody =
-      Cardano.Api.ShelleyTxBody shelleyBasedEra
+    ShelleyTxBody body scripts scriptData auxiliary validity =
+      Exp.UnsignedTx $
+        Ledger.mkBasicTx body
+          & Ledger.witsTxL . Ledger.scriptTxWitsL .~ Map.fromList [(Ledger.hashScript script, script) | script <- scripts]
+          & Ledger.witsTxL . Ledger.datsTxWitsL .~ case scriptData of
+            TxBodyNoScriptData -> mempty
+            TxBodyScriptData datums _ -> datums
+          & Ledger.witsTxL . Ledger.rdmrsTxWitsL .~ case scriptData of
+            TxBodyNoScriptData -> mempty
+            TxBodyScriptData _ redeemers -> redeemers
+          & Ledger.auxDataTxL .~ Ledger.maybeToStrictMaybe auxiliary
+          & Ledger.isPhase2ValidTxL .~ case validity of
+            TxScriptValidity ScriptInvalid -> Ledger.Phase2Invalid
+            _ -> Ledger.Phase2Valid
+
+unsignedTransactionParts :: TxBody -> (Ledger.TxBody Ledger.TopTx LedgerEra, [Ledger.Script LedgerEra], TxBodyScriptData, Maybe (Ledger.AlonzoTxAuxData LedgerEra), TxScriptValidity)
+unsignedTransactionParts (Exp.UnsignedTx tx) =
+  ( tx ^. Ledger.bodyTxL
+  , Map.elems $ tx ^. Ledger.witsTxL . Ledger.scriptTxWitsL
+  , TxBodyScriptData (tx ^. Ledger.witsTxL . Ledger.datsTxWitsL) (tx ^. Ledger.witsTxL . Ledger.rdmrsTxWitsL)
+  , Ledger.strictMaybeToMaybe $ tx ^. Ledger.auxDataTxL
+  , TxScriptValidity $ case tx ^. Ledger.isPhase2ValidTxL of
+      Ledger.Phase2Valid -> ScriptValid
+      Ledger.Phase2Invalid -> ScriptInvalid
+  )
 
 signShelleyTransaction :: TxBody -> [ShelleyWitnessSigningKey] -> Tx
-signShelleyTransaction = Cardano.Api.signShelleyTransaction shelleyBasedEra
-
--- ** TxAuxScripts
-
-type TxAuxScripts = Cardano.Api.TxAuxScripts Era
-{-# COMPLETE TxAuxScriptsNone, TxAuxScripts #-}
-
-pattern TxAuxScriptsNone :: TxAuxScripts
-pattern TxAuxScriptsNone <-
-  Cardano.Api.TxAuxScriptsNone
-  where
-    TxAuxScriptsNone =
-      Cardano.Api.TxAuxScriptsNone
-
-pattern TxAuxScripts :: [ScriptInEra] -> TxAuxScripts
-pattern TxAuxScripts{txAuxScripts'} <-
-  Cardano.Api.TxAuxScripts _ txAuxScripts'
-  where
-    TxAuxScripts =
-      Cardano.Api.TxAuxScripts allegraBasedEra
+signShelleyTransaction body keys = makeSignedTransaction (makeShelleyKeyWitness body <$> keys) body
 
 -- ** TxBody
 
-type TxBody = Cardano.Api.TxBody Era
-
-createAndValidateTransactionBody :: TxBodyContent BuildTx -> Either TxBodyError TxBody
-createAndValidateTransactionBody = Cardano.Api.createTransactionBody shelleyBasedEra
-
-defaultTxBodyContent :: TxBodyContent BuildTx
-defaultTxBodyContent = Cardano.Api.defaultTxBodyContent shelleyBasedEra
-
--- ** TxBodyContent
-
-type TxBodyContent build = Cardano.Api.TxBodyContent build Era
-{-# COMPLETE TxBodyContent #-}
-
-pattern TxBodyContent ::
-  TxIns build ->
-  TxInsCollateral ->
-  TxInsReference build ->
-  [TxOut CtxTx] ->
-  TxTotalCollateral Era ->
-  TxReturnCollateral CtxTx Era ->
-  TxFee ->
-  TxValidityLowerBound ->
-  TxValidityUpperBound ->
-  TxMetadataInEra ->
-  TxAuxScripts ->
-  TxExtraKeyWitnesses ->
-  BuildTxWith build (Maybe (LedgerProtocolParameters Era)) ->
-  TxWithdrawals build Era ->
-  TxCertificates build Era ->
-  TxUpdateProposal Era ->
-  TxMintValue build ->
-  TxScriptValidity ->
-  Maybe (Featured ConwayEraOnwards Era (TxProposalProcedures build Era)) ->
-  Maybe (Featured ConwayEraOnwards Era (TxVotingProcedures build Era)) ->
-  Maybe (Featured ConwayEraOnwards Era (Maybe Coin)) ->
-  Maybe (Featured ConwayEraOnwards Era Coin) ->
-  TxBodyContent build
-pattern TxBodyContent
-  { txIns
-  , txInsCollateral
-  , txInsReference
-  , txOuts
-  , txTotalCollateral
-  , txReturnCollateral
-  , txFee
-  , txValidityLowerBound
-  , txValidityUpperBound
-  , txMetadata
-  , txAuxScripts
-  , txExtraKeyWits
-  , txProtocolParams
-  , txWithdrawals
-  , txCertificates
-  , txUpdateProposal
-  , txMintValue
-  , txScriptValidity
-  , txProposalProcedures
-  , txVotingProcedures
-  , txCurrentTreasuryValue
-  , txTreasuryDonation
-  } <-
-  Cardano.Api.TxBodyContent
-    txIns
-    txInsCollateral
-    txInsReference
-    txOuts
-    txTotalCollateral
-    txReturnCollateral
-    txFee
-    txValidityLowerBound
-    txValidityUpperBound
-    txMetadata
-    txAuxScripts
-    txExtraKeyWits
-    txProtocolParams
-    txWithdrawals
-    txCertificates
-    txUpdateProposal
-    txMintValue
-    txScriptValidity
-    txProposalProcedures
-    txVotingProcedures
-    txCurrentTreasuryValue
-    txTreasuryDonation
-  where
-    TxBodyContent = Cardano.Api.TxBodyContent
+-- | An unsigned transaction includes its script witnesses as well as its body.
+type TxBody = Exp.UnsignedTx LedgerEra
 
 -- ** TxBodyScriptData
 
@@ -460,24 +377,6 @@ pattern TxBodyScriptData{txBodyScriptDatums, txBodyScriptRedeemers} <-
     TxBodyScriptData =
       Cardano.Api.TxBodyScriptData alonzoBasedEra
 
--- ** TxExtraKeyWitnesses
-
-type TxExtraKeyWitnesses = Cardano.Api.TxExtraKeyWitnesses Era
-{-# COMPLETE TxExtraKeyWitnessesNone, TxExtraKeyWitnesses #-}
-
-pattern TxExtraKeyWitnessesNone :: TxExtraKeyWitnesses
-pattern TxExtraKeyWitnessesNone <-
-  Cardano.Api.TxExtraKeyWitnessesNone
-  where
-    TxExtraKeyWitnessesNone = Cardano.Api.TxExtraKeyWitnessesNone
-
-pattern TxExtraKeyWitnesses :: [Hash PaymentKey] -> TxExtraKeyWitnesses
-pattern TxExtraKeyWitnesses{txExtraKeyWitnesses} <-
-  Cardano.Api.TxExtraKeyWitnesses _ txExtraKeyWitnesses
-  where
-    TxExtraKeyWitnesses =
-      Cardano.Api.TxExtraKeyWitnesses alonzoBasedEra
-
 -- ** TxFee
 
 type TxFee = Cardano.Api.TxFee Era
@@ -493,44 +392,6 @@ pattern TxFeeExplicit{txFeeExplicit} <-
 -- ** TxIns
 
 type TxIns build = [(TxIn, BuildTxWith build (Cardano.Api.Witness WitCtxTxIn Era))]
-
--- ** TxInsReference
-
-type TxInsReference build = Cardano.Api.TxInsReference build Era
-{-# COMPLETE TxInsReferenceNone, TxInsReference #-}
-
-pattern TxInsReferenceNone :: TxInsReference build
-pattern TxInsReferenceNone <-
-  Cardano.Api.TxInsReferenceNone
-  where
-    TxInsReferenceNone =
-      Cardano.Api.TxInsReferenceNone
-
-pattern TxInsReference :: [TxIn] -> TxInsReferenceDatums build -> TxInsReference build
-pattern TxInsReference{txInsReference', scriptData} <-
-  Cardano.Api.TxInsReference _ txInsReference' scriptData
-  where
-    TxInsReference =
-      Cardano.Api.TxInsReference babbageBasedEra
-
--- ** TxInsCollateral
-
-type TxInsCollateral = Cardano.Api.TxInsCollateral Era
-{-# COMPLETE TxInsCollateralNone, TxInsCollateral #-}
-
-pattern TxInsCollateralNone :: TxInsCollateral
-pattern TxInsCollateralNone <-
-  Cardano.Api.TxInsCollateralNone
-  where
-    TxInsCollateralNone =
-      Cardano.Api.TxInsCollateralNone
-
-pattern TxInsCollateral :: [TxIn] -> TxInsCollateral
-pattern TxInsCollateral{txInsCollateral'} <-
-  Cardano.Api.TxInsCollateral _ txInsCollateral'
-  where
-    TxInsCollateral =
-      Cardano.Api.TxInsCollateral alonzoBasedEra
 
 -- ** TxMetadataInEra
 
@@ -551,26 +412,6 @@ pattern TxMetadataInEra{txMetadataInEra} <-
     TxMetadataInEra =
       Cardano.Api.TxMetadataInEra shelleyBasedEra
 
--- ** TxMintValue
-
-type TxMintValue build = Cardano.Api.TxMintValue build Era
-{-# COMPLETE TxMintValueNone, TxMintValue #-}
-
-pattern TxMintValueNone :: TxMintValue build
-pattern TxMintValueNone <-
-  Cardano.Api.TxMintNone
-  where
-    TxMintValueNone =
-      Cardano.Api.TxMintNone
-
-pattern TxMintValue ::
-  Map PolicyId (PolicyAssets, BuildTxWith build (ScriptWitness WitCtxMint)) ->
-  TxMintValue build
-pattern TxMintValue{txMintValueInEra} <-
-  Cardano.Api.TxMintValue _ txMintValueInEra
-  where
-    TxMintValue =
-      Cardano.Api.TxMintValue maryBasedEra
 -- ** TxOut
 
 type TxOut ctx = Cardano.Api.TxOut ctx Era
@@ -722,7 +563,7 @@ pattern ScriptWitness scriptWitnessInCtx scriptWitness <-
     ScriptWitness = Cardano.Api.ScriptWitness
 
 makeShelleyKeyWitness :: TxBody -> ShelleyWitnessSigningKey -> KeyWitness
-makeShelleyKeyWitness = Cardano.Api.makeShelleyKeyWitness shelleyBasedEra
+makeShelleyKeyWitness body = ShelleyKeyWitness . Exp.makeKeyWitness Exp.ConwayEra body
 
 type UTxO = Cardano.Api.UTxO Era
 

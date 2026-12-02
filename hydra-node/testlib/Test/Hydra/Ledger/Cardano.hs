@@ -5,11 +5,13 @@ module Test.Hydra.Ledger.Cardano where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Control.Monad (foldM)
 import Data.ByteString qualified as BS
 import Data.Secret (Secret, mkSecret, withSecret)
 import Hydra.Cardano.Api hiding (initialLedgerState, utxoFromTx)
 import Hydra.Ledger.Cardano (mkTransferTx)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx (IsTx (..))
 import Test.Cardano.Ledger.Babbage.Arbitrary ()
 import Test.Cardano.Ledger.Conway.Arbitrary ()
@@ -47,29 +49,27 @@ mkRangedTx ::
   -- | Sender's signing key.
   Secret (SigningKey PaymentKey) ->
   (Maybe TxValidityLowerBound, Maybe TxValidityUpperBound) ->
-  Either TxBodyError Tx
+  Either Builder.TransactionConstructionError Tx
 mkRangedTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk (validityLowerBound, validityUpperBound) = do
-  body <- createAndValidateTransactionBody bodyContent
-  let witnesses = withSecret sk $ \rawSk -> [makeShelleyKeyWitness body (WitnessPaymentKey rawSk)]
-  pure $ makeSignedTransaction witnesses body
+  tx <- Builder.makeTransaction outputs bodyContent
+  pure $ withSecret sk $ \rawSk -> signTx rawSk tx
  where
   bodyContent =
-    defaultTxBodyContent
-      { txIns = [(txin, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
-      , txOuts =
-          TxOut @CtxTx recipient valueOut TxOutDatumNone ReferenceScriptNone
-            : [ fromCtxUTxOTxOut $
-                TxOut
-                  owner
-                  (valueIn <> negateValue valueOut)
-                  datum
-                  refScript
-              | valueOut /= valueIn
-              ]
-      , txFee = TxFeeExplicit $ Coin 0
-      , txValidityLowerBound = fromMaybe TxValidityNoLowerBound validityLowerBound
-      , txValidityUpperBound = fromMaybe TxValidityNoUpperBound validityUpperBound
-      }
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs [txin]
+      & maybe id Exp.setTxValidityLowerBound lower
+      & maybe id Exp.setTxValidityUpperBound upper
+  lower = case validityLowerBound of
+    Just (TxValidityLowerBound slot) -> Just slot
+    _ -> Nothing
+  upper = case validityUpperBound of
+    Just (TxValidityUpperBound slot) -> Just slot
+    _ -> Nothing
+  outputs =
+    TxOut @CtxTx recipient valueOut TxOutDatumNone ReferenceScriptNone
+      : [ fromCtxUTxOTxOut $ TxOut owner (valueIn <> negateValue valueOut) datum refScript
+        | valueOut /= valueIn
+        ]
 
 -- * Orphans
 

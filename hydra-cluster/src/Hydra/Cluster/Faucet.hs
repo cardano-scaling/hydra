@@ -1,7 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 
 module Hydra.Cluster.Faucet where
 
@@ -25,7 +22,7 @@ import Data.Secret (Secret, mkSecret, withSecret)
 import Data.Set qualified as Set
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import GHC.IO.Exception (IOErrorType (ResourceExhausted), IOException (ioe_type))
-import Hydra.Chain.Backend (ChainBackend (..), buildTransaction, buildTransactionWithMintingScript, buildTransactionWithPParams')
+import Hydra.Chain.Backend (BuildTransactionError, ChainBackend (..), buildTransaction, buildTransactionWithMintingScript, buildTransactionWithPParams')
 import Hydra.Chain.Blockfrost.Client qualified as Blockfrost
 import Hydra.Chain.ScriptRegistry (
   publishHydraScripts,
@@ -42,7 +39,7 @@ import System.FilePath ((</>))
 
 data FaucetException
   = FaucetHasNotEnoughFunds {faucetUTxO :: UTxO}
-  | FaucetFailedToBuildTx {reason :: TxBodyErrorAutoBalance Era}
+  | FaucetFailedToBuildTx {reason :: BuildTransactionError}
   | FaucetBlockfrostError {blockFrostError :: Text}
   | FaucetSweepTimedOut
   deriving stock (Show)

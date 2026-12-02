@@ -14,6 +14,7 @@ import Hydra.Cardano.Api hiding (getVerificationKey, initialLedgerState, utxoFro
 import Hydra.Ledger.Cardano.Builder
 import Hydra.Tx.Crypto (getVerificationKey)
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address (AccountAddress (..), AccountId (..))
 import Cardano.Ledger.Alonzo.Rules (
@@ -43,6 +44,7 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Ledger (Ledger (..), ValidationError (..))
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx (IsTx (..))
 
 -- * Ledger
@@ -203,18 +205,12 @@ mkSimpleTx ::
   (AddressInEra, Value) ->
   -- | Sender's signing key.
   Secret (SigningKey PaymentKey) ->
-  Either TxBodyError Tx
+  Either Builder.TransactionConstructionError Tx
 mkSimpleTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk = do
-  body <- createAndValidateTransactionBody bodyContent
-  let witnesses = withSecret sk $ \rawSk -> [makeShelleyKeyWitness body (WitnessPaymentKey rawSk)]
-  pure $ makeSignedTransaction witnesses body
+  tx <- Builder.makeTransaction outs bodyContent
+  pure $ withSecret sk $ \rawSk -> signTx rawSk tx
  where
-  bodyContent =
-    defaultTxBodyContent
-      { txIns = [(txin, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
-      , txOuts = outs
-      , txFee = TxFeeExplicit fee
-      }
+  bodyContent = Exp.defaultTxBodyContent & Builder.addKeyInputs [txin]
 
   outs =
     TxOut @CtxTx recipient valueOut TxOutDatumNone ReferenceScriptNone
@@ -226,8 +222,6 @@ mkSimpleTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk 
             refScript
         | valueOut /= valueIn
         ]
-
-  fee = Coin 0
 
 -- | Utility function to "adjust" a `UTxO` set given a `Tx`
 --

@@ -1,7 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 module Hydra.Tx.Deposit where
 
 import Hydra.Cardano.Api
@@ -9,8 +5,9 @@ import Hydra.Prelude hiding (toList)
 
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (AllegraEraTxBody (vldtTxBodyL), ValidityInterval (..), bodyTxL, outputsTxBodyL)
-import Control.Lens ((.~))
-import Data.Maybe.Strict (StrictMaybe (..))
+import Cardano.Ledger.Api qualified as Ledger
+import Control.Lens ((.~), (^.))
+import Data.Maybe.Strict (StrictMaybe (..), strictMaybeToMaybe)
 import Data.Sequence.Strict qualified as StrictSeq
 import GHC.IsList qualified as IsList
 import Hydra.Contract.Commit qualified as Commit
@@ -58,7 +55,7 @@ depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAd
                       toLedgerTxOut $
                         mkDepositOutput networkId headId (constructDepositUTxO (getTxId $ getTxBody blueprintTx) outs) deadline
 
-                    balance = evaluateTransactionBalance shelleyBasedEra pparams mempty mempty
+                    balance = Ledger.evalBalanceTxBody pparams (const Nothing) (const False)
 
                     partialTx =
                       fromLedgerTx $
@@ -67,7 +64,7 @@ depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAd
 
                     completeUTxO = resolveInputsUTxO lookupUTxO blueprintTx
 
-                    leftoverValue = capNegative . txOutValueToValue $ balance completeUTxO (getTxBody partialTx)
+                    leftoverValue = capNegative . fromLedgerValue $ balance (toLedgerUTxO shelleyBasedEra completeUTxO) (toLedgerTx partialTx ^. bodyTxL)
 
                     capNegative =
                       fromList . map (second (max 0)) . IsList.toList
@@ -154,9 +151,7 @@ observeDepositTx networkId tx = do
       }
  where
   getUpperBound =
-    case tx & getTxBody & getTxBodyContent & txValidityUpperBound of
-      TxValidityUpperBound{upperBound} -> Just upperBound
-      TxValidityNoUpperBound -> Nothing
+    strictMaybeToMaybe $ invalidHereafter $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL
 
   network = toShelleyNetwork networkId
 

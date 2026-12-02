@@ -9,6 +9,7 @@ where
 
 import Hydra.Cardano.Api.Prelude
 
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (
   EraTx (mkBasicTx),
@@ -47,26 +48,26 @@ getCardanoPaymentVerificationKey (CardanoExtendedSigningKey sk) = castVerificati
 -- It only works for tx not containing scripts.
 -- You can't sign a script utxo with this.
 signTx ::
-  IsShelleyBasedEra era =>
+  (IsShelleyBasedEra era, Exp.IsEra era) =>
   SigningKey PaymentKey ->
   Tx era ->
   Tx era
-signTx signingKey (Tx body wits) =
-  makeSignedTransaction (witness : wits) body
- where
-  witness = makeShelleyKeyWitness shelleyBasedEra body (WitnessPaymentKey signingKey)
+signTx = signTxWith . CardanoSigningKey
 
 -- | Like 'signTx' but accepts a 'CardanoSigningKey', supporting both normal
 -- and extended (HD wallet) payment keys.
 signTxWith ::
-  IsShelleyBasedEra era =>
+  forall era.
+  (IsShelleyBasedEra era, Exp.IsEra era) =>
   CardanoSigningKey ->
   Tx era ->
   Tx era
-signTxWith csk (Tx body wits) =
-  makeSignedTransaction (witness : wits) body
- where
-  witness = makeShelleyKeyWitness shelleyBasedEra body (toWitness csk)
+signTxWith csk (ShelleyTx _ tx) =
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    let unsigned = Exp.UnsignedTx tx
+        witness = Exp.makeKeyWitness (Exp.useEra @era) unsigned (toWitness csk)
+        Exp.SignedTx signed = Exp.signTx (Exp.useEra @era) [] [witness] unsigned
+     in fromLedgerTx signed
 
 -- | Create a transaction spending all given `UTxO`.
 txSpendingUTxO :: UTxO Era -> Tx Era

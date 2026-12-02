@@ -1,9 +1,6 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# OPTIONS_GHC -Wno-ambiguous-fields #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 
 module Hydra.Cluster.Scenarios (
   module Hydra.Cluster.Scenarios,
@@ -13,6 +10,8 @@ module Hydra.Cluster.Scenarios (
 import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address (AccountId (..), pattern AccountAddress)
 import Cardano.Ledger.Alonzo.Tx (ScriptIntegrity (..), hashScriptIntegrity)
@@ -41,6 +40,7 @@ import Data.Aeson.Lens (key, values, _Integer, _JSON, _String)
 import Data.Aeson.Types (parseMaybe)
 import Data.ByteString (isInfixOf)
 import Data.ByteString qualified as B
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 
 import Control.Tracer.JSON (Tracer, traceWith)
 import Data.List qualified as List
@@ -58,18 +58,11 @@ import Hydra.Cardano.Api (
   File (File),
   Key (SigningKey, VerificationKey),
   KeyWitnessInCtx (..),
-  LedgerProtocolParameters (..),
   PaymentKey,
   Tx,
   TxId (..),
   TxOutDatum,
   UTxO,
-  addTxIns,
-  addTxInsCollateral,
-  addTxOut,
-  addTxOuts,
-  createAndValidateTransactionBody,
-  defaultTxBodyContent,
   fromCtxUTxOTxOut,
   fromLedgerTx,
   getTxBody,
@@ -86,7 +79,6 @@ import Hydra.Cardano.Api (
   modifyTxOutValue,
   scriptWitnessInCtx,
   selectLovelace,
-  setTxProtocolParams,
   toLedgerData,
   toLedgerExUnits,
   toLedgerScript,
@@ -113,7 +105,7 @@ import Hydra.Cluster.Faucet qualified as Faucet
 import Hydra.Cluster.Fixture (Actor (..), actorName, alice, aliceSk, aliceVk, bob, bobSk, bobVk, carol, carolSk, carolVk)
 import Hydra.Cluster.Util (BlockTime, Participant (..), Timing (..), archiveParticipantKeys, chainConfigFor, chainConfigFor', chainConfigForParticipant, clearHeadOpen, depositTimeout, generateParticipant, headMayBeOpen, keysFor, leftoverParticipantKeys, markHeadOpen, mkTestTiming, mkTestTiming', modifyConfig, nodeStartupBudget, participantCardanoKeyFile, participantKeysDir, participantParty, setNetworkId, truncatedDepositPeriod, trySync)
 import Hydra.Contract.Dummy (dummyMintingScript, dummyRewardingScript, dummyValidatorScript)
-import Hydra.Ledger.Cardano (mkSimpleTx, mkTransferTx, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano (mkSimpleTx, mkTransferTx)
 import Hydra.Network qualified as Network
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor, unsyncedPeriodToNominalDiffTime)
 import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), DirectOptions (..), RunOptions (..), startChainFrom)
@@ -568,10 +560,10 @@ singlePartyHeadFullLifeCycle tracer workDir mkTiming opts hydraScriptsTxId = do
     let (i, o) = List.head $ UTxO.toList depositUTxO
     let witness = BuildTxWith $ KeyWitness KeyWitnessForSpending
     let blueprint =
-          unsafeBuildTransaction $
-            defaultTxBodyContent
-              & addTxIns [(i, witness)]
-              & addTxOut (fromCtxUTxOTxOut o)
+          Builder.buildPartialTransaction $
+            Exp.defaultTxBodyContent
+              & Builder.addInputs [(i, witness)]
+              & Builder.addOutputs [fromCtxUTxOTxOut o]
     let clientPayload =
           Aeson.object
             [ "blueprintTx" .= blueprint
@@ -890,22 +882,15 @@ singlePartyUsesScriptOnL2 tracer workDir opts hydraScriptsTxId =
 
             let outAmt = foldMap txOutValue (txOuts' tx)
             let body =
-                  defaultTxBodyContent
-                    & addTxIns [(txIn, scriptWitness), (remainder, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
-                    & addTxInsCollateral [remainder]
-                    & addTxOuts [TxOut (mkVkAddress networkId walletVk) outAmt TxOutDatumNone ReferenceScriptNone]
-                    & setTxProtocolParams (BuildTxWith $ Just $ LedgerProtocolParameters pparams)
+                  Exp.defaultTxBodyContent
+                    & Builder.addInputs [(txIn, scriptWitness), (remainder, BuildTxWith $ KeyWitness KeyWitnessForSpending)]
+                    & Exp.setTxInsCollateral [remainder]
+                    & Builder.addOutputs [TxOut (mkVkAddress networkId walletVk) outAmt TxOutDatumNone ReferenceScriptNone]
+                    & Exp.setTxProtocolParams pparams
 
-            -- TODO: Instead of using `createAndValidateTransactionBody`, we
-            -- should be able to just construct the Tx with autobalancing via
-            -- `buildTransactionWithBody`. Unfortunately this is broken in the
-            -- version of cardano-api that we presently use; in a future upgrade
-            -- of that library we can try again.
-            -- tx' <- either (failure . show) pure =<< buildTransactionWithBody networkId nodeSocket (mkVkAddress networkId walletVk) body utxoToDeposit
-            txBody <- either (failure . show) pure (createAndValidateTransactionBody body)
-
-            let spendTx' = makeSignedTransaction [] txBody
-                spendTx = fromLedgerTx $ recomputeIntegrityHash pparams [PlutusV3] (toLedgerTx spendTx')
+            -- Transactions inside the Head use explicit budgets and zero fees.
+            Exp.UnsignedTx unsigned <- either (failure . show) pure (Exp.makeUnsignedTx Exp.ConwayEra body)
+            let spendTx = fromLedgerTx $ recomputeIntegrityHash pparams [PlutusV3] unsigned
             let signedTx = signTx walletSk spendTx
 
             send n1 $ input "NewTx" ["transaction" .= signedTx]
@@ -1212,10 +1197,10 @@ canDepositScriptBlueprint tracer workDir opts hydraScriptsTxId =
             ScriptWitness scriptWitnessInCtx $
               mkScriptWitness dummyValidatorScript (mkScriptDatum ()) (toScriptData ())
     let blueprint =
-          unsafeBuildTransaction $
-            defaultTxBodyContent
-              & addTxIns [(scriptIn, scriptWitness)]
-              & addTxOut (fromCtxUTxOTxOut scriptOut)
+          Builder.buildPartialTransaction $
+            Exp.defaultTxBodyContent
+              & Builder.addInputs [(scriptIn, scriptWitness)]
+              & Builder.addOutputs [fromCtxUTxOTxOut scriptOut]
     pure
       ( Aeson.object ["blueprintTx" .= blueprint, "utxo" .= scriptUTxO]
       , blueprint
@@ -1643,10 +1628,10 @@ canDepositPartially tracer workDir opts hydraScriptsTxId =
       let o = modifyTxOutValue (const $ lovelaceToValue commitAmount) o'
       let witness = BuildTxWith $ KeyWitness KeyWitnessForSpending
       let blueprint =
-            unsafeBuildTransaction $
-              defaultTxBodyContent
-                & addTxIns [(i, witness)]
-                & addTxOut (fromCtxUTxOTxOut o)
+            Builder.buildPartialTransaction $
+              Exp.defaultTxBodyContent
+                & Builder.addInputs [(i, witness)]
+                & Builder.addOutputs [fromCtxUTxOTxOut o]
       let (CAPI.TxIn _ index) = i
       let depositedUTxO = UTxO.singleton (CAPI.TxIn (getTxId $ getTxBody blueprint) index) o
       let clientPayload =

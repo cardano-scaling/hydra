@@ -5,6 +5,7 @@ module Hydra.API.ServerOutputFilterSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Data.Text qualified as Text
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Hydra.API.ServerOutput (ServerOutput (..), TimedServerOutput (..))
@@ -12,7 +13,7 @@ import Hydra.API.ServerOutputFilter (ServerOutputFilter (..), serverOutputFilter
 import Hydra.Cardano.Api
 import Hydra.Cardano.Api.Gen (genTxIn)
 import Hydra.HeadLogicSpec (testSnapshot)
-import Hydra.Ledger.Cardano.Builder (addTxInsSpending, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Test.Hydra.API.ServerOutput ()
 import Test.Hydra.Chain.Direct.State ()
 import Test.Hydra.Tx.Fixture (testHeadId, testNetworkId)
@@ -95,10 +96,10 @@ carolAddress = mkVkAddress testNetworkId (fst carolKeys)
 -- | A transaction paying 2 Ada to each of the given addresses, unsigned.
 txPayingTo :: [AddressInEra] -> Tx
 txPayingTo addresses =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxInsSpending [genTxIn `generateWith` 42]
-      & addTxOuts
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs [genTxIn `generateWith` 42]
+      & Builder.addOutputs
         [ TxOut address (lovelaceToValue 2_000_000) TxOutDatumNone ReferenceScriptNone
         | address <- addresses
         ]

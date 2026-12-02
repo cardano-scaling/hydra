@@ -6,6 +6,7 @@ module Hydra.Cluster.SecurityScenarios where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import CardanoClient (
   QueryPoint (QueryTip),
@@ -19,15 +20,9 @@ import Data.Set qualified as Set
 import Hydra.Cardano.Api (
   AssetId (AssetId),
   Coin (..),
-  LedgerProtocolParameters (..),
   Quantity (..),
   TxId,
-  addTxExtraKeyWits,
-  addTxIns,
-  addTxInsCollateral,
-  addTxOuts,
   chainPointToSlotNo,
-  defaultTxBodyContent,
   fromCtxUTxOTxOut,
   fromScriptData,
   lovelaceToValue,
@@ -40,9 +35,6 @@ import Hydra.Cardano.Api (
   scriptPolicyId,
   scriptWitnessInCtx,
   selectLovelace,
-  setTxProtocolParams,
-  setTxValidityLowerBound,
-  setTxValidityUpperBound,
   signTx,
   toPlutusTxOutRef,
   toScriptData,
@@ -60,8 +52,6 @@ import Hydra.Cardano.Api (
   pattern ShelleyAddressInEra,
   pattern TxOut,
   pattern TxOutDatumNone,
-  pattern TxValidityLowerBound,
-  pattern TxValidityUpperBound,
  )
 import Hydra.Cardano.Api qualified as CAPI
 import Hydra.Chain.Backend (ChainBackend (..), buildTransactionWithBody)
@@ -90,6 +80,7 @@ import Hydra.Contract.HeadState (
  )
 import Hydra.Contract.HeadState qualified as Head
 import Hydra.Data.ContestationPeriod (addContestationPeriod)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Options (ChainBackendOptions (..))
 import Hydra.Plutus (depositValidatorScript)
 import Hydra.Plutus.Extras.Time (posixFromUTCTime)
@@ -344,12 +335,12 @@ attemptStealAndAssertRejected
         upperSlot = tipSlot + 30
 
     let body =
-          defaultTxBodyContent
-            & addTxIns (firstDepositInput : extraInputs)
-            & addTxOuts extraOutputs
-            & addTxInsCollateral [collateralIn]
-            & setTxValidityUpperBound (TxValidityUpperBound upperSlot)
-            & setTxProtocolParams (BuildTxWith $ Just $ LedgerProtocolParameters pparams)
+          Exp.defaultTxBodyContent
+            & Builder.addInputs (firstDepositInput : extraInputs)
+            & Builder.addOutputs extraOutputs
+            & Exp.setTxInsCollateral [collateralIn]
+            & Exp.setTxValidityUpperBound upperSlot
+            & Exp.setTxProtocolParams pparams
 
     case buildTransactionWithBody pparams systemStart eraHistory stakePools attackerAddr body spendable of
       Left e -> show e `shouldContain` expectedTrace
@@ -533,18 +524,18 @@ cannotRedirectExtraDepositDuringIncrement tracer workDir opts hydraScriptsTxId =
           TxOut kateAddr (txOutValue deposit2Out) TxOutDatumNone ReferenceScriptNone
 
         body =
-          defaultTxBodyContent
-            & addTxIns
+          Exp.defaultTxBodyContent
+            & Builder.addInputs
               [ (headIn, headWitness)
               , (deposit1In, depositWitness)
               , (deposit2In, depositWitness)
               , (aliceFundsIn, BuildTxWith $ KeyWitness KeyWitnessForSpending)
               ]
-            & addTxOuts [headOut', redirectedOut]
-            & addTxInsCollateral [aliceFundsIn]
-            & addTxExtraKeyWits [verificationKeyHash aliceCardanoVk]
-            & setTxValidityUpperBound (TxValidityUpperBound upperSlot)
-            & setTxProtocolParams (BuildTxWith $ Just $ LedgerProtocolParameters pparams)
+            & Builder.addOutputs [headOut', redirectedOut]
+            & Exp.setTxInsCollateral [aliceFundsIn]
+            & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash aliceCardanoVk])
+            & Exp.setTxValidityUpperBound upperSlot
+            & Exp.setTxProtocolParams pparams
 
         spendable :: CAPI.UTxO
         spendable =
@@ -745,18 +736,18 @@ cannotAbsorbDepositDuringClose tracer workDir opts hydraScriptsTxId =
             & modifyTxOutValue (<> txOutValue depositTxOut)
 
         body =
-          defaultTxBodyContent
-            & addTxIns
+          Exp.defaultTxBodyContent
+            & Builder.addInputs
               [ (headIn, headWitness)
               , (depositTxIn, depositWitness)
               , (aliceFundsIn, BuildTxWith $ KeyWitness KeyWitnessForSpending)
               ]
-            & addTxOuts [headOut']
-            & addTxInsCollateral [aliceFundsIn]
-            & addTxExtraKeyWits [verificationKeyHash aliceCardanoVk]
-            & setTxValidityLowerBound (TxValidityLowerBound lowerSlot)
-            & setTxValidityUpperBound (TxValidityUpperBound upperSlot)
-            & setTxProtocolParams (BuildTxWith $ Just $ LedgerProtocolParameters pparams)
+            & Builder.addOutputs [headOut']
+            & Exp.setTxInsCollateral [aliceFundsIn]
+            & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash aliceCardanoVk])
+            & Exp.setTxValidityLowerBound lowerSlot
+            & Exp.setTxValidityUpperBound upperSlot
+            & Exp.setTxProtocolParams pparams
 
         spendable :: CAPI.UTxO
         spendable =
@@ -928,18 +919,18 @@ cannotStealLargerDepositDuringOwnIncrement tracer workDir opts hydraScriptsTxId 
           TxOut lootAddr (txOutValue victimDepositOut) TxOutDatumNone ReferenceScriptNone
 
         body =
-          defaultTxBodyContent
-            & addTxIns
+          Exp.defaultTxBodyContent
+            & Builder.addInputs
               [ (headIn, headWitness)
               , (leaderDepositIn, depositWitness)
               , (victimDepositIn, depositWitness)
               , (aliceFundsIn, BuildTxWith $ KeyWitness KeyWitnessForSpending)
               ]
-            & addTxOuts [headOut', redirectedOut]
-            & addTxInsCollateral [aliceFundsIn]
-            & addTxExtraKeyWits [verificationKeyHash aliceCardanoVk]
-            & setTxValidityUpperBound (TxValidityUpperBound upperSlot)
-            & setTxProtocolParams (BuildTxWith $ Just $ LedgerProtocolParameters pparams)
+            & Builder.addOutputs [headOut', redirectedOut]
+            & Exp.setTxInsCollateral [aliceFundsIn]
+            & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash aliceCardanoVk])
+            & Exp.setTxValidityUpperBound upperSlot
+            & Exp.setTxProtocolParams pparams
 
         spendable :: CAPI.UTxO
         spendable =

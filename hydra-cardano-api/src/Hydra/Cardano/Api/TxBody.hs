@@ -1,7 +1,3 @@
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
-
 module Hydra.Cardano.Api.TxBody where
 
 import Hydra.Cardano.Api.Prelude
@@ -12,12 +8,18 @@ import Cardano.Ledger.Api (
   AsIx,
   ConwayPlutusPurpose (..),
   PlutusPurpose,
+  bodyTxL,
+  rdmrsTxWitsL,
+  witsTxL,
  )
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Babbage.Core (redeemerPointer)
 import Cardano.Ledger.BaseTypes (strictMaybeToMaybe)
-import Cardano.Ledger.Plutus.Data qualified as Ledger
+import Cardano.Ledger.Mary.Value qualified as Ledger
+import Control.Lens ((^.))
 import Data.Map.Strict qualified as Map
 import Hydra.Cardano.Api.TxIn (toLedgerTxIn)
+import Hydra.Cardano.Api.Value qualified as Value
 import PlutusLedgerApi.V3 qualified as Plutus
 
 -- | Find and deserialise from 'ScriptData', a redeemer from the transaction
@@ -27,9 +29,9 @@ findRedeemerSpending ::
   Tx Era ->
   TxIn ->
   Maybe a
-findRedeemerSpending (getTxBody -> ShelleyTxBody _ body _ scriptData _ _) txIn = do
-  ptr <- strictMaybeToMaybe $ redeemerPointer body (ConwaySpending . AsItem $ toLedgerTxIn txIn)
-  lookupRedeemer ptr scriptData
+findRedeemerSpending (ShelleyTx _ tx) txIn = do
+  ptr <- strictMaybeToMaybe $ redeemerPointer (tx ^. bodyTxL) (ConwaySpending . AsItem $ toLedgerTxIn txIn)
+  lookupRedeemer ptr (tx ^. witsTxL . rdmrsTxWitsL)
 
 --
 -- Internals
@@ -38,14 +40,13 @@ findRedeemerSpending (getTxBody -> ShelleyTxBody _ body _ scriptData _ _) txIn =
 lookupRedeemer ::
   Plutus.FromData a =>
   PlutusPurpose AsIx LedgerEra ->
-  TxBodyScriptData Era ->
+  Ledger.Redeemers LedgerEra ->
   Maybe a
-lookupRedeemer ptr scriptData = do
+lookupRedeemer ptr (Ledger.Redeemers redeemers) = do
   (d, _exUnits) <- Map.lookup ptr redeemers
   Plutus.fromData $ Ledger.getPlutusData d
- where
-  redeemers = case scriptData of
-    TxBodyNoScriptData ->
-      mempty
-    TxBodyScriptData _ _ (Ledger.Redeemers rs) ->
-      rs
+
+-- | The assets minted or burned by the transaction.
+txMintedValue :: Tx Era -> Value
+txMintedValue (ShelleyTx _ tx) =
+  Value.fromLedgerValue $ Ledger.MaryValue 0 (tx ^. bodyTxL . Ledger.mintTxBodyL)

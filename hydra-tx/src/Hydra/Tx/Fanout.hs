@@ -1,13 +1,16 @@
 module Hydra.Tx.Fanout where
 
 import Hydra.Cardano.Api
+
+import Cardano.Api.Experimental.Tx qualified as Exp
+import Data.Set qualified as Set
 import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
 import Hydra.Contract.MintAction (MintAction (..))
-import Hydra.Ledger.Cardano.Builder (burnTokens, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.Accumulator (HydraAccumulator)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.HeadId (HeadId)
@@ -41,19 +44,19 @@ fanoutTx ::
 fanoutTx scriptRegistry utxo utxoToCommit utxoToDecommit (headInput, headOutput) deadlineSlotNo headTokenScript = do
   fanoutProof <- computeFanoutProof
   pure $
-    unsafeBuildTransaction $
-      defaultTxBodyContent
-        & addTxIns [(headInput, headWitness fanoutProof)]
-        & addTxInsReference [headScriptRef, crsScriptRef] mempty
+    Builder.buildPartialTransaction $
+      Exp.defaultTxBodyContent
+        & Builder.addInputs [(headInput, headWitness fanoutProof)]
+        & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef, crsScriptRef] Set.empty)
         -- Three ascending groups rather than one pass over 'allToFanout': the
         -- order outputs appear in is part of the transaction, and while the
         -- on-chain checks are order-independent, observers are not. Each group
         -- drops what the groups before it already emitted, so the whole list is
         -- a permutation of 'allToFanout' whatever the inputs.
-        & addTxOuts (orderedTxOutsToFanout <> orderedTxOutsToCommit <> orderedTxOutsToDecommit)
-        & burnTokens headTokenScript Burn headTokens
-        & setTxValidityLowerBound (TxValidityLowerBound $ deadlineSlotNo + 1)
-        & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "FanoutTx")
+        & Builder.addOutputs (orderedTxOutsToFanout <> orderedTxOutsToCommit <> orderedTxOutsToDecommit)
+        & Builder.burnAssets headTokenScript Burn headTokens
+        & Exp.setTxValidityLowerBound (deadlineSlotNo + 1)
+        & Exp.setTxMetadata (mkHydraHeadV2TxName "FanoutTx")
  where
   headWitness proof =
     BuildTxWith $
@@ -140,13 +143,13 @@ partialFanoutTx ::
   HydraAccumulator ->
   Tx
 partialFanoutTx scriptRegistry utxoToDistribute (headInput, headOutput) deadlineSlotNo progressDatum remainingAccumulator =
-  unsafeBuildTransaction $
-    defaultTxBodyContent
-      & addTxIns [(headInput, headWitness)]
-      & addTxInsReference [headScriptRef, crsScriptRef] mempty
-      & addTxOuts (headOutputAfter : orderedDistributedOutputs)
-      & setTxValidityLowerBound (TxValidityLowerBound $ deadlineSlotNo + 1)
-      & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "PartialFanoutTx")
+  Builder.buildPartialTransaction $
+    Exp.defaultTxBodyContent
+      & Builder.addInputs [(headInput, headWitness)]
+      & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef, crsScriptRef] Set.empty)
+      & Builder.addOutputs (headOutputAfter : orderedDistributedOutputs)
+      & Exp.setTxValidityLowerBound (deadlineSlotNo + 1)
+      & Exp.setTxMetadata (mkHydraHeadV2TxName "PartialFanoutTx")
  where
   headWitness =
     BuildTxWith $
@@ -219,14 +222,14 @@ finalPartialFanoutTx ::
 finalPartialFanoutTx scriptRegistry utxoToDistribute remainingAccumulator (headInput, headOutput) deadlineSlotNo headTokenScript = do
   fanoutProof <- computeFanoutProof
   pure $
-    unsafeBuildTransaction $
-      defaultTxBodyContent
-        & addTxIns [(headInput, headWitness fanoutProof)]
-        & addTxInsReference [headScriptRef, crsScriptRef] mempty
-        & addTxOuts orderedDistributedOutputs
-        & burnTokens headTokenScript Burn headTokens
-        & setTxValidityLowerBound (TxValidityLowerBound $ deadlineSlotNo + 1)
-        & setTxMetadata (TxMetadataInEra $ mkHydraHeadV2TxName "FinalPartialFanoutTx")
+    Builder.buildPartialTransaction $
+      Exp.defaultTxBodyContent
+        & Builder.addInputs [(headInput, headWitness fanoutProof)]
+        & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef, crsScriptRef] Set.empty)
+        & Builder.addOutputs orderedDistributedOutputs
+        & Builder.burnAssets headTokenScript Burn headTokens
+        & Exp.setTxValidityLowerBound (deadlineSlotNo + 1)
+        & Exp.setTxMetadata (mkHydraHeadV2TxName "FinalPartialFanoutTx")
  where
   headWitness proof =
     BuildTxWith $

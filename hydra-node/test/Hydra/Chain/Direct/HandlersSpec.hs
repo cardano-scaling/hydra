@@ -1,7 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
--- NOTE: Uses the TxBody/TxBodyContent API that cardano-api deprecated in favour of
--- Cardano.Api.Experimental; the migration is tracked separately.
-{-# OPTIONS_GHC -Wno-deprecations #-}
 
 module Hydra.Chain.Direct.HandlersSpec where
 

@@ -3,6 +3,7 @@ module Hydra.Painter where
 import Hydra.Cardano.Api hiding (getVerificationKey)
 import Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Control.Exception (IOException)
 import Data.Aeson qualified as Aeson
@@ -10,6 +11,7 @@ import Data.Secret (Secret, mkSecret, withSecret)
 import Data.Text (unpack)
 import Hydra.API.ClientInput (ClientInput (NewTx))
 import Hydra.Chain.Direct.State ()
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Network (Host (..))
 import Hydra.Node.Util (readFileTextEnvelopeThrow)
 import Hydra.Tx.Crypto (getVerificationKey)
@@ -73,18 +75,15 @@ mkPaintTx ::
   -- | Signing key which owns the UTxO.
   Secret (SigningKey PaymentKey) ->
   Pixel ->
-  Either TxBodyError Tx
+  Either Builder.TransactionConstructionError Tx
 mkPaintTx (txin, txOut) sk Pixel{x, y, red, green, blue} = do
-  body <- createAndValidateTransactionBody bodyContent
-  pure $ withSecret sk $ \rawSk -> signShelleyTransaction body [WitnessPaymentKey rawSk]
+  tx <- Builder.makeTransaction [fromCtxUTxOTxOut txOut] bodyContent
+  pure $ withSecret sk $ \rawSk -> signShelleyTransaction (getTxBody tx) [WitnessPaymentKey rawSk]
  where
   bodyContent =
-    defaultTxBodyContent
-      & addTxIn (txin, BuildTxWith $ KeyWitness KeyWitnessForSpending)
-      & addTxOut (fromCtxUTxOTxOut txOut)
-      & setTxFee (TxFeeExplicit $ Coin 0)
-      & setTxMetadata metadata
-
-  metadata = TxMetadataInEra $ TxMetadata $ fromList [(14, listOfInts)]
+    Exp.defaultTxBodyContent
+      & Builder.addKeyInputs [txin]
+      & Exp.setTxFee 0
+      & Exp.setTxMetadata (TxMetadata $ fromList [(14, listOfInts)])
 
   listOfInts = TxMetaList $ TxMetaNumber . fromIntegral <$> [x, y, red, green, blue]
