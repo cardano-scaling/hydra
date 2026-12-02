@@ -416,6 +416,12 @@ instance GHC.Exception.Type.Exception Hydra.Chain.CardanoClient.SubmitTransactio
 instance GHC.Exception.Type.Exception Hydra.Chain.CardanoClient.QueryException
 
 module Hydra.Chain.Backend
+
+-- | Failures from witness conversion and Experimental transaction
+--   balancing.
+data BuildTransactionError
+BuildTransactionBodyError :: TxBodyError -> BuildTransactionError
+BuildTransactionBalanceError :: TxBodyErrorAutoBalance LedgerEra -> BuildTransactionError
 blockfrostProjectPath :: FilePath
 class ChainBackend m
 queryGenesisParameters :: ChainBackend m => m (GenesisParameters ShelleyEra)
@@ -432,21 +438,23 @@ queryUTxOFor :: ChainBackend m => QueryPoint -> VerificationKey PaymentKey -> m 
 submitTransaction :: ChainBackend m => Tx -> m ()
 awaitTransaction :: ChainBackend m => Tx -> VerificationKey PaymentKey -> m UTxO
 getBlockTime :: ChainBackend m => m NominalDiffTime
-buildTransaction :: ChainBackend m => MonadIO m => AddressInEra -> UTxO -> [TxOut CtxTx] -> m (Either (TxBodyErrorAutoBalance Era) Tx)
-buildTransactionWithMintingScript :: ChainBackend m => MonadIO m => AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> m (Either (TxBodyErrorAutoBalance Era) Tx)
+buildTransaction :: ChainBackend m => MonadIO m => AddressInEra -> UTxO -> [TxOut CtxTx] -> m (Either BuildTransactionError Tx)
+buildTransactionWithMintingScript :: ChainBackend m => MonadIO m => AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> m (Either BuildTransactionError Tx)
 
 -- | Construct a simple payment consuming some inputs and producing some
 --   outputs (no certificates or withdrawals involved).
 --   
 --   On success, the returned transaction is fully balanced. On error,
 --   return <a>TxBodyErrorAutoBalance</a>.
-buildTransactionWithPParams :: ChainBackend m => MonadIO m => PParams LedgerEra -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> m (Either (TxBodyErrorAutoBalance Era) Tx)
+buildTransactionWithPParams :: ChainBackend m => MonadIO m => PParams LedgerEra -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> m (Either BuildTransactionError Tx)
 
 -- | Mint the non-ADA assets in the outputs when a minting script is
 --   supplied. The script and its collateral are used only when those
 --   assets are non-empty.
-buildTransactionWithPParams' :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either (TxBodyErrorAutoBalance Era) Tx
-buildTransactionWithBody :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent BuildTx -> UTxO -> Either (TxBodyErrorAutoBalance Era) Tx
+buildTransactionWithPParams' :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either BuildTransactionError Tx
+buildTransactionWithBody :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent LedgerEra -> UTxO -> Either BuildTransactionError Tx
+instance GHC.Show.Show Hydra.Chain.Backend.BuildTransactionError
+instance Cardano.Api.Error.Error Hydra.Chain.Backend.BuildTransactionError
 
 
 -- | Contains the a stateful interface to transaction construction and
@@ -845,7 +853,7 @@ handleError :: MonadThrow m => SomeException -> m a
 -- | Exception raised when publishing Hydra scripts.
 data PublishScriptException
 PublishingFundsMissing :: Text -> PublishScriptException
-FailedToBuildPublishingTx :: TxBodyErrorAutoBalance Era -> PublishScriptException
+FailedToBuildPublishingTx :: BuildTransactionError -> PublishScriptException
 
 -- | Builds a chain of script publishing transactions. Throws:
 --   PublishScriptException
@@ -1938,7 +1946,7 @@ newLedgerEnv :: PParams LedgerEra -> LedgerEnv LedgerEra
 mkTransferTx :: MonadFail m => NetworkId -> UTxO -> Secret (SigningKey PaymentKey) -> VerificationKey PaymentKey -> m Tx
 
 -- | Build a zero-fee payment transaction.
-mkSimpleTx :: (TxIn, TxOut CtxUTxO) -> (AddressInEra, Value) -> Secret (SigningKey PaymentKey) -> Either TxBodyError Tx
+mkSimpleTx :: (TxIn, TxOut CtxUTxO) -> (AddressInEra, Value) -> Secret (SigningKey PaymentKey) -> Either TransactionConstructionError Tx
 data () => ShelleyGenesis
 ShelleyGenesis :: !UTCTime -> !Word32 -> !Network -> !PositiveUnitInterval -> !NonZero Word64 -> !EpochSize -> !Word64 -> !Word64 -> !NominalDiffTimeMicro -> !Word64 -> !Word64 -> !PParams ShelleyEra -> !Map (KeyHash 'GenesisRole) GenDelegPair -> ListMap Addr Coin -> ShelleyGenesisStaking -> !StrictMaybe ShelleyExtraConfig -> ShelleyGenesis
 [sgSystemStart] :: ShelleyGenesis -> !UTCTime
@@ -2053,7 +2061,7 @@ ChangeError :: Coin -> Coin -> ChangeError
 --   change back.
 --   
 --   XXX: All call sites of this function use cardano-api types
-coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
+coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
 
 -- | Select ada-only fuel because the fee input also serves as collateral
 --   and we do not construct a collateral return. Init uses the same
@@ -2066,7 +2074,7 @@ findLargestUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut er
 --   estimates because the transaction isn't sealed at this point and
 --   adding new elements to it like change outputs or script integrity hash
 --   may increase that cost a little.
-estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Map (PlutusPurpose AsIx era) ExUnits)
+estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Map (PlutusPurpose AsIx era) ExUnits)
 data TinyWalletLog
 BeginInitialize :: TinyWalletLog
 EndInitialize :: UTxO -> ChainPoint -> TinyWalletLog

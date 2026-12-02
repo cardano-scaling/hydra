@@ -349,8 +349,8 @@ module Hydra.Cluster.Faucet
 data FaucetException
 FaucetHasNotEnoughFunds :: UTxO -> FaucetException
 [$sel:faucetUTxO:FaucetHasNotEnoughFunds] :: FaucetException -> UTxO
-FaucetFailedToBuildTx :: TxBodyErrorAutoBalance Era -> FaucetException
-[$sel:reason:FaucetHasNotEnoughFunds] :: FaucetException -> TxBodyErrorAutoBalance Era
+FaucetFailedToBuildTx :: BuildTransactionError -> FaucetException
+[$sel:reason:FaucetHasNotEnoughFunds] :: FaucetException -> BuildTransactionError
 FaucetBlockfrostError :: Text -> FaucetException
 [$sel:blockFrostError:FaucetHasNotEnoughFunds] :: FaucetException -> Text
 FaucetSweepTimedOut :: FaucetException
@@ -487,12 +487,12 @@ generateLargeUTxODataset :: Secret (SigningKey PaymentKey) -> Int -> Int -> Int 
 --   <tt>nChunks</tt> outputs of <tt>chunkValue</tt> each and returns the
 --   remainder as change. Used by the Plateau generator to grow a client's
 --   UTxO set inside the head.
-mkSplitTx :: NetworkId -> SigningKey PaymentKey -> Int -> Coin -> (TxIn, TxOut CtxUTxO) -> Either TxBodyError Tx
+mkSplitTx :: NetworkId -> SigningKey PaymentKey -> Int -> Coin -> (TxIn, TxOut CtxUTxO) -> Either TransactionConstructionError Tx
 
 -- | Build a zero-fee 2-in 1-out transaction that merges two of a sender's
 --   own outputs into one. Used by the Mixed generator to contract the UTxO
 --   set.
-mkMergeTx :: NetworkId -> SigningKey PaymentKey -> (TxIn, TxOut CtxUTxO) -> (TxIn, TxOut CtxUTxO) -> Either TxBodyError Tx
+mkMergeTx :: NetworkId -> SigningKey PaymentKey -> (TxIn, TxOut CtxUTxO) -> (TxIn, TxOut CtxUTxO) -> Either TransactionConstructionError Tx
 
 -- | Generate a <a>Dataset</a> from an already running network by querying
 --   available funds of the well-known 'faucet.sk' and assuming the

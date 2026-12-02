@@ -223,10 +223,10 @@ propIsSubsetOf :: (Show a, Ord a) => Set a -> Set a -> Property
 --   examples.
 propIsSubmapOf :: (Show k, Show v, Ord k, Eq v) => Map k v -> Map k v -> Property
 genBlueprintTxWithUTxO :: Gen (UTxO, Tx)
-genMetadata :: Gen TxMetadataInEra
+genMetadata :: Gen TxMetadata
 getAuxMetadata :: Tx -> Map Word64 Metadatum
 prop_interestingBlueprintTx :: Property
-txInsTotalValue :: UTxO -> TxBodyContent build -> Value
+txInsTotalValue :: UTxO -> [TxIn] -> Value
 
 module Hydra.Chain.Direct.WalletSpec
 spec :: Spec
@@ -335,12 +335,6 @@ parseRunOptions :: [String] -> IO RunOptions
 --   path and the directory containing it (for constructing expected
 --   resolved paths).
 withYaml :: String -> (FilePath -> FilePath -> IO a) -> IO a
-
-
--- | Tests for the AWS S3 example event source and sink.
-module Hydra.Events.S3Spec
-spec :: Spec
-genContinuousEvents :: Gen [EventId]
 
 
 -- | Tests for the <a>EventSource</a> and <a>EventSink</a> implementation

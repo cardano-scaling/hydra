@@ -10,35 +10,43 @@
 -- | Utilities to building transactions on top of the cardano-api.
 module Hydra.Ledger.Cardano.Builder
 
--- | Construct a transaction from a builder. It is said <tt>unsafe</tt>
---   because the underlying implementation will perform some sanity check
---   on a transaction; for example, check that it has at least one input,
---   that no outputs are negatives and whatnot.
---   
---   We use the builder only internally for on-chain transaction crafted in
---   the context of Hydra.
-unsafeBuildTransaction :: HasCallStack => TxBodyContent BuildTx -> Tx
+-- | Errors detected before or during Experimental construction.
+data TransactionConstructionError
+InvalidTransactionBody :: TxBodyError -> TransactionConstructionError
+ExperimentalConstructionError :: MakeUnsignedTxError -> TransactionConstructionError
 
--- | A runtime exception to capture (programmer) failures when building
---   transactions. This should never happened in practice (famous last
---   words...)!
-data InvalidTransactionException
-InvalidTransactionException :: TxBodyError -> TxBodyContent BuildTx -> InvalidTransactionException
-[$sel:txBodyError:InvalidTransactionException] :: InvalidTransactionException -> TxBodyError
-[$sel:builder:InvalidTransactionException] :: InvalidTransactionException -> TxBodyContent BuildTx
+-- | Construct a transaction, rejecting unsupported reference scripts
+--   before converting outputs to their ledger representation.
+makeTransaction :: [TxOut CtxTx] -> TxBodyContent LedgerEra -> Either TransactionConstructionError Tx
 
--- | Like <tt>addInputs</tt> but only for vk inputs which requires no
---   additional data.
-addTxInsSpending :: [TxIn] -> TxBodyContent BuildTx -> TxBodyContent BuildTx
+-- | Construct an incomplete Head transaction for the wallet to balance.
+--   The wallet supplies execution budgets and the real script integrity
+--   hash. Experimental requires parameters even for this intermediate
+--   transaction; empty parameters are used only while assembling
+--   witnesses, and their hash is discarded before the transaction leaves
+--   this function.
+buildPartialTransaction :: HasCallStack => TxBodyContent LedgerEra -> Tx
 
--- | Mint tokens with given plutus minting script and redeemer.
-mintTokens :: ToScriptData redeemer => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent BuildTx -> TxBodyContent BuildTx
+-- | Append spending inputs, retaining their script witnesses and
+--   redeemers.
+addInputs :: HasCallStack => TxIns BuildTx -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+addKeyInputs :: [TxIn] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
 
--- | Burn tokens with given plutus minting script and redeemer. This is
---   really just <a>mintTokens</a> with negated <a>Quantity</a>.
-burnTokens :: ToScriptData redeemer => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent BuildTx -> TxBodyContent BuildTx
-instance GHC.Show.Show Hydra.Ledger.Cardano.Builder.InvalidTransactionException
-instance GHC.Exception.Type.Exception Hydra.Ledger.Cardano.Builder.InvalidTransactionException
+-- | Append outputs and retain supplemental datums in the witness set.
+addOutputs :: [TxOut CtxTx] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+mintAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+
+-- | Attach a minting witness to a policy in a requested output bundle.
+mintAssetsWithPolicy :: (HasCallStack, ToScriptData redeemer) => PolicyId -> PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> Either TxBodyError (TxBodyContent LedgerEra)
+burnAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+
+-- | Append reward withdrawals and their script witnesses.
+addWithdrawals :: HasCallStack => [(StakeAddress, Coin, BuildTxWith BuildTx (Witness WitCtxStake))] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+
+-- | Reject unsupported reference scripts before ledger conversion can drop
+--   them.
+validateReferenceScripts :: [TxOut CtxTx] -> Either TxOutputError ()
+instance GHC.Show.Show Hydra.Ledger.Cardano.Builder.TransactionConstructionError
 
 
 -- | Dependency-injected interface to phase-2 validation of transactions,
@@ -264,51 +272,51 @@ generateSigningKey :: ByteString -> Secret (SigningKey HydraKey)
 --   <a>VerificationKey</a>.
 verify :: SignableRepresentation a => VerificationKey HydraKey -> Signature a -> a -> Bool
 getSignableRepresentation :: SignableRepresentation a => a -> ByteString
-instance GHC.Show.Show (Cardano.Api.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
-instance GHC.Classes.Eq (Cardano.Api.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
-instance GHC.Classes.Ord (Cardano.Api.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.String.IsString (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance (TypeError ...) => GHC.Classes.Ord (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance GHC.Classes.Eq (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.Cbor.SerialiseAsCBOR (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Binary.FromCBOR.FromCBOR (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Binary.ToCBOR.ToCBOR (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.String.IsString (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance GHC.Show.Show (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance (TypeError ...) => GHC.Classes.Ord (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance GHC.Classes.Eq (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Show.Show (Cardano.Keys.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Classes.Eq (Cardano.Keys.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Classes.Ord (Cardano.Keys.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.String.IsString (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance (TypeError ...) => GHC.Classes.Ord (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Classes.Eq (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.Cbor.SerialiseAsCBOR (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Binary.FromCBOR.FromCBOR (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Binary.ToCBOR.ToCBOR (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.String.IsString (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Show.Show (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance (TypeError ...) => GHC.Classes.Ord (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance GHC.Classes.Eq (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
 instance GHC.Generics.Generic (Hydra.Tx.Crypto.Signature.Signature a)
 instance GHC.Classes.Eq (Hydra.Tx.Crypto.Signature.Signature a)
-instance Data.String.IsString (Cardano.Api.Hash.Hash Cardano.Api.Block.BlockHeader)
+instance Data.String.IsString (Cardano.Keys.Hash.Hash Cardano.Api.Block.BlockHeader)
 instance Data.String.IsString Cardano.Api.Tx.Internal.TxIn.TxId
-instance Data.String.IsString (Cardano.Api.Hash.Hash Cardano.Api.Plutus.Internal.ScriptData.ScriptData)
-instance Data.Aeson.Types.ToJSON.ToJSONKey (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Aeson.Types.FromJSON.FromJSONKey (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.String.IsString (Cardano.Keys.Hash.Hash Cardano.Api.Plutus.Internal.ScriptData.ScriptData)
+instance Data.Aeson.Types.ToJSON.ToJSONKey (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Aeson.Types.FromJSON.FromJSONKey (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
 instance Data.Typeable.Internal.Typeable a => Cardano.Binary.ToCBOR.ToCBOR (Hydra.Tx.Crypto.Signature.Signature a)
 instance Data.Typeable.Internal.Typeable a => Cardano.Binary.FromCBOR.FromCBOR (Hydra.Tx.Crypto.Signature.Signature a)
 instance GHC.Show.Show (Hydra.Tx.Crypto.Signature.Signature a)
 instance Data.Hashable.Class.Hashable (Hydra.Tx.Crypto.Signature.Signature a)
 instance Data.Aeson.Types.ToJSON.ToJSON a => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Tx.Crypto.Signature.Signature a)
 instance Data.Aeson.Types.FromJSON.FromJSON a => Data.Aeson.Types.FromJSON.FromJSON (Hydra.Tx.Crypto.Signature.Signature a)
-instance Hydra.Tx.Crypto.Signature.CanSignTx (Cardano.Api.Key.Internal.Class.SigningKey Cardano.Api.Key.Internal.PaymentKey)
-instance Hydra.Tx.Crypto.Signature.CanSignTx (Data.Secret.Secret (Cardano.Api.Key.Internal.Class.SigningKey Cardano.Api.Key.Internal.PaymentKey))
-instance (Cardano.Api.Key.Internal.Class.Key k, Cardano.Api.HasTypeProxy.HasTypeProxy k) => Hydra.Tx.Crypto.Signature.HasVerificationKey (Cardano.Api.Key.Internal.Class.SigningKey k) k
-instance (Cardano.Api.Key.Internal.Class.Key k, Cardano.Api.HasTypeProxy.HasTypeProxy k) => Hydra.Tx.Crypto.Signature.HasVerificationKey (Data.Secret.Secret (Cardano.Api.Key.Internal.Class.SigningKey k)) k
-instance Cardano.Api.HasTypeProxy.HasTypeProxy Hydra.Tx.Crypto.Signature.HydraKey
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes (Cardano.Api.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Key.Internal.Class.Key Hydra.Tx.Crypto.Signature.HydraKey
-instance Cardano.Api.Serialise.TextEnvelope.Internal.HasTextEnvelope (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Aeson.Types.ToJSON.ToJSON (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Aeson.Types.FromJSON.FromJSON (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.TextEnvelope.Internal.HasTextEnvelope (Cardano.Api.Key.Internal.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.Cbor.SerialiseAsCBOR (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Secret.Forbid "encode to JSON" => Data.Aeson.Types.ToJSON.ToJSON (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Secret.Forbid "decode from JSON" => Data.Aeson.Types.FromJSON.FromJSON (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Secret.Forbid "CBOR-encode" => Cardano.Binary.ToCBOR.ToCBOR (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Data.Secret.Forbid "CBOR-decode" => Cardano.Binary.FromCBOR.FromCBOR (Cardano.Api.Key.Internal.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes a => Data.String.IsString (Cardano.Api.Serialise.SerialiseUsing.UsingRawBytesHex a)
+instance Hydra.Tx.Crypto.Signature.CanSignTx (Cardano.Keys.Class.SigningKey Cardano.Keys.Shelley.PaymentKey)
+instance Hydra.Tx.Crypto.Signature.CanSignTx (Data.Secret.Secret (Cardano.Keys.Class.SigningKey Cardano.Keys.Shelley.PaymentKey))
+instance (Cardano.Keys.Class.Key k, Cardano.Keys.HasTypeProxy.HasTypeProxy k) => Hydra.Tx.Crypto.Signature.HasVerificationKey (Cardano.Keys.Class.SigningKey k) k
+instance (Cardano.Keys.Class.Key k, Cardano.Keys.HasTypeProxy.HasTypeProxy k) => Hydra.Tx.Crypto.Signature.HasVerificationKey (Data.Secret.Secret (Cardano.Keys.Class.SigningKey k)) k
+instance Cardano.Keys.HasTypeProxy.HasTypeProxy Hydra.Tx.Crypto.Signature.HydraKey
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes (Cardano.Keys.Hash.Hash Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Class.Key Hydra.Tx.Crypto.Signature.HydraKey
+instance Cardano.Keys.Serialise.TextEnvelope.HasTextEnvelope (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Aeson.Types.ToJSON.ToJSON (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Aeson.Types.FromJSON.FromJSON (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.TextEnvelope.HasTextEnvelope (Cardano.Keys.Class.VerificationKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.Cbor.SerialiseAsCBOR (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Secret.Forbid "encode to JSON" => Data.Aeson.Types.ToJSON.ToJSON (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Secret.Forbid "decode from JSON" => Data.Aeson.Types.FromJSON.FromJSON (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Secret.Forbid "CBOR-encode" => Cardano.Binary.ToCBOR.ToCBOR (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Data.Secret.Forbid "CBOR-decode" => Cardano.Binary.FromCBOR.FromCBOR (Cardano.Keys.Class.SigningKey Hydra.Tx.Crypto.Signature.HydraKey)
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes a => Data.String.IsString (Cardano.Keys.Serialise.Using.UsingRawBytesHex a)
 
 module Hydra.Tx.Crypto.MultiSignature
 newtype MultiSignature (a :: Type)
@@ -451,10 +459,10 @@ txInToHeadSeed :: TxIn -> HeadSeed
 headIdToPolicyId :: MonadFail m => HeadId -> m PolicyId
 headSeedToTxIn :: MonadFail m => HeadSeed -> m TxIn
 data family AsType t
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.HeadId.Types.HeadId
-instance Cardano.Api.HasTypeProxy.HasTypeProxy Hydra.Tx.HeadId.Types.HeadId
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.HeadId.Types.HeadSeed
-instance Cardano.Api.HasTypeProxy.HasTypeProxy Hydra.Tx.HeadId.Types.HeadSeed
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.HeadId.Types.HeadId
+instance Cardano.Keys.HasTypeProxy.HasTypeProxy Hydra.Tx.HeadId.Types.HeadId
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.HeadId.Types.HeadSeed
+instance Cardano.Keys.HasTypeProxy.HasTypeProxy Hydra.Tx.HeadId.Types.HeadSeed
 
 module Hydra.Tx.IsTx.Core
 
@@ -846,8 +854,8 @@ instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Tx.OnChainId.Types.OnChainId
 
 module Hydra.Tx.OnChainId
 data family AsType t
-instance Cardano.Api.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.OnChainId.Types.OnChainId
-instance Cardano.Api.HasTypeProxy.HasTypeProxy Hydra.Tx.OnChainId.Types.OnChainId
+instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.OnChainId.Types.OnChainId
+instance Cardano.Keys.HasTypeProxy.HasTypeProxy Hydra.Tx.OnChainId.Types.OnChainId
 
 module Hydra.Tx.Party.Types
 
