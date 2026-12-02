@@ -119,6 +119,14 @@ became active. Expiry closes the selection window for a new commit; it does
 not open recovery. An already approved increment can still settle before the
 deposit deadline.
 
+When building an increment, the node caps its upper validity bound at the
+claimed deposit's on-chain deadline: `min(chain time + min(CP, 200s), deadline)`.
+It rounds this time down to a slot boundary and rejects construction if the
+exclusive upper bound leaves no valid slot after the chain tip (upper bound
+at most tip slot + 1). The cap allows short deposit periods without extending
+the claim interval beyond the deadline; timely inclusion still depends on
+chain progress and transaction submission.
+
 `POST /commit` chooses the deadline as drafting time plus `DA + 2 * DP`.
 Because the creation time is a future upper validity bound, activation occurs
 later than drafting time plus `DA`. See [configuration](../configuration.md#deposit-activation).

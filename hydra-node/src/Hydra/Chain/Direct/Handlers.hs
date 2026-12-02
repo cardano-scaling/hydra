@@ -79,6 +79,7 @@ import Hydra.Chain.ChainState (
 import Hydra.Chain.Direct.State (
   ChainContext (..),
   ChainStateAt (..),
+  IncrementTxError (..),
   PartialFanoutError (..),
   chainSlotFromPoint,
   close,
@@ -88,9 +89,9 @@ import Hydra.Chain.Direct.State (
   fanout,
   finalPartialFanout,
   getKnownUTxO,
-  increment,
   initialize,
   partialFanoutFromPlan,
+  prepareIncrement,
   preparePartialFanout,
   recover,
  )
@@ -611,12 +612,25 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
     -- InitTx is handled in mkChain.postTx before reaching this function.
     InitTx{} -> throwSTM (NoSeedInput @Tx)
     IncrementTx{headSeed, headId, headParameters, incrementingSnapshot} -> do
-      (_, currentTime) <- throwLeft currentPointInTime
+      (currentSlot, currentTime) <- throwLeft currentPointInTime
+      (deadline, build) <-
+        case prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot of
+          Left err -> throwSTM (FailedToConstructIncrementTx{failureReason = show err} :: PostTxError Tx)
+          Right prepared -> pure prepared
       let HeadParameters{contestationPeriod} = headParameters
-      (upperBound, _) <- calculateTxUpperBoundFromContestationPeriod currentTime contestationPeriod
-      case increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot upperBound of
-        Left err -> throwIO (FailedToConstructIncrementTx{failureReason = show err} :: PostTxError Tx)
-        Right incrementTx' -> pure incrementTx'
+          effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
+          -- Claim requires the whole validity interval to end by the deposit deadline.
+          upperBoundTime = min (addUTCTime effectiveDelay currentTime) deadline
+      upperBound <- throwLeft $ slotFromUTCTime upperBoundTime
+      -- The upper bound is exclusive and inclusion must occur after the chain tip.
+      when (upperBound <= currentSlot + 1) $
+        throwSTM
+          ( FailedToConstructIncrementTx
+              { failureReason = show IncrementValidityExpired{currentSlot, upperValiditySlot = upperBound}
+              } ::
+              PostTxError Tx
+          )
+      pure $ build upperBound
     RecoverTx{headId, recoverTxId, deadline} -> do
       case recover ctx headId recoverTxId spendableUTxO (fromChainSlot deadline) of
         Left err -> throwIO (FailedToConstructRecoverTx{failureReason = show err} :: PostTxError Tx)

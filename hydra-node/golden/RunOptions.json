@@ -16,8 +16,7 @@
                 ],
                 "chainBackendOptions": {
                     "contents": {
-                        "projectPath": "blockfrost-project.txt",
-                        "retryTimeout": 300
+                        "projectPath": "blockfrost-project.txt"
                     },
                     "tag": "Blockfrost"
                 },
@@ -45,6 +44,10 @@
             "listen": {
                 "hostname": "0.0.88.75",
                 "port": 15797
+            },
+            "monitoringHost": {
+                "ipv4": "0.0.82.151",
+                "tag": "IPv4"
             },
             "monitoringPort": 30150,
             "nodeId": "dqwz",
@@ -133,6 +136,10 @@
                 "hostname": "0.0.57.217",
                 "port": 10710
             },
+            "monitoringHost": {
+                "ipv4": "0.0.61.119",
+                "tag": "IPv4"
+            },
             "monitoringPort": null,
             "nodeId": "pubvcfeoxelmmzuruxwodgz",
             "peers": [
@@ -191,6 +198,10 @@
             "listen": {
                 "hostname": "0.0.36.136",
                 "port": 22676
+            },
+            "monitoringHost": {
+                "ipv4": "0.0.91.111",
+                "tag": "IPv4"
             },
             "monitoringPort": null,
             "nodeId": "mhuuoclfhrgjgobgu",
@@ -251,6 +262,10 @@
                 "hostname": "0.0.73.164",
                 "port": 14180
             },
+            "monitoringHost": {
+                "ipv4": "0.0.23.217",
+                "tag": "IPv4"
+            },
             "monitoringPort": null,
             "nodeId": "clcpxmwuqtfbdfjlynwavzsyqw",
             "peers": [
@@ -305,6 +320,10 @@
             "listen": {
                 "hostname": "0.0.103.247",
                 "port": 5887
+            },
+            "monitoringHost": {
+                "ipv4": "0.0.111.49",
+                "tag": "IPv4"
             },
             "monitoringPort": null,
             "nodeId": "jbpvdtvtxdpimez",

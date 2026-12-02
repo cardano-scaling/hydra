@@ -109,8 +109,10 @@ end-to-end numbers to see where a round's time is spent.
 
 ## Runtime metrics (Prometheus)
 
-Enable `/metrics` with `--monitoring-port`. The endpoint binds before node
-initialization and its failure terminates the node. Scrape availability (`up`),
+Enable `/metrics` with `--monitoring-port`. The endpoint binds to `127.0.0.1`
+by default; use `--monitoring-host` to expose it on another interface. The
+endpoint binds before node initialization and its failure terminates the node.
+Scrape availability (`up`),
 chain synchronization (`hydra_node_synced`), network connectivity
 (`hydra_network_connected`) and protocol progress are separate signals.
 

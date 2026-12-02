@@ -202,6 +202,7 @@ data RunOptions = RunOptions
   , apiPort :: PortNumber
   , tlsCertPath :: Maybe FilePath
   , tlsKeyPath :: Maybe FilePath
+  , monitoringHost :: IP
   , monitoringPort :: Maybe PortNumber
   , hydraSigningKey :: FilePath
   , hydraVerificationKeys :: [FilePath]
@@ -235,6 +236,7 @@ defaultRunOptions =
     , apiPort = 4001
     , tlsCertPath = Nothing
     , tlsKeyPath = Nothing
+    , monitoringHost = localhost
     , monitoringPort = Nothing
     , hydraSigningKey = "hydra.sk"
     , hydraVerificationKeys = []
@@ -267,6 +269,7 @@ instance Semigroup RunOptions where
       , apiPort = o defaultRunOptions.apiPort base.apiPort cli.apiPort
       , tlsCertPath = o defaultRunOptions.tlsCertPath base.tlsCertPath cli.tlsCertPath
       , tlsKeyPath = o defaultRunOptions.tlsKeyPath base.tlsKeyPath cli.tlsKeyPath
+      , monitoringHost = o defaultRunOptions.monitoringHost base.monitoringHost cli.monitoringHost
       , monitoringPort = o defaultRunOptions.monitoringPort base.monitoringPort cli.monitoringPort
       , hydraSigningKey = o defaultRunOptions.hydraSigningKey base.hydraSigningKey cli.hydraSigningKey
       , hydraVerificationKeys = nub (base.hydraVerificationKeys <> cli.hydraVerificationKeys)
@@ -397,6 +400,7 @@ runOptionsParser =
     <*> apiPortParser
     <*> optional tlsCertPathParser
     <*> optional tlsKeyPathParser
+    <*> monitoringHostParser
     <*> optional monitoringPortParser
     <*> hydraSigningKeyFileParser
     <*> many hydraVerificationKeyFileParser
@@ -825,6 +829,17 @@ tlsKeyPathParser =
           \set, the API server will expect TLS connections (WSS/HTTPS)."
     )
 
+monitoringHostParser :: Parser IP
+monitoringHostParser =
+  option
+    auto
+    ( long "monitoring-host"
+        <> value "127.0.0.1"
+        <> metavar "IP"
+        <> showDefault
+        <> help "Listen address for monitoring and metrics via prometheus."
+    )
+
 monitoringPortParser :: Parser PortNumber
 monitoringPortParser =
   option
@@ -1111,6 +1126,7 @@ toArgs
     , apiPort
     , tlsCertPath
     , tlsKeyPath
+    , monitoringHost
     , monitoringPort
     , hydraSigningKey
     , hydraVerificationKeys
@@ -1130,6 +1146,7 @@ toArgs
       <> toWhichEtcd whichEtcd
       <> maybe [] (\cert -> ["--tls-cert", cert]) tlsCertPath
       <> maybe [] (\key -> ["--tls-key", key]) tlsKeyPath
+      <> ["--monitoring-host", show monitoringHost]
       <> ["--hydra-signing-key", hydraSigningKey]
       <> concatMap (\vk -> ["--hydra-verification-key", vk]) hydraVerificationKeys
       <> concatMap toArgPeer peers

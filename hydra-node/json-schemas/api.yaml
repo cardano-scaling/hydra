@@ -4283,6 +4283,7 @@ components:
         - listen
         - api-host
         - api-port
+        - monitoring-host
         - hydra-signing-key
         - hydra-verification-keys
         - peers
@@ -4334,6 +4335,10 @@ components:
         ledger-protocol-parameters:
           type: string
           description: Path to the JSON file containing Cardano protocol parameters used for the L2 ledger.
+        monitoring-host:
+          type: string
+          description: IP address the Prometheus metrics endpoint is bound to.
+          example: "127.0.0.1"
         monitoring-port:
           type: integer
           minimum: 0

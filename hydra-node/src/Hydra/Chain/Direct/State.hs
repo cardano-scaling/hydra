@@ -47,6 +47,7 @@ import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
 import Hydra.Contract.HeadTokens (headPolicyId, mkHeadTokenScript)
 import Hydra.Plutus (depositValidatorScript)
+import Hydra.Plutus.Extras.Time (posixToUTCTime)
 import Hydra.Tx (
   ConfirmedSnapshot (..),
   HeadId (..),
@@ -211,6 +212,8 @@ data IncrementTxError
   | CannotFindDepositOutputInIncrement {depositTxId :: TxId}
   | SnapshotMissingIncrementUTxO
   | SnapshotIncrementUTxOIsNull
+  | CannotDecodeDepositDatumInIncrement
+  | IncrementValidityExpired {currentSlot :: SlotNo, upperValiditySlot :: SlotNo}
   | CannotObserveDraftedDeposit
   | CannotDecodeHeadDatumInIncrement
   deriving stock (Show)
@@ -225,14 +228,66 @@ increment ::
   HeadParameters ->
   -- | Snapshot to increment with. Also names the deposit to claim.
   ConfirmedSnapshot Tx ->
-  -- | Valid until, must be before deadline.
+  -- | Valid until; the slot boundary must be at or before the deposit deadline.
   SlotNo ->
   Either IncrementTxError Tx
-increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot upperValiditySlot = do
+increment ctx spendableUTxO headIdentity headParameters incrementingSnapshot upperValiditySlot = do
+  (_, build) <- prepareIncrement ctx spendableUTxO headIdentity headParameters incrementingSnapshot
+  pure $ build upperValiditySlot
+
+-- | Resolve and validate an increment once, returning the deposit deadline and
+-- a builder that retains the exact deposit authorized by the snapshot.
+prepareIncrement ::
+  ChainContext ->
+  UTxO ->
+  (HeadSeed, HeadId) ->
+  HeadParameters ->
+  ConfirmedSnapshot Tx ->
+  Either IncrementTxError (UTCTime, SlotNo -> Tx)
+prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapshot = do
   seedTxIn <- headSeedToTxIn headSeed ?> InvalidHeadSeedInIncrement{headSeed}
   pid <- headIdToPolicyId headId ?> InvalidHeadIdInIncrement{headId}
   let utxoOfThisHead' = utxoOfThisHead pid spendableUTxO
   headUTxO <- UTxO.find (isScriptTxOut Head.validatorScript) utxoOfThisHead' ?> CannotFindHeadOutputInIncrement
+  (depositedOutput, deadline) <- resolveDepositToIncrement ctx spendableUTxO incrementingSnapshot
+  case utxoToCommit of
+    Nothing ->
+      Left SnapshotMissingIncrementUTxO
+    Just deposit
+      | UTxO.null deposit ->
+          Left SnapshotIncrementUTxOIsNull
+      | otherwise ->
+          Right
+            ( deadline
+            , \upperValiditySlot ->
+                incrementTx
+                  scriptRegistry
+                  ownVerificationKey
+                  (seedTxIn, headId)
+                  headParameters
+                  headUTxO
+                  sn
+                  depositedOutput
+                  upperValiditySlot
+                  sigs
+            )
+ where
+  Snapshot{utxoToCommit} = sn
+
+  (sn, sigs) =
+    case incrementingSnapshot of
+      ConfirmedSnapshot{snapshot, signatures} -> (snapshot, signatures)
+      _ -> (getSnapshot incrementingSnapshot, mempty)
+
+  ChainContext{ownVerificationKey, scriptRegistry} = ctx
+
+-- | Resolve the exact deposit authorized by a snapshot and its on-chain deadline.
+resolveDepositToIncrement ::
+  ChainContext ->
+  UTxO ->
+  ConfirmedSnapshot Tx ->
+  Either IncrementTxError ((TxIn, TxOut CtxUTxO), UTCTime)
+resolveDepositToIncrement ctx spendableUTxO incrementingSnapshot = do
   -- NOTE: the deposit is taken from the snapshot rather than passed in. The
   -- increment validator recomputes the signed commit hash from the deposit input
   -- this transaction spends, so a transaction spending any deposit other than the
@@ -250,33 +305,12 @@ increment ctx spendableUTxO (headSeed, headId) headParameters incrementingSnapsh
       )
       spendableUTxO
       ?> CannotFindDepositOutputInIncrement{depositTxId}
-  case utxoToCommit of
-    Nothing ->
-      Left SnapshotMissingIncrementUTxO
-    Just deposit
-      | UTxO.null deposit ->
-          Left SnapshotIncrementUTxOIsNull
-      | otherwise ->
-          Right $
-            incrementTx
-              scriptRegistry
-              ownVerificationKey
-              (seedTxIn, headId)
-              headParameters
-              headUTxO
-              sn
-              (depositedIn, depositedOut)
-              upperValiditySlot
-              sigs
+  (_, _, deadline) <-
+    observeDepositTxOut (toShelleyNetwork $ networkId ctx) depositedOut
+      ?> CannotDecodeDepositDatumInIncrement
+  pure ((depositedIn, depositedOut), posixToUTCTime deadline)
  where
-  Snapshot{utxoToCommit, depositTxId = snapshotDepositTxId} = sn
-
-  (sn, sigs) =
-    case incrementingSnapshot of
-      ConfirmedSnapshot{snapshot, signatures} -> (snapshot, signatures)
-      _ -> (getSnapshot incrementingSnapshot, mempty)
-
-  ChainContext{ownVerificationKey, scriptRegistry} = ctx
+  Snapshot{depositTxId = snapshotDepositTxId} = getSnapshot incrementingSnapshot
 
 -- | Build an increment transaction claiming a drafted (not yet submitted)
 -- deposit transaction against the current head output. The incrementing
