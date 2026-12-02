@@ -22,6 +22,10 @@ changes.
 - Cap increment transaction validity at the deposit deadline.
   [#2973](https://github.com/cardano-scaling/hydra/issues/2973)
 
+- Updated to cardano-node 11.2.1 and cardano-api 11.12.0.0. Migrated transaction
+  construction, balancing, signing and script evaluation to `Cardano.Api.Experimental`,
+  retaining Conway era.
+
 - Internal wallet outputs bellow min ADA are now rejected on tx construction.
 
 - **BREAKING** Switched to a new trusted CRS which bumps the maximum UTxO in the snapshot
