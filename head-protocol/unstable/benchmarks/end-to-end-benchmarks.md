@@ -13,7 +13,7 @@ Please note that these results are approximate  as they are currently produced f
 
 :::
 
-_Generated at_  2026-12-02 11:53:54.646421931 UTC
+_Generated at_  2026-12-02 12:10:45.825132867 UTC
 
 
 ## Baseline Scenario
@@ -24,17 +24,17 @@ _Generated at_  2026-12-02 11:53:54.646421931 UTC
 | -- | -- |
 | _Number of txs_ | 300 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 193.1 |
-| _P99_ | 197.0ms |
-| _P95_ | 196.7ms |
-| _P50_ | 193.4ms |
-| _Tx validation time p50 (ms)_ | 91.1 |
-| _End-to-end TPS_ | 1519.67 tx/s |
+| _Avg. Confirmation Time (ms)_ | 187.0 |
+| _P99_ | 189.8ms |
+| _P95_ | 189.5ms |
+| _P50_ | 187.4ms |
+| _Tx validation time p50 (ms)_ | 87.7 |
+| _End-to-end TPS_ | 1577.68 tx/s |
 | _Backlog drain time (s)_ | 0.2 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 10.13 /s |
+| _Snapshots per second_ | 10.52 /s |
 | _Avg txs per snapshot_ | 150.0 |
-| _Peak node RSS (MB)_ | 171.1 |
+| _Peak node RSS (MB)_ | 171.2 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -48,17 +48,17 @@ _Generated at_  2026-12-02 11:53:54.646421931 UTC
 | -- | -- |
 | _Number of txs_ | 900 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 1061.4 |
-| _P99_ | 1134.5ms |
-| _P95_ | 1133.2ms |
-| _P50_ | 1099.5ms |
-| _Tx validation time p50 (ms)_ | 365.7 |
-| _End-to-end TPS_ | 787.06 tx/s |
-| _Backlog drain time (s)_ | 1.1 |
+| _Avg. Confirmation Time (ms)_ | 1006.1 |
+| _P99_ | 1034.7ms |
+| _P95_ | 1023.5ms |
+| _P50_ | 1010.7ms |
+| _Tx validation time p50 (ms)_ | 388.9 |
+| _End-to-end TPS_ | 854.58 tx/s |
+| _Backlog drain time (s)_ | 1.0 |
 | _Snapshots observed_ | 3 |
-| _Snapshots per second_ | 2.62 /s |
+| _Snapshots per second_ | 2.85 /s |
 | _Avg txs per snapshot_ | 300.0 |
-| _Peak node RSS (MB)_ | 173.1 |
+| _Peak node RSS (MB)_ | 172.8 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |
@@ -72,17 +72,17 @@ Each client splits its funds into 1000 outputs (1-in 10-out), then holds that pl
 | -- | -- |
 | _Number of txs_ | 600 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 844.5 |
-| _P99_ | 939.2ms |
-| _P95_ | 938.3ms |
-| _P50_ | 933.8ms |
-| _Tx validation time p50 (ms)_ | 232.5 |
-| _End-to-end TPS_ | 635.59 tx/s |
+| _Avg. Confirmation Time (ms)_ | 830.3 |
+| _P99_ | 919.4ms |
+| _P95_ | 919.1ms |
+| _P50_ | 799.0ms |
+| _Tx validation time p50 (ms)_ | 240.1 |
+| _End-to-end TPS_ | 641.63 tx/s |
 | _Backlog drain time (s)_ | 0.9 |
 | _Snapshots observed_ | 3 |
-| _Snapshots per second_ | 3.18 /s |
+| _Snapshots per second_ | 3.21 /s |
 | _Avg txs per snapshot_ | 200.0 |
-| _Peak node RSS (MB)_ | 186.3 |
+| _Peak node RSS (MB)_ | 183.0 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1000 |
