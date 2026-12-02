@@ -359,6 +359,8 @@ record ClaimIOᶜ : Set where
   constructor mkClaimIOᶜ
   field
     tRecoverC        : Nat   -- the deposit datum's recover deadline (POSIXTime ms)
+    -- The node caps this bound at tRecoverC and rounds down to a slot boundary.
+    -- An exclusive bound at most the chain-tip slot plus one is rejected before submission.
     validityHiC      : Nat   -- the claim (increment) tx's upper validity bound (POSIXTime ms)
     depositCidC      : Nat   -- the deposit datum's head id, encoded as an Integer
     headCidC         : Nat   -- the spent head's id, encoded as an Integer

@@ -216,6 +216,7 @@ library
     , http2
     , hydra-cardano-api
     , hydra-plutus
+    , hydra-plutus-extras
     , hydra-prelude
     , hydra-tx
     , io-classes                   >=0.3.0.0
