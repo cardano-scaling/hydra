@@ -109,8 +109,10 @@ end-to-end numbers to see where a round's time is spent.
 
 ## Runtime metrics (Prometheus)
 
-Enable `/metrics` with `--monitoring-port`. The endpoint binds before node
-initialization and its failure terminates the node. Scrape availability (`up`),
+Enable `/metrics` with `--monitoring-port`. The endpoint binds to `127.0.0.1`
+by default; use `--monitoring-host` to expose it on another interface. The
+endpoint binds before node initialization and its failure terminates the node.
+Scrape availability (`up`),
 chain synchronization (`hydra_node_synced`), network connectivity
 (`hydra_network_connected`) and protocol progress are separate signals.
 
@@ -311,7 +313,7 @@ alert checks each operation separately; it measures progress for that operation,
 not the age of individual concurrent API requests.
 
 Fanout operation failures are available by summing
-`hydra_chain_operation_failures_total{operation=~"fanout|partial_fanout|final_fanout"}`
+`hydra_chain_operation_failures_total{operation=~"fanout|partial_fanout|final_partial_fanout"}`
 without the `operation` label.
 
 Keep no-traffic windows empty instead of presenting them as zero latency. The

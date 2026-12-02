@@ -177,6 +177,7 @@ cliDefaultWarnings args yaml cli =
   catMaybes $
     [ check "--api-port" cli.apiPort yaml.apiPort defaultRunOptions.apiPort
     , check "--api-host" (show cli.apiHost :: String) (show yaml.apiHost) (show defaultRunOptions.apiHost)
+    , check "--monitoring-host" (show cli.monitoringHost :: String) (show yaml.monitoringHost) (show defaultRunOptions.monitoringHost)
     , check "--node-id" cli.nodeId yaml.nodeId defaultRunOptions.nodeId
     , check "--listen" (showHost cli.listen) (showHost yaml.listen) (showHost defaultRunOptions.listen)
     , check "--persistence-dir" cli.persistenceDir yaml.persistenceDir defaultRunOptions.persistenceDir

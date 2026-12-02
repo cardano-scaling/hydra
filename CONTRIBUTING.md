@@ -266,7 +266,8 @@ To perform a release of the next `<version>`:
    hashes can be obtained with `hydra-node --hydra-script-catalogue`.
 4. Update CHANGELOG.md by replacing `UNRELEASED` with a date in
    [ISO8601](https://en.wikipedia.org/wiki/ISO_8601) and prepare contents.
-5. Run `./release.sh <version>`.
+5. Run `./release.sh <version>`. This updates the package, API, demo, and
+   tutorial versions.
 6. Check if all the bumped versions are correct. In particular, whether the demo
    and tutorial would still work given the changelog. If everything is fine,
    push the branches `master`, `release` and the `<version>` tag.

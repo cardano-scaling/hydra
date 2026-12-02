@@ -82,6 +82,8 @@ _: {
 
         hydra-agda = { };
 
+        hydra-cardano-api = { };
+
         hydra-plutus-extras = { };
 
         hydra-tx = { fixtures = [ "hydra-tx/golden" ]; };

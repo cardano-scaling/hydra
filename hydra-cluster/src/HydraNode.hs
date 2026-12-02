@@ -659,6 +659,7 @@ prepareHydraNode chainConfig workDir hydraNodeId hydraSKey hydraVKeys nodePorts 
       , apiPort
       , tlsCertPath = Nothing
       , tlsKeyPath = Nothing
+      , monitoringHost = "0.0.0.0"
       , monitoringPort = Just monitoringPort
       , hydraSigningKey
       , hydraVerificationKeys

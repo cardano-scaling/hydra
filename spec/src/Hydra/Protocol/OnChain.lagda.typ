@@ -471,6 +471,13 @@ shown — the appendix is reserved for the machine-checked theorem statements
 (@sec:onchain-theorems, @sec:offchain-theorems, @sec:security-theorems), and the
 trust base is inventoried in prose in @sec:assumption-inventory.
 
+Fee funding and collateral selection are implementation obligations outside these
+validity bundles. The node wallet selects an ada-only output for fees and
+collateral, and an ada-only seed for Init; it does not construct a collateral
+return. Token-bearing wallet outputs are excluded from that selection. Cardano
+ledger validation, including collateral and whole-transaction value conservation,
+is tested separately from the protocol's script conditions.
+
 == Init transaction <sec:init-tx>
 
 The $mtxInit$ transaction creates a head instance and establishes the initial
@@ -794,6 +801,13 @@ recoverValid : Context → DepositDatum → ℕ → Set
 recoverValid = RecoverValid
 ```
 
+The node constructs an increment's upper validity bound as the earlier of the
+claimed deposit's deadline and chain time plus the smaller of the contestation
+period and 200 seconds. Conversion to a slot rounds down, preserving
+$txValidityMax <= t_(sans("recover"))$. Construction fails if the resulting
+exclusive upper bound is at most the chain-tip slot plus one, leaving no
+valid slot for inclusion after the tip.
+
 The Claim arm's own checks - the head binding and the before-deadline check, the
 two checks $nuDeposit$ performs that $nuHead$ does not - form the `ClaimValid`
 bundle, consumed by the joint claim obligation stated in @sec:increment-tx.
@@ -808,9 +822,10 @@ depositClaimedBy _ _ = ⊥
 -- `claim` only if (i) it is consumed by an increment of ITS OWN head -- the deposit datum's `cid`
 -- equals the head datum `hd` being spent in the same transaction (deposit.ak
 -- `expect_increment_redeemer(self, datum.head_id)`, modelled here as `depositClaimedBy`), and (ii) the
--- transaction is posted strictly BEFORE the recover deadline (deposit.ak `before_deadline`:
--- txValidityMax ≤ tRecover). These are the two checks νDeposit performs that νHead does NOT; the
--- "spent with the Increment redeemer" half is enforced head-side by `incrementValid`/`depositSpentOK`.
+-- transaction's upper validity bound is at or before the recover deadline (deposit.ak
+-- `before_deadline`: txValidityMax ≤ tRecover). These are the two checks νDeposit performs that
+-- νHead does NOT; the "spent with the Increment redeemer" half is enforced head-side by
+-- `incrementValid`/`depositSpentOK`.
 -- (claim carries no payload, so `claimValid` takes the head datum directly rather than via a redeemer.)
 record ClaimValid (ctx : Context) (dd : DepositDatum) (hd : HeadDatum) : Set where
   constructor mkClaimValid
