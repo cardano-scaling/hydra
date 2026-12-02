@@ -129,6 +129,13 @@ spec = parallel $
         _ ->
           failure "expected help output"
 
+    it "parses --monitoring-host option given valid IP addresses" $ do
+      []
+        `shouldParse` Run defaultRunOptions{monitoringHost = "127.0.0.1"}
+      ["--monitoring-host", "0.0.0.0"]
+        `shouldParse` Run defaultRunOptions{monitoringHost = "0.0.0.0"}
+      shouldNotParse ["--monitoring-host", "not-an-ip"]
+
     it "parses --monitoring-port option given valid port number" $ do
       []
         `shouldParse` Run defaultRunOptions{monitoringPort = Nothing}

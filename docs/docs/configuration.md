@@ -48,6 +48,7 @@ node-id: "1"
 listen: "127.0.0.1:5001"
 advertise: "127.0.0.1:5001"
 api-port: 4001
+monitoring-host: "127.0.0.1"
 monitoring-port: 6001
 hydra-signing-key: "alice.sk"
 peers:
@@ -77,7 +78,7 @@ chain:
 
 The self entry (`127.0.0.1:5001` here) carries keys like every other peer — those keys are simply ignored for the self entry, which lets you copy the same `peers:` block into `bob.yaml` and `carol.yaml` and only change the top-level fields.
 
-`bob.yaml` and `carol.yaml` follow the same structure — change `node-id`, `listen`/`advertise`, `api-port`, `monitoring-port`, `hydra-signing-key`, `persistence-dir`, and `cardano-signing-key`.
+`bob.yaml` and `carol.yaml` follow the same structure — change `node-id`, `listen`/`advertise`, `api-port`, `monitoring-host`/`monitoring-port`, `hydra-signing-key`, `persistence-dir`, and `cardano-signing-key`.
 
 #### Mirror nodes
 
@@ -106,6 +107,7 @@ node-id: "1-mirror"
 listen: "127.0.0.1:5004"
 advertise: "127.0.0.1:5004"
 api-port: 4004
+monitoring-host: "127.0.0.1"
 monitoring-port: 6004
 hydra-signing-key: "alice.sk"          # same Hydra key as the primary alice node
 peers:
@@ -526,6 +528,7 @@ The response mirrors the YAML config file format (kebab-case keys, same hierarch
   "listen": "127.0.0.1:5001",
   "api-host": "127.0.0.1",
   "api-port": 4001,
+  "monitoring-host": "127.0.0.1",
   "quiet": false,
   "hydra-signing-key": "/abs/path/to/alice.sk",
   "hydra-verification-keys": ["/abs/path/to/bob.vk"],

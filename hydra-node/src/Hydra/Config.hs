@@ -177,6 +177,7 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
     , "api-port"
     , "tls-cert"
     , "tls-key"
+    , "monitoring-host"
     , "monitoring-port"
     , "hydra-signing-key"
     , "hydra-verification-keys"
@@ -206,6 +207,8 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
   apiPort <- o .:? "api-port" .!= (4001 :: PortNumber)
   tlsCertPath <- o .:? "tls-cert"
   tlsKeyPath <- o .:? "tls-key"
+  monitoringHostStr <- o .:? "monitoring-host" .!= ("127.0.0.1" :: String)
+  monitoringHost <- parseIP "monitoring-host" monitoringHostStr
   monitoringPort <- o .:? "monitoring-port"
   hydraSigningKey <- o .:? "hydra-signing-key" .!= "hydra.sk"
   persistenceDir <- o .:? "persistence-dir" .!= "./"
@@ -230,6 +233,7 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
       , apiPort
       , tlsCertPath
       , tlsKeyPath
+      , monitoringHost
       , monitoringPort
       , hydraSigningKey
       , hydraVerificationKeys
@@ -519,6 +523,7 @@ renderConfig opts =
     , "listen" .= showHost opts.listen
     , "api-host" .= (show opts.apiHost :: Text)
     , "api-port" .= opts.apiPort
+    , "monitoring-host" .= (show opts.monitoringHost :: Text)
     , "hydra-signing-key" .= opts.hydraSigningKey
     , "hydra-verification-keys" .= opts.hydraVerificationKeys
     , "peers" .= map showHost opts.peers
