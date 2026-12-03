@@ -287,9 +287,11 @@ To perform a release of the next `<version>`:
 
 We use self-hosted GitHub runners to run the smoke-tests specifically.
 
-The configuration for our runners is over on the [hydra-explorer](https://github.com/cardano-scaling/hydra-explorer) repo.
+The configuration for our runners is over on the
+[hydra-explorer](https://github.com/cardano-scaling/hydra-explorer) repo.
 
-You may need to change a token; you can find instructions for that here: <https://github.com/cardano-scaling/hydra-explorer/tree/main/secrets>
+You may need to change a token; you can find instructions for that here:
+<https://github.com/cardano-scaling/hydra-explorer/tree/main/secrets>
 
 You can check the status with:
 
@@ -301,6 +303,14 @@ Note that we have _two_ runners, because we assume that you're running
 independent smoke tests; i.e. on preview and preprod, for example, at the same
 time. They are _not_ isolated and would otherwise conflict.
 
+Note that GitHub seems to update it's requirement for runners constantly, so
+you often need to first upgrade the nixpkgs ref for runners on the hydra-explorer repo like:
+
+```
+nix flake update unstableNixpkgs
+```
+
+Then do `just deploy` again.
 
 ## Communication
 
