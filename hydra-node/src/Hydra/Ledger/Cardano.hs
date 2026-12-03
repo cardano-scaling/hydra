@@ -54,13 +54,13 @@ cardanoLedger globals ledgerEnv =
  where
   -- NOTE(SN): See full note on 'applyTx' why we only have a single transaction
   -- application here.
-  applyTransactions slot = go
+  applyTransactions slot initial txs = unStrictUTxO <$> go (strictUTxO initial) txs
    where
     go utxo = \case
       [] -> Right utxo
-      (tx : txs) -> do
+      (tx : remaining) -> do
         utxo' <- applyTx slot utxo tx
-        go utxo' txs
+        go utxo' remaining
 
   -- TODO(SN): Pre-validate transactions to get less confusing errors on
   -- transactions which are not expected to work on a layer-2
@@ -72,7 +72,7 @@ cardanoLedger globals ledgerEnv =
   -- got confused why a sequence of transactions worked but sequentially applying
   -- single transactions didn't. This was because of this not-keeping the'DPState'
   -- as described above.
-  applyTx slot utxo tx =
+  applyTx slot strict tx =
     withLedgerState slot utxo tx $ \env' memPoolState ->
       case Ledger.applyTxWithFullValidation globals env' memPoolState (toLedgerTx tx) of
         Left err ->
@@ -99,8 +99,9 @@ cardanoLedger globals ledgerEnv =
                       <> show reusedNames
                 )
           | otherwise ->
-              Right . forceNewEntries utxo . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
+              Right . forceNewEntries strict . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
    where
+    utxo = unStrictUTxO strict
     ledgerTx = toLedgerTx tx
 
     -- One lookup per produced output avoids traversing the head's UTxO set
