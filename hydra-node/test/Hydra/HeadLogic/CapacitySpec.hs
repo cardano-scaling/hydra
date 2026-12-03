@@ -11,6 +11,7 @@ import Hydra.Prelude hiding (local)
 import Test.Hydra.HeadLogic.Interpreter (evaluateResult, testInterpreterConfig)
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
 
+import Data.Aeson qualified as Aeson
 import Data.Map.Strict qualified as Map
 import Data.Sequence qualified as Seq
 import Data.Set qualified as Set
@@ -19,7 +20,8 @@ import Hydra.Agda.OffChainReference qualified as Agda
 import Hydra.HeadLogic.Error (LogicError (RequireFailed, SideLoadSnapshotFailed), RequirementFailure (ReqSnUTxOSetTooLarge), SideLoadRequirementFailure (SideLoadUTxOSetTooLarge))
 import Hydra.HeadLogic.Input (Input (ClientInput, NetworkInput))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
-import Hydra.HeadLogic.Limits (SnapshotLimits (..))
+import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Limits qualified as Limits
 import Hydra.HeadLogic.Outcome (Effect (NetworkEffect), Outcome (Continue, Error), StateChanged (DecommitInvalid, DecommitRecorded, SnapshotRequestDecided, SnapshotRequested))
 import Hydra.HeadLogic.Rules.Coordinated (sendSnapshot)
 import Hydra.HeadLogic.Rules.Environment (RuleEnvironment (snapshotLimits))
@@ -35,7 +37,10 @@ import Hydra.Node.HeadLogic.Configuration qualified as Configuration
 import Hydra.Node.State (Deposit (..), DepositStatus (Active), NodeState (headState), PendingDeposits, initialChainTime)
 import Hydra.Tx (HeadId (UnsafeHeadId), applyTxTo, txId)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..), maxAccumulatorSize)
+import Hydra.Tx.Accumulator qualified as Accumulator
+import Hydra.Tx.Crypto (getSignableRepresentation)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (..))
+import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError (..), admitSnapshot)
 import Test.Hydra.HeadLogic.Capacity qualified as Capacity
 import Test.Hydra.HeadLogic.Scenario qualified as Scenario
 import Test.Hydra.Ledger.Simple (utxoRef, utxoRefs)
@@ -43,6 +48,44 @@ import Test.Hydra.Tx.Fixture (alice, testHeadId)
 
 spec :: Spec
 spec = describe "snapshot capacity" $ do
+  describe "snapshot admission" $ do
+    it "agrees with Agda for all pending field combinations" $
+      forM_ [(commit, deposit, decommit) | commit <- [False, True], deposit <- [False, True], decommit <- [False, True]] $ \(commit, deposit, decommit) -> do
+        let raw =
+              Scenario.initialSnapshot
+                { utxoToCommit = if commit then Just (utxoRef 2) else Nothing
+                , depositTxId = if deposit then Just 1 else Nothing
+                , utxoToDecommit = if decommit then Just (utxoRef 3) else Nothing
+                }
+            tag :: Snapshot tx -> Integer
+            tag Snapshot{utxoToCommit, utxoToDecommit}
+              | isJust utxoToCommit = 1
+              | isJust utxoToDecommit = 2
+              | otherwise = 0
+        (tag <$> rightToMaybe (admitSnapshot raw)) `shouldBe` Agda.pendingActionShapeRef commit deposit decommit
+    it "counts the source UTxO even when an incoming cache describes an empty set" $ do
+      let raw = Scenario.initialSnapshot{utxo = utxoRefs [1 .. fromIntegral maxAccumulatorSize + 1]}
+      void (admitSnapshot raw) `shouldBe` Left (SnapshotCapacityExceeded $ AccumulatorTooLarge (maxAccumulatorSize + 1) maxAccumulatorSize)
+    it "rejects incomplete or simultaneous pending actions" $ do
+      let base = Scenario.initialSnapshot
+      forM_
+        [ base{utxoToCommit = Just $ utxoRef 1}
+        , base{depositTxId = Just 1}
+        , base{utxoToCommit = Just $ utxoRef 1, depositTxId = Just 1, utxoToDecommit = Just $ utxoRef 2}
+        ]
+        $ \raw -> void (admitSnapshot raw) `shouldBe` Left InconsistentPendingAction
+    it "keeps historical decoding separate from live admission" $ do
+      let historical = Scenario.initialSnapshot{utxoToCommit = Just $ utxoRef 1}
+      case Aeson.fromJSON (Aeson.toJSON historical) of
+        Aeson.Error err -> error (toText err)
+        Aeson.Success (decoded :: Snapshot SimpleTx) -> void (admitSnapshot decoded) `shouldBe` Left InconsistentPendingAction
+    it "binds signing bytes to the UTxO even when a raw record has stale caches" $ do
+      let raw = Scenario.initialSnapshot{utxo = utxoRef 1}
+          fresh = raw{accumulator = Accumulator.buildFromUTxO (utxoRef 1), appliedAccumulator = Accumulator.buildFromUTxO (utxoRef 1)}
+      parsed <- either (fail . show) pure $ admitSnapshot raw
+      getSignableRepresentation parsed `shouldBe` getSignableRepresentation fresh
+      Accumulator.accumulatorSize parsed.accumulator `shouldBe` 1
+
   it "confirms the independent merge after pruning" $ do
     Capacity.capacityRegression `shouldSatisfy` isRight
 
@@ -52,7 +95,7 @@ spec = describe "snapshot capacity" $ do
       isRight (checkSnapshotCapacity @SimpleTx cardanoSnapshotLimits (padding 3 <> refs a) (Just $ refs c) (Just $ refs d))
         `shouldBe` Agda.capacityFitsRef 3 a c d
     forM_ [(limit, a, c, d) | limit <- [0 .. 4], a <- subsequences [1, 2], c <- subsequences [2, 3], d <- subsequences [3, 4]] $ \(limit, a, c, d) ->
-      isRight (checkSnapshotCapacity @SimpleTx (SnapshotLimits limit) (refs a) (Just $ refs c) (Just $ refs d))
+      isRight (checkSnapshotCapacity @SimpleTx (testLimits limit) (refs a) (Just $ refs c) (Just $ refs d))
         `shouldBe` Agda.capacityFitsRef (toInteger limit) a c d
     forM_ [(a, b) | a <- [maxAccumulatorSize - 1 .. maxAccumulatorSize + 1], b <- [maxAccumulatorSize - 1 .. maxAccumulatorSize + 1]] $ \(a, b) ->
       isRight (checkSnapshotCapacity @SimpleTx cardanoSnapshotLimits mempty (Just $ refs [1 .. toInteger a]) (Just $ refs [1 .. toInteger b]))
@@ -60,7 +103,7 @@ spec = describe "snapshot capacity" $ do
 
   it "agrees with Agda selection and pruning at configured and deployed limits" $
     forM_ [(padded, limit, commit, txs) | padded <- [False, True], limit <- [3, 4], commit <- [[], [8]], 3 + length commit <= limit, txs <- concatMap (`replicateM` palette) [0 .. 3]] $ \(padded, limit, commit, txs) -> do
-      let limits = if padded then cardanoSnapshotLimits else SnapshotLimits limit
+      let limits = if padded then cardanoSnapshotLimits else testLimits limit
           active = (if padded then padding limit else mempty) <> refs [1, 2, 3]
           base = Scenario.initialSnapshot{utxo = active}
           held = refs commit
@@ -98,18 +141,18 @@ spec = describe "snapshot capacity" $ do
               )
         received = aggregateState Scenario.initialNode $ run cardanoSnapshotLimits Scenario.initialNode (NetworkInput 0 $ ReceivedMessage alice $ ReqTx split)
         request = NetworkInput 0 $ ReceivedMessage alice $ ReqSn 0 1 [txId split] Nothing Nothing
-    run (SnapshotLimits 1) received request `shouldBe` Error (RequireFailed $ ReqSnUTxOSetTooLarge 2 1)
-    run (SnapshotLimits 2) received request `shouldSatisfy` \case Continue _ effects -> any (\case NetworkEffect AckSn{} -> True; _ -> False) effects; _ -> False
+    run (testLimits 1) received request `shouldBe` Error (RequireFailed $ ReqSnUTxOSetTooLarge 2 1)
+    run (testLimits 2) received request `shouldSatisfy` \case Continue _ effects -> any (\case NetworkEffect AckSn{} -> True; _ -> False) effects; _ -> False
     forM_ (inputs split) $ \input -> do
-      run (SnapshotLimits 1) Scenario.initialNode input `shouldSatisfy` rejectedDecommit
-      run (SnapshotLimits 2) Scenario.initialNode input `shouldSatisfy` (not . rejectedDecommit)
+      run (testLimits 1) Scenario.initialNode input `shouldSatisfy` rejectedDecommit
+      run (testLimits 2) Scenario.initialNode input `shouldSatisfy` (not . rejectedDecommit)
 
   it "checks configured side-load limits at ingress and before the core forces snapshot evidence" $ do
     let snapshot = Scenario.initialSnapshot{confirmed = error "side-load guard forces snapshot payload"}
         input = Client.SideLoadSnapshot $ ConfirmedSnapshot snapshot (error "side-load guard forces certificate")
         config = Configuration.interpreterConfig (Scenario.environment 0) simpleLedger
-        rules = (Configuration.ruleEnvironment $ Scenario.environment 0){snapshotLimits = SnapshotLimits 0}
-    void (Client.validateClientInputWith (SnapshotLimits 0) input) `shouldBe` Left (AccumulatorTooLarge 1 0)
+        rules = (Configuration.ruleEnvironment $ Scenario.environment 0){snapshotLimits = testLimits 0}
+    void (Client.validateClientInputWith (testLimits 0) input) `shouldBe` Left (AccumulatorTooLarge 1 0)
     void (Client.validateClientInput input) `shouldBe` Right ()
     Interpreter.runProgram
       config
@@ -227,3 +270,6 @@ spec = describe "snapshot capacity" $ do
   rejectedDecommit = \case
     Continue [DecommitInvalid{}] [] -> True
     _ -> False
+
+testLimits :: Int -> SnapshotLimits
+testLimits = fromMaybe (error "Invalid test snapshot limit") . Limits.snapshotLimits

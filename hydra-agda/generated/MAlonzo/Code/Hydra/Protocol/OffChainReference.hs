@@ -1991,3 +1991,36 @@ d_safe'45'close'45'rejects'45'native'45'assets_972 = erased
 d_safe'45'close'45'retains'45'selected'45'snapshot_976 ::
   Integer -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_safe'45'close'45'retains'45'selected'45'snapshot_976 = erased
+-- Hydra.Protocol.OffChainReference.pendingActionShapeRef
+hsPendingActionShapeRef ::
+  Bool ->
+  Bool ->
+  Bool -> MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10 () Integer
+hsPendingActionShapeRef = coe d_pendingActionShapeRef_978
+d_pendingActionShapeRef_978 ::
+  Bool -> Bool -> Bool -> Maybe Integer
+d_pendingActionShapeRef_978 v0 v1 v2
+  = if coe v0
+      then if coe v1
+             then if coe v2
+                    then coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
+                    else coe
+                           MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe (1 :: Integer))
+             else coe
+                    seq (coe v2) (coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18)
+      else (if coe v1
+              then coe
+                     seq (coe v2) (coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18)
+              else (if coe v2
+                      then coe
+                             MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe (2 :: Integer))
+                      else coe
+                             MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe (0 :: Integer))))
+-- Hydra.Protocol.OffChainReference.orphan-deposit-rejected
+d_orphan'45'deposit'45'rejected_980 ::
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_orphan'45'deposit'45'rejected_980 = erased
+-- Hydra.Protocol.OffChainReference.simultaneous-actions-rejected
+d_simultaneous'45'actions'45'rejected_982 ::
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_simultaneous'45'actions'45'rejected_982 = erased

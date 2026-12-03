@@ -1,11 +1,12 @@
 module Hydra.API.ClientInput where
 
-import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits, checkCommitmentCapacity)
-import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
+import Hydra.HeadLogic.Limits (SnapshotLimits, checkOutputCount)
 import Hydra.Prelude
 
-import Hydra.Tx (ConfirmedSnapshot, IsTx (..), Snapshot (..), TxIdType, getSnapshot)
+import Hydra.Tx (ConfirmedSnapshot (..), IsTx (..), Snapshot (..), TxIdType, combinedUTxO, getSnapshot)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge)
+import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError, admitSnapshot)
 
 data ClientInput tx
   = Init
@@ -37,42 +38,34 @@ instance IsTx tx => ToCBOR (ClientInput tx) where
 instance IsTx tx => FromCBOR (ClientInput tx) where
   fromCBOR = genericFromCBOR
 
--- | Reject a client input this node must not process, before it is queued.
---
--- SECURITY: 'SideLoadSnapshot' is the one client command carrying a whole
--- 'Snapshot', and decoding one rebuilds both of its accumulators from the
--- client-supplied UTxO sets ('Hydra.Tx.Snapshot.FromJSON'). That decode always
--- succeeds regardless of size -- the accumulators' commitment and hash are lazy
--- thunks -- and the over-capacity 'error' inside
--- 'Hydra.Tx.Accumulator.computeG1CommitmentBytes' then fires from wherever one
--- of those thunks is first forced. In the node that is not a single place:
---
---   * the tracer's 'ToJSON (Input tx)' in 'Hydra.Node.stepHydraNode', whose
---     encoding runs on the log writer thread and would take logging (and then,
---     once the log queue fills, the whole node) down with it;
---   * 'ToJSON (ClientMessage tx)' when a rejection echoes the offending input
---     back to WebSocket clients;
---   * 'getSignableRepresentation' during multisignature verification, on the
---     node's main loop, which has no handler for it.
---
--- None of these can be guarded individually, so the size is bounded here
--- instead: an oversized snapshot never enters the input queue, and the client
--- gets a 400 / 'InvalidInput' rather than a dead node. 'Hydra.HeadLogic' keeps
--- an independent backstop for the same invariant.
---
--- This must not force the accumulators, so it goes through
--- 'checkCommitmentCapacity' (an element-map fold) and never 'toJSON'
--- or 'Accumulator.getAccumulatorHash'.
+-- | Check live input and rebuild its snapshot caches before logging or queueing.
+parseClientInput :: IsTx tx => ClientInput tx -> Either SnapshotAdmissionError (ClientInput tx)
+parseClientInput input = case input of
+  SideLoadSnapshot (ConfirmedSnapshot snapshot signatures) -> do
+    admitted <- admitSnapshot snapshot
+    pure $ SideLoadSnapshot $ ConfirmedSnapshot admitted signatures
+  SideLoadSnapshot InitialSnapshot{} -> Right input
+  Init -> Right input
+  NewTx{} -> Right input
+  Recover{} -> Right input
+  Decommit{} -> Right input
+  Close -> Right input
+  SafeClose -> Right input
+  Contest -> Right input
+  Fanout -> Right input
+  PartialFanout{} -> Right input
+
+-- | A contextual capacity policy for the core. Physical capacity and pending
+-- action shape are parsed independently at the API boundary.
 validateClientInput :: IsTx tx => ClientInput tx -> Either AccumulatorTooLarge (ClientInput tx)
 validateClientInput = validateClientInputWith cardanoSnapshotLimits
 
--- | Apply the same non-forcing check with the limits supplied to the core.
-validateClientInputWith :: IsTx tx => SnapshotLimits -> ClientInput tx -> Either AccumulatorTooLarge (ClientInput tx)
+validateClientInputWith :: forall tx. IsTx tx => SnapshotLimits -> ClientInput tx -> Either AccumulatorTooLarge (ClientInput tx)
 validateClientInputWith limits = \case
   input@SideLoadSnapshot{snapshot} ->
-    let Snapshot{accumulator, appliedAccumulator} = getSnapshot snapshot
+    let Snapshot{utxo, utxoToCommit, utxoToDecommit} = getSnapshot snapshot
      in input
           <$ traverse_
-            (checkCommitmentCapacity limits)
-            [accumulator, appliedAccumulator]
+            (checkOutputCount limits . length . outputsOfUTxO @tx)
+            [combinedUTxO utxo Nothing utxoToDecommit, combinedUTxO utxo utxoToCommit Nothing]
   input -> Right input

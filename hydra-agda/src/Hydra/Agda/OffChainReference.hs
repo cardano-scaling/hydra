@@ -21,6 +21,7 @@ module Hydra.Agda.OffChainReference (
   settlementReservationRef,
   settlementUTxORef,
   selectCloseSnapshotRef,
+  pendingActionShapeRef,
   reservationHeldRef,
   retainReservationRef,
   decommitAdmissionRef,
@@ -119,6 +120,11 @@ import MAlonzo.Code.Hydra.Protocol.OffChainReference (
   HsTrackedPhase (..),
  )
 import MAlonzo.Code.Hydra.Protocol.OffChainReference qualified as M
+
+-- | Parse the presence of commit outputs, deposit identity and decommit outputs.
+-- Tags are no action = 0, commit = 1, decommit = 2.
+pendingActionShapeRef :: Bool -> Bool -> Bool -> Maybe Integer
+pendingActionShapeRef = M.hsPendingActionShapeRef
 
 -- | Extracted decidable deposit-status decision of the §6 @tick@ handler: given a deposit's
 -- @created@ and @deadline@ times, the expiry period @T_deposit@, the activation period
