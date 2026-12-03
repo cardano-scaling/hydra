@@ -3,6 +3,7 @@
 -- | A scripted lifecycle, with observable faults, rather than a throughput run.
 module Bench.Lifecycle where
 
+import Bench.Counts (PositiveCount, positiveCount)
 import Hydra.Prelude
 
 import Bench.EndToEnd (withDatasetCluster)
@@ -31,7 +32,7 @@ import System.Timeout qualified as Timeout
 
 data LifecycleSettings = LifecycleSettings
   { phaseSeconds :: Natural
-  , peerPauseSeconds :: Natural
+  , peerPauseSeconds :: PositiveCount
   , transactionIntervalMs :: Natural
   , metricsShowcase :: Bool
   }
@@ -41,11 +42,7 @@ data LifecycleSettings = LifecycleSettings
 -- timeline that remains available when a run fails or is interrupted.
 runLifecycle :: Int -> NominalDiffTime -> LifecycleSettings -> FilePath -> Dataset -> IO ()
 runLifecycle firstNode timeoutSeconds settings workDir dataset@Dataset{clientDatasets} = do
-  when (length clientDatasets /= 3) $ fail "The peer-disappearance scenario requires three participants"
-  when (peerPauseSeconds settings == 0) $ fail "--peer-pause-seconds must be positive"
-  chain <- case clientDatasets of
-    ClientDataset{txSequence} : _ | length txSequence >= 3 -> pure txSequence
-    _ -> fail "The lifecycle scenario requires at least three transactions"
+  (before, faultTx, after) <- either fail pure $ parseLifecycleTransactions clientDatasets
   withFile (workDir </> "timeline.jsonl") WriteMode $ \journal -> do
     hSetBuffering journal LineBuffering
     started <- getMonotonicTime
@@ -77,10 +74,6 @@ runLifecycle firstNode timeoutSeconds settings workDir dataset@Dataset{clientDat
           let clients = toList nodes
               leader = head nodes
               peer = last nodes
-              (before, remaining) = splitAt (length chain `div` 2) chain
-          (faultTx, after) <- case remaining of
-            tx : txs -> pure (tx, txs)
-            [] -> fail "Missing transaction for the peer fault"
           let targets =
                 [ object ["targets" .= [hostname (apiHost c) <> ":" <> show p], "labels" .= object ["node" .= (show (hydraNodeId c) :: Text)]]
                 | c <- clients
@@ -110,7 +103,7 @@ runLifecycle firstNode timeoutSeconds settings workDir dataset@Dataset{clientDat
                 guard $ v ^? key "transactionId" == Just (toJSON $ txId faultTx)
             event "peer-disappearance" "observed" "The remaining participants received and validated the transaction"
             result <-
-              Timeout.timeout (fromIntegral (peerPauseSeconds settings) * 1_000_000) $
+              Timeout.timeout (positiveCount (peerPauseSeconds settings) * 1_000_000) $
                 let go = waitNext leader >>= maybe go pure . confirms faultTx
                  in go
             when (isJust result) $ fail "A transaction confirmed while a signing participant was suspended"
@@ -287,3 +280,19 @@ selectiveFanout event hold deadline clients = do
     guard $ v ^? key "tag" == Just "HeadIsFinalized"
     finalized <- v ^? key "finalizedUTxO"
     pure $ length (finalized ^.. members)
+
+-- | Retain the transaction used for the fault instead of checking a length and
+-- later recovering it with another partial list operation.
+parseLifecycleTransactions :: [ClientDataset] -> Either String ([Tx], Tx, [Tx])
+parseLifecycleTransactions = \case
+  [ClientDataset{txSequence = chain@(_ : _ : _ : _)}, _, _] ->
+    case splitAt (length chain `div` 2) chain of
+      (before, tx : after) -> Right (before, tx, after)
+      (_, []) -> Left "The lifecycle scenario requires at least three transactions"
+  [ClientDataset{txSequence = []}, _, _] -> Left "The lifecycle scenario requires at least three transactions"
+  [ClientDataset{txSequence = [_]}, _, _] -> Left "The lifecycle scenario requires at least three transactions"
+  [ClientDataset{txSequence = [_, _]}, _, _] -> Left "The lifecycle scenario requires at least three transactions"
+  [] -> Left "The peer-disappearance scenario requires three participants"
+  [_] -> Left "The peer-disappearance scenario requires three participants"
+  [_, _] -> Left "The peer-disappearance scenario requires three participants"
+  _ : _ : _ : _ : _ -> Left "The peer-disappearance scenario requires three participants"

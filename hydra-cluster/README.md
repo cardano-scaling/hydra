@@ -235,6 +235,12 @@ The benchmark can be run in several modes:
 * `matrix`: Runs a scenario matrix over cluster sizes, UTxO shapes and incremental-ops modes, and writes a `scenarios.md` comparison page. With `--seed N`, cell i generates from seed N+i, so the matrix is reproducible across runs (CI pins this).
 * `demo`: Generates transactions against an already running network of cardano and hydra nodes. This can serve as a workload when testing network-resilience scenarios, such as packet loss or node failures. See [this CI workflow](https://github.com/cardano-scaling/hydra/blob/master/.github/workflows/network-test.yaml) for how it is used.
 
+Benchmark arguments reject invalid sizes before starting nodes. Transaction
+counts may be zero; cluster sizes must be between one and the protocol's maximum
+number of parties. Host and cluster-size lists must be non-empty. The lifecycle
+scenario needs at least three transactions, and plateau and peer-pause counts
+must be positive.
+
 ## Load modes and reported metrics
 
 Transactions are submitted either open-loop (the default: each client fires
