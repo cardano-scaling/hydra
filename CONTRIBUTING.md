@@ -283,6 +283,25 @@ To perform a release of the next `<version>`:
 
 [smoke-test]: https://github.com/cardano-scaling/hydra/actions/workflows/smoke-test.yaml
 
+#### GitHub Runners
+
+We use self-hosted GitHub runners to run the smoke-tests specifically.
+
+The configuration for our runners is over on the [hydra-explorer](https://github.com/cardano-scaling/hydra-explorer) repo.
+
+You may need to change a token; you can find instructions for that here: <https://github.com/cardano-scaling/hydra-explorer/tree/main/secrets>
+
+You can check the status with:
+
+```
+sudo systemctl status github-runner-explorer.service github-runner-explorer-2.service
+```
+
+Note that we have _two_ runners, because we assume that you're running
+independent smoke tests; i.e. on preview and preprod, for example, at the same
+time. They are _not_ isolated and would otherwise conflict.
+
+
 ## Communication
 
 We have several reporting and communication practices within the Hydra project.
