@@ -9,7 +9,7 @@ import Hydra.Prelude hiding (Down)
 
 import Brick
 import Brick.BChan (BChan, writeBChan)
-import Brick.Forms (Form (formState), allFieldsValid, editField, editShowableFieldWithValidate, handleFormEvent, newForm, updateFormState)
+import Brick.Forms (Form (formState), allFieldsValid, editField, handleFormEvent, newForm, updateFormState)
 import Brick.Widgets.List qualified as BrickList
 import Cardano.Api.UTxO qualified as UTxO
 import Control.Concurrent (forkIO)
@@ -41,6 +41,7 @@ import Hydra.TUI.Logging.Types (EventHistoryFilter (..), LogMessage (..), Severi
 import Hydra.TUI.Model
 import Hydra.TUI.RenderMessage (renderMessage, toLogMessage)
 import Hydra.TUI.Style (own)
+import Hydra.TUI.TransferAmount qualified as Amount
 import Hydra.Tx (IsTx (..), Snapshot (..))
 import Hydra.Tx.Crypto (getVerificationKey)
 import Lens.Micro ((^.), (^?), _Just)
@@ -569,11 +570,20 @@ handleVtyEventsOpen cardanoClient hydraClient chan utxo pendingIncrements e =
         EvKey KEnter [] -> do
           let utxoSelected@(_, TxOut{txOutValue = v}) = formState i
           let Coin lovelaceLimit = selectLovelace v
-          let limitAda = fromIntegral lovelaceLimit / 1_000_000 :: Double
-          let enteringAmountForm =
-                let field = editShowableFieldWithValidate id "amount (ADA)" (\n -> n > 0 && n <= limitAda)
-                 in newForm [field] limitAda
-          put EnteringAmount{utxoSelected, enteringAmountForm}
+          case Amount.fromLovelace lovelaceLimit of
+            Nothing -> liftIO $ writeBChan chan $ TxBuildError "Selected output has no ADA to send."
+            Just initialAmount -> do
+              let field =
+                    editField
+                      id
+                      "amount (ADA)"
+                      (Just 1)
+                      Amount.renderAmount
+                      (nonEmpty >=> Amount.parseAmount lovelaceLimit . head)
+                      (txt . fold)
+                      id
+                  enteringAmountForm = newForm [field] initialAmount
+              put EnteringAmount{utxoSelected, enteringAmountForm}
         _ -> zoom selectingUTxOFormL $ handleFormEvent (VtyEvent e)
     SelectingUTxOToDecommit i ->
       case e of
@@ -632,8 +642,7 @@ handleVtyEventsOpen cardanoClient hydraClient chan utxo pendingIncrements e =
         EvKey KEnter [] -> do
           case formState i of
             SelectAddress recipient -> do
-              let Coin lovelaceLimit = selectLovelace (txOutValue (snd utxoSelected))
-              let lovelaceAmount = adaToLovelace amountEntered lovelaceLimit
+              let lovelaceAmount = Amount.lovelace amountEntered
               case mkSimpleTx utxoSelected (recipient, lovelaceToValue $ Coin lovelaceAmount) (sk hydraClient) of
                 Left err -> liftIO $ writeBChan chan (TxBuildError $ "Could not build transaction: " <> show err)
                 Right tx -> do
@@ -669,8 +678,7 @@ handleVtyEventsOpen cardanoClient hydraClient chan utxo pendingIncrements e =
               liftIO $ writeBChan chan (TxBuildError "Invalid address.")
         EvKey KEnter [] -> do
           let recipient = formState i
-          let Coin lovelaceLimit = selectLovelace (txOutValue (snd utxoSelected))
-          let lovelaceAmount = adaToLovelace amountEntered lovelaceLimit
+          let lovelaceAmount = Amount.lovelace amountEntered
           case mkSimpleTx utxoSelected (recipient, lovelaceToValue $ Coin lovelaceAmount) (sk hydraClient) of
             Left err -> liftIO $ writeBChan chan (TxBuildError $ "Could not build transaction: " <> show err)
             Right tx -> do
@@ -771,17 +779,6 @@ mkFuelAddress cardanoClient fuelVk =
     (networkId cardanoClient)
     (PaymentCredentialByKey $ verificationKeyHash fuelVk)
     NoStakeAddress
-
--- | Convert a user-entered ADA amount to lovelace. The TUI accepts amounts
--- as 'Double' for usability (typing decimals), so any precision finer than
--- one lovelace is silently rounded. 'Double' represents integers exactly up
--- to 2^53 lovelace (~9e15), well above any realistic UTxO value, so the
--- only practical loss is sub-lovelace fractional input from the user. The
--- 'min' clamp defends against floating-point overshoot of the form
--- validator's upper bound.
-adaToLovelace :: Double -> Integer -> Integer
-adaToLovelace ada lovelaceLimit =
-  min lovelaceLimit (round (ada * 1_000_000))
 
 setPendingAction :: Vty.Event -> EventM Name RootState ()
 setPendingAction e = do

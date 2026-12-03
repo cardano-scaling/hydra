@@ -48,6 +48,7 @@ import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, 
 import Hydra.TUI (runWithVty)
 import Hydra.TUI.Drawing.Utils (renderTime)
 import Hydra.TUI.Options (Options (..))
+import Hydra.TUI.TransferAmount qualified as Amount
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, toNominalDiffTime)
 import Hydra.Tx.Crypto (getVerificationKey)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
@@ -73,6 +74,19 @@ tuiDepositPeriod = 10
 
 spec :: Spec
 spec = do
+  describe "transfer amount parsing" $ do
+    forM_ ["0", "0.0000004", "0.0000006", "-1", "NaN", "Infinity", "1.000001"] $ \text ->
+      it ("rejects an invalid or out-of-balance amount: " <> toString text) $
+        Amount.parseAmount 1000000 text `shouldBe` Nothing
+    it "retains exactly one lovelace" $
+      (Amount.lovelace <$> Amount.parseAmount 1000000 "0.000001") `shouldBe` Just 1
+    it "accepts harmless trailing zeroes" $
+      (Amount.lovelace <$> Amount.parseAmount 1000000 "1.0000000") `shouldBe` Just 1000000
+    it "preserves balances beyond floating point integer precision" $ do
+      let limit = 9007199254740993
+      (Amount.lovelace <$> Amount.parseAmount limit "9007199254.740993") `shouldBe` Just limit
+      Amount.parseAmount limit "9007199254.740994" `shouldBe` Nothing
+
   context "end-to-end smoke tests" $ do
     it "can quit before connected" $
       setupBadHostNodeAndTUI $ \TUITest{sendInputEvent, shouldRender, shouldNotRender} -> do
