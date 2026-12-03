@@ -216,6 +216,7 @@ benchmark bench-e2e
   main-is:            Main.hs
   type:               exitcode-stdio-1.0
   other-modules:
+    Bench.Counts
     Bench.EndToEnd
     Bench.Lifecycle
     Bench.Options

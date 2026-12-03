@@ -391,6 +391,21 @@ getMetrics HydraClient{hydraNodeId, apiHost = Host{hostname}, monitoringPort} = 
       Req.bsResponse
       (Req.port (fromIntegral metricsPort))
 
+-- | The two identities for one cluster node travel together.
+data NodeKeys = NodeKeys (VerificationKey PaymentKey, Secret (SigningKey PaymentKey)) (Secret (SigningKey HydraKey))
+
+parseNodeKeys :: [(VerificationKey PaymentKey, Secret (SigningKey PaymentKey))] -> [Secret (SigningKey HydraKey)] -> Either String (NonEmpty NodeKeys)
+parseNodeKeys [] [] = Left "Cannot run a cluster with 0 number of nodes"
+parseNodeKeys (cardano : cs) (hydra : hs) = (NodeKeys cardano hydra :|) <$> pairRest cs hs
+ where
+  pairRest :: [(VerificationKey PaymentKey, Secret (SigningKey PaymentKey))] -> [Secret (SigningKey HydraKey)] -> Either String [NodeKeys]
+  pairRest [] [] = Right []
+  pairRest (c : moreC) (h : moreH) = (NodeKeys c h :) <$> pairRest moreC moreH
+  pairRest [] (_ : _) = Left "Not matching number of cardano/hydra keys"
+  pairRest (_ : _) [] = Left "Not matching number of cardano/hydra keys"
+parseNodeKeys [] (_ : _) = Left "Not matching number of cardano/hydra keys"
+parseNodeKeys (_ : _) [] = Left "Not matching number of cardano/hydra keys"
+
 -- * Start / connect to a cluster of nodes
 
 -- XXX: The two lists need to be of same length. Also the verification keys can
@@ -432,58 +447,48 @@ withHydraClusterWith ::
   (NonEmpty HydraClient -> IO a) ->
   IO a
 withHydraClusterWith mQueryParams mapOptions tracer timing workDir nodeSocket firstNodeId allKeys hydraKeys hydraScriptsTxId action = do
-  when (clusterSize == 0) $
-    failure "Cannot run a cluster with 0 number of nodes"
-  when (length allKeys /= length hydraKeys) $
-    failure "Not matching number of cardano/hydra keys"
-
-  forM_ (zip allKeys allNodeIds) $ \((vk, sk), ix) -> do
+  nodeKeys <- either failure pure $ parseNodeKeys allKeys hydraKeys
+  let firstKeys :| remainingKeys = nodeKeys
+      numbered = (firstNodeId, firstKeys) :| zip [firstNodeId + 1 ..] remainingKeys
+      allNodeIds = fst <$> toList numbered
+  forM_ numbered $ \(ix, NodeKeys (vk, sk) _) -> do
     let vkFile = File $ workDir </> show ix <.> "vk"
-    let skFile = File $ workDir </> show ix <.> "sk"
+        skFile = File $ workDir </> show ix <.> "sk"
     void $ writeFileTextEnvelope vkFile Nothing vk
     void $ withSecret sk (writeFileTextEnvelope skFile Nothing)
   nodePorts <- allocateHydraNodePortsFor allNodeIds
-  startNodes nodePorts [] allNodeIds
+  startNodes nodePorts numbered numbered action
  where
-  clusterSize = length allKeys
-
-  allNodeIds = [firstNodeId .. firstNodeId + clusterSize - 1]
-
-  startNodes nodePorts clients = \case
-    [] -> action (fromList $ reverse clients)
-    (nodeId : rest) -> do
-      let hydraSigningKey = hydraKeys Prelude.!! (nodeId - firstNodeId)
-          hydraVerificationKeys =
-            [getVerificationKey sk | sk <- hydraKeys, sk /= hydraSigningKey]
-          cardanoSigningKey = workDir </> show nodeId <.> "sk"
-          cardanoVerificationKeys = [workDir </> show i <.> "vk" | i <- allNodeIds, i /= nodeId]
-          chainConfig =
-            Cardano
-              defaultCardanoChainConfig
-                { hydraScriptsTxId
-                , cardanoSigningKey
-                , cardanoVerificationKeys
-                , contestationPeriod
-                , depositPeriod
-                , depositActivation
-                , chainBackendOptions =
-                    Direct
-                      defaultDirectOptions
-                        { nodeSocket = nodeSocket
-                        }
-                }
-      withHydraNodeWith
-        mQueryParams
-        mapOptions
-        tracer
-        blockTime
-        chainConfig
-        workDir
-        nodeId
-        hydraSigningKey
-        hydraVerificationKeys
-        nodePorts
-        (\c -> startNodes nodePorts (c : clients) rest)
+  startNodes nodePorts allNodes ((nodeId, NodeKeys _ hydraSigningKey) :| rest) consume = do
+    let hydraVerificationKeys = [getVerificationKey sk | (i, NodeKeys _ sk) <- toList allNodes, i /= nodeId]
+        cardanoSigningKey = workDir </> show nodeId <.> "sk"
+        cardanoVerificationKeys = [workDir </> show i <.> "vk" | (i, _) <- toList allNodes, i /= nodeId]
+        chainConfig =
+          Cardano
+            defaultCardanoChainConfig
+              { hydraScriptsTxId
+              , cardanoSigningKey
+              , cardanoVerificationKeys
+              , contestationPeriod
+              , depositPeriod
+              , depositActivation
+              , chainBackendOptions = Direct defaultDirectOptions{nodeSocket}
+              }
+    withHydraNodeWith
+      mQueryParams
+      mapOptions
+      tracer
+      blockTime
+      chainConfig
+      workDir
+      nodeId
+      hydraSigningKey
+      hydraVerificationKeys
+      nodePorts
+      $ \client ->
+        case rest of
+          [] -> consume (client :| [])
+          next : remaining -> startNodes nodePorts allNodes (next :| remaining) $ \(nextClient :| others) -> consume (client :| (nextClient : others))
 
   Timing{blockTime, contestationPeriod, depositPeriod, depositActivation} = timing
 

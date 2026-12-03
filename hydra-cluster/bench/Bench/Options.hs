@@ -1,5 +1,6 @@
 module Bench.Options where
 
+import Bench.Counts hiding (clusterSize)
 import Hydra.Prelude
 
 import Bench.Lifecycle (LifecycleSettings (..))
@@ -32,7 +33,7 @@ import Options.Applicative (
  )
 import Options.Applicative.Builder (argument)
 
-data UTxOSize = Constant | Growing | Mixed | Plateau Int deriving stock (Eq, Show, Read)
+data UTxOSize = Constant | Growing | Mixed | Plateau PositiveCount deriving stock (Eq, Show, Read)
 
 data Options
   = StandaloneOptions
@@ -48,8 +49,8 @@ data Options
       { outputDirectory :: Maybe FilePath
       , timeoutSeconds :: NominalDiffTime
       , datasetUTxO :: UTxOSize
-      , numberOfTxs :: Int
-      , clusterSize :: Word64
+      , numberOfTxs :: TransactionCount
+      , clusterSize :: ClusterSize
       , startingNodeId :: Int
       , incrementalOps :: Bool
       , waitForTxValid :: Bool
@@ -58,17 +59,17 @@ data Options
       }
   | DemoOptions
       { outputDirectory :: Maybe FilePath
-      , numberOfTxs :: Int
+      , numberOfTxs :: TransactionCount
       , timeoutSeconds :: NominalDiffTime
       , networkId :: NetworkId
       , nodeSocket :: SocketPath
-      , hydraClients :: [Host]
+      , hydraClients :: NonEmpty Host
       , pumbaCommand :: Maybe String
       , cborClients :: Bool
       }
   | LifecycleOptions
       { outputDirectory :: Maybe FilePath
-      , numberOfTxs :: Int
+      , lifecycleTxs :: LifecycleCount
       , timeoutSeconds :: NominalDiffTime
       , startingNodeId :: Int
       , generationSeed :: Maybe Int
@@ -77,9 +78,9 @@ data Options
   | MatrixOptions
       { outputDirectory :: Maybe FilePath
       , timeoutSeconds :: NominalDiffTime
-      , numberOfTxs :: Int
+      , numberOfTxs :: TransactionCount
       , startingNodeId :: Int
-      , clusterSizes :: [Word64]
+      , clusterSizes :: NonEmpty ClusterSize
       , utxoShapes :: [UTxOSize]
       , incrementalModes :: [Bool]
       , waitForTxValidModes :: [Bool]
@@ -89,8 +90,8 @@ data Options
       }
   | GenerateOptions
       { datasetUTxO :: UTxOSize
-      , numberOfTxs :: Int
-      , clusterSize :: Word64
+      , numberOfTxs :: TransactionCount
+      , clusterSize :: ClusterSize
       , datasetTitle :: Maybe Text
       , generationSeed :: Maybe Int
       , outputFile :: FilePath
@@ -151,12 +152,12 @@ outputDirectoryParser =
           \ If not set, raw text summary will be printed to the console. (default: none)"
     )
 
-numberOfTxsParser :: Parser Int
+numberOfTxsParser :: Parser TransactionCount
 numberOfTxsParser =
   option
     auto
     ( long "number-of-txs"
-        <> value 100
+        <> value defaultTransactionCount
         <> metavar "INT"
         <> help "Number of txs to generate (default: 100)"
     )
@@ -172,12 +173,12 @@ timeoutParser =
           "The timeout for the run, in seconds (default: '600s')"
     )
 
-clusterSizeParser :: Parser Word64
+clusterSizeParser :: Parser ClusterSize
 clusterSizeParser =
   option
     auto
     ( long "cluster-size"
-        <> value 3
+        <> value defaultClusterSize
         <> metavar "INT"
         <> help
           "The number of Hydra nodes to start and connect (default: 3)"
@@ -234,7 +235,7 @@ demoOptionsParser =
     <*> timeoutParser
     <*> networkIdParser
     <*> nodeSocketParser
-    <*> many hydraClientsParser
+    <*> ((:|) <$> hydraClientsParser <*> many hydraClientsParser)
     <*> optional pumbaCommandParser
     <*> cborClientsParser
 
@@ -403,12 +404,12 @@ matrixOptionsParser =
     <*> cborClientsParser
     <*> optional generationSeedParser
 
-clusterSizesParser :: Parser [Word64]
+clusterSizesParser :: Parser (NonEmpty ClusterSize)
 clusterSizesParser =
   option
-    (maybeReader parseListOf)
+    (maybeReader (parseListOf >=> nonEmpty))
     ( long "cluster-sizes"
-        <> value [1, 2, 3]
+        <> value defaultClusterSizes
         <> metavar "LIST"
         <> help "Comma-separated cluster sizes to iterate (default: 1,2,3)"
     )
@@ -456,13 +457,13 @@ lifecycleOptionsInfo = info parser (progDesc "Run a local Head lifecycle with a 
   parser =
     LifecycleOptions
       <$> optional outputDirectoryParser
-      <*> numberOfTxsParser
+      <*> option auto (long "number-of-txs" <> value defaultLifecycleCount <> metavar "INT" <> help "Number of transactions; at least three (default: 100).")
       <*> timeoutParser
       <*> startingNodeIdParser
       <*> optional generationSeedParser
       <*> ( LifecycleSettings
               <$> option auto (long "phase-seconds" <> value 10 <> metavar "SECONDS" <> help "Hold healthy phase boundaries for recording (zero is allowed).")
-              <*> option auto (long "peer-pause-seconds" <> value 20 <> metavar "SECONDS" <> help "How long to suspend a participant; must be positive.")
+              <*> option auto (long "peer-pause-seconds" <> value defaultPeerPause <> metavar "SECONDS" <> help "How long to suspend a participant; must be positive.")
               <*> option auto (long "tx-interval-ms" <> value 250 <> metavar "MILLISECONDS" <> help "Delay between confirmed baseline transactions.")
               <*> flag False True (long "metrics-showcase" <> help "Also exercise input pressure, invalid transactions, etcd quorum loss, incremental funds and selective fanout on the local devnet.")
           )
