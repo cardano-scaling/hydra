@@ -8,12 +8,13 @@
 -- count-bounded batches with an in-flight pin for safe retries.
 module Control.Concurrent.PersistentQueue (
   PersistentQueue,
+  PendingBatch,
+  pendingBatchItems,
   PersistentQueueLog (..),
   newPersistentQueue,
   writePersistentQueue,
   peekPersistentQueue,
   tryPeekPersistentQueue,
-  peekBatchPersistentQueue,
   popBatchPersistentQueue,
   nextPendingBatch,
   persistentQueueStats,
@@ -24,6 +25,7 @@ import Control.Concurrent.Class.Labelled (newLabelledTBQueueIO, newLabelledTVarI
 import Control.Concurrent.Class.MonadSTM (
   MonadLabelledSTM,
   MonadSTM,
+  STM,
   TBQueue,
   TVar,
   atomically,
@@ -33,7 +35,6 @@ import Control.Concurrent.Class.MonadSTM (
   peekTBQueue,
   readTBQueue,
   readTVar,
-  readTVarIO,
   tryPeekTBQueue,
   tryReadTBQueue,
   unGetTBQueue,
@@ -48,6 +49,8 @@ import Control.Tracer (Tracer, traceWith)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.List (isSuffixOf, sort)
+import Data.List.NonEmpty (NonEmpty (..))
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (mapMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -72,6 +75,7 @@ data PersistentQueueLog
 -- consuming does not serialize twice.
 data PersistentQueue m a = PersistentQueue
   { queue :: TBQueue m (Natural, a, ByteString)
+  , inFlight :: TVar m (Maybe (NonEmpty (Natural, a, ByteString)))
   , nextIx :: TVar m Natural
   , directory :: FilePath
   }
@@ -119,7 +123,8 @@ newPersistentQueue tracer path capacity = do
   -- index would let a later torn file silently clobber an earlier one's
   -- forensic copy.
   nextIx <- newLabelledTVarIO "persistent-next-ix" $ maximum (0 : paths <> quarantinedIxs) + 1
-  pure PersistentQueue{queue, nextIx, directory = path}
+  inFlight <- newLabelledTVarIO "persistent-in-flight" Nothing
+  pure PersistentQueue{queue, inFlight, nextIx, directory = path}
  where
   trace idx reason =
     liftIO . traceWith tracer $
@@ -166,18 +171,15 @@ tryPeekPersistentQueue :: MonadSTM m => PersistentQueue m a -> m (Maybe a)
 tryPeekPersistentQueue PersistentQueue{queue} = do
   fmap (\(_, item, _) -> item) <$> atomically (tryPeekTBQueue queue)
 
--- | Get all pending values and their serializations, up to the given count
--- and total byte limits, blocking until at least one is available. Values
--- are not removed; use 'popBatchPersistentQueue' after they were sent.
-peekBatchPersistentQueue :: MonadSTM m => PersistentQueue m a -> Int -> Int -> m [(a, ByteString)]
-peekBatchPersistentQueue PersistentQueue{queue} maxCount maxBytes = atomically $ do
-  first' <- readTBQueue queue
-  -- Collected in reverse consumption order
-  rest <- go (remainingAfter first') []
-  -- Restore everything we consumed: 'unGetTBQueue' pushes to the front, so
-  -- restoring newest-first re-establishes the original queue order.
+payload :: (Natural, a, ByteString) -> (a, ByteString)
+payload (_, item, bytes) = (item, bytes)
+
+peekBatchEntries :: MonadSTM m => TBQueue m (Natural, a, ByteString) -> Int -> Int -> STM m (NonEmpty (Natural, a, ByteString))
+peekBatchEntries queue maxCount maxBytes = do
+  first'@(_, _, bytes) <- readTBQueue queue
+  rest <- go (maxBytes - BS.length bytes) []
   forM_ (rest <> [first']) $ unGetTBQueue queue
-  pure $ (\(_, item, bytes) -> (item, bytes)) <$> (first' : reverse rest)
+  pure $ first' :| reverse rest
  where
   go budget acc
     | length acc >= maxCount - 1 = pure acc
@@ -185,50 +187,50 @@ peekBatchPersistentQueue PersistentQueue{queue} maxCount maxBytes = atomically $
         tryReadTBQueue queue >>= \case
           Nothing -> pure acc
           Just next@(_, _, bytes)
-            | BS.length bytes > budget -> do
-                unGetTBQueue queue next
-                pure acc
+            | BS.length bytes > budget -> unGetTBQueue queue next >> pure acc
             | otherwise -> go (budget - BS.length bytes) (next : acc)
 
-  remainingAfter (_, _, bytes) = maxBytes - BS.length bytes
+-- | Delivery owns the exact queue prefix selected for this attempt. Its queue
+-- and item identities are private, so callers cannot acknowledge unrelated data.
+data PendingBatch m a = PendingBatch (PersistentQueue m a) (NonEmpty (Natural, a, ByteString))
 
--- | Get the batch to broadcast next: the batch already in flight if there is
--- one, otherwise a fresh one peeked from the queue (and recorded as in
--- flight). Returns 'Nothing' when nothing is pending. The caller must clear
--- the in-flight var after popping a successfully sent batch.
---
--- Pinning the in-flight batch across transient retries matters for consumers
--- with an at-least-once send that can commit while the caller sees a
--- transient failure: the retry must send (and afterwards pop) exactly the
--- content of the committed attempt. Re-peeking on retry could pick up
--- messages enqueued in the meantime, and a dedup that declared the grown
--- batch delivered would pop and lose the never-sent tail.
-nextPendingBatch ::
-  MonadSTM m =>
-  TVar m (Maybe [(a, ByteString)]) ->
-  PersistentQueue m a ->
-  Int ->
-  Int ->
-  m (Maybe [(a, ByteString)])
-nextPendingBatch inFlightVar queue maxCount maxBytes =
-  readTVarIO inFlightVar >>= \case
-    Just batch -> pure (Just batch)
-    Nothing ->
-      tryPeekPersistentQueue queue >>= \case
-        Nothing -> pure Nothing
-        Just _ -> do
-          batch <- peekBatchPersistentQueue queue maxCount maxBytes
-          atomically $ writeTVar inFlightVar (Just batch)
-          pure (Just batch)
+pendingBatchItems :: PendingBatch m a -> [(a, ByteString)]
+pendingBatchItems (PendingBatch _ entries) = payload <$> NE.toList entries
 
--- | Remove a batch previously returned by 'peekBatchPersistentQueue'. Pops
--- unconditionally, one item per batch entry: the caller is expected to be the
--- sole consumer, so the queue head still holds exactly the peeked items (an
--- item-matching guard could only silently no-op and wedge the queue).
-popBatchPersistentQueue :: (MonadSTM m, MonadIO m) => Tracer IO PersistentQueueLog -> PersistentQueue m a -> [(a, ByteString)] -> m ()
-popBatchPersistentQueue tracer PersistentQueue{queue, directory} batch = do
-  indices <- atomically $ forM batch $ \_ -> (\(ix, _, _) -> ix) <$> readTBQueue queue
+-- | Acquire the next delivery, or return the existing one on retry. Selection
+-- and retention happen in one STM transaction; concurrent writes cannot enlarge
+-- a batch whose first send may already have committed remotely.
+nextPendingBatch :: MonadSTM m => PersistentQueue m a -> Int -> Int -> m (Maybe (PendingBatch m a))
+nextPendingBatch owner@PersistentQueue{queue, inFlight} maxCount maxBytes =
+  atomically $
+    readTVar inFlight >>= \case
+      Just batch -> pure $ Just $ PendingBatch owner batch
+      Nothing ->
+        tryPeekTBQueue queue >>= \case
+          Nothing -> pure Nothing
+          Just _ -> do
+            batch <- peekBatchEntries queue maxCount maxBytes
+            writeTVar inFlight $ Just batch
+            pure $ Just $ PendingBatch owner batch
+
+-- | Acknowledge this delivery once. Repeated or delayed acknowledgements cannot
+-- consume a later batch. Clearing the retained delivery and popping its prefix
+-- are atomic; backing-file cleanup retains at-least-once crash semantics.
+popBatchPersistentQueue :: (MonadSTM m, MonadIO m) => Tracer IO PersistentQueueLog -> PendingBatch m a -> m ()
+popBatchPersistentQueue tracer (PendingBatch PersistentQueue{queue, inFlight, directory} batch) = do
+  indices <-
+    atomically $
+      readTVar inFlight >>= \case
+        Just current
+          | firstIndex current == firstIndex batch -> do
+              popped <- forM batch $ \_ -> (\(ix, _, _) -> ix) <$> readTBQueue queue
+              writeTVar inFlight Nothing
+              pure $ NE.toList popped
+          | otherwise -> pure []
+        Nothing -> pure []
   forM_ indices $ removeQueueFile tracer directory
+ where
+  firstIndex ((ix, _, _) :| _) = ix
 
 -- | Delete the backing file of a popped queue item. Failing to delete is
 -- traced but not fatal: the item was already consumed, so a leftover file
