@@ -4,6 +4,7 @@
 module Hydra.HeadLogic.Rules.Environment where
 
 import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.Node.ActivationDelay (ActivationDelay)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Prelude
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
@@ -19,7 +20,7 @@ data RuleEnvironment = RuleEnvironment
   , participants :: [OnChainId]
   , contestationPeriod :: ContestationPeriod
   , depositPeriod :: DepositPeriod
-  , depositActivation :: DepositPeriod
+  , depositActivation :: ActivationDelay
   , unsyncedPeriod :: UnsyncedPeriod
   , configuredPeers :: Text
   }
