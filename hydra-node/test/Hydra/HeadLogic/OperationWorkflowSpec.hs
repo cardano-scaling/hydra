@@ -3,23 +3,27 @@
 
 module Hydra.HeadLogic.OperationWorkflowSpec (spec) where
 
+import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
 import Data.Map.Strict qualified as Map
 import Data.Sequence qualified as Seq
 import Hydra.API.ClientInput qualified as Client
 import Hydra.API.ServerOutput qualified as Server
 import Hydra.Agda.OffChainReference qualified as Agda
-import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostChainTx (FinalPartialFanoutTx))
+import Hydra.Cardano.Api qualified as Cardano
+import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostChainTx (CloseTx, FinalPartialFanoutTx))
 import Hydra.HeadLogic.Error (LogicError (AssertionFailed))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Program (reject)
 import Hydra.HeadLogic.Rules.Chain.Deposits qualified as Deposits
+import Hydra.HeadLogic.Rules.Client qualified as Close
 import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Rules.Network.AckSn qualified as AckSn
-import Hydra.HeadLogic.State (HeadState (FanoutProgress), OnChainFanoutDatum (DatumFanoutProgress), PartialFanoutState (distributedOutputs, fanoutDatum, remainingOutputs))
+import Hydra.HeadLogic.State (HeadState (FanoutProgress, Open), OnChainFanoutDatum (DatumFanoutProgress), PartialFanoutState (distributedOutputs, fanoutDatum, remainingOutputs))
 import Hydra.HeadLogic.Trace (TraceStep (..))
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.HeadLogicSpec (withAccumulators)
+import Hydra.Ledger.Cardano (cardanoLedger)
 import Hydra.Ledger.Simple (SimpleTx (..), simpleLedger)
 import Hydra.Network.Message (Message (ReqSn))
 import Hydra.Node.ActivationDelay qualified as ActivationDelay
@@ -29,16 +33,61 @@ import Hydra.Node.State (Deposit (..), DepositStatus (..), NodeState (..), initi
 import Hydra.Prelude hiding (label, state, trace)
 import Hydra.Tx.Crypto (aggregate, sign)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
-import Hydra.Tx.Snapshot (Snapshot (..))
+import Hydra.Tx.Snapshot (ConfirmedSnapshot (..), Snapshot (..), getSnapshot)
 import Test.Hydra.HeadLogic.InputFixtures qualified as Inputs
 import Test.Hydra.HeadLogic.Interpreter (testInterpreterConfig)
 import Test.Hydra.HeadLogic.Scenario qualified as Scenario
+import Test.Hydra.HeadLogic.State ()
 import Test.Hydra.Ledger.Simple (utxoRef)
-import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
+import Test.Hydra.Node.Fixture qualified as LedgerFixture
+import Test.Hydra.Prelude (Spec, arbitrary, describe, it, shouldBe, shouldSatisfy)
 import Test.Hydra.Tx.Fixture (alice, aliceSk, bob, bobSk, carol, carolSk)
+import Test.Hydra.Tx.Gen (genTxOutAdaOnly)
+import Test.QuickCheck (generate)
 
 spec :: Spec
 spec = describe "operation workflow boundaries" $ do
+  describe "SafeClose" $
+    forM_ [False, True] $ \nativeAssets ->
+      forM_ ["live", "commit", "decommit"] $ \location ->
+        it ("checks the selected snapshot's " <> location <> " outputs with native assets=" <> show nativeAssets) $ do
+          base <- generate (arbitrary @(OpenState Cardano.Tx))
+          output <- generate (genTxOutAdaOnly =<< arbitrary)
+          input <- generate arbitrary
+          policy <- generate arbitrary
+          assetName <- generate arbitrary
+          let tokens = fromList [(Cardano.AssetId policy assetName, 1)]
+              candidateUTxO = UTxO.singleton input $ Cardano.modifyTxOutValue (<> if nativeAssets then tokens else mempty) output
+              snapshot =
+                withAccumulators $
+                  (getSnapshot (InitialSnapshot base.headId))
+                    { number = 7
+                    , utxo = if location == "live" then candidateUTxO else mempty
+                    , utxoToCommit = if location == "commit" then Just candidateUTxO else Nothing
+                    , depositTxId = if location == "commit" then Just (case input of Cardano.TxIn tid _ -> tid) else Nothing
+                    , utxoToDecommit = if location == "decommit" then Just candidateUTxO else Nothing
+                    }
+              confirmed = ConfirmedSnapshot snapshot (aggregate [])
+              current = base{coordinatedHeadState = base.coordinatedHeadState{confirmedSnapshot = confirmed}}
+              initial = base{coordinatedHeadState = base.coordinatedHeadState{confirmedSnapshot = InitialSnapshot base.headId}}
+              evaluateClose state command =
+                fst $
+                  Interpreter.traceProgram
+                    (testInterpreterConfig $ cardanoLedger LedgerFixture.defaultGlobals LedgerFixture.defaultLedgerEnv)
+                    (Close.handleClientInput (ruleEnvironment $ Scenario.environment 1) Scenario.initialNode.chainPointTime mempty (Open state) (ClientInput command))
+              closeTx = CloseTx current.headId current.parameters current.coordinatedHeadState.version
+              expectedClose =
+                (\number -> closeTx $ ConfirmedSnapshot snapshot{number = fromInteger number} (aggregate []))
+                  <$> Agda.selectCloseSnapshotRef True (not nativeAssets) 7
+          -- The command can be admitted while the previous snapshot is ADA only.
+          Close.prepareClose Close.RequireAdaOnly initial `shouldSatisfy` isJust
+          Close.prepareClose Close.RequireAdaOnly current `shouldBe` expectedClose
+          evaluateClose current Client.SafeClose
+            `shouldBe` if nativeAssets
+              then Continue [] [ClientEffect $ Server.CommandFailed Client.SafeClose (Open current)]
+              else Continue [] [OnChainEffect $ closeTx confirmed]
+          evaluateClose current Client.Close `shouldBe` Continue [] [OnChainEffect $ closeTx confirmed]
+
   it "records fanout intent before posting and rejects an empty selection without intent" $ do
     forM_ ["fanout-request", "fanout-selection"] $ \name -> do
       (_, trace) <- fixture name

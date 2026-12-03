@@ -1967,3 +1967,27 @@ d_repeated'45'settlement'45'preserves'45'new'45'reservation_958 ::
   [Integer] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_repeated'45'settlement'45'preserves'45'new'45'reservation_958
   = erased
+-- Hydra.Protocol.OffChainReference.selectCloseSnapshotRef
+hsSelectCloseSnapshotRef ::
+  Bool ->
+  Bool ->
+  Integer -> MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10 () Integer
+hsSelectCloseSnapshotRef = coe d_selectCloseSnapshotRef_960
+d_selectCloseSnapshotRef_960 ::
+  Bool -> Bool -> Integer -> Maybe Integer
+d_selectCloseSnapshotRef_960 v0 v1 v2
+  = if coe v0
+      then if coe v1
+             then coe MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe v2)
+             else coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
+      else coe
+             seq (coe v1)
+             (coe MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe v2))
+-- Hydra.Protocol.OffChainReference.safe-close-rejects-native-assets
+d_safe'45'close'45'rejects'45'native'45'assets_972 ::
+  Integer -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_safe'45'close'45'rejects'45'native'45'assets_972 = erased
+-- Hydra.Protocol.OffChainReference.safe-close-retains-selected-snapshot
+d_safe'45'close'45'retains'45'selected'45'snapshot_976 ::
+  Integer -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_safe'45'close'45'retains'45'selected'45'snapshot_976 = erased

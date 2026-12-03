@@ -101,6 +101,9 @@ instance IsTx Tx where
 
   txId = getTxId . getTxBody
   balance = UTxO.totalValue
+  isAdaOnly utxo =
+    let value = UTxO.totalValue utxo
+     in all (\(asset, quantity) -> asset == Cardano.AdaAssetId || quantity == 0) $ Cardano.valueToList value
 
   -- NOTE: See note from `Util.hashTxOuts`.
   hashUTxO = fromBuiltin . Util.hashTxOuts . mapMaybe toPlutusTxOut . UTxO.txOutputs

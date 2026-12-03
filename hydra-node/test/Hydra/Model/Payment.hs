@@ -5,7 +5,7 @@
 -- to `CardanoSigningKey`.
 module Hydra.Model.Payment where
 
-import Hydra.Cardano.Api (PaymentKey, SigningKey, Value, lovelaceToValue, verificationKeyHash)
+import Hydra.Cardano.Api (AssetId (AdaAssetId), PaymentKey, SigningKey, Value, lovelaceToValue, verificationKeyHash)
 import Hydra.Prelude hiding (Any, label, toList)
 import Test.Hydra.Prelude (Arbitrary (arbitrary), Gen)
 import Text.Show qualified
@@ -99,6 +99,7 @@ instance IsTx Payment where
 
   txId = error "undefined"
   balance = foldMap snd
+  isAdaOnly utxo = let value = foldMap snd utxo in all (\(asset, quantity) -> asset == AdaAssetId || quantity == 0) $ toList value
   hashUTxO = encodeUtf8 . show @Text
   txIdBytes = encodeUtf8 . show @Text
   txSpendingUTxO = \case

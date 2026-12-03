@@ -4,11 +4,9 @@ module Hydra.Node.Util where
 
 import Hydra.Prelude
 
-import Cardano.Api.UTxO (totalValue)
 import Data.Secret (Secret, mkSecret)
 import Hydra.Cardano.Api (
   AsType (AsPaymentExtendedKey, AsPaymentKey, AsSigningKey, AsVerificationKey),
-  AssetId (..),
   CardanoSigningKey (..),
   File (..),
   FileError,
@@ -16,11 +14,8 @@ import Hydra.Cardano.Api (
   HasTextEnvelope,
   PaymentKey,
   TextEnvelopeError,
-  UTxO,
-  Value,
   VerificationKey,
   castVerificationKey,
-  filterValue,
   getCardanoPaymentVerificationKey,
   readFileTextEnvelope,
   readFileTextEnvelopeAnyOf,
@@ -74,11 +69,3 @@ readFileTextEnvelopeThrow ::
   IO a
 readFileTextEnvelopeThrow fileContents =
   either (fail . show) pure =<< readFileTextEnvelope (File fileContents)
-
--- | Filter and return any non-ADA assets as 'Left' if they are present in the 'UTxO' value.
-checkNonADAAssetsUTxO :: UTxO -> Either Value ()
-checkNonADAAssetsUTxO utxo =
-  let nonADA = filterValue (/= AdaAssetId) $ totalValue utxo
-   in if nonADA == mempty
-        then Right ()
-        else Left nonADA

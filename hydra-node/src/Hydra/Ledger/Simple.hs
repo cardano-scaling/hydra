@@ -78,6 +78,7 @@ instance IsTx SimpleTx where
 
   txId (SimpleTx tid _ _) = tid
   balance = Set.size
+  isAdaOnly = const True
   hashUTxO = toStrict . foldMap (serialise . unSimpleTxOut)
   txIdBytes = toStrict . serialise
   utxoFromTx = txOutputs

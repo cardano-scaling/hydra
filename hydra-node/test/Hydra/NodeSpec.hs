@@ -780,7 +780,6 @@ mockChain =
     { postTx = \_ -> pure ()
     , draftDepositTx = \_ _ _ _ _ _ -> failure "mockChain: unexpected draftDepositTx"
     , submitTx = \_ -> failure "mockChain: unexpected submitTx"
-    , checkNonADAAssets = \_ -> error "mockChain: unexpected checkNonADAAssets"
     }
 
 mockSink :: Monad m => EventSink a m
@@ -1003,7 +1002,6 @@ throwExceptionOnPostTx exception node =
             { postTx = \_ -> throwIO exception
             , draftDepositTx = \_ -> error "draftDepositTx not implemented"
             , submitTx = \_ -> error "submitTx not implemented"
-            , checkNonADAAssets = \_ -> error "checkNonADAAssets not implemented"
             }
       }
 
