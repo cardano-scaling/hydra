@@ -56,6 +56,7 @@ import Control.Concurrent.PersistentQueue (
   newPersistentQueue,
   nextPendingBatch,
   peekPersistentQueue,
+  pendingBatchItems,
   persistentQueueStats,
   popBatchPersistentQueue,
   writePersistentQueue,
@@ -430,7 +431,6 @@ broadcastMessages ::
 broadcastMessages tracer config ourHost queue = do
   initialModRev <- retryInitQuery
   lastModRevVar <- newLabelledTVarIO "etcd-broadcast-last-mod-rev" initialModRev
-  inFlightVar <- newLabelledTVarIO "etcd-broadcast-in-flight" Nothing
   withGrpcContext "broadcastMessages" . forever $ do
     -- Block for work before opening a connection, then keep it for
     -- 'maxPutsPerConnection' puts, waiting on it while the queue is dry. A
@@ -438,11 +438,11 @@ broadcastMessages tracer config ourHost queue = do
     -- ports. Messages are only popped after a successful put, so a recycled or
     -- failed connection never loses one.
     void $ peekPersistentQueue queue
-    catchEtcdError (sendPending lastModRevVar inFlightVar) $ \reason -> do
+    catchEtcdError (sendPending lastModRevVar) $ \reason -> do
       traceWith tracer $ BroadcastFailed{reason}
       threadDelay 1
  where
-  sendPending lastModRevVar inFlightVar =
+  sendPending lastModRevVar =
     withConnection (connParams tracer (Just . Timeout Second $ TimeoutValue 3)) (grpcServer config) $ \conn ->
       let go n
             | n <= 0 = pure ()
@@ -451,16 +451,15 @@ broadcastMessages tracer config ourHost queue = do
                 -- makes a connection last 'maxPutsPerConnection' puts and not a
                 -- single burst.
                 void $ peekPersistentQueue queue
-                nextPendingBatch inFlightVar queue maxBatchCount maxBatchBytes >>= \case
+                nextPendingBatch queue maxBatchCount maxBatchBytes >>= \case
                   -- Unreachable: we are the only consumer and just peeked.
                   Nothing -> go n
                   Just batch -> do
                     started <- getMonotonicTime
-                    putMessage tracer conn ourHost lastModRevVar (batchValue $ snd <$> batch)
+                    putMessage tracer conn ourHost lastModRevVar (batchValue $ snd <$> pendingBatchItems batch)
                     finished <- getMonotonicTime
                     traceWith tracer $ BroadcastCompleted{duration = diffTime finished started}
-                    popBatchPersistentQueue (contramap fromPersistentQueueLog tracer) queue batch
-                    atomically $ writeTVar inFlightVar Nothing
+                    popBatchPersistentQueue (contramap fromPersistentQueueLog tracer) batch
                     go (n - 1)
        in go maxPutsPerConnection
 
