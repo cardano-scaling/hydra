@@ -1064,3 +1064,24 @@ safe-close-retains-selected-snapshot _ = refl
 -- Output representability is a ledger-specific premise. The Haskell parser
 -- checks the outputs actually produced, including any collateral return
 -- on phase-2 failure.
+-- Each pending set is checked independently of the active-set union: a repeated
+-- reference must not hide an unsupported output that is signed separately.
+-- Live snapshot admission retains one pending operation. Historical decoding
+-- is not admission: the old layout may contain a commit with no deposit id.
+-- The tags are none=0, commit=1, decommit=2.
+pendingActionShapeRef : Bool → Bool → Bool → Maybe Nat
+pendingActionShapeRef false false false = just 0
+pendingActionShapeRef true true false = just 1
+pendingActionShapeRef false false true = just 2
+pendingActionShapeRef false true false = nothing
+pendingActionShapeRef false true true = nothing
+pendingActionShapeRef true false false = nothing
+pendingActionShapeRef true false true = nothing
+pendingActionShapeRef true true true = nothing
+{-# COMPILE GHC pendingActionShapeRef as hsPendingActionShapeRef #-}
+
+orphan-deposit-rejected : pendingActionShapeRef false true false ≡ nothing
+orphan-deposit-rejected = refl
+
+simultaneous-actions-rejected : pendingActionShapeRef true true true ≡ nothing
+simultaneous-actions-rejected = refl

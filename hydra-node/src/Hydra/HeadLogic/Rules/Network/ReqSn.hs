@@ -14,6 +14,7 @@ module Hydra.HeadLogic.Rules.Network.ReqSn (
   validatedSnapshot,
   validate,
   validationWorkflow,
+  resolveTransactions,
 ) where
 
 import Crem.Topology (Topology (Topology))
@@ -51,7 +52,7 @@ import Hydra.HeadLogic.Rules.Transactions (
  )
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.HeadLogic.Snapshot.Request (
-  SettlingCommit (ContinueCommit),
+  SettlingCommit (ContinueCommit, DropCommit),
   isLeader,
   settlingCommitAtPeriod,
  )
@@ -117,6 +118,7 @@ import Hydra.Tx.Snapshot (
   SnapshotVersion,
   getSnapshot,
  )
+import Hydra.Tx.Snapshot.Admission (PendingAction (..), pendingActionFields)
 
 data ValidationStage = CheckRequest | ResolveDecommit | ResolveDeposit | ResolveTransactions | ApplyTransactions | BuildSnapshot | Validated
 
@@ -139,9 +141,9 @@ data ValidationState tx phase where
   Request :: ValidationState tx 'CheckRequest
   Checked :: ValidationState tx 'ResolveDecommit
   DecommitResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveDeposit
-  DepositResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveTransactions
-  TransactionsResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'ApplyTransactions
-  TransactionsApplied :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'BuildSnapshot
+  DepositResolved :: ~(UTxOType tx) -> PendingAction tx -> ValidationState tx 'ResolveTransactions
+  TransactionsResolved :: ~(UTxOType tx) -> PendingAction tx -> [tx] -> ValidationState tx 'ApplyTransactions
+  TransactionsApplied :: ~(UTxOType tx) -> PendingAction tx -> [tx] -> ValidationState tx 'BuildSnapshot
   Built :: ValidatedSnapshot tx -> ValidationState tx 'Validated
 
 validationPhase :: ValidationState tx phase -> ValidationStage
@@ -188,17 +190,19 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
       matches <- traceB "snapshot version matches" (version == snapshotVersion)
       unless matches $ suspend $ WaitOnSnapshotVersion snapshotVersion
     Checked -> continue (uncurry DecommitResolved) resolveDecommit
-    DecommitResolved active decommit -> continue (\commit -> DepositResolved active commit decommit) resolveDeposit
-    DepositResolved active commit decommit -> continue (TransactionsResolved active commit decommit) $ do
-      case partitionEithers [maybeToRight requested (lookupTx requested) | requested <- transactionIds] of
-        ([], txs) -> pure txs
-        (unseen, _) -> onMissing >> suspend (WaitOnTxs $ ordNub unseen)
-    TransactionsResolved active commit decommit txs -> continue (\after -> TransactionsApplied after commit decommit txs) $ do
-      case (mDepositTxId, commit) of
-        (Just depositTxId, Just deposited)
+    DecommitResolved active decommit -> continue (DepositResolved active) (resolveDeposit decommit)
+    DepositResolved active pending -> continue (TransactionsResolved active pending) $ do
+      case resolveTransactions lookupTx transactionIds of
+        Right transactions -> pure transactions
+        Left unseen -> onMissing >> suspend (WaitOnTxs unseen)
+    TransactionsResolved active pending txs -> continue (\after -> TransactionsApplied after pending txs) $ do
+      case pending of
+        PendingCommit depositTxId deposited
           | not (absorbable active txs deposited) ->
               reject $ RequireFailed ReqSnDepositOutputsHeld{depositTxId}
-        _ -> pure ()
+          | otherwise -> pure ()
+        NoPendingAction -> pure ()
+        PendingDecommit{} -> pure ()
       -- Registry entries may be unvalidated receipts. Apply every requested tx.
       -- Freshness is relative to the round's initial active set as well as
       -- the evolving ledger: spending a deposited reference cannot free its name.
@@ -209,11 +213,12 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
       case result of
         Left (tx, err) -> reject $ RequireFailed $ SnapshotDoesNotApply snapshotNumber (txId tx) err
         Right after -> pure after
-    TransactionsApplied utxo utxoToCommit utxoToDecommit confirmed -> continue Built $ do
-      let (accumulator, appliedAccumulator) = advanceCommitments previous utxo utxoToCommit utxoToDecommit
+    TransactionsApplied utxo pending confirmed -> continue Built $ do
+      let (utxoToCommit, depositTxId, utxoToDecommit) = pendingActionFields pending
+          (accumulator, appliedAccumulator) = advanceCommitments previous utxo utxoToCommit utxoToDecommit
       checkSize "unsettled fanout fits accumulator capacity" accumulator
       checkSize "settled fanout fits accumulator capacity" appliedAccumulator
-      pure $ ValidatedSnapshot Snapshot{number = snapshotNumber, depositTxId = mDepositTxId, ..}
+      pure $ ValidatedSnapshot Snapshot{number = snapshotNumber, ..}
     Built checked -> finish (Built checked) checked
 
   resolveDecommit :: Program tx (UTxOType tx, Maybe (UTxOType tx))
@@ -235,13 +240,14 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
             Right after -> let outputs = utxoFromTx tx in pure (after `withoutUTxO` outputs, Just outputs)
 
   -- A deposit is carried separately: it becomes spendable only after increment.
-  resolveDeposit :: Program tx (Maybe (UTxOType tx))
-  resolveDeposit = case mDepositTxId of
+  resolveDeposit :: Maybe (UTxOType tx) -> Program tx (PendingAction tx)
+  resolveDeposit decommit = case mDepositTxId of
     Nothing -> do
       let settlingCommit = settlingCommitAtPeriod env.depositPeriod version currentChainTime pendingDeposits previous
       case settlingCommit of
         Just (ContinueCommit (_, Deposit{deposited})) -> suspend WaitOnUnresolvedCommit{commitUTxO = deposited}
-        _ -> pure Nothing
+        Just DropCommit -> pure $ maybe NoPendingAction PendingDecommit decommit
+        Nothing -> pure $ maybe NoPendingAction PendingDecommit decommit
     Just depositTxId
       | finalizedDepositTxId finalizedCommit == Just depositTxId -> reject $ RequireFailed ReqSnDepositBlockedByFinalizedCommit{depositTxId}
       | otherwise -> case Map.lookup depositTxId pendingDeposits of
@@ -254,10 +260,10 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
             -- admissible here while its already-signed increment can still land.
             | snapshotVersion == confVersion && isJust confUTxOToCommit ->
                 if confUTxOToCommit == Just deposited && confDepositTxId == Just depositTxId
-                  then pure confUTxOToCommit
+                  then pure $ PendingCommit depositTxId deposited
                   else reject $ RequireFailed ReqSnCommitNotSettled
             | status == Expired -> reject $ RequireFailed RequestedDepositExpired{depositTxId}
-            | otherwise -> pure $ Just deposited
+            | otherwise -> pure $ PendingCommit depositTxId deposited
 
   checkSize :: Text -> Accumulator.HydraAccumulator -> Program tx ()
   checkSize decision accumulator = do
@@ -355,3 +361,11 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
       && (txId <$> snapshot.confirmed) == transactionIds
       && snapshot.depositTxId == depositTxId
       && snapshot.utxoToDecommit == (utxoFromTx <$> decommitTx)
+
+-- | Retain request order and duplicates. Wait once per missing transaction,
+-- in the order in which the leader requested them.
+resolveTransactions :: Ord tid => (tid -> Maybe tx) -> [tid] -> Either [tid] [tx]
+resolveTransactions lookupTx requested =
+  case partitionEithers [maybeToRight tid (lookupTx tid) | tid <- requested] of
+    ([], transactions) -> Right transactions
+    (missing@(_ : _), _) -> Left $ ordNub missing
