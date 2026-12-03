@@ -159,6 +159,7 @@ library
     Hydra.Node.Outbox
     Hydra.Node.ParameterMismatch
     Hydra.Node.Run
+    Hydra.Node.RunConfig
     Hydra.Node.State
     Hydra.Node.Stats
     Hydra.Node.UnsyncedPeriod

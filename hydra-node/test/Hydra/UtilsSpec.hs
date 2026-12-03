@@ -9,11 +9,12 @@ import Test.Hydra.Prelude
 
 spec :: Spec
 spec = do
-  it "Should throw if it can't write on disk" $ do
-    result <- genHydraKeys (GenerateKeyPair "/unexisting_directory")
-    case result of
-      Left (_ :: FileError e) -> pure ()
-      Right _ -> expectationFailure "getHydraKeys should have failed with FileError"
+  it "Should throw if it can't write on disk" $
+    withTempDir "gen-hydra-keys" $ \tmp -> do
+      result <- genHydraKeys (GenerateKeyPair $ tmp </> "missing" </> "hydra")
+      case result of
+        Left (_ :: FileError e) -> pure ()
+        Right _ -> expectationFailure "getHydraKeys should have failed with FileError"
 
   it "Should throw if the file already exists" $
     withTempDir "gen-hydra-keys" $ \tmp -> do

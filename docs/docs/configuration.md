@@ -25,8 +25,8 @@ Key names are the same as their CLI counterparts (kebab-case). Any CLI flag you 
 A few things to keep in mind:
 
 - **Relative paths are resolved relative to the config file's directory**, not the current working directory. For example, if `alice.yaml` lives in `/etc/hydra/` and sets `hydra-signing-key: alice.sk`, the node will look for `/etc/hydra/alice.sk` regardless of where you run `hydra-node` from.
-- **Scalar fields**: CLI flags override YAML values. There is one known limitation: if you pass a CLI flag whose value happens to equal the compiled-in default (e.g. `--api-port 4001` when 4001 is the default), the YAML value wins silently. The node logs a warning when this happens, so watch for it on startup.
-- **List fields** (`peers`, `hydra-verification-keys`, `cardano-verification-keys`): CLI and YAML values are **unioned**, not overridden. There is no way to "clear" the YAML list from the CLI — if you need full CLI control over a list, omit it from the config file.
+- **Scalar fields**: An explicitly supplied CLI flag overrides YAML, including when its value equals the compiled-in default. For example, `--api-port 4001` overrides `api-port: 4999` from a file.
+- **List fields** (`peers`, `hydra-verification-keys`, `cardano-verification-keys`): CLI values are appended to the YAML values. Peer addresses are deduplicated; signing key lists retain their order and must contain distinct, paired Hydra and Cardano keys. There is no way to "clear" the YAML list from the CLI — if you need full CLI control over a list, omit it from the config file.
 
 #### Peer list with co-located keys
 
@@ -273,7 +273,7 @@ If the default behavior (half the contestation period) does not fit your use cas
 hydra-node --unsynced-period 3600s
 ```
 
-This sets the period (in seconds) after which the node considers itself out of sync with the chain. For example, with `--unsynced-period 3600s`, if no new block is observed for 1 hour, the node will transition to the "catching up" state.
+This sets a non-negative period (in seconds) after which the node considers itself out of sync with the chain. If omitted, the default is derived after combining YAML and CLI settings. An explicit value is retained when the contestation period changes. For example, with `--unsynced-period 3600s`, if no new block is observed for 1 hour, the node will transition to the "catching up" state.
 
 :::warning
 The unsynced period should generally be shorter than the contestation period to ensure safety. Setting it too large may cause the node to continue processing L2 transactions when it can no longer safely enforce them on L1.
@@ -506,7 +506,7 @@ As the API is not authenticated by default, the node is only binding to `localho
 The API is not authenticated, and if exposed, an open head can be easily closed through the API!
 :::
 
-The API server also supports `TLS` connections (`https://` and `wss://`) when a certificate and key are configured with `--tls-cert` and `--tls-key` respectively.
+The API server also supports `TLS` connections (`https://` and `wss://`) when a certificate and key are configured with `--tls-cert` and `--tls-key` respectively. Both paths must be present after combining the configuration file and CLI flags; either path alone is rejected. Relative TLS paths in YAML resolve against the configuration file’s directory.
 
 #### Inspecting the effective configuration
 

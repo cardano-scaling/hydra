@@ -450,7 +450,7 @@ cardanoChainConfig opts hydraScriptsTxId cardanoSigningKey cardanoVerificationKe
       , contestationPeriod
       , depositPeriod
       , depositActivation
-      , unsyncedPeriod = defaultUnsyncedPeriodFor contestationPeriod
+      , unsyncedPeriod = Just $ defaultUnsyncedPeriodFor contestationPeriod
       , chainBackendOptions = opts
       }
 

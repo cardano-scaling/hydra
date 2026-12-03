@@ -16,8 +16,7 @@
                 ],
                 "chainBackendOptions": {
                     "contents": {
-                        "projectPath": "blockfrost-project.txt",
-                        "retryTimeout": 300
+                        "projectPath": "blockfrost-project.txt"
                     },
                     "tag": "Blockfrost"
                 },
