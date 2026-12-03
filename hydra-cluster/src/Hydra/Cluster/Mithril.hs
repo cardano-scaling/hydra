@@ -1,5 +1,5 @@
 -- | Mithril client to bootstrap cardano nodes in the hydra-cluster.
-module Hydra.Cluster.Mithril where
+module Hydra.Cluster.Mithril (MithrilLog (..), MithrilConfig, mithrilConfig, downloadLatestSnapshotTo) where
 
 import Hydra.Prelude
 
@@ -21,34 +21,51 @@ data MithrilLog
   deriving stock (Eq, Show, Generic)
   deriving anyclass (ToJSON)
 
--- | Downloads and unpacks latest snapshot for given network in db/ of given
--- directory.
-downloadLatestSnapshotTo :: Tracer IO MithrilLog -> KnownNetwork -> FilePath -> IO ()
-downloadLatestSnapshotTo tracer network directory = do
+-- | All endpoints for a supported direct-chain network, selected together.
+data MithrilConfig = MithrilConfig KnownNetwork String String String
+  deriving stock (Eq, Show)
+
+mithrilConfig :: KnownNetwork -> Either String MithrilConfig
+mithrilConfig network = do
+  deployment <- case network of
+    Mainnet -> Right "release-mainnet"
+    Preproduction -> Right "release-preprod"
+    Preview -> Right "pre-release-preview"
+    BlockfrostPreview -> Left "Mithril requires a direct-chain network"
+    BlockfrostPreprod -> Left "Mithril requires a direct-chain network"
+    BlockfrostMainnet -> Left "Mithril requires a direct-chain network"
+  let configRoot = "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/" <> deployment
+  pure $
+    MithrilConfig
+      network
+      (configRoot <> "/genesis.vkey")
+      (configRoot <> "/ancillary.vkey")
+      ("https://aggregator." <> deployment <> ".api.mithril.network/aggregator")
+
+-- | Downloads and unpacks the latest snapshot into db/ in the given directory.
+downloadLatestSnapshotTo :: Tracer IO MithrilLog -> MithrilConfig -> FilePath -> IO ()
+downloadLatestSnapshotTo tracer (MithrilConfig network genesisKeyURL ancillaryKeyURL aggregatorEndpoint) directory = do
   traceWith tracer StartSnapshotDownload{network, directory}
-  case (genesisKeyURL, ancillaryKeyURL, aggregatorEndpoint) of
-    (Just genesisKeyURL', Just ancillaryKeyURL', Just aggregatorEndpoint') -> do
-      genesisKey <- parseRequest genesisKeyURL' >>= httpBS <&> getResponseBody
-      ancillaryKey <- parseRequest ancillaryKeyURL' >>= httpBS <&> getResponseBody
-      let cmd =
-            setStderr createPipe $
-              proc mithrilExe $
-                concat
-                  [ ["--origin-tag", "HYDRA"]
-                  , ["--aggregator-endpoint", aggregatorEndpoint']
-                  , ["cardano-db", "download", "latest"]
-                  , -- Use the v2 (CardanoDatabase) backend. Since the 2630.0
-                    -- distribution the aggregator no longer certifies the v1
-                    -- backend, so a plain 'cardano-db download' (v1) fails.
-                    ["--backend", "v2"]
-                  , ["--include-ancillary"]
-                  , ["--genesis-verification-key", decodeUtf8 genesisKey]
-                  , ["--ancillary-verification-key", decodeUtf8 ancillaryKey]
-                  , ["--download-dir", directory]
-                  , ["--json"]
-                  ]
-      withProcessWait_ cmd traceStderr
-    _ -> error "Mithril should not be used with blockfrost chain backend"
+  genesisKey <- parseRequest genesisKeyURL >>= httpBS <&> getResponseBody
+  ancillaryKey <- parseRequest ancillaryKeyURL >>= httpBS <&> getResponseBody
+  let cmd =
+        setStderr createPipe $
+          proc mithrilExe $
+            concat
+              [ ["--origin-tag", "HYDRA"]
+              , ["--aggregator-endpoint", aggregatorEndpoint]
+              , ["cardano-db", "download", "latest"]
+              , -- Use the v2 (CardanoDatabase) backend. Since the 2630.0
+                -- distribution the aggregator no longer certifies the v1
+                -- backend, so a plain 'cardano-db download' (v1) fails.
+                ["--backend", "v2"]
+              , ["--include-ancillary"]
+              , ["--genesis-verification-key", decodeUtf8 genesisKey]
+              , ["--ancillary-verification-key", decodeUtf8 ancillaryKey]
+              , ["--download-dir", directory]
+              , ["--json"]
+              ]
+  withProcessWait_ cmd traceStderr
  where
   -- Note: Minor hack; we use a different version of the mithril-client for
   -- these networks. Hopefully this can be removed, one day.
@@ -63,27 +80,3 @@ downloadLatestSnapshotTo tracer network directory = do
 
   ignoreEOFErrors =
     handleJust (guard . isEOFError) (const $ pure ())
-
-  genesisKeyURL = case network of
-    Mainnet -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/release-mainnet/genesis.vkey"
-    Preproduction -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/release-preprod/genesis.vkey"
-    Preview -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/pre-release-preview/genesis.vkey"
-    BlockfrostPreview -> Nothing
-    BlockfrostPreprod -> Nothing
-    BlockfrostMainnet -> Nothing
-
-  ancillaryKeyURL = case network of
-    Mainnet -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/release-mainnet/ancillary.vkey"
-    Preproduction -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/release-preprod/ancillary.vkey"
-    Preview -> Just "https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/pre-release-preview/ancillary.vkey"
-    BlockfrostPreview -> Nothing
-    BlockfrostPreprod -> Nothing
-    BlockfrostMainnet -> Nothing
-
-  aggregatorEndpoint = case network of
-    Mainnet -> Just "https://aggregator.release-mainnet.api.mithril.network/aggregator"
-    Preproduction -> Just "https://aggregator.release-preprod.api.mithril.network/aggregator"
-    Preview -> Just "https://aggregator.pre-release-preview.api.mithril.network/aggregator"
-    BlockfrostPreview -> Nothing
-    BlockfrostPreprod -> Nothing
-    BlockfrostMainnet -> Nothing
