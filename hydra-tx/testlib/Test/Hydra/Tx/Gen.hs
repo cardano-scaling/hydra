@@ -501,10 +501,7 @@ propTransactionFailsEvaluation (tx, lookupUTxO) =
 
 -- | Random 'Secret'-wrapped Hydra signing key. There is no @Arbitrary
 -- (SigningKey HydraKey)@ instance: every test generator that needs a
--- Hydra signing key produces a 'Secret'-wrapped one. Tests that need a
--- stable value (e.g. 'Greetings' JSON roundtrip) override the relevant
--- 'Arbitrary' for the enclosing record to use the
--- 'placeholderSigningKey' instead.
+-- Hydra signing key produces a 'Secret'-wrapped one.
 instance Arbitrary (Secret (SigningKey HydraKey)) where
   arbitrary = generateSigningKey . BS.pack <$> vectorOf 32 arbitrary
 

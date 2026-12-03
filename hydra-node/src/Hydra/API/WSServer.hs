@@ -47,7 +47,7 @@ import Hydra.HeadLogic.Error (SideLoadRequirementFailure (..))
 import Hydra.HeadLogic.State qualified as HeadState
 import Hydra.Network (StallReason)
 import Hydra.NetworkVersions qualified as NetworkVersions
-import Hydra.Node.Environment (Environment (..))
+import Hydra.Node.Environment (Environment (..), environmentView)
 import Hydra.Node.State (ChainPointTime (..), NodeState (..), syncedStatus)
 import Hydra.Tx (HeadId, Party)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..))
@@ -189,7 +189,7 @@ wsApp env party tracer chain history callback nodeStateP networkInfoP queryBroad
                   WithUTxO -> getSnapshotUtxo headState
                   WithoutUTxO -> Nothing
             , hydraNodeVersion = showVersion NetworkVersions.hydraNodeVersion
-            , env
+            , env = environmentView env
             , networkInfo
             , chainSyncedStatus = syncedStatus nodeState
             , currentSlot = nodeState.chainPointTime.currentSlot

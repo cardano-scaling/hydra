@@ -23,7 +23,7 @@ import Hydra.HeadLogic.State (ClosedState (..), FanoutMode (..), HeadState, Open
 import Hydra.HeadLogic.State qualified as HeadState
 import Hydra.Ledger (ValidationError)
 import Hydra.Network (Host, ProtocolVersion, StallReason)
-import Hydra.Node.Environment (Environment (..))
+import Hydra.Node.Environment (EnvironmentView)
 import Hydra.Node.State (NodeState, SyncedStatus)
 import Hydra.Tx (HeadId, Party, Snapshot, SnapshotNumber, getSnapshot)
 import Hydra.Tx qualified as Tx
@@ -76,7 +76,7 @@ data Greetings tx = Greetings
   , hydraHeadId :: Maybe HeadId
   , snapshotUtxo :: Maybe (UTxOType tx)
   , hydraNodeVersion :: String
-  , env :: Environment
+  , env :: EnvironmentView
   , networkInfo :: NetworkInfo
   , chainSyncedStatus :: SyncedStatus
   , currentSlot :: ChainSlot
