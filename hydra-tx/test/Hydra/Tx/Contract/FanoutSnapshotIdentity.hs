@@ -17,7 +17,7 @@ import Data.List qualified as List
 import Hydra.Cardano.Api
 import Hydra.Contract.HeadState qualified as Head
 import Hydra.Contract.HeadTokens (mkHeadTokenScript)
-import Hydra.Tx (ConfirmedSnapshot (..), Snapshot (..), accumulatorInHead, mkHeadId, registryUTxO)
+import Hydra.Tx (ConfirmedSnapshot (..), Snapshot (..), accumulatorInHead, registryUTxO)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Close (OpenThreadOutput (..), closeTx)
 import Hydra.Tx.Contract.PartialFanout qualified as Partial
@@ -203,7 +203,7 @@ closeFor settlement snapshot = (tx, lookupUTxO)
     closeTx
       Partial.scriptRegistry
       (List.head Partial.healthyParticipants)
-      (mkHeadId testPolicyId)
+      testPolicyId
       openVersion
       signedSnapshot
       Partial.presettledCloseLowerBoundSlot

@@ -137,7 +137,7 @@ healthyContestIncTx =
     contestTx
       scriptRegistry
       healthyContesterVerificationKey
-      (mkHeadId testPolicyId)
+      testPolicyId
       healthyContestationPeriod
       healthyCloseSnapshotVersion
       healthyContestIncSnapshot

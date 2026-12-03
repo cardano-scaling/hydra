@@ -150,5 +150,7 @@ instance IsTx Tx where
       Just plutusTxOut -> fromBuiltin (Util.hashTxOuts [plutusTxOut])
       Nothing -> mempty -- Should not happen for valid UTxO
 
+  parseUTxOElement = fmap (fromBuiltin . Util.hashTxOuts . pure) . toPlutusTxOut
+
 instance {-# OVERLAPPING #-} FromJSON UTxO where
   parseJSON = parseUTxOFromJSON

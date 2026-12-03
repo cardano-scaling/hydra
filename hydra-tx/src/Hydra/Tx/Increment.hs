@@ -17,7 +17,7 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.Crypto (MultiSignature (..), observedSignatures, toPlutusSignatures)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
-import Hydra.Tx.HeadId (HeadId, headIdToCurrencySymbol)
+import Hydra.Tx.HeadId (HeadId)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Party (partyToChain)
 import Hydra.Tx.ScriptRegistry (ScriptRegistry, headReference)
@@ -35,7 +35,7 @@ incrementTx ::
   -- | Party who's authorizing this transaction
   VerificationKey PaymentKey ->
   -- | Head seed and identifier
-  (TxIn, HeadId) ->
+  (TxIn, PolicyId) ->
   -- | Parameters of the head.
   HeadParameters ->
   -- | Everything needed to spend the Head state-machine output.
@@ -97,7 +97,7 @@ incrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, head
           , Head.parties = partyToChain <$> parties
           , contestationPeriod = ContestationPeriod.toChain contestationPeriod
           , depositPeriod = DepositPeriod.toChain depositPeriod
-          , headId = headIdToCurrencySymbol headId
+          , headId = toPlutusCurrencySymbol headId
           , version = toInteger version + 1
           , accumulatorHash = toBuiltin incrementAccumulatorHash
           , headAdaOverhead = prevHeadAdaOverhead

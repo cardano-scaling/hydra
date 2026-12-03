@@ -1059,3 +1059,6 @@ safe-close-rejects-native-assets _ = refl
 safe-close-retains-selected-snapshot : ∀ snapshot →
   selectCloseSnapshotRef true true snapshot ≡ just snapshot
 safe-close-retains-selected-snapshot _ = refl
+
+-- Output representability is a ledger-specific premise. The Haskell parser
+-- traverses every output, retaining the elements only when every parse succeeds.
