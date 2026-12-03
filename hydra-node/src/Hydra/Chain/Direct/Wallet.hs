@@ -241,6 +241,7 @@ data ErrCoverFee
   | ErrScriptExecutionFailed {redeemerPointer :: Text, scriptFailure :: Text}
   | ErrTranslationError (ContextError LedgerEra)
   | ErrMissingScript {scriptHash :: Text, purpose :: Text}
+  | ErrMissingExecutionUnits {redeemerPointer :: Text}
   deriving stock (Show)
 
 data ChangeError = ChangeError {inputBalance :: Coin, outputBalance :: Coin}
@@ -295,9 +296,7 @@ coverFee_ pparams systemStart epochInfo lookupUTxO walletUTxO partialTx = do
           & witsTxL . rdmrsTxWitsL .~ redeemersWithAdjustedIndices
 
   -- Estimate script costs on the transaction WITH the fee input already added
-  estimatedScriptCosts <- estimateScriptsCost pparams systemStart epochInfo utxo txForEstimation
-  let adjustedRedeemers =
-        applyEstimatedCosts estimatedScriptCosts redeemersWithAdjustedIndices
+  adjustedRedeemers <- estimateScriptsCost pparams systemStart epochInfo utxo txForEstimation
 
   -- Compute the script integrity hash exactly like the ledger's UTXOW rule:
   -- only scripts the transaction actually needs contribute their language
@@ -379,21 +378,6 @@ coverFee_ pparams systemStart epochInfo lookupUTxO walletUTxO partialTx = do
           , outputBalance = totalOut
           }
 
-  -- Apply estimated execution units to redeemers. This replaces the existing
-  -- execution units with the estimated costs.
-  applyEstimatedCosts ::
-    Map (PlutusPurpose AsIx era) ExUnits ->
-    Redeemers era ->
-    Redeemers era
-  applyEstimatedCosts estimatedCosts (Redeemers redeemers) =
-    Redeemers $ Map.mapWithKey updateExUnits redeemers
-   where
-    updateExUnits ptr (d, _oldExUnits) =
-      let exUnits =
-            fromMaybe (error $ "applyEstimatedCosts: missing cost for " <> show ptr) $
-              Map.lookup ptr estimatedCosts
-       in (d, exUnits)
-
   -- Adjust redeemer indices when inputs change. When a fee input is added,
   -- it may shift the position of existing inputs in the sorted order, which
   -- requires updating spending purpose indices accordingly.
@@ -455,10 +439,16 @@ estimateScriptsCost ::
   Map TxIn (Ledger.TxOut era) ->
   -- | The pre-constructed transaction
   Ledger.Tx TopTx era ->
-  Either ErrCoverFee (Map (PlutusPurpose AsIx era) ExUnits)
+  Either ErrCoverFee (Redeemers era)
 estimateScriptsCost pparams systemStart epochInfo utxo tx = do
-  Map.traverseWithKey convertResult result
+  costs <- Map.traverseWithKey convertResult result
+  Redeemers
+    <$> Map.traverseWithKey
+      (\ptr (datum, _) -> (datum,) <$> maybe (Left $ ErrMissingExecutionUnits $ Text.pack $ show ptr) Right (Map.lookup ptr costs))
+      redeemers
  where
+  Redeemers redeemers = tx ^. witsTxL . rdmrsTxWitsL
+
   result ::
     Map
       (PlutusPurpose AsIx era)

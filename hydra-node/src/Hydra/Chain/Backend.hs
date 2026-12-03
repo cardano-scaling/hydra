@@ -4,6 +4,7 @@ import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Data.Map.Strict qualified as Map
+import GHC.IsList qualified as IsList
 import Hydra.Cardano.Api
 import Hydra.Chain.CardanoClient qualified as CardanoClient
 import Hydra.Tx (ScriptRegistry)
@@ -99,8 +100,32 @@ buildTransactionWithPParams' ::
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
   Either (TxBodyErrorAutoBalance Era) Tx
-buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting = do
-  buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress bodyContent utxoToSpend
+buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting =
+  builtTransaction <$> buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting
+
+-- | The balancer retains the change output and its reference for subsequent spends.
+data BuiltTransaction = BuiltTransaction
+  { builtTransaction :: Tx
+  , changeUTxO :: UTxO
+  }
+
+buildTransactionWithChange ::
+  -- | Protocol parameters
+  PParams LedgerEra ->
+  SystemStart ->
+  EraHistory ->
+  Set PoolId ->
+  -- | Change address to send
+  AddressInEra ->
+  -- | Unspent transaction outputs to spend.
+  UTxO ->
+  -- | Outputs to create.
+  [TxOut CtxTx] ->
+  -- | Optional minting script and its collateral inputs.
+  Maybe (PlutusScript, [TxIn]) ->
+  Either (TxBodyErrorAutoBalance Era) BuiltTransaction
+buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting =
+  buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress bodyContent utxoToSpend
  where
   mintValue =
     case minting of
@@ -182,8 +207,25 @@ buildTransactionWithBody ::
   -- | Unspent transaction outputs to spend.
   UTxO ->
   Either (TxBodyErrorAutoBalance Era) Tx
-buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
-  second (flip Tx [] . balancedTxBody) $
+buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend =
+  builtTransaction <$> buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
+
+buildTransactionWithBodyAndChange ::
+  -- | Protocol parameters
+  PParams LedgerEra ->
+  -- | System start
+  SystemStart ->
+  -- | Change address to send
+  EraHistory ->
+  Set PoolId ->
+  AddressInEra ->
+  -- | Body
+  TxBodyContent BuildTx ->
+  -- | Unspent transaction outputs to spend.
+  UTxO ->
+  Either (TxBodyErrorAutoBalance Era) BuiltTransaction
+buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
+  balanced <-
     makeTransactionBodyAutoBalance
       shelleyBasedEra
       systemStart
@@ -195,3 +237,14 @@ buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress
       body
       changeAddress
       Nothing
+
+  let builtTransaction = Tx (balancedTxBody balanced) []
+      changeOutput = balancedTxChangeOutput balanced
+      -- Cardano's balancer appends non-empty change after the requested outputs.
+      changeUTxO
+        | all ((== 0) . snd) (IsList.toList $ txOutValue changeOutput) = mempty
+        | otherwise =
+            UTxO.singleton
+              (mkTxIn builtTransaction $ fromIntegral $ length $ txOuts body)
+              (toCtxUTxOTxOut changeOutput)
+  pure BuiltTransaction{builtTransaction, changeUTxO}
