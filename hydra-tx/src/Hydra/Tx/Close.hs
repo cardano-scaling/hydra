@@ -29,7 +29,6 @@ import Hydra.Tx (
   fromChainSnapshotNumber,
   getSnapshot,
   hasPendingAction,
-  headIdToCurrencySymbol,
   headReference,
   pendingActionApplied,
  )
@@ -79,7 +78,7 @@ closeTx ::
   -- | Party who's authorizing this transaction
   VerificationKey PaymentKey ->
   -- | Head identifier
-  HeadId ->
+  PolicyId ->
   -- | Last known version of the open head.
   SnapshotVersion ->
   -- | Snapshot with instructions how to close the head.
@@ -168,7 +167,7 @@ closeTx scriptRegistry vk headId openVersion confirmedSnapshot startSlotNo (endS
           , contestationDeadline
           , contestationPeriod = openContestationPeriod
           , depositPeriod = openDepositPeriod
-          , headId = headIdToCurrencySymbol headId
+          , headId = toPlutusCurrencySymbol headId
           , contesters = []
           , version = fromIntegral openVersion
           , accumulatorCommitment = Accumulator.getAccumulatorCommitment (accumulatorInHead openVersion snapshot)

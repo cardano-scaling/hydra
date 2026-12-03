@@ -263,7 +263,7 @@ prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementin
                 incrementTx
                   scriptRegistry
                   ownVerificationKey
-                  (seedTxIn, headId)
+                  (seedTxIn, pid)
                   headParameters
                   headUTxO
                   sn
@@ -435,7 +435,7 @@ decrement ctx spendableUTxO (headSeed, headId) headParameters decrementingSnapsh
     decrementTx
       scriptRegistry
       ownVerificationKey
-      (seedTxIn, headId)
+      (seedTxIn, pid)
       headParameters
       headUTxO
       sn
@@ -539,7 +539,7 @@ close ctx spendableUTxO headId HeadParameters{parties, contestationPeriod, depos
   incrementalAction <- setIncrementalActionMaybe utxoToCommit utxoToDecommit ?> BothCommitAndDecommitInClose
   unless (isClosableAt openVersion snapshot) $
     Left StaleSnapshotInClose{snapshotVersion = version, openVersion}
-  pure $ closeTx scriptRegistry ownVerificationKey headId openVersion confirmedSnapshot startSlotNo pointInTime openThreadOutput incrementalAction
+  pure $ closeTx scriptRegistry ownVerificationKey pid openVersion confirmedSnapshot startSlotNo pointInTime openThreadOutput incrementalAction
  where
   snapshot@Snapshot{utxoToCommit, utxoToDecommit, version} = getSnapshot confirmedSnapshot
 
@@ -586,7 +586,7 @@ contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapsh
   closedThreadOutput <- extractProgressDatum headUTxO
   unless (isClosableAt openVersion sn) $
     Left StaleSnapshotInContest{snapshotVersion = contestingVersion, openVersion}
-  pure $ contestTx scriptRegistry ownVerificationKey headId contestationPeriod openVersion sn sigs pointInTime closedThreadOutput
+  pure $ contestTx scriptRegistry ownVerificationKey pid contestationPeriod openVersion sn sigs pointInTime closedThreadOutput
  where
   Snapshot{version = contestingVersion} = sn
 
