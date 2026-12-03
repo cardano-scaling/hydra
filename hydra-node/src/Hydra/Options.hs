@@ -196,7 +196,7 @@ data BlockfrostOptions = BlockfrostOptions
 
 -- | The base URL has no default. It is empty here, which stands for a URL set
 -- neither by @--blockfrost-url@ nor by @base-url@ in a config file. For @run@,
--- 'validateRunOptions' rejects it on the effective options, after a config
+-- Operational parsing rejects it on the effective options, after a config
 -- file and the command line are merged; for @publish-scripts@,
 -- 'parseHydraCommandFromArgs' rejects it.
 defaultBlockfrostOptions :: BlockfrostOptions
@@ -260,188 +260,6 @@ defaultRunOptions =
     }
  where
   localhost = IPv4 $ toIPv4 [127, 0, 0, 1]
-
--- | Merge two 'RunOptions': for each field, @cli@ wins if it differs from
--- 'defaultRunOptions'; otherwise @base@ (e.g. loaded from a config file) wins.
--- Nested chain and ledger configs are merged recursively.
-instance Semigroup RunOptions where
-  base <> cli =
-    RunOptions
-      { verbosity = o defaultRunOptions.verbosity base.verbosity cli.verbosity
-      , nodeId = o defaultRunOptions.nodeId base.nodeId cli.nodeId
-      , listen = o defaultRunOptions.listen base.listen cli.listen
-      , advertise = o defaultRunOptions.advertise base.advertise cli.advertise
-      , -- Lists are unioned so that YAML entries and CLI flags are both
-        -- included.  Duplicates are removed.  There is no way to "clear" the
-        -- YAML list from the CLI; if you need full CLI control, simply omit
-        -- these fields from the config file.
-        peers = nub (base.peers <> cli.peers)
-      , apiHost = o defaultRunOptions.apiHost base.apiHost cli.apiHost
-      , apiPort = o defaultRunOptions.apiPort base.apiPort cli.apiPort
-      , tlsCertPath = o defaultRunOptions.tlsCertPath base.tlsCertPath cli.tlsCertPath
-      , tlsKeyPath = o defaultRunOptions.tlsKeyPath base.tlsKeyPath cli.tlsKeyPath
-      , monitoringHost = o defaultRunOptions.monitoringHost base.monitoringHost cli.monitoringHost
-      , monitoringPort = o defaultRunOptions.monitoringPort base.monitoringPort cli.monitoringPort
-      , hydraSigningKey = o defaultRunOptions.hydraSigningKey base.hydraSigningKey cli.hydraSigningKey
-      , hydraVerificationKeys = nub (base.hydraVerificationKeys <> cli.hydraVerificationKeys)
-      , persistenceDir = o defaultRunOptions.persistenceDir base.persistenceDir cli.persistenceDir
-      , persistenceRotateAfter = o defaultRunOptions.persistenceRotateAfter base.persistenceRotateAfter cli.persistenceRotateAfter
-      , chainConfig = base.chainConfig <> cli.chainConfig
-      , ledgerConfig = base.ledgerConfig <> cli.ledgerConfig
-      , whichEtcd = o defaultRunOptions.whichEtcd base.whichEtcd cli.whichEtcd
-      , apiTransactionTimeout = o defaultRunOptions.apiTransactionTimeout base.apiTransactionTimeout cli.apiTransactionTimeout
-      }
-   where
-    o :: Eq a => a -> a -> a -> a
-    o = overrideField
-
-instance Semigroup ChainConfig where
-  Cardano a <> Cardano b = Cardano (a <> b)
-  -- If the config file says offline but CLI has the default Cardano config (no
-  -- chain flags were supplied), keep the offline config from the file.
-  Offline b <> Cardano c
-    | c == defaultCardanoChainConfig = Offline b
-    | otherwise =
-        error
-          "Conflicting chain configuration: the config file specifies \
-          \offline mode but Cardano-specific flags were also passed on the \
-          \command line (e.g. --node-socket, --cardano-signing-key, \
-          \--contestation-period, --hydra-scripts-tx-id). \
-          \Either remove those CLI flags or change the config file to use \
-          \cardano mode."
-  -- In all other mixed-mode cases let the CLI value win (e.g. user explicitly
-  -- passes --offline-head-seed to override a cardano config file).
-  _ <> rhs = rhs
-
-instance Semigroup CardanoChainConfig where
-  base <> cli =
-    CardanoChainConfig
-      { hydraScriptsTxId = o defaultCardanoChainConfig.hydraScriptsTxId base.hydraScriptsTxId cli.hydraScriptsTxId
-      , cardanoSigningKey = o defaultCardanoChainConfig.cardanoSigningKey base.cardanoSigningKey cli.cardanoSigningKey
-      , -- Lists are unioned so that YAML peer entries and CLI --cardano-verification-key
-        -- flags are both included rather than one silently replacing the other.
-        -- Duplicates are removed.
-        cardanoVerificationKeys = nub (base.cardanoVerificationKeys <> cli.cardanoVerificationKeys)
-      , startChainFrom = o defaultCardanoChainConfig.startChainFrom base.startChainFrom cli.startChainFrom
-      , contestationPeriod = mergedContestationPeriod
-      , depositPeriod = o defaultCardanoChainConfig.depositPeriod base.depositPeriod cli.depositPeriod
-      , depositActivation = o defaultCardanoChainConfig.depositActivation base.depositActivation cli.depositActivation
-      , unsyncedPeriod = mergedUnsyncedPeriod
-      , chainBackendOptions = base.chainBackendOptions <> cli.chainBackendOptions
-      }
-   where
-    o :: Eq a => a -> a -> a -> a
-    o = overrideField
-    mergedContestationPeriod =
-      o defaultCardanoChainConfig.contestationPeriod base.contestationPeriod cli.contestationPeriod
-    -- unsyncedPeriod is automatically derived from contestationPeriod when not
-    -- set explicitly. We detect "explicitly set" by checking whether the
-    -- stored value differs from what would have been auto-derived for that
-    -- side's own contestationPeriod. If neither side looks to have set it on
-    -- purpose, we re-derive from the merged contestationPeriod so that
-    -- overriding contestation from the CLI also shifts the derived
-    -- unsynced-period.
-    --
-    -- Known limitation: if a user explicitly sets unsyncedPeriod to exactly
-    -- the auto-derived value (e.g. 30min unsynced with 1h contestation), the
-    -- heuristic cannot tell it apart from "unset" and will re-derive if the
-    -- merged contestationPeriod differs. Setting a non-default value or
-    -- using only one of YAML/CLI avoids this.
-    yamlSetUnsynced = base.unsyncedPeriod /= defaultUnsyncedPeriodFor base.contestationPeriod
-    cliSetUnsynced = cli.unsyncedPeriod /= defaultUnsyncedPeriodFor cli.contestationPeriod
-    mergedUnsyncedPeriod
-      | cliSetUnsynced = cli.unsyncedPeriod
-      | yamlSetUnsynced = base.unsyncedPeriod
-      | otherwise = defaultUnsyncedPeriodFor mergedContestationPeriod
-
-instance Semigroup ChainBackendOptions where
-  Direct a <> Direct b = Direct (a <> b)
-  Blockfrost a <> Blockfrost b = Blockfrost (a <> b)
-  _ <> rhs = rhs
-
--- | Merge 'RunOptions' from a config file with those parsed from the
--- command-line arguments @args@, the command line taking precedence.
---
--- A command line without chain backend flags parses as the default 'Direct'
--- backend, which '<>' cannot tell apart from explicit flags whose values equal
--- the defaults. So the config file's backend is the command line's fallback:
--- it stands in for the parsed backend unless @args@ contain one of
--- 'chainBackendFlags', as @--flag value@ or @--flag=value@.
-mergeRunOptions :: [String] -> RunOptions -> RunOptions -> RunOptions
-mergeRunOptions args base cli =
-  base <> cliWithBackend
- where
-  cliWithBackend =
-    case (base.chainConfig, cli.chainConfig) of
-      (Cardano baseChain, Cardano cliChain)
-        | not (any isBackendFlag args) ->
-            cli{chainConfig = Cardano (withBackend baseChain.chainBackendOptions cliChain)}
-      _ -> cli
-
-  isBackendFlag arg =
-    any (\backendFlag -> arg == backendFlag || (backendFlag <> "=") `isPrefixOf` arg) chainBackendFlags
-
-  -- Built in full because a record update of 'chainBackendOptions' alone is
-  -- ambiguous with 'PublishOptions'.
-  withBackend :: ChainBackendOptions -> CardanoChainConfig -> CardanoChainConfig
-  withBackend backend cfg =
-    CardanoChainConfig
-      { hydraScriptsTxId = cfg.hydraScriptsTxId
-      , cardanoSigningKey = cfg.cardanoSigningKey
-      , cardanoVerificationKeys = cfg.cardanoVerificationKeys
-      , startChainFrom = cfg.startChainFrom
-      , contestationPeriod = cfg.contestationPeriod
-      , depositPeriod = cfg.depositPeriod
-      , depositActivation = cfg.depositActivation
-      , unsyncedPeriod = cfg.unsyncedPeriod
-      , chainBackendOptions = backend
-      }
-
--- | The command-line flags that select a chain backend or set one of its
--- options.
-chainBackendFlags :: [String]
-chainBackendFlags =
-  ["--mainnet", "--testnet-magic", "--node-socket", "--blockfrost", "--blockfrost-url"]
-
-instance Semigroup DirectOptions where
-  base <> cli =
-    DirectOptions
-      { networkId = o defaultDirectOptions.networkId base.networkId cli.networkId
-      , nodeSocket = o defaultDirectOptions.nodeSocket base.nodeSocket cli.nodeSocket
-      }
-   where
-    o :: Eq a => a -> a -> a -> a
-    o = overrideField
-
-instance Semigroup BlockfrostOptions where
-  base <> cli =
-    BlockfrostOptions
-      { projectPath = o defaultBlockfrostOptions.projectPath base.projectPath cli.projectPath
-      , baseUrl = o defaultBlockfrostOptions.baseUrl base.baseUrl cli.baseUrl
-      }
-   where
-    o :: Eq a => a -> a -> a -> a
-    o = overrideField
-
-instance Semigroup LedgerConfig where
-  CardanoLedgerConfig base <> CardanoLedgerConfig cli =
-    CardanoLedgerConfig $
-      overrideField
-        defaultLedgerConfig.cardanoLedgerProtocolParametersFile
-        base
-        cli
-
--- | Use @cli@ if it differs from @def@, otherwise keep @base@.
---
--- Note: if the user explicitly passes a CLI flag whose value happens to equal
--- the default (e.g. @--api-port 4001@ when 4001 is the default), the config
--- file value wins. This is a known limitation of inferring intent from equality
--- with the default; a proper fix would require tracking which flags were
--- explicitly set (e.g. via @Maybe@-wrapped parser results).
-overrideField :: Eq a => a -> a -> a -> a
-overrideField def base cli
-  | cli /= def = cli
-  | otherwise = base
 
 -- | Parser for running the cardano-node with all its 'RunOptions'.
 runOptionsParser :: Parser RunOptions
@@ -542,12 +360,13 @@ ledgerConfigParser =
     <$> cardanoLedgerProtocolParametersParser
 
 cardanoLedgerProtocolParametersParser :: Parser FilePath
-cardanoLedgerProtocolParametersParser =
+cardanoLedgerProtocolParametersParser = fromMaybe "protocol-parameters.json" <$> optional providedCardanoLedgerProtocolParametersParser
+
+providedCardanoLedgerProtocolParametersParser :: Parser FilePath
+providedCardanoLedgerProtocolParametersParser =
   strOption
     ( long "ledger-protocol-parameters"
         <> metavar "FILE"
-        <> value "protocol-parameters.json"
-        <> showDefault
         <> help
           "Path to protocol parameters used in the Hydra Head. \
           \See manual how to configure this."
@@ -596,7 +415,7 @@ data CardanoChainConfig = CardanoChainConfig
   , depositActivation :: ActivationDelay
   -- ^ Time a deposit must mature before it is considered active. Controls only
   -- the Inactive -> Active transition, independently of 'depositPeriod'.
-  , unsyncedPeriod :: UnsyncedPeriod
+  , unsyncedPeriod :: Maybe UnsyncedPeriod
   -- ^ Period of time after which we consider the node becoming unsynced with the chain.
   -- Defaults to half of the contestation period if not specified via CLI.
   , chainBackendOptions :: ChainBackendOptions
@@ -614,7 +433,7 @@ defaultCardanoChainConfig =
     , contestationPeriod = defaultContestationPeriod
     , depositPeriod = defaultDepositPeriod
     , depositActivation = defaultDepositActivation
-    , unsyncedPeriod = defaultUnsyncedPeriod
+    , unsyncedPeriod = Nothing
     , chainBackendOptions = Direct defaultDirectOptions
     }
 
@@ -635,13 +454,14 @@ offlineHeadSeedParser =
     )
 
 initialUTxOFileParser :: Parser FilePath
-initialUTxOFileParser =
+initialUTxOFileParser = fromMaybe "utxo.json" <$> optional providedInitialUTxOFileParser
+
+providedInitialUTxOFileParser :: Parser FilePath
+providedInitialUTxOFileParser =
   option
     str
     ( long "initial-utxo"
         <> metavar "FILE"
-        <> value "utxo.json"
-        <> showDefault
         <> help "Offline mode: File containing initial UTxO for the L2 ledger in offline mode."
     )
 
@@ -678,28 +498,31 @@ cardanoChainConfigParser =
       , contestationPeriod
       , depositPeriod
       , depositActivation
-      , unsyncedPeriod = fromMaybe (defaultUnsyncedPeriodFor contestationPeriod) maybeUnsyncedPeriod
+      , unsyncedPeriod = maybeUnsyncedPeriod
       , chainBackendOptions
       }
 
 blockfrostProjectPathParser :: Parser FilePath
-blockfrostProjectPathParser =
+blockfrostProjectPathParser = fromMaybe defaultBlockfrostOptions.projectPath <$> optional providedBlockfrostProjectPathParser
+
+providedBlockfrostProjectPathParser :: Parser FilePath
+providedBlockfrostProjectPathParser =
   strOption
     ( long "blockfrost"
         <> metavar "FILE"
-        <> showDefault
-        <> value defaultBlockfrostOptions.projectPath
         <> help
           "Blockfrost project path containing the api key."
     )
 
 blockfrostBaseUrlParser :: Parser String
-blockfrostBaseUrlParser =
+blockfrostBaseUrlParser = fromMaybe defaultBlockfrostOptions.baseUrl <$> optional providedBlockfrostBaseUrlParser
+
+providedBlockfrostBaseUrlParser :: Parser String
+providedBlockfrostBaseUrlParser =
   option
     (eitherReader nonEmptyUrl)
     ( long "blockfrost-url"
         <> metavar "URL"
-        <> value defaultBlockfrostOptions.baseUrl
         <> help
           "Base URL of the Blockfrost API, without the /api/v0 suffix. Required \
           \with --blockfrost, unless the --config file sets base-url. For \
@@ -743,24 +566,26 @@ networkIdParser = pMainnet <|> fmap Testnet pTestnetMagic
         )
 
 nodeSocketParser :: Parser SocketPath
-nodeSocketParser =
+nodeSocketParser = fromMaybe defaultDirectOptions.nodeSocket <$> optional providedNodeSocketParser
+
+providedNodeSocketParser :: Parser SocketPath
+providedNodeSocketParser =
   strOption
     ( long "node-socket"
         <> metavar "FILE"
-        <> value defaultDirectOptions.nodeSocket
-        <> showDefault
         <> help
           "Filepath to local unix domain socket used to communicate with \
           \the cardano node."
     )
 
 cardanoSigningKeyFileParser :: Parser FilePath
-cardanoSigningKeyFileParser =
+cardanoSigningKeyFileParser = fromMaybe defaultCardanoChainConfig.cardanoSigningKey <$> optional providedCardanoSigningKeyFileParser
+
+providedCardanoSigningKeyFileParser :: Parser FilePath
+providedCardanoSigningKeyFileParser =
   strOption
     ( long "cardano-signing-key"
         <> metavar "FILE"
-        <> showDefault
-        <> value defaultCardanoChainConfig.cardanoSigningKey
         <> help
           "Cardano signing key of our hydra-node. This will be used to authorize \
           \Hydra protocol transactions for heads the node takes part in and any \
@@ -782,13 +607,14 @@ cardanoVerificationKeyFileParser =
     )
 
 hydraSigningKeyFileParser :: Parser FilePath
-hydraSigningKeyFileParser =
+hydraSigningKeyFileParser = fromMaybe "hydra.sk" <$> optional providedHydraSigningKeyFileParser
+
+providedHydraSigningKeyFileParser :: Parser FilePath
+providedHydraSigningKeyFileParser =
   option
     str
     ( long "hydra-signing-key"
         <> metavar "FILE"
-        <> value "hydra.sk"
-        <> showDefault
         <> help "Hydra signing key used by our hydra-node."
     )
 
@@ -822,13 +648,15 @@ peerParser =
     )
 
 nodeIdParser :: Parser NodeId
-nodeIdParser =
+nodeIdParser = fromMaybe "hydra-node-1" <$> optional providedNodeIdParser
+
+providedNodeIdParser :: Parser NodeId
+providedNodeIdParser =
   option
     str
     ( long "node-id"
         <> short 'n'
         <> metavar "NODE-ID"
-        <> value "hydra-node-1"
         <> help
           "The Hydra node identifier used on the Hydra network. It is \
           \important to have a unique identifier in order to be able to \
@@ -846,13 +674,14 @@ verbosityParser =
     )
 
 listenParser :: Parser Host
-listenParser =
+listenParser = fromMaybe (Host "0.0.0.0" 5001) <$> optional providedListenParser
+
+providedListenParser :: Parser Host
+providedListenParser =
   option
     auto
     ( long "listen"
         <> short 'l'
-        <> value (Host "0.0.0.0" 5001)
-        <> showDefault
         <> metavar "HOST:PORT"
         <> help "Address and port to listen for Hydra network connections. If --advertise is not set, this will be also advertised to other peers on the network."
     )
@@ -867,23 +696,25 @@ advertiseParser =
     )
 
 apiHostParser :: Parser IP
-apiHostParser =
+apiHostParser = fromMaybe "127.0.0.1" <$> optional providedApiHostParser
+
+providedApiHostParser :: Parser IP
+providedApiHostParser =
   option
     auto
     ( long "api-host"
-        <> value "127.0.0.1"
         <> metavar "IP"
-        <> showDefault
         <> help "Listen address for incoming client API connections."
     )
 
 apiPortParser :: Parser PortNumber
-apiPortParser =
+apiPortParser = fromMaybe 4001 <$> optional providedApiPortParser
+
+providedApiPortParser :: Parser PortNumber
+providedApiPortParser =
   option
     (maybeReader readPort)
     ( long "api-port"
-        <> value 4001
-        <> showDefault
         <> metavar "PORT"
         <> help "Listen port for incoming client API connections."
     )
@@ -911,13 +742,14 @@ tlsKeyPathParser =
     )
 
 monitoringHostParser :: Parser IP
-monitoringHostParser =
+monitoringHostParser = fromMaybe defaultRunOptions.monitoringHost <$> optional providedMonitoringHostParser
+
+providedMonitoringHostParser :: Parser IP
+providedMonitoringHostParser =
   option
     auto
     ( long "monitoring-host"
-        <> value "127.0.0.1"
         <> metavar "IP"
-        <> showDefault
         <> help "Listen address for monitoring and metrics via prometheus."
     )
 
@@ -936,13 +768,14 @@ defaultApiTransactionTimeout :: ApiTransactionTimeout
 defaultApiTransactionTimeout = ApiTransactionTimeout 300
 
 apiTransactionTimeoutParser :: Parser ApiTransactionTimeout
-apiTransactionTimeoutParser =
+apiTransactionTimeoutParser = fromMaybe defaultApiTransactionTimeout <$> optional providedApiTransactionTimeoutParser
+
+providedApiTransactionTimeoutParser :: Parser ApiTransactionTimeout
+providedApiTransactionTimeoutParser =
   option
     (ApiTransactionTimeout <$> auto)
     ( long "api-transaction-timeout"
         <> metavar "SECONDS"
-        <> value defaultApiTransactionTimeout
-        <> showDefault
         <> completer (listCompleter ["3600", "7200", "43200"])
         <> help
           "Timeout for API transactions in seconds. If a transaction \
@@ -1019,12 +852,14 @@ hydraScriptsDefaultParser =
     | otherwise = Left $ "Unknown network: " <> arg
 
 persistenceDirParser :: Parser FilePath
-persistenceDirParser =
+persistenceDirParser = fromMaybe "./" <$> optional providedPersistenceDirParser
+
+providedPersistenceDirParser :: Parser FilePath
+providedPersistenceDirParser =
   option
     str
     ( long "persistence-dir"
         <> metavar "DIR"
-        <> value "./"
         <> help
           "The directory where the Hydra Head state is stored.\
           \Do not edit these files manually!"
@@ -1084,13 +919,14 @@ defaultUnsyncedPeriod :: UnsyncedPeriod
 defaultUnsyncedPeriod = defaultUnsyncedPeriodFor defaultContestationPeriod
 
 contestationPeriodParser :: Parser ContestationPeriod
-contestationPeriodParser =
+contestationPeriodParser = fromMaybe defaultContestationPeriod <$> optional providedContestationPeriodParser
+
+providedContestationPeriodParser :: Parser ContestationPeriod
+providedContestationPeriodParser =
   option
     (auto >>= fromNominalDiffTime)
     ( long "contestation-period"
         <> metavar "SECONDS"
-        <> value defaultContestationPeriod
-        <> showDefault
         <> completer (listCompleter ["3600", "43200", "86400"])
         <> help
           "Contestation period for close transaction in seconds. \
@@ -1104,13 +940,14 @@ defaultDepositPeriod :: DepositPeriod
 defaultDepositPeriod = DepositPeriod 3600
 
 depositPeriodParser :: Parser DepositPeriod
-depositPeriodParser =
+depositPeriodParser = fromMaybe defaultDepositPeriod <$> optional providedDepositPeriodParser
+
+providedDepositPeriodParser :: Parser DepositPeriod
+providedDepositPeriodParser =
   option
     (auto >>= DepositPeriod.fromNominalDiffTime)
     ( long "deposit-period"
         <> metavar "SECONDS"
-        <> value defaultDepositPeriod
-        <> showDefault
         <> completer (listCompleter ["3600", "7200", "43200"])
         <> help
           "Minimum time before deadline to consider deposits. Together with \
@@ -1122,13 +959,14 @@ defaultDepositActivation :: ActivationDelay
 defaultDepositActivation = ActivationDelay.seconds 3600
 
 depositActivationParser :: Parser ActivationDelay
-depositActivationParser =
+depositActivationParser = fromMaybe defaultDepositActivation <$> optional providedDepositActivationParser
+
+providedDepositActivationParser :: Parser ActivationDelay
+providedDepositActivationParser =
   option
     (auto >>= depositActivationFromNominalDiffTime)
     ( long "deposit-activation"
         <> metavar "SECONDS"
-        <> value defaultDepositActivation
-        <> showDefault
         <> completer (listCompleter ["3600", "7200", "43200"])
         <> help
           "Time a deposit must mature before it is considered active and can be \
@@ -1159,6 +997,9 @@ data InvalidOptions
   | MissingHydraScriptsTxId
   | NetworkMismatch
   | BlockfrostUrlMissing
+  | InvalidTLSCredentials
+  | DuplicatePeerKeys
+  | InvalidConfiguredPeriod String
   deriving stock (Eq, Show)
 
 -- | The error for a Blockfrost backend without a base URL in 'run' options.
@@ -1167,33 +1008,6 @@ blockfrostUrlMissingMessage =
   "The Blockfrost backend needs a base URL: pass --blockfrost-url, or set \
   \base-url under chain.backend in the --config file. For Blockfrost itself \
   \use https://cardano-<network>.blockfrost.io (mainnet, preprod or preview)"
-
--- | Validate cmd line arguments for hydra-node and check if they make sense before actually running the node.
--- Rules we apply:
---  - Check that a Blockfrost backend has a base URL
---      (which may come from the command line or from a config file, so this
---      runs on the options after the two are merged)
---  - Check if number of parties is bigger than our hardcoded limit
---      (by looking at loaded hydra or cardano keys and comparing it to the 'maximumNumberOfParties')
---  - Check that number of loaded hydra keys match with the number of loaded cardano keys
---      (by comparing lengths of the two lists)
-validateRunOptions :: RunOptions -> Either InvalidOptions ()
-validateRunOptions RunOptions{hydraVerificationKeys, chainConfig} =
-  case chainConfig of
-    Offline{} -> Right ()
-    Cardano CardanoChainConfig{hydraScriptsTxId, cardanoVerificationKeys, chainBackendOptions}
-      | Blockfrost BlockfrostOptions{baseUrl} <- chainBackendOptions
-      , null baseUrl ->
-          Left BlockfrostUrlMissing
-      | max (length hydraVerificationKeys) (length cardanoVerificationKeys) + 1 > maximumNumberOfParties ->
-          Left MaximumNumberOfPartiesExceeded
-      | null hydraScriptsTxId ->
-          Left MissingHydraScriptsTxId
-      | length cardanoVerificationKeys /= length hydraVerificationKeys ->
-          Left CardanoAndHydraKeysMismatch
-      | publishedScriptsNetworkMismatch hydraScriptsTxId chainBackendOptions ->
-          Left NetworkMismatch
-      | otherwise -> Right ()
 
 -- The network name used to select published scripts is not preserved after
 -- parsing, so recognize those scripts by their transaction ids instead.
@@ -1227,7 +1041,7 @@ sameHydraScriptsTxIds txIds otherTxIds =
 -- when absent. @publish-scripts@ takes no config file, so @--blockfrost@
 -- without @--blockfrost-url@ fails here, with a message that names the fix.
 -- For @run@, the URL may come from a config file instead, so
--- 'validateRunOptions' checks it after the config file and the command line
+-- operational parsing checks it after the config file and the command line
 -- are merged.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command
 parseHydraCommandFromArgs args =
@@ -1314,7 +1128,7 @@ toArgs
 
     toArgStartChainFrom = \case
       Just ChainPointAtGenesis ->
-        error "ChainPointAtGenesis"
+        ["--start-chain-from", "0"]
       Just (ChainPoint (SlotNo slotNo) headerHash) ->
         let headerHashBase16 = toString (serialiseToRawBytesHexText headerHash)
          in ["--start-chain-from", show slotNo <> "." <> headerHashBase16]
@@ -1357,7 +1171,7 @@ toArgs
             <> ["--contestation-period", show contestationPeriod]
             <> ["--deposit-period", show depositPeriod]
             <> ["--deposit-activation", show depositActivation]
-            <> ["--unsynced-period", show unsyncedPeriod]
+            <> maybe [] (\period -> ["--unsynced-period", show period]) unsyncedPeriod
             <> concatMap (\vk -> ["--cardano-verification-key", vk]) cardanoVerificationKeys
             <> toArgStartChainFrom startChainFrom
 
@@ -1378,3 +1192,191 @@ toArgNetworkId :: NetworkId -> [String]
 toArgNetworkId = \case
   Mainnet -> ["--mainnet"]
   Testnet (NetworkMagic magic) -> ["--testnet-magic", show magic]
+
+-- | Command-line overrides retain presence independently of the supplied value.
+-- Lists append in order; key lists are never deduplicated independently.
+data RunOptionsOverrides = RunOptionsOverrides
+  { overrideQuiet :: Bool
+  , overrideNodeId :: Maybe NodeId
+  , overrideListen :: Maybe Host
+  , overrideAdvertise :: Maybe Host
+  , overridePeers :: [Host]
+  , overrideApiHost :: Maybe IP
+  , overrideApiPort :: Maybe PortNumber
+  , overrideTlsCert :: Maybe FilePath
+  , overrideTlsKey :: Maybe FilePath
+  , overrideMonitoringHost :: Maybe IP
+  , overrideMonitoringPort :: Maybe PortNumber
+  , overrideSigningKey :: Maybe FilePath
+  , overrideVerificationKeys :: [FilePath]
+  , overridePersistenceDir :: Maybe FilePath
+  , overrideRotation :: Maybe RotationConfig
+  , overrideLedger :: Maybe FilePath
+  , overrideSystemEtcd :: Bool
+  , overrideTimeout :: Maybe ApiTransactionTimeout
+  , overrideChain :: ChainOverrides
+  }
+  deriving stock (Eq, Show)
+
+data ChainOverrides = ChainOverrides
+  { overrideSeed :: Maybe HeadSeed
+  , overrideInitialUTxO :: Maybe FilePath
+  , overrideGenesis :: Maybe FilePath
+  , overrideScripts :: Maybe [TxId]
+  , overrideCardanoSigningKey :: Maybe FilePath
+  , overrideCardanoVerificationKeys :: [FilePath]
+  , overrideStart :: Maybe ChainPoint
+  , overrideContestation :: Maybe ContestationPeriod
+  , overrideDeposit :: Maybe DepositPeriod
+  , overrideActivation :: Maybe ActivationDelay
+  , overrideUnsynced :: Maybe UnsyncedPeriod
+  , overrideNetwork :: Maybe NetworkId
+  , overrideSocket :: Maybe SocketPath
+  , overrideBlockfrost :: Maybe FilePath
+  , overrideBlockfrostUrl :: Maybe String
+  }
+  deriving stock (Eq, Show)
+
+runOptionsOverridesParser :: Parser RunOptionsOverrides
+runOptionsOverridesParser =
+  RunOptionsOverrides
+    <$> flag False True (long "quiet" <> short 'q')
+    <*> optional providedNodeIdParser
+    <*> optional providedListenParser
+    <*> optional advertiseParser
+    <*> many peerParser
+    <*> optional providedApiHostParser
+    <*> optional providedApiPortParser
+    <*> optional tlsCertPathParser
+    <*> optional tlsKeyPathParser
+    <*> optional providedMonitoringHostParser
+    <*> optional monitoringPortParser
+    <*> optional providedHydraSigningKeyFileParser
+    <*> many hydraVerificationKeyFileParser
+    <*> optional providedPersistenceDirParser
+    <*> optional persistenceRotateAfterParser
+    <*> optional providedCardanoLedgerProtocolParametersParser
+    <*> flag False True (long "use-system-etcd")
+    <*> optional providedApiTransactionTimeoutParser
+    <*> ( ChainOverrides
+            <$> optional offlineHeadSeedParser
+            <*> optional providedInitialUTxOFileParser
+            <*> optional (strOption $ long "ledger-genesis" <> metavar "FILE")
+            <*> optional (hydraScriptsTxIdsParser <|> some hydraScriptsTxIdParser <|> hydraScriptsDefaultParser)
+            <*> optional providedCardanoSigningKeyFileParser
+            <*> many cardanoVerificationKeyFileParser
+            <*> optional startChainFromParser
+            <*> optional providedContestationPeriodParser
+            <*> optional providedDepositPeriodParser
+            <*> optional providedDepositActivationParser
+            <*> optional unsyncedPeriodParser
+            <*> optional (flag' Mainnet (long "mainnet") <|> (Testnet . NetworkMagic <$> option auto (long "testnet-magic")))
+            <*> optional providedNodeSocketParser
+            <*> optional providedBlockfrostProjectPathParser
+            <*> optional providedBlockfrostBaseUrlParser
+        )
+
+parseRunOptionsOverrides :: [String] -> ParserResult RunOptionsOverrides
+parseRunOptionsOverrides = execParserPure defaultPrefs $ info (runOptionsOverridesParser <**> helper) fullDesc
+
+parseRunOptionsOverridesWith :: [String] -> IO RunOptionsOverrides
+parseRunOptionsOverridesWith = handleParseResult . parseRunOptionsOverrides
+
+applyRunOptionsOverrides :: RunOptions -> RunOptionsOverrides -> Either String RunOptions
+applyRunOptionsOverrides base patch = do
+  chain <- applyChainOverrides base.chainConfig patch.overrideChain
+  pure
+    base
+      { verbosity = if patch.overrideQuiet then Quiet else base.verbosity
+      , nodeId = fromMaybe base.nodeId patch.overrideNodeId
+      , listen = fromMaybe base.listen patch.overrideListen
+      , advertise = patch.overrideAdvertise <|> base.advertise
+      , peers = nub $ base.peers <> patch.overridePeers
+      , apiHost = fromMaybe base.apiHost patch.overrideApiHost
+      , apiPort = fromMaybe base.apiPort patch.overrideApiPort
+      , tlsCertPath = patch.overrideTlsCert <|> base.tlsCertPath
+      , tlsKeyPath = patch.overrideTlsKey <|> base.tlsKeyPath
+      , monitoringHost = fromMaybe base.monitoringHost patch.overrideMonitoringHost
+      , monitoringPort = patch.overrideMonitoringPort <|> base.monitoringPort
+      , hydraSigningKey = fromMaybe base.hydraSigningKey patch.overrideSigningKey
+      , hydraVerificationKeys = base.hydraVerificationKeys <> patch.overrideVerificationKeys
+      , persistenceDir = fromMaybe base.persistenceDir patch.overridePersistenceDir
+      , persistenceRotateAfter = patch.overrideRotation <|> base.persistenceRotateAfter
+      , ledgerConfig = maybe base.ledgerConfig CardanoLedgerConfig patch.overrideLedger
+      , whichEtcd = if patch.overrideSystemEtcd then SystemEtcd else base.whichEtcd
+      , apiTransactionTimeout = fromMaybe base.apiTransactionTimeout patch.overrideTimeout
+      , chainConfig = chain
+      }
+
+applyChainOverrides :: ChainConfig -> ChainOverrides -> Either String ChainConfig
+applyChainOverrides base patch
+  | hasOffline && hasCardano = Left "Offline and Cardano chain flags cannot be combined"
+  | otherwise = case (base, patch.overrideSeed) of
+      (Offline cfg, Just seed) -> Right $ Offline $ offline seed cfg.initialUTxOFile cfg.ledgerGenesisFile
+      (Cardano{}, Just seed) -> Right $ Offline $ offline seed "utxo.json" Nothing
+      (Offline cfg, Nothing)
+        | hasCardano -> Left "Cardano chain flags cannot override an offline configuration"
+        | otherwise -> Right $ Offline $ offline cfg.offlineHeadSeed cfg.initialUTxOFile cfg.ledgerGenesisFile
+      (Cardano cfg, Nothing)
+        | hasOffline -> Left "Offline chain flags require --offline-head-seed"
+        | otherwise -> Cardano <$> cardano cfg
+ where
+  offline seed initial genesis =
+    OfflineChainConfig
+      { offlineHeadSeed = seed
+      , initialUTxOFile = fromMaybe initial patch.overrideInitialUTxO
+      , ledgerGenesisFile = patch.overrideGenesis <|> genesis
+      }
+  hasOffline = isJust patch.overrideSeed || isJust patch.overrideInitialUTxO || isJust patch.overrideGenesis
+  hasCardano =
+    or
+      [ isJust patch.overrideScripts
+      , isJust patch.overrideCardanoSigningKey
+      , not $ null patch.overrideCardanoVerificationKeys
+      , isJust patch.overrideStart
+      , isJust patch.overrideContestation
+      , isJust patch.overrideDeposit
+      , isJust patch.overrideActivation
+      , isJust patch.overrideUnsynced
+      , isJust patch.overrideNetwork
+      , isJust patch.overrideSocket
+      , isJust patch.overrideBlockfrost
+      , isJust patch.overrideBlockfrostUrl
+      ]
+  cardano cfg = do
+    let hasDirect = isJust patch.overrideNetwork || isJust patch.overrideSocket
+        hasBlockfrost = isJust patch.overrideBlockfrost || isJust patch.overrideBlockfrostUrl
+    backend <- case (hasBlockfrost, hasDirect) of
+      (True, True) -> Left "Direct and Blockfrost backend flags cannot be combined"
+      (True, False) ->
+        let original = case cfg.chainBackendOptions of
+              Blockfrost blockfrost -> blockfrost
+              Direct{} -> defaultBlockfrostOptions
+         in Right $
+              Blockfrost $
+                BlockfrostOptions
+                  { projectPath = fromMaybe original.projectPath patch.overrideBlockfrost
+                  , baseUrl = fromMaybe original.baseUrl patch.overrideBlockfrostUrl
+                  }
+      (False, True) ->
+        let original = case cfg.chainBackendOptions of
+              Direct direct -> direct
+              Blockfrost{} -> defaultDirectOptions
+         in Right $
+              Direct $
+                DirectOptions
+                  (fromMaybe original.networkId patch.overrideNetwork)
+                  (fromMaybe original.nodeSocket patch.overrideSocket)
+      (False, False) -> Right cfg.chainBackendOptions
+    pure
+      cfg
+        { hydraScriptsTxId = fromMaybe cfg.hydraScriptsTxId patch.overrideScripts
+        , cardanoSigningKey = fromMaybe cfg.cardanoSigningKey patch.overrideCardanoSigningKey
+        , cardanoVerificationKeys = cfg.cardanoVerificationKeys <> patch.overrideCardanoVerificationKeys
+        , startChainFrom = patch.overrideStart <|> cfg.startChainFrom
+        , contestationPeriod = fromMaybe cfg.contestationPeriod patch.overrideContestation
+        , depositPeriod = fromMaybe cfg.depositPeriod patch.overrideDeposit
+        , depositActivation = fromMaybe cfg.depositActivation patch.overrideActivation
+        , unsyncedPeriod = patch.overrideUnsynced <|> cfg.unsyncedPeriod
+        , chainBackendOptions = backend
+        }

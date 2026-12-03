@@ -48,6 +48,7 @@ import Hydra.HeadLogicSpec (inIdleState, inOpenState, testSnapshot)
 import Hydra.Ledger.Simple (SimpleTx (..))
 import Hydra.Network (Host (..), PortNumber, StallReason (..))
 import Hydra.NetworkVersions qualified as NetworkVersions
+import Hydra.Node.RunConfig (TLSCredentials (..))
 import Hydra.Options (defaultRunOptions)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (MultiSignature)
@@ -588,8 +589,7 @@ spec =
                   APIServerConfig
                     { host = "127.0.0.1"
                     , port
-                    , tlsCertPath = Just "test/tls/certificate.pem"
-                    , tlsKeyPath = Just "test/tls/key.pem"
+                    , tlsCredentials = Just $ TLSCredentials "test/tls/certificate.pem" "test/tls/key.pem"
                     , apiTransactionTimeout = 1000000
                     , listenSocket = Just sock
                     }
@@ -972,7 +972,7 @@ withTestAPIServerStalledWhen ::
 withTestAPIServerStalledWhen sock queryBroadcastStall port actor eventSource tracer =
   withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams allowEverythingServerOutputFilter queryBroadcastStall noop
  where
-  config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket = Just sock}
+  config = APIServerConfig{host = "127.0.0.1", port, tlsCredentials = Nothing, apiTransactionTimeout = 1000000, listenSocket = Just sock}
 
 -- | Like 'withTestAPIServer', but with an explicit callback invoked for every
 -- 'ClientInput' received by the server.
@@ -1014,7 +1014,7 @@ withTestAPIServer' ::
 withTestAPIServer' listenSocket port actor eventSource outputFilter tracer =
   withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams outputFilter (pure Nothing)
  where
-  config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket}
+  config = APIServerConfig{host = "127.0.0.1", port, tlsCredentials = Nothing, apiTransactionTimeout = 1000000, listenSocket}
 
 -- | Connect to a websocket server running at given path. Fails if not connected
 -- within 2 seconds.
