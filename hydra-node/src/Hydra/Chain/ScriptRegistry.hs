@@ -4,8 +4,6 @@ module Hydra.Chain.ScriptRegistry where
 
 import Hydra.Prelude
 
-import Cardano.Api.UTxO qualified as UTxO
-import Data.List ((!!))
 import Data.Secret (Secret, withSecret)
 import Hydra.Cardano.Api (
   CardanoSigningKey,
@@ -28,16 +26,13 @@ import Hydra.Cardano.Api (
   getCardanoPaymentVerificationKey,
   mkScriptAddress,
   mkScriptRef,
-  mkTxIn,
   mkTxOutAutoBalance,
   mkVkAddress,
   serialiseAddress,
   signTxWith,
-  toCtxUTxOTxOut,
-  txOuts',
   pattern TxOutDatumNone,
  )
-import Hydra.Chain.Backend (ChainBackend (..), buildTransactionWithPParams')
+import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithChange)
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), BlockfrostException (..))
 import Hydra.Chain.CardanoClient (
   QueryPoint (..),
@@ -143,13 +138,11 @@ buildScriptPublishingTxs pparams systemStart networkId eraHistory stakePools ava
   -- Note that we spend the entire UTxO set to cover the deposit scripts, resulting in a squashed UTxO at the end.
   go _ [] = pure []
   go utxo (out : rest) = do
-    tx <- case buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxo [out] Nothing of
-      Left err -> throwIO $ FailedToBuildPublishingTx err
-      Right tx -> pure $ withSecret sk (`signTxWith` tx)
-
-    let changeOutput = txOuts' tx !! 1
-        utxo' = UTxO.singleton (mkTxIn tx 1) (toCtxUTxOTxOut changeOutput)
-    (tx :) <$> go utxo' rest
+    BuiltTransaction{builtTransaction, changeUTxO} <-
+      either (throwIO . FailedToBuildPublishingTx) pure $
+        buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxo [out] Nothing
+    let tx = withSecret sk (`signTxWith` builtTransaction)
+    (tx :) <$> go changeUTxO rest
 
   changeAddress = mkVkAddress networkId (withSecret sk getCardanoPaymentVerificationKey)
 
