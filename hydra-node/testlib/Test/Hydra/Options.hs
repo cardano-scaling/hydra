@@ -3,6 +3,7 @@
 
 module Test.Hydra.Options where
 
+import Data.Maybe (fromJust)
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -16,14 +17,14 @@ import Hydra.Cardano.Api (
  )
 
 import Control.Tracer.JSON (Verbosity (..))
-import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), LedgerConfig (..), OfflineChainConfig (..), RunOptions (..), defaultBlockfrostOptions, defaultDirectOptions)
+import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), LedgerConfig (..), OfflineChainConfig (..), RotationConfig, RunOptions (..), defaultBlockfrostOptions, defaultDirectOptions, mkRotationConfig, rotationInterval)
 import Test.Hydra.Logging ()
 import Test.Hydra.Network ()
 import Test.Hydra.Node.ActivationDelay ()
 import Test.Hydra.Node.ApiTransactionTimeout ()
 import Test.Hydra.Node.UnsyncedPeriod ()
 import Test.Hydra.Tx.Gen ()
-import Test.QuickCheck (Positive (..), choose, elements, listOf, listOf1, oneof, vectorOf)
+import Test.QuickCheck (choose, elements, listOf, listOf1, oneof, vectorOf)
 import Test.QuickCheck.Instances ()
 
 instance Arbitrary IP where
@@ -44,7 +45,7 @@ instance Arbitrary RunOptions where
     hydraSigningKey <- genFilePath "sk"
     hydraVerificationKeys <- reasonablySized (listOf (genFilePath "vk"))
     persistenceDir <- genDirPath
-    persistenceRotateAfter <- oneof [pure Nothing, Just . Positive . fromInteger <$> choose (1, 100000)]
+    persistenceRotateAfter <- oneof [pure Nothing, mkRotationConfig . fromInteger <$> choose (1, 100000)]
     chainConfig <- arbitrary
     ledgerConfig <- arbitrary
     whichEtcd <- arbitrary
@@ -140,3 +141,7 @@ genChainPoint = (ChainPoint . SlotNo <$> arbitrary) <*> someHeaderHash
     bytes <- vectorOf 32 arbitrary
     let hash = either (error "invalid bytes") id $ deserialiseFromRawBytes (proxyToAsType Proxy) . BS.pack $ bytes
     pure hash
+
+instance Arbitrary RotationConfig where
+  arbitrary = fromJust . mkRotationConfig . fromInteger <$> choose (1, 100000)
+  shrink = mapMaybe mkRotationConfig . shrink . rotationInterval

@@ -38,6 +38,7 @@ import Hydra.Options (
   defaultDirectOptions,
   defaultLedgerConfig,
   defaultRunOptions,
+  mkRotationConfig,
   outputFile,
   parseHydraCommandFromArgs,
   renderFailure,
@@ -46,7 +47,7 @@ import Hydra.Options (
  )
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.Hydra.Options ()
-import Test.QuickCheck (Positive (..), Property, chooseEnum, counterexample, forAll, property, vectorOf, (===))
+import Test.QuickCheck (Property, chooseEnum, counterexample, forAll, property, vectorOf, (===))
 import Text.Regex.TDFA ((=~))
 
 -- | Default options as parsed by the publish command parser.
@@ -228,7 +229,7 @@ spec = parallel $
                 }
       shouldNotParse ["--persistence-rotate-after", "-1"]
       shouldNotParse ["--persistence-rotate-after", "0"]
-      ["--persistence-rotate-after", "1"] `shouldParse` defaultWithRotateAfter (Positive 1)
+      ["--persistence-rotate-after", "1"] `shouldParse` defaultWithRotateAfter (fromJust $ mkRotationConfig 1)
 
     it "parses --contestation-period option as a number of seconds" $ do
       let defaultWithContestationPeriod cp =

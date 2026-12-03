@@ -96,7 +96,7 @@ import Test.Hydra.Cluster.Utils (chainPointToSlot)
 import Test.Hydra.Ledger.Cardano (mkRangedTx)
 import Test.Hydra.Tx.Fixture (fanoutOutputThreshold, testNetworkId)
 import Test.Hydra.Tx.Gen (genKeyPair, genOneUTxOFor)
-import Test.QuickCheck (Positive (..), generate)
+import Test.QuickCheck (generate)
 import Prelude qualified
 
 allNodeIds :: [Int]
@@ -191,7 +191,8 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
         -- Restart with rotation configured: the event log is archived on
         -- start up and the node still runs from the same state.
         options <- prepareHydraNode offlineConfig tmpDir 1 aliceSk [] nodePorts id
-        let options' = options{persistenceRotateAfter = Just (Positive 10)}
+        rotation <- mkRotationConfig 10
+        let options' = options{persistenceRotateAfter = Just rotation}
         withPreparedHydraNode (contramap FromHydraNode tracer) tmpDir 1 options' $ \node -> do
           void $ waitForNodesSynced (5 * blockTime) [node]
           getSnapshotUTxO node `shouldReturn` utxoBefore

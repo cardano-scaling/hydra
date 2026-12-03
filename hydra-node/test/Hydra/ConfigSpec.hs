@@ -371,6 +371,12 @@ spec = do
             hydraScriptsTxId cfg `shouldNotBe` []
           other -> expectationFailure $ "Expected Cardano, got: " <> show other
 
+  describe "configuration bounds" $
+    forM_ ["api-port: -1", "api-port: 65536", "monitoring-port: 65536", "persistence-rotate-after: 0"] $ \config ->
+      it ("rejects " <> config) $
+        withYaml (config <> "\n") $
+          \path _ -> loadConfig path `shouldThrow` anyException
+
   describe "demo configs (demo/configs/*.yaml)" $ do
     -- Guard against the committed demo configs drifting away from the
     -- validation rules enforced by loadConfig + validateRunOptions.

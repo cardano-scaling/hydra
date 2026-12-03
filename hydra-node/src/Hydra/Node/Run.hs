@@ -10,7 +10,7 @@ import Control.Monad.Trans.Except (runExcept)
 import Control.Tracer (emit)
 import Control.Tracer.JSON (Tracer (..), nullTracer, traceWith, withTracer)
 import Data.EventSource (EventSink)
-import Data.EventSource.Rotation (EventStore (..), RotationConfig (..), newRotatedEventStore)
+import Data.EventSource.Rotation (EventStore (..), newRotatedEventStore)
 import Data.EventSource.SQLite (PersistenceException, withSQLiteEventStore)
 import Hydra.API.Server (APIServerConfig (..), withAPIServer)
 import Hydra.API.ServerOutputFilter (serverOutputFilter)
@@ -61,7 +61,6 @@ import Hydra.Options (
 import Hydra.Utils (readJsonFileThrow)
 import Ouroboros.Consensus.HardFork.History qualified as Consensus
 import System.FilePath ((</>))
-import Test.QuickCheck (Positive (..))
 
 data ConfigurationException
   = -- XXX: this is not used
@@ -171,7 +170,7 @@ run opts = do
     Cardano cfg -> pure $ withCardanoChain (contramap DirectChain tracer) cfg party
 
   prepareEventStore eventStore = do
-    case RotateAfter . getPositive <$> persistenceRotateAfter of
+    case persistenceRotateAfter of
       Nothing ->
         pure eventStore
       Just rotationConfig -> do
