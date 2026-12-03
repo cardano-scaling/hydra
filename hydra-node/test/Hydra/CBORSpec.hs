@@ -68,7 +68,7 @@ import Hydra.Network (Connectivity, Host, NodeId, ProtocolVersion, StallReason, 
 import Hydra.Network.Authenticate (Signed)
 import Hydra.Network.Message (Message)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
-import Hydra.Node.Environment (Environment)
+import Hydra.Node.Environment (EnvironmentView)
 import Hydra.Node.State (ChainPointTime, Deposit, DepositStatus, NodeState, SyncedStatus, TrackedDeposit)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Tx (ConfirmedSnapshot, HeadId, HeadParameters, HeadSeed, Party, Snapshot (..), SnapshotNumber, SnapshotVersion)
@@ -252,7 +252,7 @@ spec = parallel $ do
     roundtripCBOR $ Proxy @(NodeState Tx)
     roundtripCBOR $ Proxy @(Deposit Tx)
     roundtripCBOR $ Proxy @(TrackedDeposit Tx)
-    roundtripCBOR $ Proxy @Environment
+    roundtripCBOR $ Proxy @EnvironmentView
     roundtripCBOR $ Proxy @Connectivity
     roundtripCBOR $ Proxy @HeadId
     roundtripCBOR $ Proxy @HeadSeed
@@ -345,7 +345,7 @@ spec = parallel $ do
     goldenCBOR "UnsyncedPeriod" "golden/UnsyncedPeriod.cbor" (genGoldenSample @UnsyncedPeriod)
     goldenCBOR "ChainPointTime" "golden/ChainPointTime.cbor" (genGoldenSample @ChainPointTime)
     goldenCBOR "ChainStateAt" "golden/ChainStateAt.cbor" (genGoldenSample @ChainStateAt)
-    goldenCBOR "Environment" "golden/Environment.cbor" (genGoldenSample @Environment)
+    goldenCBOR "Environment" "golden/Environment.cbor" (genGoldenSample @EnvironmentView)
     goldenCBOR "NetworkMagic" "golden/NetworkMagic.cbor" (genGoldenSample @NetworkMagic)
     -- Multi-constructor orphans from hydra-cardano-api, enumerated explicitly
     -- ('ToADTArbitrary' needs field-wise 'Arbitrary' instances these types
