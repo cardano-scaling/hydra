@@ -75,7 +75,6 @@ import Hydra.Options (
   defaultDepositActivation,
   defaultDepositPeriod,
   defaultRunOptions,
-  depositActivationFromNominalDiffTime,
  )
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
@@ -285,8 +284,7 @@ parseCardanoChainConfig peerCardanoVKs o = do
     requirePositiveContestationPeriod =<< o .:? "contestation-period" .!= defaultContestationPeriod
   depositPeriod <-
     requireConfiguredDepositPeriod =<< o .:? "deposit-period" .!= defaultDepositPeriod
-  depositActivation <-
-    requireNonNegativeDepositActivation =<< o .:? "deposit-activation" .!= defaultDepositActivation
+  depositActivation <- o .:? "deposit-activation" .!= defaultDepositActivation
   mUnsyncedPeriod <- o .:? "unsynced-period" :: Parser (Maybe UnsyncedPeriod)
   let unsyncedPeriod = fromMaybe (defaultUnsyncedPeriodFor contestationPeriod) mUnsyncedPeriod
   chainBackendOptions <-
@@ -322,10 +320,6 @@ requireConfiguredDepositPeriod dp =
       fail $ "deposit-period must be a non-negative whole number of milliseconds, but is " <> show seconds
  where
   seconds = DepositPeriod.toNominalDiffTime dp
-
-requireNonNegativeDepositActivation :: DepositPeriod -> Parser DepositPeriod
-requireNonNegativeDepositActivation =
-  depositActivationFromNominalDiffTime . DepositPeriod.toNominalDiffTime
 
 parseHydraScripts :: Object -> Parser [TxId]
 parseHydraScripts o = do
