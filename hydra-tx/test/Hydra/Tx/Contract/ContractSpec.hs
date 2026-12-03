@@ -86,13 +86,13 @@ import Hydra.Tx.Contract.PartialFanout (genPartialFanoutMutation, healthyInterme
 import Hydra.Tx.Contract.PartialFanout qualified as PartialFanout
 import Hydra.Tx.Contract.Recover (genRecoverMutation, healthyRecoverTx)
 import Hydra.Tx.Crypto (aggregate, sign, toPlutusSignatures)
-import Hydra.Tx.Deposit (mkDepositOutput)
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Init (mkHeadOutput)
 import Hydra.Tx.Observe qualified as Observation
 import Hydra.Tx.Utils (headTokensFromValue, hydraHeadV2AssetName, verificationKeyToOnChainId)
 import PlutusLedgerApi.V3 (PubKeyHash (..), fromBuiltin, toBuiltin)
+import Test.Hydra.Tx.Deposit (mkDepositOutput)
 import Test.Hydra.Tx.Fixture (defaultPParams, testHeadId, testNetworkId, testPolicyId, testSeedInput)
 import Test.Hydra.Tx.Gen (
   genUTxOSized,

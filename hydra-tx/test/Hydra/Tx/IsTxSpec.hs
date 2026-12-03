@@ -1,11 +1,12 @@
 module Hydra.Tx.IsTxSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude (Arbitrary (arbitrary), Gen, ReasonablySized, Spec, describe, parallel, prop)
+import Test.Hydra.Prelude (Arbitrary (arbitrary), Gen, ReasonablySized, Spec, describe, it, parallel, prop, shouldBe, shouldSatisfy)
 
 -- NOTE: Arbitrary UTxO and Tx instances
-import Test.Hydra.Tx.Gen ()
+import Test.Hydra.Tx.Gen (genTxOutAdaOnly, genTxOutWithReferenceScript)
 
+import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
 import Cardano.Binary qualified as CB
 import Cardano.Ledger.Api (bodyTxL, certsTxBodyL, inputsTxBodyL, updateTxBodyL)
@@ -16,14 +17,29 @@ import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
-import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, pattern Tx, pattern UTxO)
+import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, txOutAddress, pattern ByronAddressInEra, pattern Tx, pattern UTxO)
+import Hydra.Tx.Accumulator qualified as Accumulator
+import Hydra.Tx.CommittedUTxO (parseCommittedUTxO)
 import Hydra.Tx.IsTx (txId, txInputsAvailable, withoutTxInputs)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
-import Test.QuickCheck (Property, conjoin, counterexample, forAll, property, (.&&.), (===))
+import Test.QuickCheck (Property, conjoin, counterexample, forAll, generate, property, (.&&.), (===))
 
 spec :: Spec
 spec =
   parallel $ do
+    describe "supported outputs" $ do
+      it "rejects Byron outputs without hashing or proving a smaller set" $ do
+        input <- generate arbitrary
+        byron <- generate arbitrary
+        output <- generate (genTxOutAdaOnly =<< arbitrary)
+        let unsupported = UTxO.singleton input output{txOutAddress = ByronAddressInEra byron}
+        void (parseCommittedUTxO unsupported) `shouldBe` Left input
+        Accumulator.parseFromUTxO @Tx unsupported `shouldSatisfy` isNothing
+        Accumulator.createMembershipProofFromUTxO @Tx unsupported (Accumulator.build []) [] `shouldSatisfy` isLeft
+      it "rejects reference scripts that a deposit cannot round-trip" $ do
+        input <- generate arbitrary
+        output <- generate genTxOutWithReferenceScript
+        void (parseCommittedUTxO $ UTxO.singleton input output) `shouldBe` Left input
     describe "Tx" $ do
       roundtripAndGoldenSpecs (Proxy @(ReasonablySized Tx))
       prop "requires spending, reference and collateral inputs without consuming references" requiredInputs

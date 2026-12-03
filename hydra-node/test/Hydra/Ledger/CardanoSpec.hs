@@ -9,6 +9,8 @@ import Hydra.Cardano.Api hiding (utxoFromTx)
 import Hydra.Prelude hiding (toList)
 import Test.Hydra.Prelude
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Byron qualified as Byron
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
 import Cardano.Ledger.Api (ensureMinCoinTxOut)
@@ -21,13 +23,14 @@ import Data.Aeson.Lens (key)
 import Data.Aeson.Types (parseEither)
 import Data.ByteString qualified as BS
 import Data.SOP.NonEmpty (NonEmpty (NonEmptyCons, NonEmptyOne))
+import Data.Secret (mkSecret)
 import Data.Text (isInfixOf, unpack)
 import GHC.IsList (IsList (..))
 import Hydra.Cardano.Api.Pretty (renderTx)
 import Hydra.Chain.ChainState (ChainSlot (ChainSlot))
 import Hydra.JSONSchema (prop_validateJSONSchema)
 import Hydra.Ledger (ValidationError (..), applyTransactions)
-import Hydra.Ledger.Cardano (adjustUTxO, cardanoLedger)
+import Hydra.Ledger.Cardano (adjustUTxO, cardanoLedger, mkSimpleTx)
 import Hydra.Tx.IsTx (IsTx (..))
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.Cardano.Block (CardanoEras)
@@ -57,6 +60,7 @@ import Test.QuickCheck (
   cover,
   forAll,
   forAllBlind,
+  generate,
   ioProperty,
   listOf1,
   property,
@@ -192,6 +196,17 @@ spec =
           key "components" . key "schemas" . key "Transaction"
 
     describe "applyTransactions" $ do
+      it "rejects an otherwise valid payment to an unsupported Byron output" $ do
+        (vk, sk) <- generate genKeyPair
+        input <- generate arbitrary
+        byronKey <- Api.generateSigningKey Byron.AsByronKey
+        let byron = Api.makeByronAddress testNetworkId (Api.getVerificationKey byronKey)
+            value = lovelaceToValue 20_000_000
+            output = TxOut (mkVkAddress testNetworkId vk) value TxOutDatumNone ReferenceScriptNone
+            utxo = UTxO.singleton input output
+        tx <- either (fail . show) pure $ mkSimpleTx (input, output) (ByronAddressInEra byron, value) (mkSecret sk)
+        first snd (applyTransactions (cardanoLedger defaultGlobals defaultLedgerEnv) (ChainSlot 0) utxo [tx])
+          `shouldBe` Left (ValidationError "transaction creates an output that cannot be represented on chain")
       prop "works with valid transaction" appliesValidTransaction
       prop "works with valid transaction deserialised from JSON" appliesValidTransactionFromJSON
       prop "is equivalent to folding applyTxTo for valid transactions" applyTransactionsEquivalence

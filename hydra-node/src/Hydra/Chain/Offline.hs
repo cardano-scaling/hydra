@@ -36,6 +36,7 @@ import Hydra.Ledger.Cardano.Time (slotNoFromUTCTime, slotNoToUTCTime)
 import Hydra.Node.Util (checkNonADAAssetsUTxO)
 import Hydra.Options (OfflineChainConfig (..), defaultContestationPeriod, defaultDepositPeriod)
 import Hydra.Tx (HeadId (..), HeadParameters (..), HeadSeed (..), Party, Snapshot (..), confirmedSignatures, getSnapshot, snapshotUTxO)
+import Hydra.Tx.CommittedUTxO (committedUTxO, parseCommittedUTxO)
 import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Hydra.Utils (readJsonFileThrow)
 
@@ -121,6 +122,8 @@ withOfflineChain config party otherParties chainStateHistory callback action = d
 
     -- if we don't have a chainStateHistory to restore from disk from, start a new one
     when (chainStateHistory == emptyChainStateHistory) $ do
+      initialUTxO <- readJsonFileThrow parseJSON initialUTxOFile
+      deposits <- either (throwIO . InitialUTxOParseException . ("Unsupported output: " <>) . show) pure $ parseCommittedUTxO initialUTxO
       callback $
         Observation
           { newChainState = initialChainState
@@ -139,7 +142,6 @@ withOfflineChain config party otherParties chainStateHistory callback action = d
                 }
           }
 
-      initialUTxO <- readJsonFileThrow parseJSON initialUTxOFile
       depositTxId <- case deserialiseFromRawBytes AsTxId $ BS.replicate 32 0 of
         Left e -> error $ "Failed to mock offline deposit: " <> show e
         Right x -> pure x
@@ -155,7 +157,7 @@ withOfflineChain config party otherParties chainStateHistory callback action = d
               OnDepositTx
                 { headId
                 , depositTxId
-                , deposited = initialUTxO
+                , deposited = committedUTxO deposits
                 , created = addUTCTime (-depositBuffer) now
                 , deadline = addUTCTime depositBuffer now
                 }

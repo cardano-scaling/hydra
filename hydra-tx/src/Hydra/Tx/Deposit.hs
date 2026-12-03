@@ -17,7 +17,8 @@ import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Plutus (depositValidatorScript)
 import Hydra.Plutus.Extras.Time (posixFromUTCTime, posixToUTCTime)
-import Hydra.Tx (CommitBlueprintTx (..), HeadId, currencySymbolToHeadId, headIdToCurrencySymbol, txId)
+import Hydra.Tx (CommitBlueprintTx (..), HeadId, currencySymbolToHeadId, txId)
+import Hydra.Tx.CommittedUTxO (CommittedUTxO, committedUTxO, parseCommittedUTxO, serializedCommits)
 import Hydra.Tx.Utils (addMetadata, mkHydraHeadV2TxName)
 import PlutusLedgerApi.V3 (POSIXTime)
 
@@ -28,37 +29,37 @@ depositTx ::
   HasCallStack =>
   NetworkId ->
   PParams LedgerEra ->
-  HeadId ->
+  PolicyId ->
   CommitBlueprintTx Tx ->
   -- | Slot to use as upper validity. Will mark the time of creation of the deposit.
   SlotNo ->
   -- | Deposit deadline from which onward the deposit can be recovered.
   UTCTime ->
   Maybe AddressInEra ->
-  Tx
-depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAddress =
-  let blueprint =
+  Either TxIn Tx
+depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAddress = do
+  deposits <- parseCommittedUTxO $ case txOuts' blueprintTx of
+    [] -> lookupUTxO
+    outs@(_ : _) -> constructDepositUTxO (getTxId $ getTxBody blueprintTx) outs
+  let depositOutput = toLedgerTxOut $ mkDepositOutput networkId headId deposits deadline
+      blueprint =
         case txOuts' blueprintTx of
           [] ->
             -- When blueprint tx doesn't contain any outputs we just construct outputs taking the whole of lookupUTxO
             toLedgerTx blueprintTx
               & bodyTxL . outputsTxBodyL
-                .~ StrictSeq.singleton (toLedgerTxOut $ mkDepositOutput networkId headId lookupUTxO deadline)
-          outs ->
+                .~ StrictSeq.singleton depositOutput
+          _ : _ ->
             case changeAddress of
               Nothing ->
                 -- In case change address is not specified we expect to see a fully balanced blueprint tx so we
                 -- just take all the outputs and replace the `TxIn` to the blueprint one.
                 toLedgerTx blueprintTx
                   & bodyTxL . outputsTxBodyL
-                    .~ StrictSeq.singleton (toLedgerTxOut $ mkDepositOutput networkId headId (constructDepositUTxO (getTxId $ getTxBody blueprintTx) outs) deadline)
+                    .~ StrictSeq.singleton depositOutput
               Just addr ->
                 -- When change address is specified we balance the blueprint tx ourselves adding the change output to return to the user.
-                let depositOutput =
-                      toLedgerTxOut $
-                        mkDepositOutput networkId headId (constructDepositUTxO (getTxId $ getTxBody blueprintTx) outs) deadline
-
-                    balance = evaluateTransactionBalance shelleyBasedEra pparams mempty mempty
+                let balance = evaluateTransactionBalance shelleyBasedEra pparams mempty mempty
 
                     partialTx =
                       fromLedgerTx $
@@ -76,17 +77,18 @@ depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAd
                  in toLedgerTx partialTx
                       & bodyTxL . outputsTxBodyL
                         .~ StrictSeq.fromList [depositOutput, changeOutput]
-   in fromLedgerTx $
-        blueprint
-          & bodyTxL . vldtTxBodyL .~ ValidityInterval{invalidBefore = SNothing, invalidHereafter = SJust upperSlot}
-          & addMetadata (mkHydraHeadV2TxName "DepositTx") blueprintTx
+  pure $
+    fromLedgerTx $
+      blueprint
+        & bodyTxL . vldtTxBodyL .~ ValidityInterval{invalidBefore = SNothing, invalidHereafter = SJust upperSlot}
+        & addMetadata (mkHydraHeadV2TxName "DepositTx") blueprintTx
  where
   CommitBlueprintTx{lookupUTxO, blueprintTx} = commitBlueprintTx
 
 mkDepositOutput ::
   NetworkId ->
-  HeadId ->
-  UTxO ->
+  PolicyId ->
+  CommittedUTxO ->
   UTCTime ->
   TxOut ctx
 mkDepositOutput networkId headId depositUTxO deadline =
@@ -96,11 +98,11 @@ mkDepositOutput networkId headId depositUTxO deadline =
     depositDatum
     ReferenceScriptNone
  where
-  depositValue = UTxO.totalValue depositUTxO
+  depositValue = UTxO.totalValue $ committedUTxO depositUTxO
 
-  deposits = mapMaybe Commit.serializeCommit $ UTxO.toList depositUTxO
+  deposits = serializedCommits depositUTxO
 
-  depositPlutusDatum = Deposit.datum (headIdToCurrencySymbol headId, posixFromUTCTime deadline, deposits)
+  depositPlutusDatum = Deposit.datum (toPlutusCurrencySymbol headId, posixFromUTCTime deadline, deposits)
 
   depositDatum = mkTxOutDatumInline depositPlutusDatum
 

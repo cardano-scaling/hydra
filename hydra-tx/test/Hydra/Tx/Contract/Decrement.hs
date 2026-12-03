@@ -38,7 +38,6 @@ import Hydra.Tx.Crypto (HydraKey, MultiSignature (..), aggregate, sign, toPlutus
 import Hydra.Tx.Decrement (
   decrementTx,
  )
-import Hydra.Tx.Deposit (mkDepositOutput)
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.HeadId (mkHeadId)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
@@ -49,6 +48,7 @@ import Hydra.Tx.Snapshot (Snapshot (..), SnapshotNumber, SnapshotVersion)
 import Hydra.Tx.Snapshot qualified as Snapshot
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
 import PlutusTx.Builtins (toBuiltin)
+import Test.Hydra.Tx.Deposit (mkDepositOutput)
 import Test.Hydra.Tx.Fixture (aliceSk, bobSk, carolSk, dperiod, slotLength, systemStart, testNetworkId, testPolicyId, testSeedInput)
 import Test.Hydra.Tx.Gen (
   genAddressInEra,
@@ -76,7 +76,7 @@ healthyDecrementTx =
     decrementTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      (testSeedInput, mkHeadId testPolicyId)
+      (testSeedInput, testPolicyId)
       parameters
       (headInput, headOutput)
       healthySnapshot

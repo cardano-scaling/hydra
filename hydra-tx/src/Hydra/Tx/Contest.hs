@@ -14,7 +14,7 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Close (PointInTime)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, toChain)
 import Hydra.Tx.Crypto (MultiSignature (..), observedSignatures, toPlutusSignatures)
-import Hydra.Tx.HeadId (HeadId, headIdToCurrencySymbol)
+import Hydra.Tx.HeadId (HeadId)
 import Hydra.Tx.ScriptRegistry (ScriptRegistry, headReference)
 import Hydra.Tx.Snapshot (Snapshot (..), SnapshotNumber, SnapshotVersion, accumulatorInHead, commitOutputsHash, decommitOutputsHash, fromChainSnapshotNumber, pendingActionApplied)
 import Hydra.Tx.Utils (findStateToken, mkHydraHeadV2TxName)
@@ -46,7 +46,7 @@ contestTx ::
   ScriptRegistry ->
   -- | Party who's authorizing this transaction
   VerificationKey PaymentKey ->
-  HeadId ->
+  PolicyId ->
   ContestationPeriod ->
   SnapshotVersion ->
   -- | Contested snapshot number (i.e. the one we contest to)
@@ -124,7 +124,7 @@ contestTx scriptRegistry vk headId contestationPeriod openVersion snapshot sig (
           , contestationDeadline = newContestationDeadline
           , contestationPeriod = onChainConstestationPeriod
           , depositPeriod = closedDepositPeriod
-          , headId = headIdToCurrencySymbol headId
+          , headId = toPlutusCurrencySymbol headId
           , contesters = contester : closedContesters
           , version = toInteger openVersion
           , accumulatorCommitment = Accumulator.getAccumulatorCommitment (accumulatorInHead openVersion snapshot)

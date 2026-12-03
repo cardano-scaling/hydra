@@ -12,6 +12,7 @@ module Hydra.Tx.Accumulator (
   deployedFanoutBatchSize,
   build,
   buildFromUTxO,
+  parseFromUTxO,
   buildFromSnapshotUTxOs,
   applyUTxODelta,
   removeOutputs,
@@ -84,16 +85,11 @@ createMembershipProofFromUTxO ::
   [Point1] ->
   -- | Returns the compressed proof point, or an error if elements are missing or CRS is too short
   Either Text ByteString
-createMembershipProofFromUTxO subsetUTxO fullAcc crs =
-  -- Extract individual TxOut elements from the subset (each TxOut -> hash).
-  -- This matches how buildFromUTxO / buildFromSnapshotUTxOs serialize each TxOut.
-  -- The underlying accumulator tracks element multiplicity (via Count), so duplicate
-  -- elements are handled correctly.
-  -- Drop mempty: TxOuts for which toPlutusTxOut returns Nothing yield mempty here;
-  -- we only prove membership of outputs that convert successfully.
-  let subsetElements = filter (/= mempty) $ utxoToElement @tx <$> outputsOfUTxO @tx subsetUTxO
-   in -- Use the element-based proof function
-      createMembershipProof subsetElements fullAcc crs
+createMembershipProofFromUTxO subsetUTxO fullAcc crs = do
+  elements <- traverse toElement (outputsOfUTxO @tx subsetUTxO)
+  createMembershipProof elements fullAcc crs
+ where
+  toElement = maybe (Left "Unsupported output in membership proof") Right . parseUTxOElement @tx
 
 createCRSG2Datum :: Int -> HApi.TxOutDatum ctx
 createCRSG2Datum n =

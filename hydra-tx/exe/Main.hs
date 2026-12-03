@@ -5,6 +5,7 @@ import Hydra.Prelude
 import Cardano.Api.UTxO qualified as UTxO
 import Data.Aeson (eitherDecodeFileStrict)
 import Hydra.Cardano.Api (LedgerEra, PParams, TxIx (..), UTxO, textEnvelopeToJSON, toShelleyNetwork, pattern TxIn)
+import Hydra.Tx (headIdToPolicyId)
 import Hydra.Tx.BlueprintTx (mkSimpleBlueprintTx)
 import Hydra.Tx.Deposit (decodeDepositDatum, depositTx)
 import Hydra.Tx.Recover (recoverTx)
@@ -20,9 +21,11 @@ main =
           eitherDecodeFileStrict utxoFilePath >>= \case
             Left err -> die $ "failed to parse provided UTXO file! " <> err
             Right (utxo :: UTxO) -> do
-              writeFileLBS outFile
-                . textEnvelopeToJSON Nothing
-                $ depositTx networkId pparams headId (mkSimpleBlueprintTx utxo) depositSlotNo depositDeadline Nothing
+              policyId <- maybe (die "Head id must contain a Cardano policy id") pure (headIdToPolicyId headId)
+              tx <-
+                either (die . ("Unsupported deposit output: " <>) . show) pure $
+                  depositTx networkId pparams policyId (mkSimpleBlueprintTx utxo) depositSlotNo depositDeadline Nothing
+              writeFileLBS outFile $ textEnvelopeToJSON Nothing tx
               putStrLn $ "Wrote deposit transaction to " <> outFile
     Recover RecoverOptions{networkId, outFile, recoverTxId, utxoFilePath, recoverSlotNo} -> do
       -- XXX: Only requires network discriminator / not networkId

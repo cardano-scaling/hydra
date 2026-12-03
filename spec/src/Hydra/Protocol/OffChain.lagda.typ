@@ -204,6 +204,7 @@ An absent incremental action contributes the empty set.
 - The configured bound $sans("fits")_L$ applies to both fanout alternatives; Cardano uses $L=32767$.
 - Selection, pruning, received requests, decommit admission and side-loading use this bound.
 - Oversized side-loads are rejected before queueing and checked again by the core.
+- Ordinary transactions must also produce representable outputs.
 
 Optimistic transaction acceptance does not enforce this bound. The leader's
 $sans("requestable")(T,tx_alpha,tx_omega)$ selects the longest prefix of its
