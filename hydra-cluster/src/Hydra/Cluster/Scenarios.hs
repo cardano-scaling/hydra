@@ -10,6 +10,7 @@ module Hydra.Cluster.Scenarios (
   EndToEndLog (..),
 ) where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
@@ -111,12 +112,12 @@ import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Cluster.Faucet (createOutputAtAddress, seedFromFaucet, seedFromFaucetWithMinting, seedFromFaucet_, seedManyFromFaucet)
 import Hydra.Cluster.Faucet qualified as Faucet
 import Hydra.Cluster.Fixture (Actor (..), actorName, alice, aliceSk, aliceVk, bob, bobSk, bobVk, carol, carolSk, carolVk)
-import Hydra.Cluster.Util (BlockTime, Participant (..), Timing (..), archiveParticipantKeys, chainConfigFor, chainConfigFor', chainConfigForParticipant, clearHeadOpen, depositTimeout, generateParticipant, headMayBeOpen, keysFor, leftoverParticipantKeys, markHeadOpen, mkTestTiming, mkTestTiming', modifyConfig, nodeStartupBudget, participantCardanoKeyFile, participantKeysDir, participantParty, setNetworkId, truncatedDepositPeriod, trySync)
+import Hydra.Cluster.Util (BlockTime, Participant (..), Timing (..), activationDelayFor, archiveParticipantKeys, chainConfigFor, chainConfigFor', chainConfigForParticipant, clearHeadOpen, depositTimeout, generateParticipant, headMayBeOpen, keysFor, leftoverParticipantKeys, markHeadOpen, mkTestTiming, mkTestTiming', modifyConfig, nodeStartupBudget, participantCardanoKeyFile, participantKeysDir, participantParty, setNetworkId, truncatedDepositPeriod, trySync)
 import Hydra.Contract.Dummy (dummyMintingScript, dummyRewardingScript, dummyValidatorScript)
 import Hydra.Ledger.Cardano (mkSimpleTx, mkTransferTx, unsafeBuildTransaction)
 import Hydra.Network qualified as Network
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor, unsyncedPeriodToNominalDiffTime)
-import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), DirectOptions (..), RunOptions (..), startChainFrom)
+import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), DirectOptions (..), RunOptions (..), defaultDepositActivation, startChainFrom)
 import Hydra.Tx (HeadId (..), IsTx (balance), Party, txId)
 import Hydra.Tx.Crypto (getVerificationKey, signTx)
 import Hydra.Tx.Deposit (constructDepositUTxO)
@@ -414,7 +415,7 @@ nodeReObservesOnChainTxs tracer workDir opts hydraScriptsTxId = do
 
   -- NOTE: Adapt periods to block times
   let depositPeriod = truncatedDepositPeriod $ 50 * blockTime
-  let timing = Timing{blockTime, contestationPeriod = truncate $ 10 * blockTime, depositPeriod, depositActivation = depositPeriod}
+  let timing = Timing{blockTime, contestationPeriod = truncate $ 10 * blockTime, depositPeriod, depositActivation = activationDelayFor depositPeriod}
   aliceChainConfig <-
     chainConfigFor Alice workDir opts hydraScriptsTxId [Bob] timing
       <&> modifyConfig (\config -> config{startChainFrom = Nothing})
@@ -1271,7 +1272,7 @@ canCloseWithLongContestationPeriod tracer workDir opts hydraScriptsTxId = do
   let oneWeek = 60 * 60 * 24 * 7
       Timing{depositPeriod = defaultDepositPeriod} = mkTestTiming blockTime
   aliceChainConfig <-
-    chainConfigFor' Alice workDir opts hydraScriptsTxId [] oneWeek defaultDepositPeriod defaultDepositPeriod
+    chainConfigFor' Alice workDir opts hydraScriptsTxId [] oneWeek defaultDepositPeriod defaultDepositActivation
       <&> modifyConfig (\config -> config{startChainFrom = Just tip})
   let hydraTracer = contramap FromHydraNode tracer
   withSoloHydraNode hydraTracer blockTime aliceChainConfig workDir 1 aliceSk [] $ \n1 -> do
@@ -1367,7 +1368,7 @@ threeNodesNoErrorsOnOpen tracer tmpDir opts hydraScriptsTxId = do
           Blockfrost _ -> error "Unexpected Blockfrost options"
   blockTime <- runBackend opts getBlockTime
   let depositPeriod = truncatedDepositPeriod $ 3 * blockTime
-  let timing = Timing{blockTime, contestationPeriod, depositPeriod, depositActivation = depositPeriod}
+  let timing = Timing{blockTime, contestationPeriod, depositPeriod, depositActivation = activationDelayFor depositPeriod}
   withHydraCluster hydraTracer timing tmpDir nodeSocket' 1 cardanoKeys hydraKeys hydraScriptsTxId $ \clients -> do
     let leader = head clients
     waitForNodesConnected hydraTracer 20 clients
@@ -1486,9 +1487,9 @@ initWithDifferentDepositPeriod workDir tracer opts hydraScriptsTxId = do
 
   blockTime <- runBackend opts getBlockTime
   let Timing{contestationPeriod, depositPeriod} = mkTestTiming blockTime
-  aliceChainConfig <- chainConfigFor' Alice workDir opts hydraScriptsTxId [Bob] contestationPeriod depositPeriod depositPeriod
+  aliceChainConfig <- chainConfigFor' Alice workDir opts hydraScriptsTxId [Bob] contestationPeriod depositPeriod (activationDelayFor depositPeriod)
   -- NOTE: here we deliberately configure a different deposit period for Bob
-  bobChainConfig <- chainConfigFor' Bob workDir opts hydraScriptsTxId [Alice] contestationPeriod (2 * depositPeriod) (2 * depositPeriod)
+  bobChainConfig <- chainConfigFor' Bob workDir opts hydraScriptsTxId [Alice] contestationPeriod (2 * depositPeriod) (activationDelayFor $ 2 * depositPeriod)
 
   let hydraTracer = contramap FromHydraNode tracer
   nodePorts <- allocateHydraNodePortsFor [3, 4]
@@ -1680,7 +1681,7 @@ canRecoverDeposit tracer workDir opts hydraScriptsTxId =
       -- NOTE: Directly expire deposits
       blockTime <- runBackend opts getBlockTime
       -- Use short periods so deposits expire quickly
-      let timing = Timing{blockTime, contestationPeriod = 1, depositPeriod = 1, depositActivation = 1}
+      let timing = Timing{blockTime, contestationPeriod = 1, depositPeriod = 1, depositActivation = ActivationDelay.seconds 1}
       networkId <- runBackend opts queryNetworkId
       aliceChainConfig <-
         chainConfigFor Alice workDir opts hydraScriptsTxId [Bob] timing
@@ -1764,7 +1765,7 @@ canRecoverDepositInAnyState tracer workDir opts hydraScriptsTxId =
     -- NOTE: Directly expire deposits
     blockTime <- runBackend opts getBlockTime
     -- Use short periods so deposits expire quickly
-    let timing = Timing{blockTime, contestationPeriod = 2, depositPeriod = 1, depositActivation = 1}
+    let timing = Timing{blockTime, contestationPeriod = 2, depositPeriod = 1, depositActivation = ActivationDelay.seconds 1}
     networkId <- runBackend opts queryNetworkId
     aliceChainConfig <-
       chainConfigFor Alice workDir opts hydraScriptsTxId [] timing

@@ -2,6 +2,8 @@
 
 module Hydra.OptionsSpec where
 
+import Data.Maybe (fromJust)
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
@@ -42,7 +44,6 @@ import Hydra.Options (
   toArgs,
   validateRunOptions,
  )
-import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.Hydra.Options ()
 import Test.QuickCheck (Positive (..), Property, chooseEnum, counterexample, forAll, property, vectorOf, (===))
@@ -267,10 +268,10 @@ spec = parallel $
       shouldNotParse ["--deposit-period", "0.0005s"]
 
     it "parses --deposit-activation option as a number of seconds" $ do
-      let defaultWithDepositActivation depositActivation =
+      let defaultWithDepositActivation seconds =
             Run
               defaultRunOptions
-                { chainConfig = Cardano defaultCardanoChainConfig{depositActivation}
+                { chainConfig = Cardano defaultCardanoChainConfig{depositActivation = fromJust $ ActivationDelay.fromNominalDiffTime seconds}
                 }
       shouldNotParse ["--deposit-activation", "abc"]
       shouldNotParse ["--deposit-activation", "s"]
@@ -281,7 +282,7 @@ spec = parallel $
       shouldNotParse ["--deposit-activation", "-1s"]
       ["--deposit-activation", "300s"] `shouldParse` defaultWithDepositActivation 300
       -- NOTE: Unlike --deposit-period, this never reaches a datum by itself.
-      ["--deposit-activation", "0.0005s"] `shouldParse` defaultWithDepositActivation (DepositPeriod 0.0005)
+      ["--deposit-activation", "0.0005s"] `shouldParse` defaultWithDepositActivation 0.0005
 
     it "parses --api-transaction-timeout option as a number of seconds" $ do
       let defaultWithApiTransactionTimeout apiTransactionTimeout =

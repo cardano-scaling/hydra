@@ -17,6 +17,7 @@ import Hydra.Ledger.Simple (
   simpleLedger,
  )
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (
   CoordinatedHeadState (
@@ -112,7 +113,7 @@ settlementSequence confirmBeforeRollback rollbackSlot recipients = do
   step :: Text -> Int -> Input SimpleTx -> Run -> Either Text Run
   step label recipient input run = do
     let before = run.nodes !! recipient
-        env = (environment recipient){depositPeriod = 60, depositActivation = 60}
+        env = (environment recipient){depositPeriod = 60, depositActivation = ActivationDelay.seconds 60}
         outcome = update env simpleLedger now before input
         after = aggregateState before outcome
         changes = case outcome of Continue events _ -> events; Wait _ events -> events; Error{} -> []

@@ -67,6 +67,7 @@
 -- counting reference alone would accept, demonstrated as a validator-only rejection below.
 module Hydra.OffChainAgreementSpec (spec) where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -483,7 +484,7 @@ reqSnCollisionOutcome txs d =
 -- 'depositStatusRef' takes both, so the oracle can be checked against the node on configurations
 -- where they differ - which is where a model collapsing them into one would diverge silently.
 tickEnv :: Integer -> Integer -> Environment
-tickEnv tDep tAct = aliceEnv{depositPeriod = fromInteger tDep, depositActivation = fromInteger tAct}
+tickEnv tDep tAct = aliceEnv{depositPeriod = fromInteger tDep, depositActivation = ActivationDelay.seconds (fromInteger tAct)}
 
 -- Open state holding one FRESH (Inactive) pending deposit with the given creation time and deadline.
 depositState :: Integer -> Integer -> NodeState SimpleTx

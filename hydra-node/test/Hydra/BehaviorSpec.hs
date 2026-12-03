@@ -2,7 +2,9 @@
 
 module Hydra.BehaviorSpec where
 
+import Data.Maybe (fromJust)
 import Data.Secret (Secret)
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude hiding (shouldBe, shouldNotBe, shouldReturn, shouldSatisfy)
 
@@ -1786,7 +1788,7 @@ toOnChainTx now = \case
 
 newDeadlineFarEnoughFromNow :: MonadTime m => m UTCTime
 newDeadlineFarEnoughFromNow =
-  addUTCTime (DP.toNominalDiffTime defaultDepositActivation + 2 * DP.toNominalDiffTime defaultDepositPeriod)
+  addUTCTime (ActivationDelay.toNominalDiffTime defaultDepositActivation + 2 * DP.toNominalDiffTime defaultDepositPeriod)
     <$> getCurrentTime
 
 nothingHappensFor ::
@@ -1953,7 +1955,7 @@ createHydraNodeWithEventStore EventStore{eventSource, eventSink} events tracer l
       , otherParties
       , contestationPeriod = cp
       , depositPeriod = dp
-      , depositActivation = dp
+      , depositActivation = fromJust $ ActivationDelay.fromNominalDiffTime $ DP.toNominalDiffTime dp
       , unsyncedPeriod = defaultUnsyncedPeriodFor cp
       , participants
       , configuredPeers = ""

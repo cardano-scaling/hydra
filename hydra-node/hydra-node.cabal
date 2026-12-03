@@ -147,6 +147,7 @@ library
     Hydra.Network.Types
     Hydra.NetworkVersions
     Hydra.Node
+    Hydra.Node.ActivationDelay
     Hydra.Node.ApiTransactionTimeout
     Hydra.Node.EmbedTH
     Hydra.Node.Environment
@@ -310,6 +311,7 @@ library testlib
     Test.Hydra.Network
     Test.Hydra.Network.Authenticate
     Test.Hydra.Network.Message
+    Test.Hydra.Node.ActivationDelay
     Test.Hydra.Node.ApiTransactionTimeout
     Test.Hydra.Node.Environment
     Test.Hydra.Node.Fixture
