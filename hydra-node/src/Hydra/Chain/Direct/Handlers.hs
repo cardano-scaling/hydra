@@ -103,7 +103,6 @@ import Hydra.Chain.Direct.Wallet (
  )
 import Hydra.Ledger.Cardano (adjustUTxO, fromChainSlot)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, renderEvaluationReport)
-import Hydra.Node.Util (checkNonADAAssetsUTxO)
 import Hydra.Tx (
   CommitBlueprintTx (..),
   ConfirmedSnapshot,
@@ -133,7 +132,6 @@ import Hydra.Tx.Observe (
   observeHeadTxWithReason,
  )
 import Hydra.Tx.Recover (RecoverObservation (..))
-import Hydra.Tx.Snapshot (getSnapshot, snapshotUTxO)
 import System.IO.Error (userError)
 
 -- | Handle of a mutable local chain state that is kept in the direct chain layer.
@@ -253,7 +251,6 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
     , -- Submit a cardano transaction to the cardano-node using the
       -- LocalTxSubmission protocol.
       submitTx
-    , checkNonADAAssets = checkNonADAAssetsUTxO . snapshotUTxO . getSnapshot
     }
  where
   postTx' tx = do

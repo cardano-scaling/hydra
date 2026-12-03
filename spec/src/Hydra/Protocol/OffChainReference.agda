@@ -1043,5 +1043,22 @@ repeated-settlement-preserves-new-reservation _ _ = refl
 -- against reconstruction and CBOR recovery, including the phase projections
 -- above. Retention changes neither event order nor checkpoint restoration.
 
+-- A close command selects the same snapshot whose complete UTxO it checks.
+-- SafeClose includes pending deposits and withdrawals in the asset predicate.
+selectCloseSnapshotRef : Bool → Bool → Nat → Maybe Nat
+selectCloseSnapshotRef true false snapshot = nothing
+selectCloseSnapshotRef true true snapshot = just snapshot
+selectCloseSnapshotRef false false snapshot = just snapshot
+selectCloseSnapshotRef false true snapshot = just snapshot
+{-# COMPILE GHC selectCloseSnapshotRef as hsSelectCloseSnapshotRef #-}
+
+safe-close-rejects-native-assets : ∀ snapshot →
+  selectCloseSnapshotRef true false snapshot ≡ nothing
+safe-close-rejects-native-assets _ = refl
+
+safe-close-retains-selected-snapshot : ∀ snapshot →
+  selectCloseSnapshotRef true true snapshot ≡ just snapshot
+safe-close-retains-selected-snapshot _ = refl
+
 -- Output representability is a ledger-specific premise. The Haskell parser
 -- traverses every output, retaining the elements only when every parse succeeds.

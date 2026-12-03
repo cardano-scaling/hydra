@@ -37,7 +37,6 @@ import Hydra.API.ServerOutputFilter (ServerOutputFilter (..))
 import Hydra.API.WSServer (mkServerOutputConfig, queryParamsOf, shouldServeHistory)
 import Hydra.Chain (
   Chain (Chain),
-  checkNonADAAssets,
   draftDepositTx,
   postTx,
   submitTx,
@@ -873,7 +872,6 @@ dummyChainHandle =
     { postTx = \_ -> error "unexpected call to postTx"
     , draftDepositTx = \_ -> error "unexpected call to draftDepositTx"
     , submitTx = \_ -> error "unexpected call to submitTx"
-    , checkNonADAAssets = \_ -> error "unexpected call to checkNonADAAssets"
     }
 
 allowEverythingServerOutputFilter :: ServerOutputFilter tx
