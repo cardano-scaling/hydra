@@ -2,6 +2,7 @@
 
 module Bench.EndToEnd where
 
+import Data.List.NonEmpty qualified as NE
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -157,7 +158,7 @@ benchDemo ::
   NetworkId ->
   SocketPath ->
   NominalDiffTime ->
-  [Host] ->
+  NonEmpty Host ->
   Maybe String ->
   BenchRunOptions ->
   FilePath ->
@@ -184,23 +185,15 @@ benchDemo networkId nodeSocket timeoutSeconds hydraClients pumbaCommand runOptio
               -- XXX: Assumes contestation and deposit periods
               let depositPeriod = truncatedDepositPeriod $ 20 * blockTime
               let timing = Timing{blockTime, contestationPeriod = truncate $ 10 * blockTime, depositPeriod, depositActivation = depositPeriod}
-              withHydraClientConnections hydraTracer (hydraClients `zip` [1 ..]) [] $ \case
-                [] -> error "no hydra clients provided"
-                (leader : followers) ->
-                  (,[]) <$> scenario hydraTracer timing opts workDir dataset (leader :| followers) pumbaCommand sideUTxOs runOptions
+              withHydraClientConnections hydraTracer (NE.zip hydraClients (1 :| [2 ..])) $ \clients ->
+                (,[]) <$> scenario hydraTracer timing opts workDir dataset clients pumbaCommand sideUTxOs runOptions
  where
-  withHydraClientConnections ::
-    Tracer IO HydraNodeLog ->
-    [(Host, Int)] ->
-    [HydraClient] ->
-    ([HydraClient] -> IO a) ->
-    IO a
-  withHydraClientConnections tracer apiHosts connections action = do
-    case apiHosts of
-      [] -> action connections
-      ((apiHost, peerId) : rest) -> do
-        withConnectionToNodeHost tracer peerId apiHost Nothing (Just "/?history=no") $ \con -> do
-          withHydraClientConnections tracer rest (con : connections) action
+  withHydraClientConnections :: Tracer IO HydraNodeLog -> NonEmpty (Host, Int) -> (NonEmpty HydraClient -> IO a) -> IO a
+  withHydraClientConnections tracer ((apiHost, peerId) :| rest) consume =
+    withConnectionToNodeHost tracer peerId apiHost Nothing (Just "/?history=no") $ \client ->
+      case rest of
+        [] -> consume (client :| [])
+        next : remaining -> withHydraClientConnections tracer (next :| remaining) $ \(nextClient :| others) -> consume (client :| (nextClient : others))
 
   returnFaucetFunds tracer opts = do
     putTextLn "Returning funds to faucet"
@@ -244,14 +237,13 @@ withCborClients tracer enabled clients action
   | not enabled = action clients
   | otherwise = do
       putTextLn "Using CBOR encoded client connections"
-      go (toList clients) []
+      reconnect clients action
  where
-  go [] acc = case nonEmpty (reverse acc) of
-    Nothing -> error "withCborClients: empty list of clients"
-    Just reconnected -> action reconnected
-  go (HydraClient{hydraNodeId = nodeId, apiHost = host, monitoringPort = monPort} : rest) acc =
-    withConnectionToNodeHost tracer nodeId host monPort (Just "/?history=no&encoding=cbor") $ \c' ->
-      go rest (c' : acc)
+  reconnect (HydraClient{hydraNodeId = nodeId, apiHost = host, monitoringPort = monPort} :| rest) consume =
+    withConnectionToNodeHost tracer nodeId host monPort (Just "/?history=no&encoding=cbor") $ \client ->
+      case rest of
+        [] -> consume (client :| [])
+        next : remaining -> reconnect (next :| remaining) $ \(nextClient :| others) -> consume (client :| (nextClient : others))
 
 runScenario ::
   Tracer IO HydraNodeLog ->

@@ -2,6 +2,7 @@
 
 module Main where
 
+import Bench.Counts qualified as Count
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -10,7 +11,6 @@ import Bench.Lifecycle (runLifecycle)
 import Bench.Options (Options (..), UTxOSize (..), benchOptionsParser)
 import Bench.Summary (Summary (..), SystemStats, errorSummary, markdownReport, matrixMarkdownReport, textReport)
 import Data.Aeson (eitherDecodeFileStrict', encodeFile, object, (.=))
-import Data.List qualified as List
 import Data.Secret (Secret)
 import Data.Text qualified as T
 import Hydra.Cardano.Api (PaymentKey, SigningKey)
@@ -39,7 +39,8 @@ main = do
           threadDelay 10
           runSingle dataset dir action
       summarizeResults outputDirectory results
-    DemoOptions{outputDirectory, numberOfTxs, timeoutSeconds, networkId, nodeSocket, hydraClients, pumbaCommand, cborClients} -> do
+    DemoOptions{outputDirectory, numberOfTxs = requestedTxs, timeoutSeconds, networkId, nodeSocket, hydraClients, pumbaCommand, cborClients} -> do
+      let numberOfTxs = Count.transactionCount requestedTxs
       (_, faucetSk) <- keysFor Faucet
       dataset <- generateDemoUTxODataset networkId nodeSocket faucetSk (length hydraClients) numberOfTxs
       workDir <- maybe (createTempDir "bench-demo") checkEmpty outputDirectory
@@ -48,7 +49,8 @@ main = do
           benchDemo networkId nodeSocket timeoutSeconds hydraClients pumbaCommand BenchRunOptions{incrementalOps = False, waitForTxValid = False, cborClients}
       summarizeResults outputDirectory [results]
       removeDirectoryRecursive workDir
-    DatasetOptions{outputDirectory, timeoutSeconds, datasetUTxO, numberOfTxs, clusterSize, startingNodeId, incrementalOps, waitForTxValid, cborClients, generationSeed} -> do
+    DatasetOptions{outputDirectory, timeoutSeconds, datasetUTxO, numberOfTxs = requestedTxs, clusterSize, startingNodeId, incrementalOps, waitForTxValid, cborClients, generationSeed} -> do
+      let numberOfTxs = Count.transactionCount requestedTxs
       (_, faucetSk) <- keysFor Faucet
       workDir <- maybe (createTempDir "bench-e2e") checkEmpty outputDirectory
       let action = bench startingNodeId timeoutSeconds BenchRunOptions{incrementalOps, waitForTxValid, cborClients}
@@ -60,14 +62,15 @@ main = do
         threadDelay 10
         runSingle dataset workDir action
       summarizeResults outputDirectory [results]
-    LifecycleOptions{outputDirectory, numberOfTxs, timeoutSeconds, startingNodeId, generationSeed, lifecycleSettings} -> do
-      when (numberOfTxs < 3) $ die "lifecycle requires --number-of-txs >= 3"
+    LifecycleOptions{outputDirectory, lifecycleTxs, timeoutSeconds, startingNodeId, generationSeed, lifecycleSettings} -> do
+      let numberOfTxs = Count.lifecycleCount lifecycleTxs
       (_, faucetSk) <- keysFor Faucet
       workDir <- maybe (createTempDir "head-lifecycle") checkEmpty outputDirectory
       dataset <- runGen (generationSeed <|> Just 42) $ generateConstantUTxODataset faucetSk 3 numberOfTxs
       saveDataset (workDir </> "dataset.json") dataset
       runLifecycle startingNodeId timeoutSeconds lifecycleSettings workDir dataset
-    MatrixOptions{outputDirectory, timeoutSeconds, numberOfTxs, startingNodeId, clusterSizes, utxoShapes, incrementalModes, waitForTxValidModes, cborClients, generationSeed} -> do
+    MatrixOptions{outputDirectory, timeoutSeconds, numberOfTxs = requestedTxs, startingNodeId, clusterSizes, utxoShapes, incrementalModes, waitForTxValidModes, cborClients, generationSeed} -> do
+      let numberOfTxs = Count.transactionCount requestedTxs
       (_, faucetSk) <- keysFor Faucet
       -- NOTE: Unlike a standalone matrix run, the docs pipeline points
       -- --output-directory at the shared benchmarks/ directory that already
@@ -77,7 +80,7 @@ main = do
       workDir <- maybe (createTempDir "bench-matrix") ensureDirectory outputDirectory
       let cells =
             [ (cs, sh, im, wt)
-            | cs <- clusterSizes
+            | cs <- toList clusterSizes
             , sh <- utxoShapes
             , im <- incrementalModes
             , wt <- waitForTxValidModes
@@ -90,7 +93,7 @@ main = do
         let labelled = dataset{title = Just (matrixCellTitle cs sh im wt)}
         saveDataset (cellDir </> "dataset.json") labelled
         threadDelay 10
-        let nodeIdOffset = startingNodeId + i * fromIntegral (List.maximum clusterSizes)
+        let nodeIdOffset = startingNodeId + i * Count.clusterSize (foldl' max (head clusterSizes) (tail clusterSizes))
         let action = bench nodeIdOffset timeoutSeconds BenchRunOptions{incrementalOps = im, waitForTxValid = wt, cborClients}
         -- Run the cluster in a throwaway dir, not 'cellDir': node working state
         -- (etcd WAL, cardano-node db, logs) must not reach the published docs.
@@ -98,7 +101,8 @@ main = do
         withTempDir ("bench-matrix-cell-" <> show i) $ \runDir ->
           runSingle labelled runDir action
       summarizeMatrixResults outputDirectory results
-    GenerateOptions{datasetUTxO, numberOfTxs, clusterSize, datasetTitle, generationSeed, outputFile} -> do
+    GenerateOptions{datasetUTxO, numberOfTxs = requestedTxs, clusterSize, datasetTitle, generationSeed, outputFile} -> do
+      let numberOfTxs = Count.transactionCount requestedTxs
       (_, faucetSk) <- keysFor Faucet
       dataset <- runGen generationSeed $ datasetGen faucetSk datasetUTxO clusterSize numberOfTxs
       saveDataset outputFile $ maybe dataset (\t -> dataset{title = Just t}) datasetTitle
@@ -110,15 +114,15 @@ main = do
     Nothing -> generate
     Just seed -> \gen -> pure $ unGen gen (mkQCGen seed) 30
 
-  datasetGen :: Secret (SigningKey PaymentKey) -> UTxOSize -> Word64 -> Int -> Gen Dataset
+  datasetGen :: Secret (SigningKey PaymentKey) -> UTxOSize -> Count.ClusterSize -> Int -> Gen Dataset
   datasetGen faucetSk shape clusterSize numberOfTxs =
     case shape of
-      Constant -> generateConstantUTxODataset faucetSk (fromIntegral clusterSize) numberOfTxs
-      Growing -> generateGrowingUTxODataset faucetSk (fromIntegral clusterSize) numberOfTxs
-      Mixed -> generateMixedUTxODataset faucetSk (fromIntegral clusterSize) numberOfTxs
-      Plateau plateauSize -> generateLargeUTxODataset faucetSk (fromIntegral clusterSize) numberOfTxs plateauSize
+      Constant -> generateConstantUTxODataset faucetSk (Count.clusterSize clusterSize) numberOfTxs
+      Growing -> generateGrowingUTxODataset faucetSk (Count.clusterSize clusterSize) numberOfTxs
+      Mixed -> generateMixedUTxODataset faucetSk (Count.clusterSize clusterSize) numberOfTxs
+      Plateau plateauSize -> generateLargeUTxODataset faucetSk (Count.clusterSize clusterSize) numberOfTxs (Count.positiveCount plateauSize)
 
-  matrixCellTitle :: Word64 -> UTxOSize -> Bool -> Bool -> Text
+  matrixCellTitle :: Count.ClusterSize -> UTxOSize -> Bool -> Bool -> Text
   matrixCellTitle cs sh im wt =
     "Nodes="
       <> T.pack (show cs)
