@@ -203,8 +203,11 @@ An absent incremental action contributes the empty set.
 
 - The configured bound $sans("fits")_L$ applies to both fanout alternatives; Cardano uses $L=32767$.
 - Selection, pruning, received requests, decommit admission and side-loading use this bound.
-- Oversized side-loads are rejected before queueing and checked again by the core.
-- Ordinary transactions must also produce representable outputs.
+- Live side-load admission counts source output references before forcing either commitment. It retains a bounded snapshot with exactly one pending-action shape: neither action, a commit paired with its deposit transaction id, or a decommit.
+- Every other combination of pending-action fields is rejected, including a deposit id without a commit.
+- Live admission parses every output into its accumulator element and retains both resulting caches. Unsupported outputs cannot be omitted from a commitment. Ordinary transactions must also produce representable outputs.
+- Historical decoding remains separate from live admission. Legacy snapshots without a deposit id can be replayed but cannot be admitted as a new pending commit.
+- The core applies its configured capacity policy independently; that limit cannot exceed the physical setup capacity.
 
 Optimistic transaction acceptance does not enforce this bound. The leader's
 $sans("requestable")(T,tx_alpha,tx_omega)$ selects the longest prefix of its

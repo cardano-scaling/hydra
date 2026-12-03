@@ -45,7 +45,7 @@ import Hydra.Chain (Chain, PostTxError (..), draftDepositTx, submitTx)
 import Hydra.Chain.Direct.Handlers (rejectLowDeposits)
 import Hydra.HeadLogic.Error (SideLoadRequirementFailure (..))
 import Hydra.HeadLogic.State (ClosedState (..), HeadState (..), SeenSnapshot (..))
-import Hydra.HeadLogicSpec (inIdleState, inUnsyncedIdleState, zeroChainPointTime)
+import Hydra.HeadLogicSpec (inIdleState, inUnsyncedIdleState, withAccumulators, zeroChainPointTime)
 import Hydra.JSONSchema (SchemaSelector, prop_validateJSONSchema, validateJSON, withJsonSpecifications)
 import Hydra.Ledger (ValidationError (..))
 import Hydra.Ledger.Cardano (Tx)
@@ -57,6 +57,7 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (MultiSignature)
 import Hydra.Tx.IsTx (TxIdType, UTxOType, txId)
 import Hydra.Tx.Snapshot (Snapshot (..))
+import Hydra.Tx.Snapshot qualified as Snapshot
 import System.FilePath ((</>))
 import System.IO.Unsafe (unsafePerformIO)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
@@ -429,7 +430,7 @@ apiServerSpec = do
     describe "POST /snapshot" $ do
       it "returns 202 on timeout" $ do
         responseChannel <- newTChanIO
-        let reqGen = generate (arbitrary @(SideLoadSnapshotRequest SimpleTx))
+        let reqGen = generate genLiveSideLoadSnapshotRequest
         request <- reqGen
         withApplication
           ( httpApp @SimpleTx
@@ -450,7 +451,7 @@ apiServerSpec = do
 
       it "returns 200 on SnapshotSideLoaded" $ do
         responseChannel <- newTChanIO
-        let reqGen = generate (arbitrary @(SideLoadSnapshotRequest SimpleTx))
+        let reqGen = generate genLiveSideLoadSnapshotRequest
         request <- reqGen
         now' <- getCurrentTime
         let event =
@@ -478,7 +479,7 @@ apiServerSpec = do
 
       it "returns 400 on CommandFailed" $ do
         responseChannel <- newTChanIO
-        let reqGen = generate (arbitrary @(SideLoadSnapshotRequest SimpleTx))
+        let reqGen = generate genLiveSideLoadSnapshotRequest
         SideLoadSnapshotRequest snapshot <- reqGen
         let clientFailed = Right (CommandFailed{clientInput = SideLoadSnapshot snapshot, state = headState inIdleState})
         withApplication
@@ -500,7 +501,7 @@ apiServerSpec = do
 
       it "returns 400 with side-load failure details" $ do
         responseChannel <- newTChanIO
-        let reqGen = generate (arbitrary @(SideLoadSnapshotRequest SimpleTx))
+        let reqGen = generate genLiveSideLoadSnapshotRequest
         SideLoadSnapshotRequest snapshot <- reqGen
         let requirementFailure :: SideLoadRequirementFailure SimpleTx = SideLoadSnNumberInvalid{requestedSn = 7, lastSeenSn = 760}
         let clientFailed = SideLoadSnapshotRejected{clientInput = SideLoadSnapshot snapshot, requirementFailure}
@@ -583,7 +584,7 @@ apiServerSpec = do
 
       it "returns 503 on RejectedInputBecauseUnsynced" $ do
         responseChannel <- newTChanIO
-        let reqGen = generate (arbitrary @(SideLoadSnapshotRequest SimpleTx))
+        let reqGen = generate genLiveSideLoadSnapshotRequest
         SideLoadSnapshotRequest snapshot <- reqGen
         let clientFailed = RejectedInputBecauseUnsynced{clientInput = SideLoadSnapshot snapshot, drift = 10}
         withApplication
@@ -1317,3 +1318,15 @@ matchValidJSON schemaFile selector =
     unsafePerformIO $ do
       validateJSON schemaFile selector value
       pure Nothing
+
+-- HTTP response tests need a structurally admissible request to reach the event loop.
+genLiveSideLoadSnapshotRequest :: Gen (SideLoadSnapshotRequest SimpleTx)
+genLiveSideLoadSnapshotRequest = do
+  confirmed <- arbitrary
+  pure $ SideLoadSnapshotRequest $ case confirmed of
+    InitialSnapshot{} -> confirmed
+    ConfirmedSnapshot{snapshot, signatures} ->
+      ConfirmedSnapshot
+        { snapshot = withAccumulators snapshot{Snapshot.utxoToCommit = Nothing, Snapshot.depositTxId = Nothing, Snapshot.utxoToDecommit = Nothing}
+        , signatures
+        }

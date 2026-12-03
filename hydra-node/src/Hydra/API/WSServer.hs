@@ -16,7 +16,7 @@ import Data.ByteString.Lazy qualified as LBS
 import Data.Conduit.Combinators (filter)
 import Data.Version (showVersion)
 import Hydra.API.APIServerLog (APIServerLog (..))
-import Hydra.API.ClientInput (ClientInput, validateClientInput)
+import Hydra.API.ClientInput (ClientInput, parseClientInput)
 import Hydra.API.Projection (Projection (..))
 import Hydra.API.ServerOutput (
   ApiEncoding (..),
@@ -50,6 +50,7 @@ import Hydra.Node.Environment (Environment (..), environmentView)
 import Hydra.Node.State (ChainPointTime (..), NodeState (..), syncedStatus)
 import Hydra.Tx (HeadId, Party)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..))
+import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError (..))
 import Network.HTTP.Types.URI (Query, parseQuery)
 import Network.WebSockets (
   Connection,
@@ -105,22 +106,17 @@ mkWsCodec config con =
         , describeInput = describeWire CborEncoding
         }
  where
-  -- SECURITY: validation is part of decoding so that no code path can observe
-  -- an input that has not been through it -- in particular the 'toJSON' trace
-  -- on the success branch of 'receiveInputs', which for an oversized
-  -- 'SideLoadSnapshot' would force the offending accumulator on the log writer
-  -- thread. See 'validateClientInput'.
-  --
-  -- 'InvalidInput' carries its reason as text, so the typed failure is rendered
-  -- rather than nested. It is safe to render: 'SideLoadUTxOSetTooLarge' holds
-  -- only the two counts, never the offending snapshot.
+  -- Parse before logging or queueing: only the admitted, canonical snapshot
+  -- reaches either consumer. Historical decoding remains available for replay.
   decodeValidInput :: ApiEncoding -> LBS.ByteString -> Either String (ClientInput tx)
   decodeValidInput encoding bytes =
-    decodeWire encoding bytes >>= first tooLarge . validateClientInput
-   where
-    tooLarge :: AccumulatorTooLarge -> String
-    tooLarge AccumulatorTooLarge{utxoCount, maxAllowed} =
-      show (SideLoadUTxOSetTooLarge{utxoCount, maxAllowed} :: SideLoadRequirementFailure tx)
+    decodeWire encoding bytes >>= first admissionError . parseClientInput
+
+  admissionError :: SnapshotAdmissionError -> String
+  admissionError = \case
+    SnapshotCapacityExceeded AccumulatorTooLarge{utxoCount, maxAllowed} -> show (SideLoadUTxOSetTooLarge{utxoCount, maxAllowed} :: SideLoadRequirementFailure tx)
+    UnsupportedSnapshotOutputs -> "Snapshot contains an output that cannot be represented on chain"
+    InconsistentPendingAction -> "Snapshot must carry either a paired commit and deposit id, a decommit, or neither"
 
   sendPlainJson :: ToJSON a => a -> IO ()
   sendPlainJson = sendTextData con . Aeson.encode

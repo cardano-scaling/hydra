@@ -19,6 +19,7 @@ import Hydra.HeadLogic.Rules.Chain.Deposits qualified as Deposits
 import Hydra.HeadLogic.Rules.Client qualified as Close
 import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Rules.Network.AckSn qualified as AckSn
+import Hydra.HeadLogic.Rules.Network.ReqSn (resolveTransactions)
 import Hydra.HeadLogic.State (HeadState (FanoutProgress, Open), OnChainFanoutDatum (DatumFanoutProgress), PartialFanoutState (distributedOutputs, fanoutDatum, remainingOutputs))
 import Hydra.HeadLogic.Trace (TraceStep (..))
 import Hydra.HeadLogic.Workflow qualified as Workflow
@@ -47,6 +48,14 @@ import Test.QuickCheck (generate)
 
 spec :: Spec
 spec = describe "operation workflow boundaries" $ do
+  describe "snapshot transaction resolution" $ do
+    it "retains order and repeated transaction ids" $
+      resolveTransactions (Map.fromList [(1 :: Int, "a" :: Text), (2, "b")]) [2, 1, 2]
+        `shouldBe` Right ["b", "a", "b"]
+    it "retains every distinct missing id for retry" $
+      resolveTransactions (Map.singleton (1 :: Int) ("a" :: Text)) [3, 1, 2, 3]
+        `shouldBe` Left [2, 3]
+
   describe "SafeClose" $
     forM_ [False, True] $ \nativeAssets ->
       forM_ ["live", "commit", "decommit"] $ \location ->

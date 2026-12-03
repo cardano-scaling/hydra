@@ -76,6 +76,7 @@ library tx
     Hydra.Tx.Party
     Hydra.Tx.Party.Types
     Hydra.Tx.Snapshot
+    Hydra.Tx.Snapshot.Admission
     Hydra.Tx.Snapshot.Encoding
     Network.Socket
 

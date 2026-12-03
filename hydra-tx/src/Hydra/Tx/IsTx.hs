@@ -106,7 +106,10 @@ instance IsTx Tx where
      in all (\(asset, quantity) -> asset == Cardano.AdaAssetId || quantity == 0) $ Cardano.valueToList value
 
   -- NOTE: See note from `Util.hashTxOuts`.
-  hashUTxO = fromBuiltin . Util.hashTxOuts . mapMaybe toPlutusTxOut . UTxO.txOutputs
+  hashUTxO utxo =
+    case traverse toPlutusTxOut (UTxO.txOutputs utxo) of
+      Just outputs -> fromBuiltin $ Util.hashTxOuts outputs
+      Nothing -> error "hashUTxO: unsupported output; admit the UTxO before hashing"
 
   -- NOTE: Same 32 bytes as the on-chain 'getTxId' of a 'TxOutRef'.
   txIdBytes = serialiseToRawBytes
@@ -145,10 +148,7 @@ instance IsTx Tx where
   -- Uses sha2_256 (via hashTxOuts) because the haskell-accumulator library
   -- internally applies Blake2b_224 on each element (see Accumulator.addElement).
   -- The on-chain scalar is then blake2b_224(sha2_256(serialised)), matching exactly.
-  utxoToElement txOut =
-    case toPlutusTxOut txOut of
-      Just plutusTxOut -> fromBuiltin (Util.hashTxOuts [plutusTxOut])
-      Nothing -> mempty -- Should not happen for valid UTxO
+  utxoToElement = fromMaybe (error "utxoToElement: unsupported output; admit the UTxO before hashing") . parseUTxOElement @Tx
 
   parseUTxOElement = fmap (fromBuiltin . Util.hashTxOuts . pure) . toPlutusTxOut
 

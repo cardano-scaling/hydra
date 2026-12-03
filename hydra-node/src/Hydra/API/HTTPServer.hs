@@ -18,7 +18,7 @@ import Data.ByteString.Short ()
 import Data.List qualified as List
 import Data.Text (pack)
 import Hydra.API.APIServerLog (APIServerLog (..), Method (..), PathInfo (..))
-import Hydra.API.ClientInput (ClientInput (..), validateClientInput)
+import Hydra.API.ClientInput (ClientInput (..), parseClientInput)
 import Hydra.API.ServerOutput (ApiEncoding (..), ClientMessage (..), CommitInfo (..), ServerOutput (..), TimedServerOutput (..), getConfirmedSnapshot, getSeenSnapshot, getSnapshotUtxo)
 import Hydra.API.WireFormat (decodeWire, encodeWire)
 import Hydra.CBOR.Orphans ()
@@ -36,6 +36,7 @@ import Hydra.Node.State (NodeState (..))
 import Hydra.Tx (CommitBlueprintTx (..), ConfirmedSnapshot, IsTx (..), Snapshot (..), UTxOType)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..))
 import Hydra.Tx.DepositPeriod (toNominalDiffTime)
+import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError (..))
 import Network.HTTP.Types (ResponseHeaders, Status, hAccept, hContentType, status200, status202, status400, status404, status500, status503)
 import Network.Wai (Application, Request (pathInfo, requestMethod), Response, consumeRequestBodyStrict, rawPathInfo, requestHeaders, responseLBS)
 
@@ -615,20 +616,11 @@ handleSideLoadSnapshot ::
   LBS.ByteString ->
   IO Response
 handleSideLoadSnapshot putClientInput apiTransactionTimeout responseChannel reqEnc respEnc body = do
-  -- SECURITY: validate before queueing. An oversized snapshot decodes fine but
-  -- detonates the moment its accumulator is forced -- in the tracer, in the
-  -- rejection that echoes it back, or in multisignature verification. See
-  -- 'validateClientInput'.
-  case decodeWire reqEnc body :: Either String (SideLoadSnapshotRequest tx) of
-    Left err ->
-      pure $ respondApi respEnc status400 (pack err)
-    Right SideLoadSnapshotRequest{snapshot}
-      | Left AccumulatorTooLarge{utxoCount, maxAllowed} <- validateClientInput (SideLoadSnapshot snapshot) ->
-          pure . respondApi respEnc status400 $
-            (SideLoadUTxOSetTooLarge{utxoCount, maxAllowed} :: SideLoadRequirementFailure tx)
-    Right SideLoadSnapshotRequest{snapshot} -> do
+  case first (respondApi respEnc status400 . pack) (decodeWire reqEnc body) >>= parseRequest of
+    Left response -> pure response
+    Right input -> do
       dupChannel <- atomically $ dupTChan responseChannel
-      putClientInput $ SideLoadSnapshot snapshot
+      putClientInput input
       let wait = do
             event <- atomically $ readTChan dupChannel
             case event of
@@ -645,6 +637,14 @@ handleSideLoadSnapshot putClientInput apiTransactionTimeout responseChannel reqE
         Just r -> pure r
         Nothing ->
           pure $ respondApi respEnc status202 $ operationTimedOut "SideLoadSnapshotSubmitted" apiTransactionTimeout
+ where
+  parseRequest SideLoadSnapshotRequest{snapshot} =
+    first admissionResponse $ parseClientInput $ SideLoadSnapshot snapshot
+  admissionResponse = \case
+    SnapshotCapacityExceeded AccumulatorTooLarge{utxoCount, maxAllowed} ->
+      respondApi respEnc status400 (SideLoadUTxOSetTooLarge{utxoCount, maxAllowed} :: SideLoadRequirementFailure tx)
+    UnsupportedSnapshotOutputs -> respondApi respEnc status400 ("Snapshot contains an output that cannot be represented on chain" :: Text)
+    InconsistentPendingAction -> respondApi respEnc status400 ("Snapshot must carry either a paired commit and deposit id, a decommit, or neither" :: Text)
 
 -- | Handle request to submit a transaction to the head.
 handleSubmitL2Tx ::

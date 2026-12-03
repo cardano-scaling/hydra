@@ -12,6 +12,8 @@ import TabItem from '@theme/TabItem';
 
 Use `POST /snapshot` to reset local state to a confirmed snapshot when an open head cannot make progress. This example deliberately gives one node different ledger parameters, then fixes the configuration and resets all three nodes.
 
+A submitted snapshot must fit the accumulator capacity in both possible settlement states. A pending commit requires its `depositTxId`; a snapshot cannot carry both a commit and a decommit. Every output must also have an on-chain representation; Byron addresses are rejected. Invalid submissions receive an error before they enter the node’s input queue. Existing event logs still use the historical decoder during replay.
+
 **Prerequisites**
 
 Run the commands from the Hydra repository root in a development shell with `cabal`, `cardano-cli`, `jq`, `curl`, and `websocat`. Use Bash and a fresh `tmp-sideload/` directory.
