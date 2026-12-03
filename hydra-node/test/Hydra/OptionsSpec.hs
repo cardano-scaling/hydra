@@ -18,7 +18,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Network (Host (Host))
-import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
+import Hydra.Node.RunConfig (parseRunConfig)
 import Hydra.Options (
   BlockfrostOptions (..),
   CardanoChainConfig (..),
@@ -43,8 +43,8 @@ import Hydra.Options (
   parseHydraCommandFromArgs,
   renderFailure,
   toArgs,
-  validateRunOptions,
  )
+import Hydra.Tx.ContestationPeriod (ContestationPeriod (UnsafeContestationPeriod))
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.Hydra.Options ()
 import Test.QuickCheck (Property, chooseEnum, counterexample, forAll, property, vectorOf, (===))
@@ -67,16 +67,34 @@ spec = parallel $
           hks <- replicateM (f2 maximumNumberOfParties) genKeyString
           pure (cks, hks)
 
-    it ("validateRunOptions: using more than " <> show maximumNumberOfParties <> " parties should error out") $ do
+    it ("parseRunConfig: using more than " <> show maximumNumberOfParties <> " parties should error out") $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (+ 2) (+ 1)
           chainCfg = Cardano defaultCardanoChainConfig{cardanoVerificationKeys = cardanoKeys}
-      validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
+      parseRunConfig (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left MaximumNumberOfPartiesExceeded
-    it "validateRunOptions: loaded cardano keys needs to match with the hydra keys length" $ do
+    it "parseRunConfig: loaded cardano keys needs to match with the hydra keys length" $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (subtract 2) (subtract 1)
           chainCfg = Cardano defaultCardanoChainConfig{cardanoVerificationKeys = cardanoKeys}
-      validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
+      parseRunConfig (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left CardanoAndHydraKeysMismatch
+
+    describe "operational configuration admission" $ do
+      it "requires both TLS credential paths" $ do
+        parseRunConfig defaultRunOptions{tlsCertPath = Just "cert.pem"} `shouldBe` Left InvalidTLSCredentials
+        parseRunConfig defaultRunOptions{tlsKeyPath = Just "key.pem"} `shouldBe` Left InvalidTLSCredentials
+        parseRunConfig defaultRunOptions{tlsCertPath = Just "cert.pem", tlsKeyPath = Just "key.pem"} `shouldSatisfy` isRight
+      it "rejects repeated peer key files without changing their pairing" $ do
+        let cfg = defaultCardanoChainConfig{cardanoVerificationKeys = ["a.cardano", "b.cardano"]}
+        parseRunConfig defaultRunOptions{hydraVerificationKeys = ["a.hydra", "a.hydra"], chainConfig = Cardano cfg} `shouldBe` Left DuplicatePeerKeys
+      it "rejects a decoded zero operational contestation period" $
+        parseRunConfig defaultRunOptions{chainConfig = Cardano defaultCardanoChainConfig{contestationPeriod = UnsafeContestationPeriod 0}} `shouldSatisfy` isLeft
+      it "rejects negative API timeouts" $
+        parseRunConfig defaultRunOptions{apiTransactionTimeout = -1} `shouldSatisfy` isLeft
+      it "preserves zero as an immediate API timeout" $
+        parseRunConfig defaultRunOptions{apiTransactionTimeout = 0} `shouldSatisfy` isRight
+      it "renders and parses the genesis starting point" $ do
+        let options = defaultRunOptions{chainConfig = Cardano defaultCardanoChainConfig{startChainFrom = Just ChainPointAtGenesis}}
+        toArgs options `shouldParse` Run options
 
     it "parses with default values" $
       [] `shouldParse` Run defaultRunOptions
@@ -239,7 +257,7 @@ spec = parallel $
                     Cardano
                       defaultCardanoChainConfig
                         { contestationPeriod = cp
-                        , unsyncedPeriod = defaultUnsyncedPeriodFor cp
+                        , unsyncedPeriod = Nothing
                         }
                 }
       shouldNotParse ["--contestation-period", "3"]

@@ -2100,7 +2100,7 @@ waitsForChainInSync tracer workDir opts hydraScriptsTxId = do
 
       -- Wait for some blocks to roll forward
       let unsyncedPeriod = case carolChainConfig of
-            Cardano CardanoChainConfig{unsyncedPeriod = up} -> up
+            Cardano CardanoChainConfig{unsyncedPeriod = up, contestationPeriod = cp} -> fromMaybe (defaultUnsyncedPeriodFor cp) up
             Offline{} -> defaultUnsyncedPeriodFor (let Timing{contestationPeriod = cp} = timing in cp)
       threadDelay $ realToFrac (unsyncedPeriodToNominalDiffTime unsyncedPeriod + 50 * blockTime)
 

@@ -47,6 +47,8 @@ import Hydra.Node (
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.Network (NetworkConfiguration (..), withNetwork)
 import Hydra.Node.Outbox (Outbox (outboxStalled))
+import Hydra.Node.RunConfig (parseRunConfig)
+import Hydra.Node.RunConfig qualified as RunConfig
 import Hydra.Node.State (NodeState (..), initNodeState)
 import Hydra.Options (
   CardanoChainConfig (..),
@@ -56,7 +58,6 @@ import Hydra.Options (
   LedgerConfig (..),
   OfflineChainConfig (..),
   RunOptions (..),
-  validateRunOptions,
  )
 import Hydra.Utils (readJsonFileThrow)
 import Ouroboros.Consensus.HardFork.History qualified as Consensus
@@ -76,6 +77,7 @@ instance Exception ConfigurationException where
       "Maximum number of parties is currently set to: " <> show maximumNumberOfParties
     InvalidOptionException CardanoAndHydraKeysMismatch ->
       "Number of loaded cardano and hydra keys needs to match"
+    InvalidOptionException err -> show err
     ConfigurationException err ->
       "Incorrect protocol parameters configuration provided: " <> show err
     TrustedSetupException err ->
@@ -87,7 +89,7 @@ instance Exception ConfigurationException where
 
 run :: RunOptions -> IO ()
 run opts = do
-  either (throwIO . InvalidOptionException) pure $ validateRunOptions opts
+  config <- either (throwIO . InvalidOptionException) pure $ parseRunConfig opts
   withMonitoringForBackend backend monitoringPort nullTracer $ \metricTracer ->
     withTracer verbosity $ \logTracer -> do
       let tracer = Tracer . emit $ \message -> do
@@ -99,7 +101,7 @@ run opts = do
       traceWith tracer LoadingTrustedSetup
       numG1Points <- either (throwIO . TrustedSetupException) pure KZG.warmup
       traceWith tracer TrustedSetupLoaded{numG1Points}
-      env@Environment{party, otherParties, signingKey} <- initEnvironment opts
+      env@Environment{party, otherParties, signingKey} <- initEnvironment config
       -- Ledger
       pparams <- readJsonFileThrow parseJSON (cardanoLedgerProtocolParametersFile ledgerConfig)
       globals <- getGlobalsForChain (contramap DirectChain tracer) chainConfig
@@ -118,7 +120,7 @@ run opts = do
           withChain (chainStateHistory wetHydraNode) (wireChainInput wetHydraNode) $ \chain -> do
             traceWith tracer ChainBackendStarted
             -- API
-            let apiServerConfig = APIServerConfig{host = apiHost, port = apiPort, tlsCertPath, tlsKeyPath, apiTransactionTimeout, listenSocket = Nothing}
+            let apiServerConfig = APIServerConfig{host = apiHost, port = apiPort, tlsCredentials = RunConfig.tlsCredentials config, apiTransactionTimeout, listenSocket = Nothing}
             let broadcastStall = fmap fst <$> outboxStalled (networkOutbox wetHydraNode)
             withAPIServer apiServerConfig opts env party eventSource (contramap APIServer tracer) initialChainState chain pparams serverOutputFilter broadcastStall (wireClientInput wetHydraNode) $ \(apiSink, server) -> do
               -- Network
@@ -192,8 +194,6 @@ run opts = do
     , nodeId
     , apiHost
     , apiPort
-    , tlsCertPath
-    , tlsKeyPath
     , whichEtcd
     , apiTransactionTimeout
     } = opts

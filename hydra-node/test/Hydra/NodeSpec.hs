@@ -2,23 +2,26 @@
 
 module Hydra.NodeSpec where
 
-import Data.Secret (Secret)
+import Data.Secret (Secret, withSecret)
 import Hydra.Prelude hiding (label)
 import Test.Hydra.Prelude
 
 import Conduit (MonadUnliftIO, yieldMany)
 import Control.Concurrent.Class.MonadSTM (check, modifyTVar, newEmptyTMVarIO, newTVarIO, putTMVar, readTMVar, readTVarIO, writeTVar)
 import Control.Concurrent.PersistentQueue (newPersistentQueue, writePersistentQueue)
+import Control.Exception (IOException)
 import Control.Tracer.JSON (Tracer, nullTracer, showLogsOnFailure, traceInTVar)
 import Control.Tracer.JSON qualified as Logging
 import Data.EventSource (EventSink (..), EventSource (..), getEventId, mkEventSink)
 import Data.EventSource.Rotation (EventStore (..), LogId)
 import Data.Map.Strict qualified as Map
+import Data.Text qualified as Text
 import Hydra.API.ClientInput (ClientInput (..))
 import Hydra.API.Server (Server (..), mkTimedServerOutputFromStateEvent, updateSeenSnapshot)
 import Hydra.API.ServerOutput (ClientMessage (..), ServerOutput (..), TimedServerOutput (..))
 import Hydra.API.ServerOutput qualified as ServerOutput
 import Hydra.Cardano.Api (SigningKey)
+import Hydra.Cardano.Api qualified as Api
 import Hydra.Chain (Chain (..), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..))
 import Hydra.Chain.ChainState (ChainSlot (..), IsChainState (..))
 import Hydra.HeadLogic (Input (..), StateChanged (..), TTL)
@@ -38,6 +41,7 @@ import Hydra.Node (
   checkHeadState,
   connect,
   hydrate,
+  initEnvironment,
   monitorBroadcast,
   stepHydraNode,
   withNetworkOutbox,
@@ -46,12 +50,13 @@ import Hydra.Node.Environment as Environment
 import Hydra.Node.InputQueue (InputQueue (..), Queued (queuedItem))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParameterMismatch (..))
+import Hydra.Node.RunConfig (parseRunConfig)
 import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits)
 import Hydra.Node.Stats qualified as Stats
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
-import Hydra.Options (defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultUnsyncedPeriod)
+import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultCardanoChainConfig, defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultRunOptions, defaultUnsyncedPeriod)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod (..))
-import Hydra.Tx.Crypto (HydraKey, sign)
+import Hydra.Tx.Crypto (HydraKey, getVerificationKey, sign)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Party (Party, deriveParty)
 import Hydra.Tx.Snapshot qualified as Snapshot
@@ -73,12 +78,39 @@ import Test.Hydra.Tx.Fixture (
   testHeadId,
   testHeadSeed,
  )
-import Test.Hydra.Tx.Gen ()
-import Test.QuickCheck (classify, counterexample, elements, forAllBlind, forAllShrink, forAllShrinkBlind, idempotentIOProperty, listOf, listOf1, resize, (==>))
+import Test.Hydra.Tx.Gen (genKeyPair)
+import Test.QuickCheck (classify, counterexample, elements, forAllBlind, forAllShrink, forAllShrinkBlind, generate, idempotentIOProperty, listOf, listOf1, resize, (==>))
 import Test.Util (isStrictlyMonotonic)
 
 spec :: Spec
 spec = parallel $ do
+  describe "loaded signing roster" $
+    forM_ [True, False] $ \duplicateHydra ->
+      it (if duplicateHydra then "rejects duplicate Hydra identities in different files" else "rejects duplicate Cardano identities in different files") $
+        withTempDir "signing-roster" $ \dir -> do
+          (_, ownCardano) <- generate genKeyPair
+          (firstCardano, _) <- generate genKeyPair
+          (secondCardano, _) <- generate genKeyPair
+          withSecret aliceSk $ writeRosterKey (dir </> "own.hydra")
+          writeRosterKey (dir </> "own.cardano") ownCardano
+          writeRosterKey (dir </> "one.hydra") (getVerificationKey bobSk)
+          writeRosterKey (dir </> "two.hydra") (getVerificationKey $ if duplicateHydra then bobSk else carolSk)
+          writeRosterKey (dir </> "one.cardano") firstCardano
+          writeRosterKey (dir </> "two.cardano") (if duplicateHydra then secondCardano else firstCardano)
+          let options =
+                defaultRunOptions
+                  { hydraSigningKey = dir </> "own.hydra"
+                  , hydraVerificationKeys = [dir </> "one.hydra", dir </> "two.hydra"]
+                  , chainConfig =
+                      Cardano
+                        defaultCardanoChainConfig
+                          { cardanoSigningKey = dir </> "own.cardano"
+                          , cardanoVerificationKeys = [dir </> "one.cardano", dir </> "two.cardano"]
+                          }
+                  }
+          config <- either (fail . show) pure $ parseRunConfig options
+          initEnvironment config `shouldThrow` \(err :: IOException) -> "distinct Hydra and Cardano" `Text.isInfixOf` toText (displayException err)
+
   describe "live broadcast monitoring" $ do
     it "reports a change of stall cause even while continuously stalled" $ failAfter 8 $ do
       cause <- newTVarIO NoProgress
@@ -986,3 +1018,6 @@ testDeposit i =
     , deadline = initialChainTime
     , status = Active
     }
+
+writeRosterKey :: Api.HasTextEnvelope key => FilePath -> key -> IO ()
+writeRosterKey path key = Api.writeFileTextEnvelope (Api.File path) Nothing key >>= either (fail . show) pure

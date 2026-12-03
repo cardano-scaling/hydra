@@ -59,7 +59,7 @@ import Hydra.Cardano.Api (
 import Hydra.Network (Host (..), NodeId (..), PortNumber, WhichEtcd (..), readHost, showHost)
 import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout (..))
-import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
+import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Options (
   BlockfrostOptions (..),
   CardanoChainConfig (..),
@@ -114,6 +114,8 @@ resolvePaths dir opts =
   opts
     { hydraSigningKey = resolve opts.hydraSigningKey
     , hydraVerificationKeys = map resolve opts.hydraVerificationKeys
+    , tlsCertPath = resolve <$> opts.tlsCertPath
+    , tlsKeyPath = resolve <$> opts.tlsKeyPath
     , persistenceDir = resolve opts.persistenceDir
     , ledgerConfig = resolveLedgerConfig opts.ledgerConfig
     , chainConfig = resolveChainConfig opts.chainConfig
@@ -195,10 +197,11 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
   advertise <- mapM (parseHost "advertise") mAdvertiseStr
   peerEntries <- o .:? "peers" .!= ([] :: [Value]) >>= mapM parsePeerEntry
   extraHydraVKs <- o .:? "hydra-verification-keys" .!= []
-  let filteredEntries = filter (not . isSelfAddress listen advertise . (.peerHost)) peerEntries
-      peers = map (.peerHost) filteredEntries
-      peerCardanoVKs = mapMaybe (.peerCardanoVK) filteredEntries
-      hydraVerificationKeys = mapMaybe (.peerHydraVK) filteredEntries <> extraHydraVKs
+  let filteredEntries = filter (not . isSelfAddress listen advertise . peerHost) peerEntries
+      peers = map peerHost filteredEntries
+      peerKeys = [(cardano, hydra) | SigningPeer _ cardano hydra <- filteredEntries]
+      peerCardanoVKs = fst <$> peerKeys
+      hydraVerificationKeys = (snd <$> peerKeys) <> extraHydraVKs
   apiHostStr <- o .:? "api-host" .!= ("127.0.0.1" :: String)
   apiHost <- parseIP "api-host" apiHostStr
   apiPort <- o .:? "api-port" .!= (4001 :: PortNumber)
@@ -280,8 +283,7 @@ parseCardanoChainConfig peerCardanoVKs o = do
   depositPeriod <-
     requireConfiguredDepositPeriod =<< o .:? "deposit-period" .!= defaultDepositPeriod
   depositActivation <- o .:? "deposit-activation" .!= defaultDepositActivation
-  mUnsyncedPeriod <- o .:? "unsynced-period" :: Parser (Maybe UnsyncedPeriod)
-  let unsyncedPeriod = fromMaybe (defaultUnsyncedPeriodFor contestationPeriod) mUnsyncedPeriod
+  unsyncedPeriod <- o .:? "unsynced-period" :: Parser (Maybe UnsyncedPeriod)
   chainBackendOptions <-
     maybe (pure defaultCardanoChainConfig.chainBackendOptions) parseChainBackend =<< (o .:? "backend")
   pure
@@ -380,11 +382,13 @@ parseBlockfrostOptions o = do
 -- ---------------------------------------------------------------------------
 -- Helpers
 
-data PeerEntry = PeerEntry
-  { peerHost :: Host
-  , peerCardanoVK :: Maybe FilePath
-  , peerHydraVK :: Maybe FilePath
-  }
+data PeerEntry
+  = ObserverPeer Host
+  | SigningPeer Host FilePath FilePath
+
+peerHost :: PeerEntry -> Host
+peerHost (ObserverPeer host) = host
+peerHost (SigningPeer host _ _) = host
 
 -- | Parse a peer entry which may be a plain "HOST:PORT" string or an object
 -- with @address@ and optional @cardano-verification-key@ / @hydra-verification-key@ fields.
@@ -397,7 +401,7 @@ data PeerEntry = PeerEntry
 parsePeerEntry :: Value -> Parser PeerEntry
 parsePeerEntry (String s) = do
   h <- parseHost "peers" (toString s)
-  pure PeerEntry{peerHost = h, peerCardanoVK = Nothing, peerHydraVK = Nothing}
+  pure $ ObserverPeer h
 parsePeerEntry v =
   withObject
     "peer"
@@ -420,8 +424,8 @@ parsePeerEntry v =
                 <> showHost h
                 <> "' has 'hydra-verification-key' but no 'cardano-verification-key'. \
                    \For a signing peer, provide both; for an observer/mirror peer, omit both."
-          _ ->
-            pure PeerEntry{peerHost = h, peerCardanoVK = cardanoVK, peerHydraVK = hydraVK}
+          (Nothing, Nothing) -> pure $ ObserverPeer h
+          (Just cardano, Just hydra) -> pure $ SigningPeer h cardano hydra
     )
     v
 
