@@ -73,6 +73,7 @@ data DepositMutation
     -- then round-trips to different bytes than the datum holds, so every hash
     -- derived from the off-chain UTxO differs from the one the validators compute.
     CommitWithReferenceScript
+  | CommitWithNegativeValue
   deriving stock (Show, Bounded, Enum)
 
 genDepositMutation :: (Tx, UTxO) -> Gen SomeMutation
@@ -101,6 +102,12 @@ genDepositMutation (tx, _utxo) =
             flip modifyInlineDatum depositTxOut $
               \((headCS, deadline, commits) :: DepositDatum) ->
                 (headCS, deadline, withReferenceScript <$> commits)
+    , SomeMutation [] CommitWithNegativeValue <$> do
+        pure $
+          ChangeOutput 0 $
+            flip modifyInlineDatum depositTxOut $
+              \((headCS, deadline, commits) :: DepositDatum) ->
+                (headCS, deadline, mapCommitOutput (\out -> out{Plutus.txOutValue = Plutus.singleton Plutus.adaSymbol Plutus.adaToken (-1)}) <$> commits)
     ]
  where
   depositTxOut = List.head $ txOuts' tx
@@ -108,7 +115,10 @@ genDepositMutation (tx, _utxo) =
   -- Re-encode a commit's output with a reference script, which the off-chain
   -- 'TxOut' cannot carry: 'fromPlutusTxOut' hardcodes 'ReferenceScriptNone', so the
   -- commit no longer round-trips to the bytes the datum holds.
-  withReferenceScript commit@Commit.Commit{Commit.preSerializedOutput} =
+  withReferenceScript = mapCommitOutput (\out -> out{Plutus.txOutReferenceScript = Just refScriptHash})
+
+  mapCommitOutput :: (Plutus.TxOut -> Plutus.TxOut) -> Commit.Commit -> Commit.Commit
+  mapCommitOutput change commit@Commit.Commit{Commit.preSerializedOutput} =
     case deserialiseOrFail . LBS.fromStrict $ fromBuiltin preSerializedOutput of
       Left{} -> commit
       Right dat ->
@@ -118,7 +128,7 @@ genDepositMutation (tx, _utxo) =
             commit
               { Commit.preSerializedOutput =
                   toBuiltin . LBS.toStrict . serialise . toData $
-                    (out :: Plutus.TxOut){Plutus.txOutReferenceScript = Just refScriptHash}
+                    change (out :: Plutus.TxOut)
               }
 
   refScriptHash = Plutus.ScriptHash . toBuiltin $ BS.replicate 28 0

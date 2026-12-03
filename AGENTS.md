@@ -16,6 +16,10 @@
 - Keep your comments clear, concise, and present tense. Don't ever refer to artefacts/links that aren't public.
 - Never write anything in the CHANGELOG.md; this will always be done by a Human, manually.
 
+### Pattern matching
+
+- Prefer exhaustive constructor matches. Introduce a wildcard (`_`) catch-all only when it has a concrete justification; do not use one to hide unhandled alternatives.
+
 ## Finishing code changes
 
 - Always run `just lint` and iterate on fixes after finishing code changes
