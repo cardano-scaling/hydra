@@ -551,7 +551,7 @@ components:
     SafeClose:
       title: SafeClose
       description: |
-        Terminate a head with the latest known snapshot with additional check that confirmed snapshot UTxO does not contain any non-ADA assets. This effectively moves the head from the Open state to the Close state where the contestation phase begin. As a result of closing a head, no more transactions can be submitted via NewTx.
+        Terminate a head with the confirmed snapshot selected when the core processes the command, provided its UTxO (including pending deposits and decommits) contains only ADA. Otherwise emit CommandFailed and keep the head open. This effectively moves the head from the Open state to the Close state where the contestation phase begin. As a result of closing a head, no more transactions can be submitted via NewTx.
       payload:
         $ref: "api.yaml#/components/schemas/SafeClose"
 

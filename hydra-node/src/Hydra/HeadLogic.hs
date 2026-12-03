@@ -95,7 +95,6 @@ import Hydra.HeadLogic.State (
   SeenSnapshot (..),
   getChainState,
   getHeadParameters,
-  getOpenStateConfirmedSnapshot,
   headIdOf,
   isCollectingAcks,
   mkSeenSnapshot,

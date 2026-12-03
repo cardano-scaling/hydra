@@ -33,9 +33,8 @@ import Hydra.Chain (
  )
 import Hydra.Chain.Direct.State (initialChainState)
 import Hydra.Ledger.Cardano.Time (slotNoFromUTCTime, slotNoToUTCTime)
-import Hydra.Node.Util (checkNonADAAssetsUTxO)
 import Hydra.Options (OfflineChainConfig (..), defaultContestationPeriod, defaultDepositPeriod)
-import Hydra.Tx (HeadId (..), HeadParameters (..), HeadSeed (..), Party, Snapshot (..), confirmedSignatures, getSnapshot, snapshotUTxO)
+import Hydra.Tx (HeadId (..), HeadParameters (..), HeadSeed (..), Party, Snapshot (..), confirmedSignatures, getSnapshot)
 import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Hydra.Utils (readJsonFileThrow)
 
@@ -113,7 +112,6 @@ withOfflineChain config party otherParties chainStateHistory callback action = d
                       }
                 }
           _ -> pure ()
-      , checkNonADAAssets = checkNonADAAssetsUTxO . snapshotUTxO . getSnapshot
       }
 
   initializeOfflineHead = do

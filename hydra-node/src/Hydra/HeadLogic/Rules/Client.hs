@@ -48,10 +48,11 @@ import Hydra.HeadLogic.Workflow qualified as Workflow (run)
 import Hydra.Network.Message (Message (..))
 import Hydra.Node.State (ChainPointTime (..), PendingDeposits)
 import Hydra.Prelude
-import Hydra.Tx (IsTx (TxIdType))
+import Hydra.Tx (IsTx (TxIdType, isAdaOnly))
 import Hydra.Tx.Snapshot (
   Snapshot (Snapshot, headId),
   getSnapshot,
+  snapshotUTxO,
  )
 
 handleClientInput ::
@@ -72,9 +73,9 @@ handleClientInput env ChainPointTime{currentSlot} pendingDeposits st ev = case (
     onIdleClientInit env
   -- Open
   (Open openState, ClientInput Close) ->
-    onOpenClientClose openState
+    onOpenClientClose Close AllowNativeAssets openState
   (Open openState, ClientInput SafeClose) ->
-    onOpenClientClose openState
+    onOpenClientClose SafeClose RequireAdaOnly openState
   (Open{}, ClientInput (NewTx tx)) ->
     onOpenClientNewTx tx
   (Open openState@OpenState{headId = ourHeadId}, ClientInput (SideLoadSnapshot confirmedSnapshot)) ->
@@ -119,6 +120,18 @@ onIdleClientInit env =
 
   RuleEnvironment{participants} = env
 
-onOpenClientClose :: OpenState tx -> Program tx ()
-onOpenClientClose OpenState{headId, parameters, coordinatedHeadState = CoordinatedHeadState{confirmedSnapshot, version}} =
-  emit $ OnChainEffect CloseTx{headId, headParameters = parameters, openVersion = version, closingSnapshot = confirmedSnapshot}
+data CloseMode = AllowNativeAssets | RequireAdaOnly
+
+-- | Retain the selected snapshot in the transaction checked by this decision.
+prepareClose :: IsTx tx => CloseMode -> OpenState tx -> Maybe (PostChainTx tx)
+prepareClose mode OpenState{headId, parameters, coordinatedHeadState = CoordinatedHeadState{confirmedSnapshot, version}} = do
+  case mode of
+    AllowNativeAssets -> pure ()
+    RequireAdaOnly -> guard $ isAdaOnly $ snapshotUTxO $ getSnapshot confirmedSnapshot
+  pure CloseTx{headId, headParameters = parameters, openVersion = version, closingSnapshot = confirmedSnapshot}
+
+onOpenClientClose :: IsTx tx => ClientInput tx -> CloseMode -> OpenState tx -> Program tx ()
+onOpenClientClose input mode openState =
+  case prepareClose mode openState of
+    Just tx -> emit $ OnChainEffect tx
+    Nothing -> emit . ClientEffect $ ServerOutput.CommandFailed input (Open openState)

@@ -16,7 +16,7 @@ import Data.ByteString.Lazy qualified as LBS
 import Data.Conduit.Combinators (filter)
 import Data.Version (showVersion)
 import Hydra.API.APIServerLog (APIServerLog (..))
-import Hydra.API.ClientInput (ClientInput (SafeClose), validateClientInput)
+import Hydra.API.ClientInput (ClientInput, validateClientInput)
 import Hydra.API.Projection (Projection (..))
 import Hydra.API.ServerOutput (
   ApiEncoding (..),
@@ -40,7 +40,6 @@ import Hydra.API.ServerOutputFilter (
   ServerOutputFilter (..),
  )
 import Hydra.API.WireFormat (decodeWire, describeWire)
-import Hydra.Chain (Chain (..))
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic (ClosedState (ClosedState, readyToFanoutSent), HeadState, OpenState (..), PartialFanoutState (..), StateChanged)
 import Hydra.HeadLogic.Error (SideLoadRequirementFailure (..))
@@ -135,7 +134,6 @@ wsApp ::
   Environment ->
   Party ->
   Tracer IO APIServerLog ->
-  Chain tx IO ->
   ConduitT () (TimedServerOutput tx) (ResourceT IO) () ->
   (ClientInput tx -> IO ()) ->
   -- | Read model to enhance 'Greetings' messages with 'HeadStatus'.
@@ -150,7 +148,7 @@ wsApp ::
   ServerOutputFilter tx ->
   PendingConnection ->
   IO ()
-wsApp env party tracer chain history callback nodeStateP networkInfoP queryBroadcastStall responseChannel ServerOutputFilter{txContainsAddr} pending = do
+wsApp env party tracer history callback nodeStateP networkInfoP queryBroadcastStall responseChannel ServerOutputFilter{txContainsAddr} pending = do
   traceWith tracer NewAPIConnection
   let queryParams = queryParamsOf . requestPath $ pendingRequest pending
   con <- acceptRequest pending
@@ -212,27 +210,13 @@ wsApp env party tracer chain history callback nodeStateP networkInfoP queryBroad
         codec.sendClientMessage response
         traceWith tracer (APIOutputSent $ toJSON response)
 
-  Chain{checkNonADAAssets} = chain
-
   receiveInputs codec con = forever $ do
     msg <- receiveData con
     let receivedText = codec.describeInput msg
     case codec.decodeInput msg of
       Right input -> do
         traceWith tracer (APIInputReceived $ toJSON input)
-        case input of
-          SafeClose -> do
-            nodeState <- atomically getLatestNodeState
-            case HeadState.getOpenStateConfirmedSnapshot nodeState.headState of
-              Nothing -> callback input
-              Just confirmedSnapshot ->
-                case checkNonADAAssets confirmedSnapshot of
-                  Left nonADAValue -> do
-                    let errorStr = "Cannot SafeClose with non-ADA assets present: " <> show nonADAValue
-                    codec.sendInvalidInput $ InvalidInput errorStr receivedText
-                    traceWith tracer (APIInvalidInput errorStr receivedText)
-                  Right _ -> callback input
-          _ -> callback input
+        callback input
       Left e -> do
         -- XXX(AB): toStrict might be problematic as it implies consuming the full
         -- message to memory

@@ -19,6 +19,11 @@ The diagram omits outputs that do not change the lifecycle, including
 the current state produces `CommandFailed`; malformed input produces
 `InvalidInput`.
 
+`SafeClose` checks the confirmed snapshot selected when the core processes the
+command, including pending deposits and decommits. If it contains native assets,
+the node emits `CommandFailed` and keeps the head open. `Close` permits native
+assets. The selected snapshot is retained in the resulting close transaction.
+
 #### API configuration
 
 There are some options for API clients to control the server outputs. Server outputs are controlled using the following query parameters:

@@ -21,6 +21,7 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text.Lazy.Builder (toLazyText)
 import Formatting.Buildable (build)
+import GHC.IsList qualified as IsList
 import Hydra.Cardano.Api (CtxUTxO, IsShelleyBasedEra, LedgerEra, Tx, TxId, TxOut, UTxO, Value, deserialiseFromCBOR, fromLedgerTx, getTxBody, getTxId, ledgerEraVersion, parseUTxOFromJSON, proxyToAsType, serialiseToCBOR, serialiseToRawBytes, serialiseToTextEnvelope, shelleyBasedEra, toPlutusTxOut, pattern UTxO)
 import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Cardano.Api.Tx qualified as Api
@@ -100,6 +101,9 @@ instance IsTx Tx where
 
   txId = getTxId . getTxBody
   balance = UTxO.totalValue
+  isAdaOnly utxo =
+    let value = UTxO.totalValue utxo
+     in all (\(asset, quantity) -> asset == Cardano.AdaAssetId || quantity == 0) $ IsList.toList value
 
   -- NOTE: See note from `Util.hashTxOuts`.
   hashUTxO = fromBuiltin . Util.hashTxOuts . mapMaybe toPlutusTxOut . UTxO.txOutputs
