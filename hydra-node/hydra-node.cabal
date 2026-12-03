@@ -232,7 +232,6 @@ library
     , persistent-queue
     , process
     , prometheus
-    , QuickCheck
     , retry
     , safe-money
     , secret
