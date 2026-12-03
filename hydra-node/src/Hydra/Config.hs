@@ -81,7 +81,6 @@ import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
 import Hydra.Tx.HeadId (HeadSeed)
 import System.FilePath (isRelative, takeDirectory, (</>))
-import Test.QuickCheck (Positive (..))
 
 -- | Load 'RunOptions' from a YAML configuration file.
 --
@@ -208,7 +207,7 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
   monitoringPort <- o .:? "monitoring-port"
   hydraSigningKey <- o .:? "hydra-signing-key" .!= "hydra.sk"
   persistenceDir <- o .:? "persistence-dir" .!= "./"
-  persistenceRotateAfter <- fmap Positive <$> (o .:? "persistence-rotate-after" :: Parser (Maybe Natural))
+  persistenceRotateAfter <- o .:? "persistence-rotate-after"
   mChain <- o .:? "chain"
   chainConfig <- case mChain of
     Just v -> parseChainConfig peerCardanoVKs v

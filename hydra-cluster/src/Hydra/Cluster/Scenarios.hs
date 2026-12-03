@@ -117,7 +117,7 @@ import Hydra.Contract.Dummy (dummyMintingScript, dummyRewardingScript, dummyVali
 import Hydra.Ledger.Cardano (mkSimpleTx, mkTransferTx, unsafeBuildTransaction)
 import Hydra.Network qualified as Network
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor, unsyncedPeriodToNominalDiffTime)
-import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), DirectOptions (..), RunOptions (..), defaultDepositActivation, startChainFrom)
+import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), DirectOptions (..), RotationConfig, RunOptions (..), defaultDepositActivation, startChainFrom)
 import Hydra.Tx (HeadId (..), IsTx (balance), Party, txId)
 import Hydra.Tx.Crypto (getVerificationKey, signTx)
 import Hydra.Tx.Deposit (constructDepositUTxO)
@@ -176,7 +176,7 @@ import System.Process (callProcess)
 import Test.Hydra.Ledger.Cardano.Fixtures (maxTxExecutionUnits)
 import Test.Hydra.Tx.Fixture (testNetworkId)
 import Test.Hydra.Tx.Gen (genKeyPair)
-import Test.QuickCheck (Positive, elements, generate)
+import Test.QuickCheck (elements, generate)
 
 oneOfThreeNodesStopsForAWhile :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> IO ()
 oneOfThreeNodesStopsForAWhile tracer workDir opts hydraScriptsTxId = do
@@ -727,7 +727,7 @@ singlePartyOpenAHead ::
   FilePath ->
   ChainBackendOptions ->
   [TxId] ->
-  Maybe (Positive Natural) ->
+  Maybe RotationConfig ->
   -- | Continuation called when the head is open
   (HydraClient -> Secret (SigningKey PaymentKey) -> HeadId -> IO a) ->
   IO a

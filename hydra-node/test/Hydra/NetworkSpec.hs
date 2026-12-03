@@ -43,6 +43,7 @@ import Hydra.Network (
  )
 import Hydra.Network.Etcd (EtcdLog (..), LastKnownRevisionException (..), batchValue, catchEtcdError, connParams, getClientPort, getLastKnownRevision, grpcServer, isTransientGrpcError, peerPortToClientPort, putLastKnownRevision, putMessage, queryInitialModRev, retryableEtcdError, withEtcdNetwork, withProcessInterrupt)
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Types (readPort)
 import Hydra.Node.Network (NetworkConfiguration (..))
 import Network.GRPC.Client (Address (..), Server (..), ServerDisconnected (..), withConnection)
 import Network.GRPC.Common (GrpcError (..), GrpcException (..))
@@ -81,6 +82,15 @@ import Test.Util (noopCallback, waitEq, waitMatch)
 
 spec :: Spec
 spec = do
+  describe "port parsing" $ do
+    forM_ [-1, 65536, 18446744073709551616 :: Integer] $ \n ->
+      it ("rejects out-of-range port " <> show n <> " in JSON and CLI") $ do
+        (fromJSON (toJSON n) :: Result PortNumber) `shouldSatisfy` \case Error{} -> True; Success{} -> False
+        (readPort (show n) :: Maybe PortNumber) `shouldBe` Nothing
+    forM_ [0, 4001, 65535 :: Integer] $ \n ->
+      it ("preserves valid port " <> show n) $
+        (fromJSON (toJSON n) :: Result PortNumber) `shouldBe` Success (fromInteger n)
+
   it "stops a child before waiting for its blocked reader on cancellation" $
     failAfter 10 $ do
       reading <- newEmptyTMVarIO
