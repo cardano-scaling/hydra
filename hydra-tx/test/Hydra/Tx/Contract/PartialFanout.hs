@@ -349,7 +349,7 @@ presettledCloseTx = (tx, lookupUTxO)
     closeTx
       scriptRegistry
       (List.head healthyParticipants)
-      (mkHeadId testPolicyId)
+      testPolicyId
       1
       presettledConfirmedSnapshot
       presettledCloseLowerBoundSlot

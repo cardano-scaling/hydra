@@ -410,6 +410,10 @@ While the `hydra-node` needs to pay fees for protocol transactions, any wallet c
  - A set of `UTXO` outputs to deposit (belonging to public keys), or
  - A _blueprint_ transaction along with the `UTXO` that resolves it.
 
+Deposited outputs must use Shelley addresses and cannot carry reference scripts,
+which cannot be reconstructed from the deposit datum. A blueprint may spend
+outputs with reference scripts if the outputs it deposits are representable.
+
 This endpoint returns a deposit transaction, which is balanced, and all fees are paid by the `hydra-node`. The wallet must sign and submit this transaction to the Cardano network. See the [API documentation](pathname:///api-reference#operation-publish-/commit) for details.
 
 For more details, refer to the [how to deposit funds](./how-to/incremental-commit) guide.
@@ -468,7 +472,7 @@ Hydra supports an offline mode that allows for disabling the layer 1 interface â
 
 As an offline head will not connect to any chain, we need to provide an `--offline-head-seed` manually, which is a hexadecimal byte string. Offline heads can still use the L2 network and to make multiple `hydra-node` "see" the same offline head, the offline head seed needs to match along with provided [hydra keys](#hydra-keys).
 
-To initialize UTxO state available on the L2 ledger, offline mode takes an obligatory `--initial-utxo` parameter, which points to a JSON-encoded UTxO file. See the [API reference](pathname:///api-reference#schema-UTxO) for the schema.
+To initialize UTxO state available on the L2 ledger, offline mode takes an obligatory `--initial-utxo` parameter, which points to a JSON-encoded UTxO file. See the [API reference](pathname:///api-reference#schema-UTxO) for the schema. Initial outputs must be representable as Hydra deposits: Byron addresses and reference scripts are rejected before the head initializes.
 
 For example, the following UTxO contains 100 ADA owned by test key [alice-funds.sk](https://github.com/cardano-scaling/hydra/tree/master/hydra-cluster/config/credentials/alice-funds.sk):
 ```json utxo.json

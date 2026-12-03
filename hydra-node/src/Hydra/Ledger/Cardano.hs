@@ -98,6 +98,8 @@ cardanoLedger globals ledgerEnv =
                     "transaction produces outputs under names already in the UTxO set: "
                       <> show reusedNames
                 )
+          | any (isNothing . parseUTxOElement @Tx) (outputsOfUTxO @Tx $ utxoFromTx tx) ->
+              Left (tx, ValidationError "transaction creates an output that cannot be represented on chain")
           | otherwise ->
               Right . forceNewEntries strict . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
    where

@@ -111,6 +111,7 @@ import Hydra.Tx (
   HeadParameters (..),
   IsTx (..),
   UTxOType,
+  headIdToPolicyId,
   headSeedToTxIn,
  )
 import Hydra.Tx.Accumulator qualified as Accumulator
@@ -239,7 +240,11 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
             let graceTime = min maxGraceTime $ min (untilDeadline / 2) (DepositPeriod.toNominalDiffTime depositPeriod / 2)
             -- NOTE: But also not make it smaller than 10 slots.
             let validBeforeSlot = currentSlot + fromInteger (truncate graceTime `max` 10)
-            let depositDraftTx = depositTx (networkId ctx) pparams headId commitBlueprintTx validBeforeSlot deadline changeAddress
+            policyId <- maybe (throwError InvalidHeadId{headId}) pure (headIdToPolicyId headId)
+            depositDraftTx <-
+              liftEither $
+                first (\input -> FailedToConstructDepositTx{failureReason = "Unsupported output in deposit: " <> show input}) $
+                  depositTx (networkId ctx) pparams policyId commitBlueprintTx validBeforeSlot deadline changeAddress
             l1PParams <- lift $ getPParams wallet
             liftEither $ rejectOversizedDeposit l1PParams ctx spendableUTxO headId currentSnapshot depositDraftTx validBeforeSlot
             finalizedTx <- lift $ finalizeTx wallet ctx spendableUTxO lookupUTxO depositDraftTx

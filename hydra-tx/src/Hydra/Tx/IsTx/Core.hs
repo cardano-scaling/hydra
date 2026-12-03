@@ -107,6 +107,11 @@ class
   -- This serializes the TxOut in the same way as the on-chain code does.
   utxoToElement :: TxOutType tx -> ByteString
 
+  -- | Parse an output into its on-chain accumulator element. Ledgers whose
+  -- outputs are all representable can use the default implementation.
+  parseUTxOElement :: TxOutType tx -> Maybe ByteString
+  parseUTxOElement = Just . utxoToElement @tx
+
 -- | A snapshot's UTxO together with its pending commit and decommit, if any.
 --
 -- The single definition of that union. Snapshot signing, the accumulator built

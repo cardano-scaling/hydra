@@ -43,12 +43,12 @@ import Hydra.Tx.Contract.Contest.Healthy (
   healthySlotNo,
  )
 import Hydra.Tx.Crypto (MultiSignature, toPlutusSignatures)
-import Hydra.Tx.Deposit (mkDepositOutput)
 import Hydra.Tx.IsTx (hashUTxO)
 import Hydra.Tx.Snapshot (Snapshot (..), commitOutputsHash)
 import PlutusLedgerApi.V3 (toBuiltin)
 import PlutusLedgerApi.V3 qualified as Plutus
 import Test.Gen.Cardano.Api.Typed (genTxValidityLowerBound)
+import Test.Hydra.Tx.Deposit (mkDepositOutput)
 import Test.Hydra.Tx.Fixture (slotLength, systemStart, testNetworkId, testPolicyId)
 import Test.Hydra.Tx.Fixture qualified as Fixture
 import Test.Hydra.Tx.Gen (

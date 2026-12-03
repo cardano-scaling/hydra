@@ -26,7 +26,6 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, toChain)
 import Hydra.Tx.Contract.Deposit (healthyDeadline)
 import Hydra.Tx.Crypto (HydraKey, MultiSignature (..), aggregate, sign, toPlutusSignatures)
-import Hydra.Tx.Deposit (mkDepositOutput)
 import Hydra.Tx.Deposit qualified as Deposit
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.HeadId (mkHeadId)
@@ -40,6 +39,7 @@ import Hydra.Tx.Snapshot (Snapshot (..), SnapshotNumber, SnapshotVersion)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
 import PlutusLedgerApi.V2 qualified as Plutus
 import PlutusTx.Builtins (toBuiltin)
+import Test.Hydra.Tx.Deposit (mkDepositOutput)
 import Test.Hydra.Tx.Fixture (aliceSk, bobSk, carolSk, dperiod, slotLength, systemStart, testNetworkId, testPolicyId, testSeedInput)
 import Test.Hydra.Tx.Gen (genForParty, genMintedOrBurnedValue, genScriptRegistry, genUTxOSized, genValue, genVerificationKey)
 import Test.Hydra.Tx.Mutation (
@@ -68,7 +68,7 @@ healthyIncrementTx =
     incrementTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      (testSeedInput, mkHeadId testPolicyId)
+      (testSeedInput, testPolicyId)
       parameters
       (headInput, headOutput)
       healthySnapshot

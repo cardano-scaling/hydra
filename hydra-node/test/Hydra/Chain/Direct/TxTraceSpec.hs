@@ -57,7 +57,6 @@ import Hydra.Tx (CommitBlueprintTx (..))
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as CP
 import Hydra.Tx.Crypto (MultiSignature, aggregate, sign)
-import Hydra.Tx.Deposit (depositTx)
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.HeadId (headIdToCurrencySymbol, mkHeadId, txInToHeadSeed)
 import Hydra.Tx.Init (mkHeadOutput)
@@ -70,6 +69,7 @@ import Hydra.Tx.Snapshot (ConfirmedSnapshot (..), Snapshot (..), SnapshotNumber 
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
 import PlutusTx.Builtins (toBuiltin)
 import Test.Hydra.Ledger.Cardano.Fixtures (evaluateTx)
+import Test.Hydra.Tx.Deposit (depositTx)
 import Test.Hydra.Tx.Fixture (alice, bob, carol, testNetworkId)
 import Test.Hydra.Tx.Fixture qualified as Fixture
 import Test.Hydra.Tx.Gen (
