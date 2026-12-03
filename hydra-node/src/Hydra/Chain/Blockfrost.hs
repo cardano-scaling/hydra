@@ -96,12 +96,12 @@ cachedGenesis = BlockfrostBackend $ do
   liftIO $ memoizeIO genesisVar $ Blockfrost.runBlockfrostMWithObserver onRateLimit blockfrostRetryPolicy project Blockfrost.queryGenesisParameters
 
 instance ChainBackend BlockfrostBackend where
-  queryGenesisParameters = Blockfrost.toCardanoGenesisParameters <$> cachedGenesis
+  queryGenesisParameters = cachedGenesis >>= Blockfrost.toCardanoGenesisParameters
 
   queryScriptRegistry txIds = withNetworkId $ \networkId ->
     Blockfrost.queryScriptRegistry networkId txIds
 
-  queryNetworkId = Blockfrost.toCardanoNetworkId . Blockfrost._genesisNetworkMagic <$> cachedGenesis
+  queryNetworkId = cachedGenesis >>= Blockfrost.toCardanoNetworkId . Blockfrost._genesisNetworkMagic
 
   queryTip = runQuery Blockfrost.queryTip
 
