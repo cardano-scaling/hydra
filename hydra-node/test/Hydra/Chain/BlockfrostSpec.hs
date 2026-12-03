@@ -8,6 +8,7 @@ import Control.Concurrent.Class.MonadSTM (newTVarIO, takeTMVar, writeTQueue)
 import Control.Retry (RetryPolicyM, limitRetries)
 import Control.Tracer (nullTracer)
 import Control.Tracer.JSON (Tracer)
+import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Hydra.Cardano.Api (serialiseToRawBytesHexText)
 import Hydra.Chain.Blockfrost (blockfrostSubmissionClient, memoizeIO, retryOnBlockfrostError)
@@ -23,6 +24,38 @@ retry = limitRetries 3
 
 spec :: Spec
 spec = do
+  describe "provider identifiers" $ do
+    forM_ [-1, 65536, 2 ^ (64 :: Int)] $ \index ->
+      it ("rejects output index " <> show index) $
+        Blockfrost.toCardanoTxIn (T.replicate 64 "0") index `shouldThrow` providerDecodeError
+    it "rejects malformed transaction hashes" $
+      Blockfrost.toCardanoTxIn "bad" 0 `shouldThrow` providerDecodeError
+    it "rejects malformed stake pool hashes" $
+      Blockfrost.toCardanoPoolId (Client.PoolId "bad") `shouldThrow` providerDecodeError
+
+  describe "provider numeric fields" $ do
+    it "rejects malformed genesis settings at conversion"
+      $ forM_
+        [ providerGenesis{Client._genesisSecurityParam = 0}
+        , providerGenesis{Client._genesisSecurityParam = -1}
+        , providerGenesis{Client._genesisNetworkMagic = 2 ^ (32 :: Int)}
+        , providerGenesis{Client._genesisEpochLength = 0}
+        , providerGenesis{Client._genesisSlotLength = 0}
+        , providerGenesis{Client._genesisActiveSlotsCoefficient = 2}
+        ]
+      $ \genesis -> void (Blockfrost.toCardanoGenesisParameters genesis) `shouldThrow` providerDecodeError
+    it "rejects unsupported and overflowing cost models" $ do
+      void (Blockfrost.toCardanoCostModels $ Client.CostModelsRaw $ Map.singleton Client.Timelock []) `shouldThrow` providerDecodeError
+      void (Blockfrost.toCardanoCostModels $ Client.CostModelsRaw $ Map.singleton Client.PlutusV3 [2 ^ (64 :: Int)]) `shouldThrow` providerDecodeError
+    forM_ [-1, 2 ^ (32 :: Int), 2 ^ (64 :: Int)] $ \magic ->
+      it ("rejects invalid network magic " <> show magic) $
+        Blockfrost.toCardanoNetworkId magic `shouldThrow` providerDecodeError
+    it "rejects negative and overflowing unsigned values before narrowing" $ do
+      (Blockfrost.nonNegativeProviderInteger "size" (-1) :: IO Word64) `shouldThrow` providerDecodeError
+      (Blockfrost.nonNegativeProviderInteger "size" (2 ^ (64 :: Int)) :: IO Word64) `shouldThrow` providerDecodeError
+    it "keeps large non-negative Naturals without narrowing" $
+      (Blockfrost.nonNegativeProviderInteger "count" (2 ^ (80 :: Int)) :: IO Natural) `shouldReturn` 2 ^ (80 :: Int)
+
   describe "toCardanoAssetName" $ do
     -- Regression for #2923: getAssetDetails decodes asset_name: null as Nothing.
     it "decodes a null asset name as empty" $ do
@@ -198,3 +231,36 @@ spec = do
       writeTQueue queue (tx, r)
       pure r
     atomically $ takeTMVar response
+
+providerDecodeError :: APIBlockfrostError -> Bool
+providerDecodeError = \case
+  BlockfrostClientError exception -> case exception of
+    DeserialiseError{} -> True
+    TimeoutOnUTxO{} -> False
+    NoUTxOFound{} -> False
+    FailedToDecodeAddress{} -> False
+    ByronAddressNotSupported -> False
+    FailedUTxOForHash{} -> False
+    FailedEraHistory -> False
+  BlockfrostError{} -> False
+  DecodeError{} -> False
+  MissingBlockNo{} -> False
+  MissingBlockSlot{} -> False
+  BlockfrostRateLimited -> False
+  MissingNextBlockHash{} -> False
+  NotEnoughBlockConfirmations{} -> False
+
+providerGenesis :: Client.Genesis
+providerGenesis =
+  Client.Genesis
+    { Client._genesisActiveSlotsCoefficient = 0.05
+    , Client._genesisUpdateQuorum = 5
+    , Client._genesisMaxLovelaceSupply = 45000000000000000
+    , Client._genesisNetworkMagic = 42
+    , Client._genesisEpochLength = 432000
+    , Client._genesisSystemStart = 0
+    , Client._genesisSlotsPerKesPeriod = 129600
+    , Client._genesisSlotLength = 1
+    , Client._genesisMaxKesEvolutions = 62
+    , Client._genesisSecurityParam = 2160
+    }

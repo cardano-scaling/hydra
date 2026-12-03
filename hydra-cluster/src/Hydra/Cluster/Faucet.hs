@@ -177,7 +177,7 @@ seedFromFaucetBlockfrost receivingVerificationKey lovelace = do
     } <-
     Blockfrost.queryGenesisParameters
   pparams <- Blockfrost.queryProtocolParameters
-  let networkId = Blockfrost.toCardanoNetworkId networkMagic
+  networkId <- Blockfrost.toCardanoNetworkId networkMagic
   let changeAddress = buildAddress faucetVk networkId
   let receivingAddress = buildAddress receivingVerificationKey networkId
   let theOutput =
@@ -187,7 +187,7 @@ seedFromFaucetBlockfrost receivingVerificationKey lovelace = do
           TxOutDatumNone
           ReferenceScriptNone
   stakePools' <- Blockfrost.listPools
-  let stakePools = Set.fromList (Blockfrost.toCardanoPoolId <$> stakePools')
+  stakePools <- Set.fromList <$> traverse Blockfrost.toCardanoPoolId stakePools'
   let systemStart = SystemStart $ posixSecondsToUTCTime systemStart'
   eraHistory <- Blockfrost.queryEraHistory
   faucetUTxO <- Blockfrost.queryUTxO networkId [changeAddress]

@@ -79,8 +79,8 @@ spec = around (onlyWithBlockfrostProjectFile . showLogsOnFailure "BlockfrostChai
     utxo <-
       Blockfrost.runBlockfrostM prj $ do
         Blockfrost.Genesis{_genesisNetworkMagic} <- Blockfrost.queryGenesisParameters
-        let networkId = Blockfrost.toCardanoNetworkId _genesisNetworkMagic
-            candidates = [TxIn txid (TxIx 0) | txid <- hydraScriptsTxIds]
+        networkId <- Blockfrost.toCardanoNetworkId _genesisNetworkMagic
+        let candidates = [TxIn txid (TxIx 0) | txid <- hydraScriptsTxIds]
         Blockfrost.queryUTxOByTxIn networkId candidates
     let inlineOutputs = [txin | (txin, TxOut _ _ (TxOutDatumInline _) _) <- UTxO.toList utxo]
     when (null inlineOutputs) $

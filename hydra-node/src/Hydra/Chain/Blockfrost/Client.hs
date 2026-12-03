@@ -38,9 +38,10 @@ import Hydra.Cardano.Api hiding (LedgerState, fromNetworkMagic, queryGenesisPara
 
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api.PParams
-import Cardano.Ledger.BaseTypes (EpochInterval (..), NonNegativeInterval, UnitInterval, boundRational, unsafeNonZero)
+import Cardano.Ledger.BaseTypes (EpochInterval (..), NonNegativeInterval, UnitInterval, boundRational, nonZero)
 import Cardano.Ledger.Binary.Version (mkVersion)
-import Cardano.Ledger.Coin (compactCoinOrError)
+import Cardano.Ledger.Coin (CompactForm (CompactCoin))
+import Cardano.Ledger.Compactible (fromCompact, toCompact)
 import Cardano.Ledger.Conway.Core (
   DRepVotingThresholds (..),
   PoolVotingThresholds (..),
@@ -55,16 +56,14 @@ import Cardano.Ledger.Conway.Core (
  )
 import Cardano.Ledger.Conway.PParams (ppMinFeeRefScriptCostPerByteL)
 import Cardano.Ledger.Plutus (ExUnits (..), Language (..), Prices (..))
-import Cardano.Ledger.Plutus.CostModels (CostModels, mkCostModel, mkCostModels)
+import Cardano.Ledger.Plutus.CostModels (CostModel, CostModels, mkCostModel, mkCostModels)
 import Cardano.Ledger.Shelley.API (ProtVer (..))
 import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
 import Control.Lens ((.~), (^.))
 import Control.Retry (RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, retrying)
-import Data.List qualified as List
 import Data.SOP.NonEmpty (nonEmptyFromList)
 import Data.Set qualified as Set
-import Data.Text qualified as T
-import Hydra.Cardano.Api.Prelude (fromNetworkMagic)
+import Hydra.Cardano.Api.Value qualified as ApiValue
 import Hydra.Tx (ScriptRegistry, newScriptRegistry, txId)
 import Money qualified
 import Ouroboros.Consensus.Block (GenesisWindow (..))
@@ -204,7 +203,7 @@ queryScriptRegistry networkId txIds = do
 queryProtocolParameters :: MonadIO m => BlockfrostClientT m (PParams LedgerEra)
 queryProtocolParameters = do
   pparams <- Blockfrost.getLatestEpochProtocolParams
-  let minVersion = fromIntegral $ pparams ^. Blockfrost.protocolMinorVer
+  minVersion <- nonNegativeProviderInteger "protocol minor version" $ pparams ^. Blockfrost.protocolMinorVer
   maxVersion <- liftIO $ mkVersion $ pparams ^. Blockfrost.protocolMajorVer
   let results = do
         a0 <- boundRational (pparams ^. Blockfrost.a0)
@@ -238,50 +237,75 @@ queryProtocolParameters = do
 
   case results of
     Nothing -> liftIO $ throwIO $ DecodeError "Could not decode some values appropriately."
-    Just BlockfrostConversion{..} ->
+    Just BlockfrostConversion{..} -> do
+      feePerByte <- CoinPerByte . CompactCoin <$> nonNegativeProviderInteger "min_fee_a" (pparams ^. Blockfrost.minFeeA)
+      fixedFee <- Coin <$> nonNegativeProviderInteger "min_fee_b" (pparams ^. Blockfrost.minFeeB)
+      coinsPerByte <- CoinPerByte . CompactCoin <$> nonNegativeProviderInteger "coins_per_utxo_size" (toInteger $ pparams ^. Blockfrost.coinsPerUtxoSize)
+      costModels <- toCardanoCostModels (pparams ^. Blockfrost.costModelsRaw)
+      parsedMaxBlockSize <- nonNegativeProviderInteger "maxBlockSize" (pparams ^. Blockfrost.maxBlockSize)
+      parsedMaxTxSize <- nonNegativeProviderInteger "maxTxSize" (pparams ^. Blockfrost.maxTxSize)
+      parsedMaxBlockHeaderSize <- nonNegativeProviderInteger "maxBlockHeaderSize" (pparams ^. Blockfrost.maxBlockHeaderSize)
+      parsedKeyDeposit <- Coin <$> nonNegativeProviderInteger "keyDeposit" (toInteger $ pparams ^. Blockfrost.keyDeposit)
+      parsedPoolDeposit <- Coin <$> nonNegativeProviderInteger "poolDeposit" (toInteger $ pparams ^. Blockfrost.poolDeposit)
+      parsedEMax <- nonNegativeProviderInteger "eMax" (pparams ^. Blockfrost.eMax)
+      parsedNOpt <- nonNegativeProviderInteger "nOpt" (pparams ^. Blockfrost.nOpt)
+      parsedMinPoolCost <- Coin <$> nonNegativeProviderInteger "minPoolCost" (toInteger $ pparams ^. Blockfrost.minPoolCost)
+      parsedCollateralPercent <- nonNegativeProviderInteger "collateralPercent" (pparams ^. Blockfrost.collateralPercent)
+      parsedMaxCollateralInputs <- nonNegativeProviderInteger "maxCollateralInputs" (pparams ^. Blockfrost.maxCollateralInputs)
+      parsedMaxTxExMem <- nonNegativeProviderInteger "maxTxExMem" (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxTxExMem)
+      parsedMaxTxExSteps <- nonNegativeProviderInteger "maxTxExSteps" (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxTxExSteps)
+      parsedMaxBlockExMem <- nonNegativeProviderInteger "maxBlockExMem" (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxBlockExMem)
+      parsedMaxBlockExSteps <- nonNegativeProviderInteger "maxBlockExSteps" (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxBlockExSteps)
+      parsedMaxValSize <- nonNegativeProviderInteger "maxValSize" (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxValSize)
+      parsedCommitteeMinSize <- nonNegativeProviderInteger "committeeMinSize" (Blockfrost.unQuantity committeeMinSize)
+      parsedCommitteeMaxTermLength <- nonNegativeProviderInteger "committeeMaxTermLength" (Blockfrost.unQuantity committeeMaxTermLength)
+      parsedGovActionLifetime <- nonNegativeProviderInteger "govActionLifetime" (Blockfrost.unQuantity govActionLifetime)
+      parsedDrepActivity <- nonNegativeProviderInteger "drepActivity" (Blockfrost.unQuantity drepActivity)
+      parsedDrepDeposit <- Coin <$> nonNegativeProviderInteger "drep_deposit" drepDeposit
+      parsedGovActionDeposit <- Coin <$> nonNegativeProviderInteger "gov_action_deposit" govActionDeposit
       pure $
         emptyPParams
-          & ppTxFeePerByteL .~ CoinPerByte (compactCoinOrError (Coin (pparams ^. Blockfrost.minFeeA)))
-          & ppTxFeeFixedL .~ Coin (pparams ^. Blockfrost.minFeeB)
-          & ppMaxBBSizeL .~ fromIntegral (pparams ^. Blockfrost.maxBlockSize)
-          & ppMaxTxSizeL .~ fromIntegral (pparams ^. Blockfrost.maxTxSize)
-          & ppMaxBHSizeL .~ fromIntegral (pparams ^. Blockfrost.maxBlockHeaderSize)
-          & ppKeyDepositL .~ fromIntegral (pparams ^. Blockfrost.keyDeposit)
-          & ppPoolDepositL .~ fromIntegral (pparams ^. Blockfrost.poolDeposit)
-          & ppEMaxL .~ EpochInterval (fromIntegral (pparams ^. Blockfrost.eMax))
-          & ppNOptL .~ fromIntegral (pparams ^. Blockfrost.nOpt)
+          & ppTxFeePerByteL .~ feePerByte
+          & ppTxFeeFixedL .~ fixedFee
+          & ppMaxBBSizeL .~ parsedMaxBlockSize
+          & ppMaxTxSizeL .~ parsedMaxTxSize
+          & ppMaxBHSizeL .~ parsedMaxBlockHeaderSize
+          & ppKeyDepositL .~ parsedKeyDeposit
+          & ppPoolDepositL .~ parsedPoolDeposit
+          & ppEMaxL .~ EpochInterval parsedEMax
+          & ppNOptL .~ parsedNOpt
           & ppA0L .~ a0
           & ppRhoL .~ rho
           & ppTauL .~ tau
           & ppProtocolVersionL .~ ProtVer maxVersion minVersion
-          & ppMinPoolCostL .~ fromIntegral (pparams ^. Blockfrost.minPoolCost)
-          & ppCoinsPerUTxOByteL .~ CoinPerByte (compactCoinOrError (Coin (fromIntegral (pparams ^. Blockfrost.coinsPerUtxoSize))))
-          & ppCostModelsL .~ convertCostModels (pparams ^. Blockfrost.costModelsRaw)
+          & ppMinPoolCostL .~ parsedMinPoolCost
+          & ppCoinsPerUTxOByteL .~ coinsPerByte
+          & ppCostModelsL .~ costModels
           & ppPricesL .~ Prices priceMemory priceSteps
-          & ppMaxTxExUnitsL .~ ExUnits (fromIntegral $ Blockfrost.unQuantity $ pparams ^. Blockfrost.maxTxExMem) (fromIntegral $ Blockfrost.unQuantity $ pparams ^. Blockfrost.maxTxExSteps)
-          & ppMaxBlockExUnitsL .~ ExUnits (fromIntegral $ Blockfrost.unQuantity $ pparams ^. Blockfrost.maxBlockExMem) (fromIntegral $ Blockfrost.unQuantity $ pparams ^. Blockfrost.maxBlockExSteps)
-          & ppMaxValSizeL .~ fromIntegral (Blockfrost.unQuantity $ pparams ^. Blockfrost.maxValSize)
-          & ppCollateralPercentageL .~ fromIntegral (pparams ^. Blockfrost.collateralPercent)
-          & ppMaxCollateralInputsL .~ fromIntegral (pparams ^. Blockfrost.maxCollateralInputs)
+          & ppMaxTxExUnitsL .~ ExUnits parsedMaxTxExMem parsedMaxTxExSteps
+          & ppMaxBlockExUnitsL .~ ExUnits parsedMaxBlockExMem parsedMaxBlockExSteps
+          & ppMaxValSizeL .~ parsedMaxValSize
+          & ppCollateralPercentageL .~ parsedCollateralPercent
+          & ppMaxCollateralInputsL .~ parsedMaxCollateralInputs
           & ppPoolVotingThresholdsL .~ PoolVotingThresholds{pvtMotionNoConfidence, pvtCommitteeNormal, pvtCommitteeNoConfidence, pvtHardForkInitiation, pvtPPSecurityGroup}
           & ppDRepVotingThresholdsL .~ DRepVotingThresholds{dvtMotionNoConfidence, dvtCommitteeNormal, dvtCommitteeNoConfidence, dvtUpdateToConstitution, dvtHardForkInitiation, dvtPPNetworkGroup, dvtPPEconomicGroup, dvtPPTechnicalGroup, dvtPPGovGroup, dvtTreasuryWithdrawal}
-          & ppCommitteeMinSizeL .~ fromIntegral (Blockfrost.unQuantity committeeMinSize)
-          & ppCommitteeMaxTermLengthL .~ EpochInterval (fromIntegral $ Blockfrost.unQuantity committeeMaxTermLength)
-          & ppGovActionLifetimeL .~ EpochInterval (fromIntegral $ Blockfrost.unQuantity govActionLifetime)
-          & ppGovActionDepositL .~ govActionDeposit
-          & ppDRepDepositL .~ fromIntegral drepDeposit
-          & ppDRepActivityL .~ EpochInterval (fromIntegral $ Blockfrost.unQuantity drepActivity)
+          & ppCommitteeMinSizeL .~ parsedCommitteeMinSize
+          & ppCommitteeMaxTermLengthL .~ EpochInterval parsedCommitteeMaxTermLength
+          & ppGovActionLifetimeL .~ EpochInterval parsedGovActionLifetime
+          & ppGovActionDepositL .~ parsedGovActionDeposit
+          & ppDRepDepositL .~ parsedDrepDeposit
+          & ppDRepActivityL .~ EpochInterval parsedDrepActivity
           & ppMinFeeRefScriptCostPerByteL .~ minFeeRefScriptCostPerByte
- where
-  convertCostModels :: Blockfrost.CostModelsRaw -> Cardano.Ledger.Plutus.CostModels.CostModels
-  convertCostModels costModels =
-    mkCostModels . Map.fromList $
-      [ (plutusScript, costModel)
-      | (scriptType, v) <- Map.toList (Blockfrost.unCostModelsRaw costModels)
-      , Just plutusScript <- [scriptTypeToPlutusVersion scriptType]
-      , Right costModel <- [mkCostModel plutusScript (fromIntegral <$> v)]
-      ]
 
+toCardanoCostModels :: MonadIO m => Blockfrost.CostModelsRaw -> m Cardano.Ledger.Plutus.CostModels.CostModels
+toCardanoCostModels = fmap (mkCostModels . Map.fromList) . traverse convertModel . Map.toList . Blockfrost.unCostModelsRaw
+ where
+  convertModel :: (MonadIO m, Integral a) => (Blockfrost.ScriptType, [a]) -> m (Language, Cardano.Ledger.Plutus.CostModels.CostModel)
+  convertModel (scriptType, values) = do
+    language <- maybe (providerFailure "unsupported cost-model language") pure (scriptTypeToPlutusVersion scriptType)
+    parameters <- traverse (boundedProviderInteger "cost-model parameter" . toInteger) values
+    model <- either (providerFailure . show) pure (mkCostModel language parameters)
+    pure (language, model)
 -- ** Helpers
 
 toCardanoUTxO :: NetworkId -> TxIn -> Blockfrost.Address -> Maybe Blockfrost.ScriptHash -> Maybe Blockfrost.DatumHash -> [Blockfrost.Amount] -> Maybe Blockfrost.InlineDatum -> BlockfrostClientT IO UTxO
@@ -301,17 +325,39 @@ scriptTypeToPlutusVersion = \case
   Blockfrost.PlutusV3 -> Just PlutusV3
   Blockfrost.Timelock -> Nothing
 
-toCardanoPoolId :: Blockfrost.PoolId -> Hash StakePoolKey
-toCardanoPoolId (Blockfrost.PoolId textPoolId) =
-  case deserialiseFromRawBytesHex (encodeUtf8 textPoolId) of
-    Left err -> error (show err)
-    Right pool -> pool
+-- | Decode at the provider boundary, before constructing ledger values.
+parseProviderHex :: (MonadIO m, SerialiseAsRawBytes a) => Text -> m a
+parseProviderHex text =
+  case deserialiseFromRawBytesHex (encodeUtf8 text) of
+    Left err -> liftIO $ throwIO $ BlockfrostClientError $ DeserialiseError (show err)
+    Right value -> pure value
 
-toCardanoTxIn :: Text -> Integer -> TxIn
-toCardanoTxIn txHash i =
-  case deserialiseFromRawBytesHex (encodeUtf8 txHash) of
-    Left err -> error (show err)
-    Right txid -> TxIn txid (TxIx (fromIntegral i))
+boundedProviderInteger :: forall a m. (Integral a, Bounded a, MonadIO m) => Text -> Integer -> m a
+boundedProviderInteger field value
+  | value >= toInteger (minBound @a) && value <= toInteger (maxBound @a) = pure $ fromInteger value
+  | otherwise = liftIO $ throwIO $ BlockfrostClientError $ DeserialiseError $ field <> " is out of range: " <> show value
+
+-- | Non-negative integral fields include both bounded words and Naturals.
+-- Compare after conversion to reject wraparound, before a value reaches ledger code.
+nonNegativeProviderInteger :: (Integral a, MonadIO m) => Text -> Integer -> m a
+nonNegativeProviderInteger field value
+  | value < 0 = providerFailure $ field <> " must be non-negative: " <> show value
+  | toInteger result /= value = providerFailure $ field <> " is out of range: " <> show value
+  | otherwise = pure result
+ where
+  result = fromInteger value
+
+providerFailure :: MonadIO m => Text -> m a
+providerFailure = liftIO . throwIO . BlockfrostClientError . DeserialiseError
+
+toCardanoPoolId :: MonadIO m => Blockfrost.PoolId -> m (Hash StakePoolKey)
+toCardanoPoolId (Blockfrost.PoolId pool) = parseProviderHex pool
+
+toCardanoTxIn :: MonadIO m => Text -> Integer -> m TxIn
+toCardanoTxIn hash index = do
+  txid <- parseProviderHex hash
+  outputIndex <- boundedProviderInteger @Word16 "output index" index
+  pure $ TxIn txid (TxIx $ fromIntegral outputIndex)
 
 toCardanoTxOut :: NetworkId -> Text -> Value -> Maybe Text -> Maybe Text -> Maybe PlutusScript -> BlockfrostClientT IO (TxOut ctx)
 toCardanoTxOut networkId addrTxt val mDatumHash mInlineDatum plutusScript = do
@@ -320,7 +366,7 @@ toCardanoTxOut networkId addrTxt val mDatumHash mInlineDatum plutusScript = do
       Nothing ->
         case mDatumHash of
           Nothing -> pure TxOutDatumNone
-          Just datumHash -> pure $ TxOutDatumHash (fromString $ T.unpack datumHash)
+          Just datumHash -> TxOutDatumHash <$> parseProviderHex datumHash
       Just cborDatum ->
         -- NOTE: The Blockfrost API returns inline datums as base16 encoded CBOR.
         case decodeBase16 cborDatum :: Either String ByteString of
@@ -362,18 +408,24 @@ toCardanoAssetName assetName =
     Right asset -> pure asset
 
 toCardanoValue :: [Blockfrost.Amount] -> BlockfrostClientT IO Value
-toCardanoValue = foldMapM convertAmount
+toCardanoValue amounts = do
+  value <- foldMapM convertAmount amounts
+  case toCompact (ApiValue.toLedgerValue value) of
+    Nothing -> providerFailure "Output value cannot be represented by the ledger"
+    Just compact -> pure $ ApiValue.fromLedgerValue (fromCompact compact)
  where
   convertAmount :: Blockfrost.Amount -> BlockfrostClientT IO Value
-  convertAmount (Blockfrost.AdaAmount lovelaces) =
+  convertAmount (Blockfrost.AdaAmount lovelaces) = do
+    quantity <- boundedProviderInteger @Word64 "lovelace quantity" (toInteger lovelaces)
     pure $
       fromList
         [
           ( AdaAssetId
-          , Quantity (toInteger lovelaces)
+          , Quantity (toInteger quantity)
           )
         ]
   convertAmount (Blockfrost.AssetAmount money) = do
+    quantity <- boundedProviderInteger @Word64 "asset quantity" (Money.someDiscreteAmount money)
     let currency = Money.someDiscreteCurrency money
     (cardanoPolicyId, assetName) <- toCardanoPolicyIdAndAssetName currency
     pure $
@@ -382,7 +434,7 @@ toCardanoValue = foldMapM convertAmount
           ( AssetId
               cardanoPolicyId
               assetName
-          , Quantity (Money.someDiscreteAmount money)
+          , Quantity (toInteger quantity)
           )
         ]
 
@@ -390,11 +442,10 @@ toCardanoAddress :: Text -> Maybe AddressInEra
 toCardanoAddress addrTxt =
   ShelleyAddressInEra <$> deserialiseAddress (AsAddress AsShelleyAddr) addrTxt
 
-toCardanoNetworkId :: Integer -> NetworkId
-toCardanoNetworkId magic =
-  if fromIntegral magic == unProtocolMagicId mainnetProtocolMagicId
-    then Mainnet
-    else Testnet (NetworkMagic (fromInteger magic))
+toCardanoNetworkId :: MonadIO m => Integer -> m NetworkId
+toCardanoNetworkId magic = do
+  parsed <- nonNegativeProviderInteger "network magic" magic
+  pure $ if parsed == unProtocolMagicId mainnetProtocolMagicId then Mainnet else Testnet (NetworkMagic parsed)
 
 toCardanoSystemStart :: Blockfrost.Genesis -> SystemStart
 toCardanoSystemStart Blockfrost.Genesis{_genesisSystemStart} =
@@ -425,27 +476,39 @@ data BlockfrostConversion
   , committeeMinSize :: Blockfrost.Quantity
   , committeeMaxTermLength :: Blockfrost.Quantity
   , govActionLifetime :: Blockfrost.Quantity
-  , govActionDeposit :: Coin
+  , govActionDeposit :: Integer
   , drepDeposit :: Integer
   , drepActivity :: Blockfrost.Quantity
   , minFeeRefScriptCostPerByte :: NonNegativeInterval
   }
 
-toCardanoGenesisParameters :: Blockfrost.Genesis -> GenesisParameters ShelleyEra
-toCardanoGenesisParameters bfGenesis =
-  GenesisParameters
-    { protocolParamSlotsPerKESPeriod = fromIntegral _genesisSlotsPerKesPeriod
-    , protocolParamUpdateQuorum = fromIntegral _genesisUpdateQuorum
-    , protocolParamMaxLovelaceSupply = fromIntegral _genesisMaxLovelaceSupply
-    , protocolParamSecurity = unsafeNonZero $ fromIntegral _genesisSecurityParam
-    , protocolParamActiveSlotsCoefficient = _genesisActiveSlotsCoefficient
-    , protocolParamSystemStart = posixSecondsToUTCTime _genesisSystemStart
-    , protocolParamNetworkId = fromNetworkMagic $ NetworkMagic $ fromIntegral _genesisNetworkMagic
-    , protocolParamMaxKESEvolutions = fromIntegral _genesisMaxKesEvolutions
-    , protocolParamEpochLength = EpochSize $ fromIntegral _genesisEpochLength
-    , protocolParamSlotLength = fromIntegral _genesisSlotLength
-    , protocolInitialUpdateableProtocolParameters = def
-    }
+toCardanoGenesisParameters :: MonadIO m => Blockfrost.Genesis -> m (GenesisParameters ShelleyEra)
+toCardanoGenesisParameters bfGenesis = do
+  protocolParamSlotsPerKESPeriod <- nonNegativeProviderInteger "_genesisSlotsPerKesPeriod" _genesisSlotsPerKesPeriod
+  protocolParamUpdateQuorum <- nonNegativeProviderInteger "_genesisUpdateQuorum" _genesisUpdateQuorum
+  protocolParamMaxLovelaceSupply <- nonNegativeProviderInteger "_genesisMaxLovelaceSupply" (toInteger _genesisMaxLovelaceSupply)
+  protocolParamMaxKESEvolutions <- nonNegativeProviderInteger "_genesisMaxKesEvolutions" _genesisMaxKesEvolutions
+  protocolParamEpochLength <- EpochSize <$> nonNegativeProviderInteger "_genesisEpochLength" _genesisEpochLength
+  security <- nonNegativeProviderInteger "security parameter" _genesisSecurityParam
+  protocolParamSecurity <- maybe (providerFailure "security parameter must be positive") pure (nonZero security)
+  protocolParamNetworkId <- toCardanoNetworkId _genesisNetworkMagic
+  when (_genesisSlotLength <= 0) $ providerFailure "slot length must be positive"
+  when (_genesisEpochLength <= 0) $ providerFailure "epoch length must be positive"
+  when (_genesisActiveSlotsCoefficient <= 0 || _genesisActiveSlotsCoefficient > 1) $ providerFailure "active slots coefficient must be in (0,1]"
+  pure
+    GenesisParameters
+      { protocolParamSlotsPerKESPeriod
+      , protocolParamUpdateQuorum
+      , protocolParamMaxLovelaceSupply
+      , protocolParamSecurity
+      , protocolParamActiveSlotsCoefficient = _genesisActiveSlotsCoefficient
+      , protocolParamSystemStart = posixSecondsToUTCTime _genesisSystemStart
+      , protocolParamNetworkId
+      , protocolParamMaxKESEvolutions
+      , protocolParamEpochLength
+      , protocolParamSlotLength = fromIntegral _genesisSlotLength
+      , protocolInitialUpdateableProtocolParameters = def
+      }
  where
   Blockfrost.Genesis
     { _genesisActiveSlotsCoefficient
@@ -471,33 +534,37 @@ queryEraHistory :: BlockfrostClientT IO EraHistory
 queryEraHistory = do
   eras' <- Blockfrost.getNetworkEras
   let eras = filter isEmptyEra eras'
-  let summary = mkEra <$> eras
+  summary <- traverse mkEra eras
   case nonEmptyFromList summary of
     Nothing ->
       liftIO $ throwIO $ BlockfrostClientError FailedEraHistory
     Just s -> pure $ EraHistory (mkInterpreter $ Summary s)
  where
-  mkBound Blockfrost.NetworkEraBound{_boundEpoch, _boundSlot, _boundTime} =
-    Bound
-      { boundTime = RelativeTime _boundTime
-      , boundSlot = SlotNo $ fromIntegral _boundSlot
-      , boundEpoch = EpochNo $ fromIntegral _boundEpoch
-      , boundPerasRound = NoPerasEnabled
-      }
-  mkEraParams Blockfrost.NetworkEraParameters{_parametersEpochLength, _parametersSlotLength, _parametersSafeZone} =
-    EraParams
-      { eraEpochSize = EpochSize $ fromIntegral _parametersEpochLength
-      , eraSlotLength = mkSlotLength _parametersSlotLength
-      , eraSafeZone = StandardSafeZone _parametersSafeZone
-      , eraGenesisWin = GenesisWindow _parametersSafeZone
-      , eraPerasRoundLength = NoPerasEnabled
-      }
-  mkEra Blockfrost.NetworkEraSummary{_networkEraStart, _networkEraEnd, _networkEraParameters} =
-    EraSummary
-      { eraStart = mkBound _networkEraStart
-      , eraEnd = EraEnd $ mkBound _networkEraEnd
-      , eraParams = mkEraParams _networkEraParameters
-      }
+  mkBound :: MonadIO m => Blockfrost.NetworkEraBound -> m Bound
+  mkBound Blockfrost.NetworkEraBound{_boundEpoch, _boundSlot, _boundTime} = do
+    boundSlot <- SlotNo <$> nonNegativeProviderInteger "era slot" (toInteger _boundSlot)
+    boundEpoch <- EpochNo <$> nonNegativeProviderInteger "era epoch" (toInteger _boundEpoch)
+    when (_boundTime < 0) $ providerFailure "era time must be non-negative"
+    pure Bound{boundTime = RelativeTime _boundTime, boundSlot, boundEpoch, boundPerasRound = NoPerasEnabled}
+  mkEraParams :: MonadIO m => Blockfrost.NetworkEraParameters -> m EraParams
+  mkEraParams Blockfrost.NetworkEraParameters{_parametersEpochLength, _parametersSlotLength, _parametersSafeZone} = do
+    epochLength <- nonNegativeProviderInteger "era epoch length" (toInteger _parametersEpochLength)
+    when (epochLength == 0 || _parametersSlotLength <= 0) $ providerFailure "era epoch and slot lengths must be positive"
+    pure
+      EraParams
+        { eraEpochSize = EpochSize epochLength
+        , eraSlotLength = mkSlotLength _parametersSlotLength
+        , eraSafeZone = StandardSafeZone _parametersSafeZone
+        , eraGenesisWin = GenesisWindow _parametersSafeZone
+        , eraPerasRoundLength = NoPerasEnabled
+        }
+  mkEra :: MonadIO m => Blockfrost.NetworkEraSummary -> m EraSummary
+  mkEra Blockfrost.NetworkEraSummary{_networkEraStart, _networkEraEnd, _networkEraParameters} = do
+    eraStart <- mkBound _networkEraStart
+    end <- mkBound _networkEraEnd
+    eraParams <- mkEraParams _networkEraParameters
+    when (boundSlot end < boundSlot eraStart || boundTime end < boundTime eraStart || boundEpoch end < boundEpoch eraStart) $ providerFailure "era bounds are reversed"
+    pure EraSummary{eraStart, eraEnd = EraEnd end, eraParams}
   isEmptyEra
     Blockfrost.NetworkEraSummary
       { _networkEraStart = Blockfrost.NetworkEraBound{_boundTime = boundStart}
@@ -517,8 +584,9 @@ queryUTxOByTxIn networkId =
       awaitOrThrow rightToMaybe (FailedUTxOForHash txHash) (Blockfrost.tryError $ Blockfrost.getTxUtxos (Blockfrost.TxHash txHash))
     foldMapM
       ( \Blockfrost.UtxoOutput{_utxoOutputOutputIndex, _utxoOutputAddress, _utxoOutputAmount, _utxoOutputDataHash, _utxoOutputInlineDatum, _utxoOutputReferenceScriptHash} ->
-          let txIn = toCardanoTxIn txHash _utxoOutputOutputIndex
-           in toCardanoUTxO networkId txIn _utxoOutputAddress _utxoOutputReferenceScriptHash _utxoOutputDataHash _utxoOutputAmount _utxoOutputInlineDatum
+          do
+            txIn <- toCardanoTxIn txHash _utxoOutputOutputIndex
+            toCardanoUTxO networkId txIn _utxoOutputAddress _utxoOutputReferenceScriptHash _utxoOutputDataHash _utxoOutputAmount _utxoOutputInlineDatum
       )
       _transactionUtxosOutputs
 
@@ -527,20 +595,17 @@ queryScript scriptHashTxt = do
   Blockfrost.ScriptCBOR{_scriptCborCbor} <- Blockfrost.getScriptCBOR $ Blockfrost.ScriptHash scriptHashTxt
   case _scriptCborCbor of
     Nothing -> pure Nothing
-    Just fullScriptCBOR ->
-      case decodeBase16 fullScriptCBOR :: Either String ByteString of
-        Left _ -> pure Nothing
-        Right bytes ->
-          case deserialiseFromCBOR (proxyToAsType (Proxy @PlutusScript)) bytes of
-            Left _ -> pure Nothing
-            Right plutusScript -> pure $ Just plutusScript
+    Just fullScriptCBOR -> do
+      bytes <- either (providerFailure . toText) pure (decodeBase16 fullScriptCBOR :: Either String ByteString)
+      Just <$> either (providerFailure . show) pure (deserialiseFromCBOR (proxyToAsType (Proxy @PlutusScript)) bytes)
 
 -- | Query the Blockfrost API for address UTxO and convert to cardano 'UTxO'.
--- NOTE: We accept the address list here to be compatible with cardano-api but in
--- fact this is a single address query always.
 queryUTxO :: NetworkId -> [Address ShelleyAddr] -> BlockfrostClientT IO UTxO
-queryUTxO networkId addresses = do
-  let address = Blockfrost.Address . serialiseAddress $ List.head addresses
+queryUTxO networkId = foldMapM (queryAddressUTxO networkId) . Set.toList . Set.fromList
+
+queryAddressUTxO :: NetworkId -> Address ShelleyAddr -> BlockfrostClientT IO UTxO
+queryAddressUTxO networkId addr = do
+  let address = Blockfrost.Address $ serialiseAddress addr
   utxoWithAddresses <-
     Blockfrost.allPages (\p -> Blockfrost.getAddressUtxos' address p Blockfrost.def)
       `catchError` \case
@@ -560,8 +625,9 @@ queryUTxO networkId addresses = do
         , Blockfrost._addressUtxoInlineDatum
         , Blockfrost._addressUtxoReferenceScriptHash
         } ->
-          let txin = toCardanoTxIn unTxHash _addressUtxoOutputIndex
-           in toCardanoUTxO networkId txin _addressUtxoAddress _addressUtxoReferenceScriptHash _addressUtxoDataHash _addressUtxoAmount _addressUtxoInlineDatum
+          do
+            txin <- toCardanoTxIn unTxHash _addressUtxoOutputIndex
+            toCardanoUTxO networkId txin _addressUtxoAddress _addressUtxoReferenceScriptHash _addressUtxoDataHash _addressUtxoAmount _addressUtxoInlineDatum
     )
     utxoWithAddresses
 
@@ -594,18 +660,16 @@ queryTip = do
     Nothing -> pure $ chainTipToChainPoint ChainTipAtGenesis
     Just (slot, height) -> do
       let Blockfrost.BlockHash hash = _blockHash
-      pure $
-        chainTipToChainPoint $
-          ChainTip
-            (SlotNo $ fromIntegral $ Blockfrost.unSlot slot)
-            (fromString $ T.unpack hash)
-            (BlockNo $ fromIntegral height)
+      headerHash <- parseProviderHex hash
+      slotNo <- SlotNo <$> boundedProviderInteger "tip slot" (Blockfrost.unSlot slot)
+      tipBlockNo <- BlockNo <$> boundedProviderInteger "tip block number" height
+      pure $ chainTipToChainPoint $ ChainTip slotNo headerHash tipBlockNo
 
 queryStakePools ::
   BlockfrostClientT IO (Set PoolId)
 queryStakePools = do
   stakePools' <- Blockfrost.listPools
-  pure $ Set.fromList (toCardanoPoolId <$> stakePools')
+  Set.fromList <$> traverse toCardanoPoolId stakePools'
 
 awaitTransaction :: NetworkId -> Tx -> VerificationKey PaymentKey -> BlockfrostClientT IO UTxO
 awaitTransaction networkId tx vk = do
