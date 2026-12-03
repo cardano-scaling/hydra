@@ -24,6 +24,7 @@ import Hydra.Network (Host (..))
 import Hydra.Node.State (Deposit (..), NodeState (..))
 import Hydra.TUI.Config (Theme (..))
 import Hydra.TUI.Logging.Types (EventHistoryFilter, LogMessage, LogState)
+import Hydra.TUI.TransferAmount (TransferAmount)
 import Hydra.Tx (HeadId, Party (..), Snapshot (..))
 import Hydra.Tx.ContestationPeriod qualified as CP
 import Hydra.Tx.HeadParameters as HeadParameters
@@ -105,15 +106,15 @@ data OpenScreen
   | SelectingUTxO {selectingUTxOForm :: UTxORadioFieldForm (HydraEvent Tx) Name}
   | SelectingUTxOToDecommit {selectingUTxOToDecommitForm :: UTxORadioFieldForm (HydraEvent Tx) Name}
   | SelectingUTxOToIncrement {selectingUTxOToIncrementForm :: UTxORadioFieldForm (HydraEvent Tx) Name}
-  | EnteringAmount {utxoSelected :: (TxIn, TxOut CtxUTxO), enteringAmountForm :: Form Double (HydraEvent Tx) Name}
+  | EnteringAmount {utxoSelected :: (TxIn, TxOut CtxUTxO), enteringAmountForm :: Form TransferAmount (HydraEvent Tx) Name}
   | SelectingRecipient
       { utxoSelected :: (TxIn, TxOut CtxUTxO)
-      , amountEntered :: Double
+      , amountEntered :: TransferAmount
       , selectingRecipientForm :: Form SelectAddressItem (HydraEvent Tx) Name
       }
   | EnteringRecipientAddress
       { utxoSelected :: (TxIn, TxOut CtxUTxO)
-      , amountEntered :: Double
+      , amountEntered :: TransferAmount
       , enteringRecipientAddressForm :: Form AddressInEra (HydraEvent Tx) Name
       }
   | ConfirmingClose {confirmingCloseForm :: ConfirmingRadioFieldForm (HydraEvent Tx) Name}

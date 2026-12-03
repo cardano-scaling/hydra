@@ -55,6 +55,7 @@ library
     Hydra.TUI.Options
     Hydra.TUI.RenderMessage
     Hydra.TUI.Style
+    Hydra.TUI.TransferAmount
 
   other-modules:   Paths_hydra_tui
   build-depends:
