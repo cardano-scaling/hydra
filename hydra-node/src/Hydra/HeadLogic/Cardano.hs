@@ -2,16 +2,16 @@
 
 module Hydra.HeadLogic.Cardano where
 
-import Hydra.HeadLogic.Limits (SnapshotLimits (..), checkOutputCount)
+import Hydra.HeadLogic.Limits (SnapshotLimits, checkOutputCount, maximumSnapshotLimits)
 import Hydra.Prelude
 import Hydra.Tx (IsTx, UTxOType, combinedUTxO)
-import Hydra.Tx.Accumulator (AccumulatorTooLarge, HydraAccumulator, accumulatorSize, maxAccumulatorSize)
+import Hydra.Tx.Accumulator (AccumulatorTooLarge, HydraAccumulator, accumulatorSize)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (MultiSignature, Signature, aggregateInOrder, getSignableRepresentation)
 import Hydra.Tx.Snapshot (Snapshot (..))
 
 cardanoSnapshotLimits :: SnapshotLimits
-cardanoSnapshotLimits = SnapshotLimits maxAccumulatorSize
+cardanoSnapshotLimits = maximumSnapshotLimits
 
 -- | Count elements without forcing a commitment or its cached hash.
 checkCommitmentCapacity ::

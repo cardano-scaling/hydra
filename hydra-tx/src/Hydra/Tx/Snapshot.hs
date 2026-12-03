@@ -227,7 +227,7 @@ instance IsTx tx => FromJSON (Snapshot tx) where
     -- this codec is also the persistence format, replayed from the event store
     -- at startup, where a rejected decode would stop the node from starting.
     -- Every client API entry point bounds it instead, before the value can be
-    -- queued, logged or echoed -- see 'Hydra.API.ClientInput.validateClientInput'
+    -- queued, logged or echoed -- see 'Hydra.API.ClientInput.parseClientInput'
     -- and 'Hydra.API.HTTPServer.handleSideLoadSnapshot'.
     let (accumulator, appliedAccumulator) = Accumulator.buildFromSnapshotUTxOs utxo utxoToCommit utxoToDecommit
     pure $ Snapshot{headId, version, number, confirmed, utxo, utxoToCommit, utxoToDecommit, depositTxId, accumulator, appliedAccumulator}

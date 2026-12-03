@@ -21,6 +21,8 @@ import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, 
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.CommittedUTxO (parseCommittedUTxO)
 import Hydra.Tx.IsTx (txId, txInputsAvailable, withoutTxInputs)
+import Hydra.Tx.Snapshot (Snapshot (..))
+import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError (..), admitSnapshot)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.QuickCheck (Property, conjoin, counterexample, forAll, generate, property, (.&&.), (===))
 
@@ -32,10 +34,27 @@ spec =
         input <- generate arbitrary
         byron <- generate arbitrary
         output <- generate (genTxOutAdaOnly =<< arbitrary)
+        snapshot <- generate (arbitrary @(Snapshot Tx))
         let unsupported = UTxO.singleton input output{txOutAddress = ByronAddressInEra byron}
         void (parseCommittedUTxO unsupported) `shouldBe` Left input
         Accumulator.parseFromUTxO @Tx unsupported `shouldSatisfy` isNothing
         Accumulator.createMembershipProofFromUTxO @Tx unsupported (Accumulator.build []) [] `shouldSatisfy` isLeft
+        void (admitSnapshot snapshot{utxo = unsupported, utxoToCommit = Nothing, depositTxId = Nothing, utxoToDecommit = Nothing}) `shouldBe` Left UnsupportedSnapshotOutputs
+      forM_ [True, False] $ \commit ->
+        it ("rejects an unsupported pending " <> if commit then "commit hidden by an active reference" else "decommit hidden by an active reference") $ do
+          input@(TxIn deposit _) <- generate arbitrary
+          byron <- generate arbitrary
+          output <- generate (genTxOutAdaOnly =<< arbitrary)
+          snapshot <- generate (arbitrary @(Snapshot Tx))
+          let unsupported = UTxO.singleton input output{txOutAddress = ByronAddressInEra byron}
+              candidate =
+                snapshot
+                  { utxo = UTxO.singleton input output
+                  , utxoToCommit = if commit then Just unsupported else Nothing
+                  , depositTxId = if commit then Just deposit else Nothing
+                  , utxoToDecommit = if commit then Nothing else Just unsupported
+                  }
+          void (admitSnapshot candidate) `shouldBe` Left UnsupportedSnapshotOutputs
       it "rejects reference scripts that a deposit cannot round-trip" $ do
         input <- generate arbitrary
         output <- generate genTxOutWithReferenceScript

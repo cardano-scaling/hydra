@@ -81,6 +81,7 @@ library
     Hydra.Tx.Recover
     Hydra.Tx.ScriptRegistry
     Hydra.Tx.Snapshot
+    Hydra.Tx.Snapshot.Admission
     Hydra.Tx.Snapshot.Encoding
     Hydra.Tx.Utils
 
