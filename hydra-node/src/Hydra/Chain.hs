@@ -8,7 +8,7 @@ module Hydra.Chain (module Hydra.Chain, module Hydra.Chain.Types) where
 import Hydra.Prelude
 
 import Cardano.Ledger.Core (PParams)
-import Hydra.Cardano.Api (AddressInEra, LedgerEra, Value)
+import Hydra.Cardano.Api (AddressInEra, LedgerEra)
 import Hydra.Chain.Types
 import Hydra.Tx (CommitBlueprintTx, ConfirmedSnapshot, HeadId)
 
@@ -43,7 +43,6 @@ data Chain tx m = Chain
   --
   -- XXX: While technically they could be any of 'PostTxError tx', only
   -- `FailedToPostTx` errors are expected here.
-  , checkNonADAAssets :: ConfirmedSnapshot tx -> Either Value ()
   }
 
 -- | A callback indicating a 'ChainEvent tx' happened. Most importantly the

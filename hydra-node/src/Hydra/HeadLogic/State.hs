@@ -74,16 +74,6 @@ getHeadParameters = \case
   FanoutProgress PartialFanoutState{parameters} -> Just parameters
   Finalized{} -> Nothing
 
--- | Get the head parameters in any 'HeadState'.
-getOpenStateConfirmedSnapshot :: HeadState tx -> Maybe (ConfirmedSnapshot tx)
-getOpenStateConfirmedSnapshot = \case
-  Idle _ -> Nothing
-  Open OpenState{coordinatedHeadState = CoordinatedHeadState{confirmedSnapshot}} ->
-    Just confirmedSnapshot
-  Closed ClosedState{} -> Nothing
-  FanoutProgress PartialFanoutState{} -> Nothing
-  Finalized{} -> Nothing
-
 -- ** Idle
 
 -- | An 'Idle' head only having a chain state with things seen on chain so far.

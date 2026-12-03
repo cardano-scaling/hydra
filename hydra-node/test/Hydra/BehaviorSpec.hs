@@ -1593,7 +1593,6 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
                         createAndYieldEvent nodes history localChainState $ toOnChainTx now tx
                   , draftDepositTx = \_ -> error "unexpected call to draftDepositTx"
                   , submitTx = \_ -> error "unexpected call to submitTx"
-                  , checkNonADAAssets = \_ -> error "unexpected call to checkNonADAAssets"
                   }
               mockNetwork = networkCallback draftNode nodes
               mockServer :: Server tx m
