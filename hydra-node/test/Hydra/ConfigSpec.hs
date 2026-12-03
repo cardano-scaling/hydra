@@ -2,6 +2,7 @@
 
 module Hydra.ConfigSpec where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
@@ -23,7 +24,6 @@ import Hydra.Options (
   parseHydraCommandFromArgsWith,
   validateRunOptions,
  )
-import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hClose, hPutStr)
 import System.IO.Temp (withSystemTempFile)
@@ -294,7 +294,7 @@ spec = do
       withYaml "chain:\n  mode: cardano\n  deposit-activation: 0.0005\n" $ \path _dir -> do
         opts <- loadConfig path
         case chainConfig opts of
-          Cardano cfg -> cfg.depositActivation `shouldBe` DepositPeriod 0.0005
+          Cardano cfg -> ActivationDelay.toNominalDiffTime cfg.depositActivation `shouldBe` 0.0005
           other -> expectationFailure $ "Expected Cardano chain, got: " <> show other
 
     it "defaults to cardano chain config when chain section is absent" $ do

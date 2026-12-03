@@ -3,6 +3,7 @@
 
 module Playground.Engine where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude hiding (encodeUtf8, state)
 
 import Data.Aeson (Value, object, withObject, (.!=), (.:), (.:?), (.=))
@@ -145,7 +146,7 @@ environment w i =
     , participants = [UnsafeOnChainId $ encodeUtf8 $ show j | j <- operatorIndices w]
     , contestationPeriod = 60
     , depositPeriod = Period.DepositPeriod 60
-    , depositActivation = Period.DepositPeriod 3
+    , depositActivation = ActivationDelay.seconds 3
     , unsyncedPeriod = defaultUnsyncedPeriodFor 60
     , configuredPeers = "playground"
     }

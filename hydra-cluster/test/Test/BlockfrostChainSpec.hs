@@ -2,6 +2,7 @@
 
 module Test.BlockfrostChainSpec where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
@@ -113,7 +114,7 @@ spec = around (onlyWithBlockfrostProjectFile . showLogsOnFailure "BlockfrostChai
       let observationTimeout = 6 * blockTime
 
       -- Alice setup
-      aliceChainConfig <- chainConfigFor' Alice tmp (Blockfrost blockfrostOpts) hydraScriptsTxId [] blockfrostcperiod (DepositPeriod 100) (DepositPeriod 100)
+      aliceChainConfig <- chainConfigFor' Alice tmp (Blockfrost blockfrostOpts) hydraScriptsTxId [] blockfrostcperiod (DepositPeriod 100) (ActivationDelay.seconds 100)
 
       withBlockfrostChainTest (contramap (FromBlockfrostChain "alice") tracer) aliceChainConfig alice $
         \aliceChain@CardanoChainTest{postTx} -> do

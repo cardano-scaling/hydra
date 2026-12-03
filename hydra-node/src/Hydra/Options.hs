@@ -38,6 +38,8 @@ import Hydra.Contract qualified as Contract
 import Hydra.Ledger.Cardano ()
 import Hydra.Network (Host (..), NodeId (NodeId), PortNumber, WhichEtcd (..), readHost, readPort, showHost)
 import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds)
+import Hydra.Node.ActivationDelay (ActivationDelay)
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout (..))
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, fromNominalDiffTime)
@@ -530,7 +532,7 @@ data CardanoChainConfig = CardanoChainConfig
   -- ^ Point at which to start following the chain.
   , contestationPeriod :: ContestationPeriod
   , depositPeriod :: DepositPeriod
-  , depositActivation :: DepositPeriod
+  , depositActivation :: ActivationDelay
   -- ^ Time a deposit must mature before it is considered active. Controls only
   -- the Inactive -> Active transition, independently of 'depositPeriod'.
   , unsyncedPeriod :: UnsyncedPeriod
@@ -1025,10 +1027,10 @@ depositPeriodParser =
           \transactions to now + deposit-activation + 2 x deposit-period."
     )
 
-defaultDepositActivation :: DepositPeriod
-defaultDepositActivation = DepositPeriod 3600
+defaultDepositActivation :: ActivationDelay
+defaultDepositActivation = ActivationDelay.seconds 3600
 
-depositActivationParser :: Parser DepositPeriod
+depositActivationParser :: Parser ActivationDelay
 depositActivationParser =
   option
     (auto >>= depositActivationFromNominalDiffTime)
@@ -1043,13 +1045,8 @@ depositActivationParser =
           \independently of deposit-period."
     )
 
--- | Unlike 'DepositPeriod.fromNominalDiffTime', any precision is accepted: the
--- activation is only compared against the chain time and never recorded in a
--- datum on its own, so only a negative one is rejected.
-depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m DepositPeriod
-depositActivationFromNominalDiffTime dt
-  | dt < 0 = fail $ "deposit-activation must be >= 0, but is " <> show dt
-  | otherwise = pure $ DepositPeriod dt
+depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m ActivationDelay
+depositActivationFromNominalDiffTime = ActivationDelay.fromNominalDiffTime
 
 unsyncedPeriodParser :: Parser UnsyncedPeriod
 unsyncedPeriodParser =

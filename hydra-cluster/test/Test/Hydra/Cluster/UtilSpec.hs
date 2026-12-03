@@ -1,5 +1,6 @@
 module Test.Hydra.Cluster.UtilSpec where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldNotReturn, shouldReturn, shouldSatisfy, withTempDir)
 
@@ -105,7 +106,7 @@ smokeTimingSpec = describe "mkSmokeTiming" $ do
           min (deadlineOffset / 2) (DP.toNominalDiffTime depositPeriod / 2)
 
     deadlineOffset =
-      DP.toNominalDiffTime depositActivation + 2 * DP.toNominalDiffTime depositPeriod
+      ActivationDelay.toNominalDiffTime depositActivation + 2 * DP.toNominalDiffTime depositPeriod
 
   -- preview, preprod and mainnet all have a 1s slot length and an active slot
   -- coefficient of 0.05.

@@ -42,7 +42,7 @@ import Hydra.Cluster.Fixture (
   Actor (..),
   aliceSk,
  )
-import Hydra.Cluster.Util (chainConfigFor', createAndSaveSigningKey, keysFor)
+import Hydra.Cluster.Util (activationDelayFor, chainConfigFor', createAndSaveSigningKey, keysFor)
 import Hydra.Network (Host (..))
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, persistenceRotateAfter)
 import Hydra.TUI (runWithVty)
@@ -418,7 +418,7 @@ setupRotatedStateTUI action = do
       withCardanoNodeDevnet (contramap FromCardano tracer) tmpDir $ \blockTime backend -> do
         let backendOpts = Direct backend
         hydraScriptsTxId <- publishHydraScriptsAs backendOpts Faucet
-        chainConfig <- chainConfigFor' Alice tmpDir backendOpts hydraScriptsTxId [] tuiContestationPeriod tuiDepositPeriod tuiDepositPeriod
+        chainConfig <- chainConfigFor' Alice tmpDir backendOpts hydraScriptsTxId [] tuiContestationPeriod tuiDepositPeriod (activationDelayFor tuiDepositPeriod)
         let nodeId = 1
         let externalKeyFilePath = tmpDir </> "external.sk"
         externalSKey <- createAndSaveSigningKey externalKeyFilePath
@@ -538,7 +538,7 @@ setupNodeAndTUI' hostname lovelace action =
       withCardanoNodeDevnet (contramap FromCardano tracer) tmpDir $ \blockTime backend -> do
         let backendOpts = Direct backend
         hydraScriptsTxId <- publishHydraScriptsAs backendOpts Faucet
-        chainConfig <- chainConfigFor' Alice tmpDir backendOpts hydraScriptsTxId [] tuiContestationPeriod tuiDepositPeriod tuiDepositPeriod
+        chainConfig <- chainConfigFor' Alice tmpDir backendOpts hydraScriptsTxId [] tuiContestationPeriod tuiDepositPeriod (activationDelayFor tuiDepositPeriod)
         -- XXX(SN): API port id is inferred from nodeId, in this case 4001
         let nodeId = 1
 

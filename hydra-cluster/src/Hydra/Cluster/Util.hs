@@ -3,6 +3,7 @@
 -- | Utilities used across hydra-cluster
 module Hydra.Cluster.Util where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 
 import Control.Exception (SomeAsyncException (..))
@@ -241,7 +242,7 @@ data Timing = Timing
   { blockTime :: BlockTime
   , contestationPeriod :: ContestationPeriod
   , depositPeriod :: DepositPeriod
-  , depositActivation :: DepositPeriod
+  , depositActivation :: ActivationDelay.ActivationDelay
   -- ^ Time a deposit must mature before it becomes active. Configured
   -- independently from 'depositPeriod'; the smart constructors default it to the
   -- same value so deposits activate as fast as they expire, but tests can set it
@@ -252,6 +253,10 @@ data Timing = Timing
 -- | Truncate a duration to a whole-second 'DepositPeriod'.
 truncatedDepositPeriod :: NominalDiffTime -> DepositPeriod
 truncatedDepositPeriod = DP.DepositPeriod . fromInteger . truncate
+
+-- | Convert a test period to a non-negative local delay.
+activationDelayFor :: DepositPeriod -> ActivationDelay.ActivationDelay
+activationDelayFor = ActivationDelay.seconds . fromInteger . max 0 . truncate . DP.toNominalDiffTime
 
 -- | Set up reasonable timing parameters for testing given a 'BlockTime'.
 mkTestTiming :: BlockTime -> Timing
@@ -266,7 +271,7 @@ mkTestTiming' numDeposits blockTime =
     { blockTime
     , contestationPeriod = truncate $ 20 * blockTime
     , depositPeriod
-    , depositActivation = depositPeriod
+    , depositActivation = activationDelayFor depositPeriod
     }
  where
   depositPeriod = truncatedDepositPeriod $ fromIntegral numDeposits * 20 * blockTime
@@ -307,7 +312,7 @@ mkSmokeTiming blockTime =
     { blockTime
     , contestationPeriod = truncate $ max 1 (10 * blockTime)
     , depositPeriod = truncatedDepositPeriod $ max 1 (20 * blockTime)
-    , depositActivation = truncatedDepositPeriod $ max 1 blockTime
+    , depositActivation = activationDelayFor $ truncatedDepositPeriod $ max 1 blockTime
     }
 
 -- | Get a timeout until a deposit should have happened given a 'Timing'. A
@@ -322,7 +327,7 @@ mkSmokeTiming blockTime =
 -- to 0.5s and timed out regularly on loaded CI runners.
 depositTimeout :: Timing -> NominalDiffTime
 depositTimeout Timing{blockTime, depositPeriod, depositActivation} =
-  DP.toNominalDiffTime depositActivation + DP.toNominalDiffTime depositPeriod + max 5 (20 * blockTime)
+  ActivationDelay.toNominalDiffTime depositActivation + DP.toNominalDiffTime depositPeriod + max 5 (20 * blockTime)
 
 -- | Budget for observing the effect of one L1 transaction on the API:
 -- submission, block inclusion, chain-follower observation and node
@@ -365,7 +370,7 @@ chainConfigFor' ::
   ContestationPeriod ->
   DepositPeriod ->
   -- | Deposit activation, independent from the deposit period.
-  DepositPeriod ->
+  ActivationDelay.ActivationDelay ->
   IO ChainConfig
 chainConfigFor' me targetDir opts hydraScriptsTxId them contestationPeriod depositPeriod depositActivation = do
   when (me `elem` them) $
@@ -434,7 +439,7 @@ cardanoChainConfig ::
   ContestationPeriod ->
   DepositPeriod ->
   -- | Deposit activation, independent from the deposit period.
-  DepositPeriod ->
+  ActivationDelay.ActivationDelay ->
   ChainConfig
 cardanoChainConfig opts hydraScriptsTxId cardanoSigningKey cardanoVerificationKeys contestationPeriod depositPeriod depositActivation =
   Cardano

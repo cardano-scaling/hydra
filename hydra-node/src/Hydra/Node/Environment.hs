@@ -4,6 +4,7 @@ import Hydra.Prelude hiding (show)
 
 import Data.Aeson (object, withObject, (.:), (.=))
 import Data.Secret (Secret)
+import Hydra.Node.ActivationDelay (ActivationDelay)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
 import Hydra.Tx.Crypto (HydraKey, SigningKey, generateSigningKey)
@@ -24,7 +25,7 @@ data Environment = Environment
     participants :: [OnChainId]
   , contestationPeriod :: ContestationPeriod
   , depositPeriod :: DepositPeriod
-  , depositActivation :: DepositPeriod
+  , depositActivation :: ActivationDelay
   -- ^ Time a deposit must mature before it is considered active. Controls only
   -- the Inactive -> Active transition, independently of 'depositPeriod'.
   , unsyncedPeriod :: UnsyncedPeriod

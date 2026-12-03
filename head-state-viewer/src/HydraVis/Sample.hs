@@ -13,6 +13,7 @@
 -- period come from @Test.Hydra.Tx.Fixture@; we re-derive nothing.
 module HydraVis.Sample where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 
 import Hydra.Chain (
@@ -26,7 +27,6 @@ import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx, simpleLedger)
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.State (NodeState, initNodeState, initialChainTime)
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
-import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Test.Hydra.Tx.Fixture (
   alice,
@@ -50,7 +50,7 @@ sampleEnvironment =
     , otherParties = [bob, carol]
     , contestationPeriod = cperiod
     , depositPeriod = dperiod
-    , depositActivation = DepositPeriod 20
+    , depositActivation = ActivationDelay.seconds 20
     , unsyncedPeriod = defaultUnsyncedPeriodFor cperiod
     , participants = deriveOnChainId <$> [alice, bob, carol]
     , configuredPeers = ""
