@@ -39,7 +39,7 @@ import Hydra.Chain.CardanoClient (computeBlockTime)
 import Hydra.Chain.Direct (runDirectBackend)
 import Hydra.Cluster.Faucet (FaucetLog, publishOrReuseHydraScripts)
 import Hydra.Cluster.Fixture qualified as Fixture
-import Hydra.Cluster.Mithril (MithrilLog, downloadLatestSnapshotTo)
+import Hydra.Cluster.Mithril (MithrilLog, downloadLatestSnapshotTo, mithrilConfig)
 import Hydra.Cluster.Options (Options)
 import Hydra.Cluster.Util (readConfigFile)
 import Hydra.Options (BlockfrostOptions (..), ChainBackendOptions (..), DirectOptions (..), defaultBlockfrostOptions)
@@ -270,7 +270,8 @@ withBackend tracer stateDirectory action = do
         let dbDir = nodeDir </> "db"
         dbExists <- doesDirectoryExist dbDir
         unless dbExists $ do
-          downloadLatestSnapshotTo (contramap FromMithril tracer) network nodeDir
+          config <- either fail pure $ mithrilConfig network
+          downloadLatestSnapshotTo (contramap FromMithril tracer) config nodeDir
         withCardanoNodeOnKnownNetwork (contramap FromCardanoNode tracer) nodeDir network syncAndRun
 
 -- | Like 'withBackend', but also publishes (or reuses cached) Hydra scripts.
@@ -309,7 +310,8 @@ withHydraScriptsAndBackendRunning tracer stateDirectory action = do
         let dbDir = nodeDir </> "db"
         dbExists <- doesDirectoryExist dbDir
         unless dbExists $ do
-          downloadLatestSnapshotTo (contramap FromMithril tracer) network nodeDir
+          config <- either fail pure $ mithrilConfig network
+          downloadLatestSnapshotTo (contramap FromMithril tracer) config nodeDir
         withCardanoNodeOnKnownNetwork (contramap FromCardanoNode tracer) nodeDir network syncPublishAndRun
 
 -- | Run a cardano-node as normal network participant on a known network.

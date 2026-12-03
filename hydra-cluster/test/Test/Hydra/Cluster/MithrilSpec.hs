@@ -9,13 +9,18 @@ import Control.Tracer.JSON (Envelope (..), Tracer, traceInTVar)
 import Data.Aeson.Lens (key)
 import Hydra.Cluster.Fixture (KnownNetwork (..))
 import Hydra.Cluster.Fixture qualified as Fixture
-import Hydra.Cluster.Mithril (MithrilLog (..), downloadLatestSnapshotTo)
+import Hydra.Cluster.Mithril (MithrilLog (..), downloadLatestSnapshotTo, mithrilConfig)
 import System.Directory (doesDirectoryExist)
 import System.FilePath ((</>))
 import Test.Hydra.Cluster.Utils (forEachKnownNetwork)
 
 spec :: Spec
 spec = parallel $ do
+  describe "Mithril configuration" $ do
+    forM_ [Fixture.Preview, Fixture.Preproduction, Fixture.Mainnet] $ \network ->
+      it ("supports " <> show network) $ mithrilConfig network `shouldSatisfy` isRight
+    forM_ [BlockfrostPreview, BlockfrostPreprod, BlockfrostMainnet] $ \network ->
+      it ("rejects " <> show network <> " before starting a download") $ mithrilConfig network `shouldSatisfy` isLeft
   -- Talks to real mithril aggregators and fetches verification keys from
   -- GitHub; external availability must not block PR CI.
   around_ onlyNightly $
@@ -25,12 +30,13 @@ spec = parallel $ do
         when (network `elem` blockfrostNetworks) $ pendingWith "Blockfrost doesn't need mithril to run"
         -- TODO: re-enable once the release-preprod aggregator is reachable again
         when (network == Fixture.Preproduction) $ pendingWith "release-preprod mithril aggregator is unreachable"
+        config <- either fail pure $ mithrilConfig network
         (tracer, getTraces) <- captureTracer "MithrilSpec"
         withTempDir ("mithril-download-" <> show network) $ \tmpDir -> do
           let dbPath = tmpDir </> "db"
           doesDirectoryExist dbPath `shouldReturn` False
           raceLabelled_
-            ("download-latest-snapshot-to", downloadLatestSnapshotTo tracer network tmpDir)
+            ("download-latest-snapshot-to", downloadLatestSnapshotTo tracer config tmpDir)
             ("wait-for-download", waitForDownload getTraces)
 
 -- | Wait for the 'StdErr' message to indicate it starts downloading.

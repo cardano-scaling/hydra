@@ -17,7 +17,7 @@ import Hydra.Cardano.Api (TxId, serialiseToRawBytesHexText)
 import Hydra.Chain.Backend (blockfrostProjectPath)
 import Hydra.Cluster.Faucet (publishHydraScriptsAs)
 import Hydra.Cluster.Fixture (Actor (Faucet), KnownNetwork (..))
-import Hydra.Cluster.Mithril (downloadLatestSnapshotTo)
+import Hydra.Cluster.Mithril (downloadLatestSnapshotTo, mithrilConfig)
 import Hydra.Cluster.Options (Options (..), PublishOrReuse (Publish, Reuse), Scenario (..), UseMithril (UseMithril), parseOptions)
 import Hydra.Cluster.Scenarios (respendNTimes, singlePartyHeadFullLifeCycle, singlePartyOpenAHead)
 import Hydra.Cluster.Util (mkSmokeTiming)
@@ -71,13 +71,14 @@ run options =
         action blockTime opts
       Nothing -> do
         when (useMithril == UseMithril) $ do
+          config <- either fail pure $ mithrilConfig network
           let dbDir = workDir </> "db"
           let networkFile = workDir </> ".mithril-network"
           dbExists <- doesDirectoryExist dbDir
           storedNetwork <- (decodeUtf8 @Text <$> readFileBS networkFile) `catch` (\(_ :: SomeException) -> pure "")
           when (not dbExists || storedNetwork /= show network) $ do
             removeDirectoryRecursive dbDir `catch` (\(_ :: SomeException) -> pure ())
-            downloadLatestSnapshotTo (contramap FromMithril tracer) network workDir
+            downloadLatestSnapshotTo (contramap FromMithril tracer) config workDir
             writeFileBS networkFile (encodeUtf8 @Text $ show network)
         withCardanoNodeOnKnownNetwork (contramap FromCardanoNode tracer) workDir network action
 
