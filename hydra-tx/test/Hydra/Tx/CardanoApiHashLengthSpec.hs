@@ -61,6 +61,25 @@ spec = do
       fromPlutusTxOutRef wrongLengthTxOutRef `shouldBe` (Nothing :: Maybe TxIn)
 
   describe "fromPlutusTxOut" $ do
+    forM_ [-1, 2 ^ (64 :: Int)] $ \quantity ->
+      it ("rejects an unrepresentable output quantity: " <> show quantity) $
+        fromPlutusTxOut @Era
+          (toShelleyNetwork testNetworkId)
+          ((txOutWithDatumHashOfLength 32){Plutus.txOutValue = Plutus.singleton Plutus.adaSymbol Plutus.adaToken quantity})
+          `shouldSatisfy` isNothing
+
+    it "rejects negative native asset quantities" $
+      fromPlutusTxOut @Era
+        (toShelleyNetwork testNetworkId)
+        ((txOutWithDatumHashOfLength 32){Plutus.txOutValue = Plutus.singleton (Plutus.CurrencySymbol $ Plutus.toBuiltin $ BS.replicate 28 0) (Plutus.TokenName $ Plutus.toBuiltin ("token" :: ByteString)) (-1)})
+        `shouldSatisfy` isNothing
+
+    it "rejects an asset name longer than 32 bytes" $
+      fromPlutusTxOut @Era
+        (toShelleyNetwork testNetworkId)
+        ((txOutWithDatumHashOfLength 32){Plutus.txOutValue = Plutus.singleton (Plutus.CurrencySymbol $ Plutus.toBuiltin $ BS.replicate 28 0) (Plutus.TokenName $ Plutus.toBuiltin $ BS.replicate 33 0) 1})
+        `shouldSatisfy` isNothing
+
     it "returns Nothing for an OutputDatumHash of the wrong length" $
       fromPlutusTxOut @Era (toShelleyNetwork testNetworkId) (txOutWithDatumHashOfLength 10)
         `shouldSatisfy` isNothing

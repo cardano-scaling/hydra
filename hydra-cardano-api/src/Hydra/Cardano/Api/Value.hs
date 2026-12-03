@@ -5,6 +5,7 @@ import Hydra.Cardano.Api.Prelude hiding (toLedgerValue)
 import Cardano.Api.Ledger (PParams)
 import Cardano.Ledger.Core (getMinCoinTxOut)
 import Cardano.Ledger.Mary.Value qualified as Ledger
+import Data.ByteString qualified as BS
 import Data.Word (Word64)
 import GHC.IsList (IsList (..))
 import Hydra.Cardano.Api.PolicyId (fromPlutusCurrencySymbol)
@@ -76,7 +77,12 @@ fromPlutusValue plutusValue = do
         pure (AdaAssetId, Quantity i)
     | otherwise = do
         pid <- fromPlutusCurrencySymbol cs
-        pure (AssetId pid (toAssetName tk), Quantity i)
+        name <- toAssetName tk
+        pure (AssetId pid name, Quantity i)
 
-  toAssetName :: Plutus.TokenName -> AssetName
-  toAssetName = UnsafeAssetName . fromBuiltin . unTokenName
+  toAssetName :: Plutus.TokenName -> Maybe AssetName
+  toAssetName tk
+    | BS.length bytes <= 32 = Just $ UnsafeAssetName bytes
+    | otherwise = Nothing
+   where
+    bytes = fromBuiltin $ unTokenName tk
