@@ -125,6 +125,12 @@ spec = parallel $ do
     prop "Seen inputs are consumed and not in the resulting UTXO" prop_seenInputsAreConsumed
 
   describe "coverFee" $ do
+    it "reports an unused redeemer without a partial execution-unit lookup" $ do
+      datum <- generate (arbitrary @(Data LedgerEra))
+      let redeemers = Redeemers $ Map.singleton (SpendingPurpose (AsIx 0)) (datum, ExUnits 0 0)
+          tx = mkBasicTx mkBasicTxBody & witsTxL . rdmrsTxWitsL .~ redeemers
+      Wallet.estimateScriptsCost Fixture.pparams Fixture.systemStart Fixture.epochInfo mempty tx `shouldSatisfy` isLeft
+
     prop "sets min utxo values" prop_setsMinUTxOValue
     prop "rejects wallet change below the minimum" prop_rejectsBelowMinUTxOChange
     prop "balances transaction with fees" prop_balanceTransaction
