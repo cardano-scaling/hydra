@@ -1,13 +1,14 @@
-module Hydra.Node.Environment where
+module Hydra.Node.Environment (Environment (..), EnvironmentView, environmentView, mkHeadParameters) where
 
 import Hydra.Prelude hiding (show)
 
-import Data.Aeson (object, withObject, (.:), (.=))
 import Data.Secret (Secret)
 import Hydra.Node.ActivationDelay (ActivationDelay)
+import Hydra.Node.EnvironmentView (EnvironmentView)
+import Hydra.Node.EnvironmentView qualified as View
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
-import Hydra.Tx.Crypto (HydraKey, SigningKey, generateSigningKey)
+import Hydra.Tx.Crypto (HydraKey, SigningKey)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.OnChainId (OnChainId)
@@ -59,90 +60,9 @@ instance Show Environment where
       <> show configuredPeers
       <> "}"
 
--- | 'ToJSON' deliberately omits 'signingKey' from the serialised output:
--- the WebSocket API sends 'Environment' to clients as part of 'Greetings',
--- and the signing key must never appear on the wire.
-instance ToJSON Environment where
-  toJSON Environment{party, otherParties, participants, contestationPeriod, depositPeriod, depositActivation, unsyncedPeriod, configuredPeers} =
-    object
-      [ "party" .= party
-      , "otherParties" .= otherParties
-      , "participants" .= participants
-      , "contestationPeriod" .= contestationPeriod
-      , "depositPeriod" .= depositPeriod
-      , "depositActivation" .= depositActivation
-      , "unsyncedPeriod" .= unsyncedPeriod
-      , "configuredPeers" .= configuredPeers
-      ]
-
--- | 'FromJSON' is provided only so that types embedding 'Environment'
--- (e.g. 'Hydra.API.ServerOutput.Greetings') can still be parsed for
--- golden / roundtrip tests. The decoded signing key is a fixed
--- placeholder, NOT the real key: real signing keys must always be loaded
--- from disk via the text-envelope path. Tests that compare values for
--- equality should use the same placeholder via the 'Arbitrary' instance.
-instance FromJSON Environment where
-  parseJSON = withObject "Environment" $ \o ->
-    Environment
-      <$> o .: "party"
-      <*> pure placeholderSigningKey
-      <*> o .: "otherParties"
-      <*> o .: "participants"
-      <*> o .: "contestationPeriod"
-      <*> o .: "depositPeriod"
-      <*> o .: "depositActivation"
-      <*> o .: "unsyncedPeriod"
-      <*> o .: "configuredPeers"
-
--- | Like the JSON instance above, 'ToCBOR' deliberately omits 'signingKey'
--- (CBOR-encoding a 'Secret' is a compile-time error by design). This is why
--- the codec stays hand-written; the leading tag matches the generic format.
-instance ToCBOR Environment where
-  toCBOR Environment{party, otherParties, participants, contestationPeriod, depositPeriod, depositActivation, unsyncedPeriod, configuredPeers} =
-    toCBOR ("Environment" :: Text)
-      <> toCBOR party
-      <> toCBOR otherParties
-      <> toCBOR participants
-      <> toCBOR contestationPeriod
-      <> toCBOR depositPeriod
-      <> toCBOR depositActivation
-      <> toCBOR unsyncedPeriod
-      <> toCBOR configuredPeers
-
--- | Like the JSON instance above, the decoded signing key is
--- 'placeholderSigningKey', NOT the real key.
-instance FromCBOR Environment where
-  fromCBOR =
-    fromCBOR >>= \case
-      ("Environment" :: Text) -> do
-        party <- fromCBOR
-        otherParties <- fromCBOR
-        participants <- fromCBOR
-        contestationPeriod <- fromCBOR
-        depositPeriod <- fromCBOR
-        depositActivation <- fromCBOR
-        unsyncedPeriod <- fromCBOR
-        configuredPeers <- fromCBOR
-        pure
-          Environment
-            { party
-            , signingKey = placeholderSigningKey
-            , otherParties
-            , participants
-            , contestationPeriod
-            , depositPeriod
-            , depositActivation
-            , unsyncedPeriod
-            , configuredPeers
-            }
-      tag -> fail $ show tag <> " is not a proper CBOR-encoded Environment"
-
--- | Sentinel signing key used when an 'Environment' has to be
--- reconstructed without access to the real one (e.g. JSON roundtrip
--- tests). Exported so 'Arbitrary' generators can use the same value,
--- keeping roundtrip 'Eq' stable.
-placeholderSigningKey :: Secret (SigningKey HydraKey)
-placeholderSigningKey = generateSigningKey "placeholder"
+environmentView :: Environment -> EnvironmentView
+environmentView Environment{party, otherParties, participants, contestationPeriod, depositPeriod, depositActivation, unsyncedPeriod, configuredPeers} =
+  View.EnvironmentView{View.party = party, View.otherParties = otherParties, View.participants = participants, View.contestationPeriod = contestationPeriod, View.depositPeriod = depositPeriod, View.depositActivation = depositActivation, View.unsyncedPeriod = unsyncedPeriod, View.configuredPeers = configuredPeers}
 
 -- | Make 'HeadParameters' that are consistent with the given 'Environment'.
 mkHeadParameters :: Environment -> HeadParameters

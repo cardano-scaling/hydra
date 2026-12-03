@@ -33,7 +33,7 @@ import Hydra.Chain.Direct.State ()
 import Hydra.Client (Client (..), HydraEvent (..))
 import Hydra.Ledger.Cardano (mkSimpleTx)
 import Hydra.Network (Host, readHost)
-import Hydra.Node.Environment (Environment (..))
+import Hydra.Node.EnvironmentView (EnvironmentView (..))
 import Hydra.Node.State qualified as NodeState
 import Hydra.TUI.Config (TuiConfig (..), toggleTheme, writeConfig)
 import Hydra.TUI.Forms
@@ -366,7 +366,7 @@ handleHydraEventsConnection now = \case
     ( ApiGreetings
         API.Greetings
           { me
-          , env = Environment{configuredPeers}
+          , env = EnvironmentView{configuredPeers}
           , networkInfo = NetworkInfo{networkConnected, peersInfo}
           , chainSyncedStatus
           }
