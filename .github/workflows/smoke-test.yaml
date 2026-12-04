@@ -29,6 +29,8 @@ jobs:
     concurrency: cardano-${{inputs.network}}
     env:
       state_dir: /data/cardano/${{inputs.network}}
+      # The CLI network flag does not select the test harness's timeout budgets.
+      HYDRA_BACKEND: ${{ inputs.network == 'preprod' && 'preproduction' || inputs.network == 'blockfrost-preview' && 'blockfrost' || inputs.network }}
     steps:
     - uses: actions/checkout@v4
       with:
