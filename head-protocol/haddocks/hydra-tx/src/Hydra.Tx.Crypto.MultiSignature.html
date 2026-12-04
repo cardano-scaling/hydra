@@ -1,0 +1,290 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Tx.Crypto.MultiSignature</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-4"></span><span>
+</span><span id="line-5"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Cardano.Crypto.Util</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">SignableRepresentation</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">getSignableRepresentation</span></span><span class="hs-special">)</span><span>
+</span><span id="line-6"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Strict.html"><span class="hs-identifier">Data.Map.Strict</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Map</span></span><span>
+</span><span id="line-7"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html"><span class="hs-identifier">Hydra.Tx.Crypto.Signature</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier">HydraKey</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#Signature"><span class="hs-identifier">Signature</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">VerificationKey</span></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#verifyBytes"><span class="hs-identifier">verifyBytes</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-8"></span><span>
+</span><span id="line-9"></span><span class="hs-keyword">newtype</span><span> </span><span id="MultiSignature"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-var">MultiSignature</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679482910"><span class="annot"><a href="#local-6989586621679482910"><span class="hs-identifier hs-type">a</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Type"><span class="hs-identifier hs-type">Type</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span id="HydraMultiSignature"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#HydraMultiSignature"><span class="hs-identifier hs-var">HydraMultiSignature</span></a></span></span><span> </span><span class="hs-special">{</span><span id="%24sel%3AmultiSignature%3AHydraMultiSignature"><span class="annot"><span class="annottext">forall a. MultiSignature a -&gt; [Signature a]
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#%24sel%3AmultiSignature%3AHydraMultiSignature"><span class="hs-identifier hs-var hs-var">multiSignature</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#Signature"><span class="hs-identifier hs-type">Signature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679482910"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">]</span><span class="hs-special">}</span><span>
+</span><span id="line-10"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679483219"><span id="local-6989586621679483224"><span class="annot"><span class="annottext">MultiSignature a -&gt; MultiSignature a -&gt; Bool
+(MultiSignature a -&gt; MultiSignature a -&gt; Bool)
+-&gt; (MultiSignature a -&gt; MultiSignature a -&gt; Bool)
+-&gt; Eq (MultiSignature a)
+forall a. MultiSignature a -&gt; MultiSignature a -&gt; Bool
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: forall a. MultiSignature a -&gt; MultiSignature a -&gt; Bool
+== :: MultiSignature a -&gt; MultiSignature a -&gt; Bool
+$c/= :: forall a. MultiSignature a -&gt; MultiSignature a -&gt; Bool
+/= :: MultiSignature a -&gt; MultiSignature a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483230"><span id="local-6989586621679483237"><span id="local-6989586621679483241"><span class="annot"><span class="annottext">Int -&gt; MultiSignature a -&gt; ShowS
+[MultiSignature a] -&gt; ShowS
+MultiSignature a -&gt; String
+(Int -&gt; MultiSignature a -&gt; ShowS)
+-&gt; (MultiSignature a -&gt; String)
+-&gt; ([MultiSignature a] -&gt; ShowS)
+-&gt; Show (MultiSignature a)
+forall a. Int -&gt; MultiSignature a -&gt; ShowS
+forall a. [MultiSignature a] -&gt; ShowS
+forall a. MultiSignature a -&gt; String
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: forall a. Int -&gt; MultiSignature a -&gt; ShowS
+showsPrec :: Int -&gt; MultiSignature a -&gt; ShowS
+$cshow :: forall a. MultiSignature a -&gt; String
+show :: MultiSignature a -&gt; String
+$cshowList :: forall a. [MultiSignature a] -&gt; ShowS
+showList :: [MultiSignature a] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483246"><span id="local-6989586621679483248"><span class="annot"><span class="annottext">(forall x. MultiSignature a -&gt; Rep (MultiSignature a) x)
+-&gt; (forall x. Rep (MultiSignature a) x -&gt; MultiSignature a)
+-&gt; Generic (MultiSignature a)
+forall x. Rep (MultiSignature a) x -&gt; MultiSignature a
+forall x. MultiSignature a -&gt; Rep (MultiSignature a) x
+forall a.
+(forall x. a -&gt; Rep a x) -&gt; (forall x. Rep a x -&gt; a) -&gt; Generic a
+forall a x. Rep (MultiSignature a) x -&gt; MultiSignature a
+forall a x. MultiSignature a -&gt; Rep (MultiSignature a) x
+$cfrom :: forall a x. MultiSignature a -&gt; Rep (MultiSignature a) x
+from :: forall x. MultiSignature a -&gt; Rep (MultiSignature a) x
+$cto :: forall a x. Rep (MultiSignature a) x -&gt; MultiSignature a
+to :: forall x. Rep (MultiSignature a) x -&gt; MultiSignature a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-11"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679483252"><span id="local-6989586621679483257"><span id="local-6989586621679483263"><span class="annot"><span class="annottext">NonEmpty (MultiSignature a) -&gt; MultiSignature a
+MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+(MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a)
+-&gt; (NonEmpty (MultiSignature a) -&gt; MultiSignature a)
+-&gt; (forall b.
+    Integral b =&gt;
+    b -&gt; MultiSignature a -&gt; MultiSignature a)
+-&gt; Semigroup (MultiSignature a)
+forall b. Integral b =&gt; b -&gt; MultiSignature a -&gt; MultiSignature a
+forall a. NonEmpty (MultiSignature a) -&gt; MultiSignature a
+forall a. MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+forall a.
+(a -&gt; a -&gt; a)
+-&gt; (NonEmpty a -&gt; a)
+-&gt; (forall b. Integral b =&gt; b -&gt; a -&gt; a)
+-&gt; Semigroup a
+forall a b. Integral b =&gt; b -&gt; MultiSignature a -&gt; MultiSignature a
+$c&lt;&gt; :: forall a. MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+&lt;&gt; :: MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+$csconcat :: forall a. NonEmpty (MultiSignature a) -&gt; MultiSignature a
+sconcat :: NonEmpty (MultiSignature a) -&gt; MultiSignature a
+$cstimes :: forall a b. Integral b =&gt; b -&gt; MultiSignature a -&gt; MultiSignature a
+stimes :: forall b. Integral b =&gt; b -&gt; MultiSignature a -&gt; MultiSignature a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#Semigroup"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Semigroup</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483273"><span id="local-6989586621679483278"><span id="local-6989586621679483282"><span class="annot"><span class="annottext">Semigroup (MultiSignature a)
+MultiSignature a
+Semigroup (MultiSignature a) =&gt;
+MultiSignature a
+-&gt; (MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a)
+-&gt; ([MultiSignature a] -&gt; MultiSignature a)
+-&gt; Monoid (MultiSignature a)
+[MultiSignature a] -&gt; MultiSignature a
+MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+forall a. Semigroup (MultiSignature a)
+forall a. MultiSignature a
+forall a.
+Semigroup a =&gt;
+a -&gt; (a -&gt; a -&gt; a) -&gt; ([a] -&gt; a) -&gt; Monoid a
+forall a. [MultiSignature a] -&gt; MultiSignature a
+forall a. MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+$cmempty :: forall a. MultiSignature a
+mempty :: MultiSignature a
+$cmappend :: forall a. MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+mappend :: MultiSignature a -&gt; MultiSignature a -&gt; MultiSignature a
+$cmconcat :: forall a. [MultiSignature a] -&gt; MultiSignature a
+mconcat :: [MultiSignature a] -&gt; MultiSignature a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#Monoid"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Monoid</span></a></span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-12"></span><span>
+</span><span id="line-13"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679482951"><span id="local-6989586621679483293"><span id="local-6989586621679483297"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Typeable.Internal.html#Typeable"><span class="hs-identifier hs-type">Typeable</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679482951"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679482951"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">)</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-14"></span><span>  </span><span id="local-6989586621679483315"><span class="annot"><span class="annottext">toCBOR :: MultiSignature a -&gt; Encoding
+</span><a href="#local-6989586621679483315"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">MultiSignature a -&gt; Encoding
+forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
+</span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
+</span><span id="line-15"></span><span>
+</span><span id="line-16"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679482979"><span id="local-6989586621679483324"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Typeable.Internal.html#Typeable"><span class="hs-identifier hs-type">Typeable</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679482979"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679482979"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">)</span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-17"></span><span>  </span><span id="local-6989586621679483344"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s (MultiSignature a)
+</span><a href="#local-6989586621679483344"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s (MultiSignature a)
+forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
+</span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
+</span><span id="line-18"></span><span>
+</span><span id="line-19"></span><span id="local-6989586621679483349"><span id="local-6989586621679483356"><span id="local-6989586621679483359"><span id="local-6989586621679483362"><span id="local-6989586621679483365"><span class="hs-keyword">deriving</span><span> </span><span id="local-6989586621679483112"><span class="annot"><a href="#local-6989586621679483112"><span class="hs-keyword hs-type">anyclass</span></a></span></span><span> </span><span class="hs-keyword">instance</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><a href="#local-6989586621679483112"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483112"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">)</span></span></span></span></span></span><span>
+</span><span id="line-20"></span><span id="local-6989586621679483443"><span id="local-6989586621679483450"><span id="local-6989586621679483453"><span class="hs-keyword">deriving</span><span> </span><span id="local-6989586621679483176"><span class="annot"><a href="#local-6989586621679483176"><span class="hs-keyword hs-type">anyclass</span></a></span></span><span> </span><span class="hs-keyword">instance</span><span> </span><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><a href="#local-6989586621679483176"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483176"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">)</span></span></span></span><span>
+</span><span id="line-21"></span><span>
+</span><span id="line-22"></span><span id="local-6989586621679483177"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#aggregate"><span class="hs-identifier hs-type">aggregate</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#Signature"><span class="hs-identifier hs-type">Signature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483177"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483177"><span class="hs-identifier hs-type">a</span></a></span></span><span>
+</span><span id="line-23"></span><span id="aggregate"><span class="annot"><span class="annottext">aggregate :: forall a. [Signature a] -&gt; MultiSignature a
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#aggregate"><span class="hs-identifier hs-var hs-var">aggregate</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[Signature a] -&gt; MultiSignature a
+forall a. [Signature a] -&gt; MultiSignature a
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#HydraMultiSignature"><span class="hs-identifier hs-var">HydraMultiSignature</span></a></span><span>
+</span><span id="line-24"></span><span>
+</span><span id="line-25"></span><span id="local-6989586621679483179"><span id="local-6989586621679483180"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#aggregateInOrder"><span class="hs-identifier hs-type">aggregateInOrder</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-type">Ord</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483179"><span class="hs-identifier hs-type">k</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#Map"><span class="hs-identifier hs-type">Map</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483179"><span class="hs-identifier hs-type">k</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#Signature"><span class="hs-identifier hs-type">Signature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483180"><span class="hs-identifier hs-type">a</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="#local-6989586621679483179"><span class="hs-identifier hs-type">k</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483180"><span class="hs-identifier hs-type">a</span></a></span></span></span><span>
+</span><span id="line-26"></span><span id="aggregateInOrder"><span class="annot"><span class="annottext">aggregateInOrder :: forall k a. Ord k =&gt; Map k (Signature a) -&gt; [k] -&gt; MultiSignature a
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#aggregateInOrder"><span class="hs-identifier hs-var hs-var">aggregateInOrder</span></a></span></span><span> </span><span id="local-6989586621679483517"><span class="annot"><span class="annottext">Map k (Signature a)
+</span><a href="#local-6989586621679483517"><span class="hs-identifier hs-var">signatures</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[Signature a] -&gt; MultiSignature a
+forall a. [Signature a] -&gt; MultiSignature a
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#HydraMultiSignature"><span class="hs-identifier hs-var">HydraMultiSignature</span></a></span><span> </span><span class="annot"><span class="annottext">([Signature a] -&gt; MultiSignature a)
+-&gt; ([k] -&gt; [Signature a]) -&gt; [k] -&gt; MultiSignature a
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">(k -&gt; [Signature a] -&gt; [Signature a])
+-&gt; [Signature a] -&gt; [k] -&gt; [Signature a]
+forall a b. (a -&gt; b -&gt; b) -&gt; b -&gt; [a] -&gt; b
+forall (t :: * -&gt; *) a b.
+Foldable t =&gt;
+(a -&gt; b -&gt; b) -&gt; b -&gt; t a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#foldr"><span class="hs-identifier hs-var">foldr</span></a></span><span> </span><span class="annot"><span class="annottext">k -&gt; [Signature a] -&gt; [Signature a]
+</span><a href="#local-6989586621679483520"><span class="hs-identifier hs-var">appendSignature</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
+</span><span id="line-27"></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-28"></span><span>  </span><span id="local-6989586621679483520"><span class="annot"><span class="annottext">appendSignature :: k -&gt; [Signature a] -&gt; [Signature a]
+</span><a href="#local-6989586621679483520"><span class="hs-identifier hs-var hs-var">appendSignature</span></a></span></span><span> </span><span id="local-6989586621679483521"><span class="annot"><span class="annottext">k
+</span><a href="#local-6989586621679483521"><span class="hs-identifier hs-var">k</span></a></span></span><span> </span><span id="local-6989586621679483522"><span class="annot"><span class="annottext">[Signature a]
+</span><a href="#local-6989586621679483522"><span class="hs-identifier hs-var">sigs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-29"></span><span>    </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">k -&gt; Map k (Signature a) -&gt; Maybe (Signature a)
+forall k a. Ord k =&gt; k -&gt; Map k a -&gt; Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#lookup"><span class="hs-identifier hs-var">Map.lookup</span></a></span><span> </span><span class="annot"><span class="annottext">k
+</span><a href="#local-6989586621679483521"><span class="hs-identifier hs-var">k</span></a></span><span> </span><span class="annot"><span class="annottext">Map k (Signature a)
+</span><a href="#local-6989586621679483517"><span class="hs-identifier hs-var">signatures</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-30"></span><span>      </span><span class="annot"><span class="annottext">Maybe (Signature a)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">[Signature a]
+</span><a href="#local-6989586621679483522"><span class="hs-identifier hs-var">sigs</span></a></span><span>
+</span><span id="line-31"></span><span>      </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679483524"><span class="annot"><span class="annottext">Signature a
+</span><a href="#local-6989586621679483524"><span class="hs-identifier hs-var">sig</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Signature a
+</span><a href="#local-6989586621679483524"><span class="hs-identifier hs-var">sig</span></a></span><span> </span><span class="annot"><span class="annottext">Signature a -&gt; [Signature a] -&gt; [Signature a]
+forall a. a -&gt; [a] -&gt; [a]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-var">:</span></a></span><span> </span><span class="annot"><span class="annottext">[Signature a]
+</span><a href="#local-6989586621679483522"><span class="hs-identifier hs-var">sigs</span></a></span><span>
+</span><span id="line-32"></span><span>
+</span><span id="line-33"></span><span class="hs-keyword">data</span><span> </span><span id="VerificationError"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#VerificationError"><span class="hs-identifier hs-var">VerificationError</span></a></span></span><span>
+</span><span id="line-34"></span><span>  </span><span class="hs-glyph">=</span><span> </span><span id="InvalidSignatures"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#InvalidSignatures"><span class="hs-identifier hs-var">InvalidSignatures</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#NonEmpty"><span class="hs-identifier hs-type">NonEmpty</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier hs-type">HydraKey</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-35"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span id="SignatureCountMismatch"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#SignatureCountMismatch"><span class="hs-identifier hs-var">SignatureCountMismatch</span></a></span></span><span>
+</span><span id="line-36"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679483528"><span id="local-6989586621679483533"><span class="annot"><span class="annottext">VerificationError -&gt; VerificationError -&gt; Bool
+(VerificationError -&gt; VerificationError -&gt; Bool)
+-&gt; (VerificationError -&gt; VerificationError -&gt; Bool)
+-&gt; Eq VerificationError
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: VerificationError -&gt; VerificationError -&gt; Bool
+== :: VerificationError -&gt; VerificationError -&gt; Bool
+$c/= :: VerificationError -&gt; VerificationError -&gt; Bool
+/= :: VerificationError -&gt; VerificationError -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483538"><span id="local-6989586621679483544"><span id="local-6989586621679483548"><span class="annot"><span class="annottext">Int -&gt; VerificationError -&gt; ShowS
+[VerificationError] -&gt; ShowS
+VerificationError -&gt; String
+(Int -&gt; VerificationError -&gt; ShowS)
+-&gt; (VerificationError -&gt; String)
+-&gt; ([VerificationError] -&gt; ShowS)
+-&gt; Show VerificationError
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; VerificationError -&gt; ShowS
+showsPrec :: Int -&gt; VerificationError -&gt; ShowS
+$cshow :: VerificationError -&gt; String
+show :: VerificationError -&gt; String
+$cshowList :: [VerificationError] -&gt; ShowS
+showList :: [VerificationError] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483552"><span id="local-6989586621679483554"><span class="annot"><span class="annottext">(forall x. VerificationError -&gt; Rep VerificationError x)
+-&gt; (forall x. Rep VerificationError x -&gt; VerificationError)
+-&gt; Generic VerificationError
+forall x. Rep VerificationError x -&gt; VerificationError
+forall x. VerificationError -&gt; Rep VerificationError x
+forall a.
+(forall x. a -&gt; Rep a x) -&gt; (forall x. Rep a x -&gt; a) -&gt; Generic a
+$cfrom :: forall x. VerificationError -&gt; Rep VerificationError x
+from :: forall x. VerificationError -&gt; Rep VerificationError x
+$cto :: forall x. Rep VerificationError x -&gt; VerificationError
+to :: forall x. Rep VerificationError x -&gt; VerificationError
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-37"></span><span>
+</span><span id="line-38"></span><span id="local-6989586621679483197"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#verifyMultiSignature"><span class="hs-identifier hs-type">verifyMultiSignature</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-39"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">SignableRepresentation</span></span><span> </span><span class="annot"><a href="#local-6989586621679483197"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-40"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier hs-type">HydraKey</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-41"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483197"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-42"></span><span>  </span><span class="annot"><a href="#local-6989586621679483197"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-43"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#VerificationError"><span class="hs-identifier hs-type">VerificationError</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
+</span><span id="line-44"></span><span id="verifyMultiSignature"><span class="annot"><span class="annottext">verifyMultiSignature :: forall a.
+SignableRepresentation a =&gt;
+[VerificationKey HydraKey]
+-&gt; MultiSignature a -&gt; a -&gt; Either VerificationError ()
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#verifyMultiSignature"><span class="hs-identifier hs-var hs-var">verifyMultiSignature</span></a></span></span><span> </span><span id="local-6989586621679483559"><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483559"><span class="hs-identifier hs-var">vks</span></a></span></span><span> </span><span id="local-6989586621679483560"><span class="annot"><span class="annottext">MultiSignature a
+</span><a href="#local-6989586621679483560"><span class="hs-identifier hs-var">multisig</span></a></span></span><span> </span><span id="local-6989586621679483561"><span class="annot"><span class="annottext">a
+</span><a href="#local-6989586621679483561"><span class="hs-identifier hs-var">a</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-45"></span><span>  </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+-&gt; MultiSignature a -&gt; ByteString -&gt; Either VerificationError ()
+forall a.
+[VerificationKey HydraKey]
+-&gt; MultiSignature a -&gt; ByteString -&gt; Either VerificationError ()
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#verifyMultiSignatureBytes"><span class="hs-identifier hs-var">verifyMultiSignatureBytes</span></a></span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483559"><span class="hs-identifier hs-var">vks</span></a></span><span> </span><span class="annot"><span class="annottext">MultiSignature a
+</span><a href="#local-6989586621679483560"><span class="hs-identifier hs-var">multisig</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">a -&gt; ByteString
+forall a. SignableRepresentation a =&gt; a -&gt; ByteString
+</span><span class="hs-identifier hs-var">getSignableRepresentation</span></span><span> </span><span class="annot"><span class="annottext">a
+</span><a href="#local-6989586621679483561"><span class="hs-identifier hs-var">a</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-46"></span><span>
+</span><span id="line-47"></span><span id="local-6989586621679483201"><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#verifyMultiSignatureBytes"><span class="hs-identifier hs-type">verifyMultiSignatureBytes</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-48"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier hs-type">HydraKey</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-49"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#MultiSignature"><span class="hs-identifier hs-type">MultiSignature</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679483201"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-50"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-51"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#VerificationError"><span class="hs-identifier hs-type">VerificationError</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
+</span><span id="line-52"></span><span id="verifyMultiSignatureBytes"><span class="annot"><span class="annottext">verifyMultiSignatureBytes :: forall a.
+[VerificationKey HydraKey]
+-&gt; MultiSignature a -&gt; ByteString -&gt; Either VerificationError ()
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#verifyMultiSignatureBytes"><span class="hs-identifier hs-var hs-var">verifyMultiSignatureBytes</span></a></span></span><span> </span><span id="local-6989586621679483567"><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483567"><span class="hs-identifier hs-var">vks</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.MultiSignature.html#HydraMultiSignature"><span class="hs-identifier hs-type">HydraMultiSignature</span></a></span><span class="hs-special">{</span><span id="local-6989586621679483568"><span class="annot"><span class="annottext">[Signature a]
+$sel:multiSignature:HydraMultiSignature :: forall a. MultiSignature a -&gt; [Signature a]
+multiSignature :: [Signature a]
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#%24sel%3AmultiSignature%3AHydraMultiSignature"><span class="hs-identifier hs-var hs-var">multiSignature</span></a></span></span><span class="hs-special">}</span><span> </span><span id="local-6989586621679483569"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679483569"><span class="hs-identifier hs-var">bs</span></a></span></span><span>
+</span><span id="line-53"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483567"><span class="hs-identifier hs-var">vks</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+forall a. Eq a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">[Signature a] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[Signature a]
+</span><a href="#local-6989586621679483568"><span class="hs-identifier hs-var">multiSignature</span></a></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-54"></span><span>      </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679483571"><span class="annot"><span class="annottext">failures :: [VerificationKey HydraKey]
+</span><a href="#local-6989586621679483571"><span class="hs-identifier hs-var hs-var">failures</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679483572"><span class="hs-identifier hs-var">vk</span></a></span><span> </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span id="local-6989586621679483572"><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679483572"><span class="hs-identifier hs-var">vk</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679483573"><span class="annot"><span class="annottext">Signature a
+</span><a href="#local-6989586621679483573"><span class="hs-keyword hs-var">signature</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+-&gt; [Signature a] -&gt; [(VerificationKey HydraKey, Signature a)]
+forall a b. [a] -&gt; [b] -&gt; [(a, b)]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#zip"><span class="hs-identifier hs-var">zip</span></a></span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483567"><span class="hs-identifier hs-var">vks</span></a></span><span> </span><span class="annot"><span class="annottext">[Signature a]
+</span><a href="#local-6989586621679483568"><span class="hs-identifier hs-var">multiSignature</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#not"><span class="hs-identifier hs-var">not</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">VerificationKey HydraKey -&gt; Signature a -&gt; ByteString -&gt; Bool
+forall a.
+VerificationKey HydraKey -&gt; Signature a -&gt; ByteString -&gt; Bool
+</span><a href="Hydra.Tx.Crypto.Signature.html#verifyBytes"><span class="hs-identifier hs-var">verifyBytes</span></a></span><span> </span><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679483572"><span class="hs-identifier hs-var">vk</span></a></span><span> </span><span class="annot"><span class="annottext">Signature a
+</span><a href="#local-6989586621679483573"><span class="hs-keyword hs-var">signature</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679483569"><span class="hs-identifier hs-var">bs</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><span id="line-55"></span><span>       </span><span class="hs-keyword">in</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483571"><span class="hs-identifier hs-var">failures</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-56"></span><span>            </span><span class="hs-special">[</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">() -&gt; Either VerificationError ()
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-57"></span><span>            </span><span id="local-6989586621679483575"><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679483575"><span class="hs-identifier hs-var">failed</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-type">:</span></a></span><span> </span><span id="local-6989586621679483576"><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483576"><span class="hs-identifier hs-var">rest</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">VerificationError -&gt; Either VerificationError ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(VerificationError -&gt; Either VerificationError ())
+-&gt; VerificationError -&gt; Either VerificationError ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">NonEmpty (VerificationKey HydraKey) -&gt; VerificationError
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#InvalidSignatures"><span class="hs-identifier hs-var">InvalidSignatures</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679483575"><span class="hs-identifier hs-var">failed</span></a></span><span> </span><span class="annot"><span class="annottext">VerificationKey HydraKey
+-&gt; [VerificationKey HydraKey]
+-&gt; NonEmpty (VerificationKey HydraKey)
+forall a. a -&gt; [a] -&gt; NonEmpty a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3A%7C"><span class="hs-operator hs-var">:|</span></a></span><span> </span><span class="annot"><span class="annottext">[VerificationKey HydraKey]
+</span><a href="#local-6989586621679483576"><span class="hs-identifier hs-var">rest</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-58"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#otherwise"><span class="hs-identifier hs-var">otherwise</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">VerificationError -&gt; Either VerificationError ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">VerificationError
+</span><a href="Hydra.Tx.Crypto.MultiSignature.html#SignatureCountMismatch"><span class="hs-identifier hs-var">SignatureCountMismatch</span></a></span><span>
+</span><span id="line-59"></span></pre></body></html>

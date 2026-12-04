@@ -1,0 +1,139 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Tx.Party.Types</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-4"></span><span>
+</span><span id="line-5"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Data.Aeson</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">FromJSONKey</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">ToJSONKey</span></span><span class="hs-special">)</span><span>
+</span><span id="line-6"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.html"><span class="hs-identifier">Hydra.Tx.Crypto</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier">HydraKey</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">VerificationKey</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">verificationKeyHash</span></span><span class="hs-special">)</span><span>
+</span><span id="line-7"></span><span>
+</span><span id="line-8"></span><span class="annot"><span class="hs-comment">-- | Identifies a party in a Hydra head by its 'VerificationKey'.</span></span><span>
+</span><span id="line-9"></span><span class="hs-keyword">newtype</span><span> </span><span id="Party"><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-var">Party</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="Party"><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-var">Party</span></a></span></span><span> </span><span class="hs-special">{</span><span id="%24sel%3Avkey%3AParty"><span class="annot"><span class="annottext">Party -&gt; VerificationKey HydraKey
+</span><a href="Hydra.Tx.Party.Types.html#%24sel%3Avkey%3AParty"><span class="hs-identifier hs-var hs-var">vkey</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Crypto.Signature.html#HydraKey"><span class="hs-identifier hs-type">HydraKey</span></a></span><span class="hs-special">}</span><span>
+</span><span id="line-10"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679486400"><span id="local-6989586621679486404"><span class="annot"><span class="annottext">Party -&gt; Party -&gt; Bool
+(Party -&gt; Party -&gt; Bool) -&gt; (Party -&gt; Party -&gt; Bool) -&gt; Eq Party
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: Party -&gt; Party -&gt; Bool
+== :: Party -&gt; Party -&gt; Bool
+$c/= :: Party -&gt; Party -&gt; Bool
+/= :: Party -&gt; Party -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679486409"><span id="local-6989586621679486415"><span id="local-6989586621679486419"><span class="annot"><span class="annottext">Int -&gt; Party -&gt; ShowS
+[Party] -&gt; ShowS
+Party -&gt; String
+(Int -&gt; Party -&gt; ShowS)
+-&gt; (Party -&gt; String) -&gt; ([Party] -&gt; ShowS) -&gt; Show Party
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; Party -&gt; ShowS
+showsPrec :: Int -&gt; Party -&gt; ShowS
+$cshow :: Party -&gt; String
+show :: Party -&gt; String
+$cshowList :: [Party] -&gt; ShowS
+showList :: [Party] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679486423"><span id="local-6989586621679486425"><span class="annot"><span class="annottext">(forall x. Party -&gt; Rep Party x)
+-&gt; (forall x. Rep Party x -&gt; Party) -&gt; Generic Party
+forall x. Rep Party x -&gt; Party
+forall x. Party -&gt; Rep Party x
+forall a.
+(forall x. a -&gt; Rep a x) -&gt; (forall x. Rep a x -&gt; a) -&gt; Generic a
+$cfrom :: forall x. Party -&gt; Rep Party x
+from :: forall x. Party -&gt; Rep Party x
+$cto :: forall x. Rep Party x -&gt; Party
+to :: forall x. Rep Party x -&gt; Party
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-11"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679486429"><span id="local-6989586621679486436"><span id="local-6989586621679486439"><span id="local-6989586621679486442"><span id="local-6989586621679486445"><span class="annot"><span class="annottext">[Party] -&gt; Value
+[Party] -&gt; Encoding
+Party -&gt; Bool
+Party -&gt; Value
+Party -&gt; Encoding
+(Party -&gt; Value)
+-&gt; (Party -&gt; Encoding)
+-&gt; ([Party] -&gt; Value)
+-&gt; ([Party] -&gt; Encoding)
+-&gt; (Party -&gt; Bool)
+-&gt; ToJSON Party
+forall a.
+(a -&gt; Value)
+-&gt; (a -&gt; Encoding)
+-&gt; ([a] -&gt; Value)
+-&gt; ([a] -&gt; Encoding)
+-&gt; (a -&gt; Bool)
+-&gt; ToJSON a
+$ctoJSON :: Party -&gt; Value
+toJSON :: Party -&gt; Value
+$ctoEncoding :: Party -&gt; Encoding
+toEncoding :: Party -&gt; Encoding
+$ctoJSONList :: [Party] -&gt; Value
+toJSONList :: [Party] -&gt; Value
+$ctoEncodingList :: [Party] -&gt; Encoding
+toEncodingList :: [Party] -&gt; Encoding
+$comitField :: Party -&gt; Bool
+omitField :: Party -&gt; Bool
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679486520"><span id="local-6989586621679486527"><span id="local-6989586621679486530"><span class="annot"><span class="annottext">Maybe Party
+Value -&gt; Parser [Party]
+Value -&gt; Parser Party
+(Value -&gt; Parser Party)
+-&gt; (Value -&gt; Parser [Party]) -&gt; Maybe Party -&gt; FromJSON Party
+forall a.
+(Value -&gt; Parser a)
+-&gt; (Value -&gt; Parser [a]) -&gt; Maybe a -&gt; FromJSON a
+$cparseJSON :: Value -&gt; Parser Party
+parseJSON :: Value -&gt; Parser Party
+$cparseJSONList :: Value -&gt; Parser [Party]
+parseJSONList :: Value -&gt; Parser [Party]
+$comittedField :: Maybe Party
+omittedField :: Maybe Party
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-12"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679486586"><span id="local-6989586621679486591"><span class="annot"><span class="annottext">ToJSONKeyFunction [Party]
+ToJSONKeyFunction Party
+ToJSONKeyFunction Party
+-&gt; ToJSONKeyFunction [Party] -&gt; ToJSONKey Party
+forall a.
+ToJSONKeyFunction a -&gt; ToJSONKeyFunction [a] -&gt; ToJSONKey a
+$ctoJSONKey :: ToJSONKeyFunction Party
+toJSONKey :: ToJSONKeyFunction Party
+$ctoJSONKeyList :: ToJSONKeyFunction [Party]
+toJSONKeyList :: ToJSONKeyFunction [Party]
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">ToJSONKey</span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679486597"><span id="local-6989586621679486602"><span class="annot"><span class="annottext">FromJSONKeyFunction [Party]
+FromJSONKeyFunction Party
+FromJSONKeyFunction Party
+-&gt; FromJSONKeyFunction [Party] -&gt; FromJSONKey Party
+forall a.
+FromJSONKeyFunction a -&gt; FromJSONKeyFunction [a] -&gt; FromJSONKey a
+$cfromJSONKey :: FromJSONKeyFunction Party
+fromJSONKey :: FromJSONKeyFunction Party
+$cfromJSONKeyList :: FromJSONKeyFunction [Party]
+fromJSONKeyList :: FromJSONKeyFunction [Party]
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">FromJSONKey</span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-13"></span><span>
+</span><span id="line-14"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679486610"><span id="local-6989586621679486614"><span id="local-6989586621679486618"><span id="local-6989586621679486621"><span id="local-6989586621679486624"><span id="local-6989586621679486627"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-type">Ord</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-type">Party</span></a></span></span></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-15"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-type">Party</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">$sel:vkey:Party :: Party -&gt; VerificationKey HydraKey
+</span><a href="Hydra.Tx.Party.Types.html#%24sel%3Avkey%3AParty"><span class="hs-identifier hs-var">vkey</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="local-6989586621679486635"><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679486635"><span class="hs-identifier hs-var">a</span></a></span></span><span class="hs-special">}</span><span> </span><span id="local-6989586621679486636"><span class="annot"><span class="annottext">&lt;= :: Party -&gt; Party -&gt; Bool
+</span><a href="#local-6989586621679486636"><span class="hs-operator hs-var hs-var hs-var hs-var">&lt;=</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-type">Party</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">$sel:vkey:Party :: Party -&gt; VerificationKey HydraKey
+</span><a href="Hydra.Tx.Party.Types.html#%24sel%3Avkey%3AParty"><span class="hs-identifier hs-var">vkey</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="local-6989586621679486638"><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679486638"><span class="hs-identifier hs-var">b</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-16"></span><span>    </span><span class="annot"><span class="annottext">VerificationKey HydraKey -&gt; Hash HydraKey
+forall keyrole.
+Key keyrole =&gt;
+VerificationKey keyrole -&gt; Hash keyrole
+</span><span class="hs-identifier hs-var">verificationKeyHash</span></span><span> </span><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679486635"><span class="hs-identifier hs-var">a</span></a></span><span> </span><span class="annot"><span class="annottext">Hash HydraKey -&gt; Hash HydraKey -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3C%3D"><span class="hs-operator hs-var">&lt;=</span></a></span><span> </span><span class="annot"><span class="annottext">VerificationKey HydraKey -&gt; Hash HydraKey
+forall keyrole.
+Key keyrole =&gt;
+VerificationKey keyrole -&gt; Hash keyrole
+</span><span class="hs-identifier hs-var">verificationKeyHash</span></span><span> </span><span class="annot"><span class="annottext">VerificationKey HydraKey
+</span><a href="#local-6989586621679486638"><span class="hs-identifier hs-var">b</span></a></span><span>
+</span><span id="line-17"></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679486643"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-type">Party</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-19"></span><span>  </span><span id="local-6989586621679486660"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s Party
+</span><a href="#local-6989586621679486660"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s Party
+forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
+</span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
+</span><span id="line-20"></span><span>
+</span><span id="line-21"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679486667"><span id="local-6989586621679486671"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Tx.Party.Types.html#Party"><span class="hs-identifier hs-type">Party</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-22"></span><span>  </span><span id="local-6989586621679486687"><span class="annot"><span class="annottext">toCBOR :: Party -&gt; Encoding
+</span><a href="#local-6989586621679486687"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Party -&gt; Encoding
+forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
+</span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
+</span><span id="line-23"></span></pre></body></html>

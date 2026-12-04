@@ -4,7 +4,7 @@
 
 -- | The Hydra node
 @package hydra-node:tests
-@version 2.4.2
+@version 2.5.0
 
 module Hydra.API.ClientInputSpec
 spec :: Spec
@@ -69,27 +69,27 @@ instance Cardano.Binary.ToCBOR.ToCBOR Hydra.CBORSpec.GenericCBORNewtype
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.CBORSpec.GenericCBORNewtype
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.CBORSpec.GenericCBORSum
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.CBORSpec.GenericCBORSum
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.ClientMessage Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ClientMessage.ClientMessage Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.TimedServerOutput Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.InvalidInput
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.HeadStatus
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.FanoutProgressMode
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.API.ServerOutput.NetworkInfo
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ServerOutput.DecommitInvalidReason Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.API.ClientMessage.DecommitInvalidReason Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Tx.Snapshot.ConfirmedSnapshot Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.PostChainTx Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.OnChainTx Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.PostTxError Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.ChainEvent Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.PostChainTx Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.OnChainTx Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.PostTxError Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Chain.Types.ChainEvent Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.HeadState Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.SeenSnapshot Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.State.FanoutMode Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Node.State.NodeState Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Node.State.SyncedStatus
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.StallReason
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Node.State.DepositStatus
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.Node.State.Deposit Hydra.Cardano.Api.Tx)
-instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Connectivity
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Types.StallReason
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.HeadLogic.Deposit.DepositStatus
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Deposit.Deposit Hydra.Cardano.Api.Tx)
+instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.Types.Connectivity
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary Hydra.Network.WhichEtcd
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Error.RequirementFailure Hydra.Cardano.Api.Tx)
 instance Test.QuickCheck.Arbitrary.ADT.ToADTArbitrary (Hydra.HeadLogic.Error.SideLoadRequirementFailure Hydra.Cardano.Api.Tx)
@@ -185,6 +185,15 @@ genRollbackBlocks :: [TestBlock] -> Gen (ChainPoint, [TestBlock])
 --   levels of rollback.
 genSequenceOfObservableBlocks :: Gen (ChainContext, ChainStateAt, [TestBlock])
 
+-- | A one-second-slot chain at time 1000, matching the script evaluator's
+--   clock.
+incrementTimeHandle :: TimeHandle
+genIncrementToPost :: ContestationPeriod -> UTCTime -> Gen (ChainContext, UTxO, PostChainTx Tx, HeadId)
+
+-- | A devnet clock at time 1000 with 0.1-second slots.
+subsecondIncrementTimeHandle :: TimeHandle
+shouldEvaluateScripts :: Either EvaluationError EvaluationReport -> Expectation
+
 module Hydra.Chain.Direct.ScriptRegistrySpec
 spec :: Spec
 
@@ -214,10 +223,10 @@ propIsSubsetOf :: (Show a, Ord a) => Set a -> Set a -> Property
 --   examples.
 propIsSubmapOf :: (Show k, Show v, Ord k, Eq v) => Map k v -> Map k v -> Property
 genBlueprintTxWithUTxO :: Gen (UTxO, Tx)
-genMetadata :: Gen TxMetadataInEra
+genMetadata :: Gen TxMetadata
 getAuxMetadata :: Tx -> Map Word64 Metadatum
 prop_interestingBlueprintTx :: Property
-txInsTotalValue :: UTxO -> TxBodyContent build -> Value
+txInsTotalValue :: UTxO -> [TxIn] -> Value
 
 module Hydra.Chain.Direct.WalletSpec
 spec :: Spec
@@ -229,6 +238,7 @@ prop_wellSuitedGenerators :: Property
 prop_reducesWhenNotOurs :: Property
 prop_seenInputsAreConsumed :: Property
 prop_setsMinUTxOValue :: Property
+prop_rejectsBelowMinUTxOChange :: Property
 prop_balanceTransaction :: Property
 hasLowFees :: PParams LedgerEra -> Tx TopTx LedgerEra -> Property
 isBalanced :: Map TxIn TxOut -> Tx TopTx LedgerEra -> Tx TopTx LedgerEra -> Property
@@ -239,8 +249,18 @@ prop_picksLargestUTxOToPayTheFees :: Property
 --   The generator is geared towards certain use-cases,
 genTxsSpending :: Map TxIn TxOut -> Gen [Tx TopTx LedgerEra]
 genUTxO :: Gen (Map TxIn TxOut)
+
+-- | A wallet with ada-only fuel alongside arbitrary outputs, including
+--   tokens.
+genFuelUTxO :: Gen (Map TxIn TxOut)
 genOutputsForInputs :: Tx TopTx LedgerEra -> Gen (Map TxIn TxOut)
 genLedgerTx :: Gen (Tx TopTx LedgerEra)
+mixedWalletUTxO :: Map TxIn TxOut
+smallAdaInput :: TxIn
+largeAdaInput :: TxIn
+tokenInput :: TxIn
+fuelPParams :: PParams LedgerEra
+newFuelWallet :: Map TxIn TxOut -> IO (TinyWallet IO)
 allTxIns :: [Tx TopTx LedgerEra] -> Set TxIn
 allTxOuts :: [Tx TopTx LedgerEra] -> [TxOut]
 isOurs :: Map TxIn TxOut -> Address -> Bool
@@ -317,10 +337,13 @@ parseRunOptions :: [String] -> IO RunOptions
 withYaml :: String -> (FilePath -> FilePath -> IO a) -> IO a
 
 
--- | Tests for the AWS S3 example event source and sink.
-module Hydra.Events.S3Spec
+-- | Tests for the <a>EventSource</a> and <a>EventSink</a> implementation
+--   in <a>SQLite</a>.
+module Hydra.Events.SQLiteBasedSpec
 spec :: Spec
-genContinuousEvents :: Gen [EventId]
+genContinuousEvents :: Gen [StateEvent SimpleTx]
+mkContinuousEvents :: [StateChanged tx] -> [UTCTime] -> [StateEvent tx]
+withEventSourceAndSink :: (EventSource (StateEvent SimpleTx) IO -> EventSink (StateEvent SimpleTx) IO -> IO b) -> IO b
 
 
 -- | Tests for the UDP example event sink.
@@ -337,6 +360,27 @@ spec :: Spec
 --   fails with EHOSTUNREACH on macOS.
 withUDPServerSocket :: (ListenSocket -> PortNumber -> IO a) -> IO a
 
+module Hydra.HeadLogic.CapacitySpec
+spec :: Spec
+
+module Hydra.HeadLogic.CoordinatedSpec
+spec :: Spec
+
+module Hydra.HeadLogic.DepositSpec
+spec :: Spec
+
+module Hydra.HeadLogic.IncrementalWorkflowSpec
+spec :: Spec
+
+module Hydra.HeadLogic.InputWorkflowSpec
+spec :: Spec
+
+module Hydra.HeadLogic.InterpreterSpec
+spec :: Spec
+
+module Hydra.HeadLogic.MachineSpec
+spec :: Spec
+
 
 -- | Golden and roundtrip tests for the persisted event format
 --   (<a>StateEvent</a> and its <a>StateChanged</a> payload).
@@ -346,6 +390,21 @@ withUDPServerSocket :: (ListenSocket -> PortNumber -> IO a) -> IO a
 --   JSON: a change here means older event logs may fail to load and must
 --   be treated as a **breaking** change to persistence.
 module Hydra.HeadLogic.OutcomeSpec
+spec :: Spec
+
+module Hydra.HeadLogic.RulesSpec
+spec :: Spec
+
+module Hydra.HeadLogic.SnapshotDecommitSpec
+spec :: Spec
+
+module Hydra.HeadLogic.SnapshotOwnerSpec
+spec :: Spec
+
+module Hydra.HeadLogic.SnapshotProgramSpec
+spec :: Spec
+
+module Hydra.HeadLogic.WorkflowSpec
 spec :: Spec
 
 
@@ -366,6 +425,9 @@ spec :: Spec
 prop_validateCorrectTransactions :: Property
 shrinkSequence :: [SimpleTx] -> [[SimpleTx]]
 genSequenceOfValidTransactions :: UTxOType SimpleTx -> Gen [SimpleTx]
+
+module Hydra.Logging.AccountingSpec
+spec :: Spec
 
 module Hydra.LoggingSpec
 spec :: Spec
@@ -420,7 +482,7 @@ instance GHC.Classes.Eq Hydra.Model.Payment.Payment
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Model.Payment.Payment
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Model.Payment.Payment
 instance GHC.Show.Show Hydra.Model.Payment.Payment
-instance Hydra.Tx.IsTx.IsTx Hydra.Model.Payment.Payment
+instance Hydra.Tx.IsTx.Core.IsTx Hydra.Model.Payment.Payment
 instance GHC.Show.Show Hydra.Model.Payment.CardanoSigningKey
 instance GHC.Classes.Eq Hydra.Model.Payment.CardanoSigningKey
 instance GHC.Classes.Ord Hydra.Model.Payment.CardanoSigningKey
@@ -436,6 +498,7 @@ instance Cardano.Binary.FromCBOR.FromCBOR Cardano.Api.Value.Internal.Value
 
 module Hydra.Network.EtcdBinarySpec
 spec :: Spec
+busyExecutableSpec :: Spec
 
 module Hydra.NetworkVersionsSpec
 spec :: Spec
@@ -552,12 +615,6 @@ waitEq :: (HasCallStack, Eq a, Show a) => IO a -> NominalDiffTime -> a -> IO ()
 -- | Wait up to some time for a function to return a value that satisfies
 --   given predicate.
 waitMatch :: (HasCallStack, Show a) => IO a -> NominalDiffTime -> (a -> Maybe b) -> IO b
-
--- | Create a tracer that captures all messages and a function to retrieve
---   all traces captured. XXX: This is duplicated in MithrilSpec in
---   hydra-cluster, but can't (easily) be moved to the Test Prelude because
---   of the dependency on Control.Tracer.JSON.
-captureTracer :: Text -> IO (Tracer IO a, IO [Envelope a])
 
 -- | Check a UTxO for thunks, descending via constructors so that GADT
 --   dictionary fields (e.g. the Eq/Show context stored inside
@@ -761,9 +818,8 @@ reqDecDepositedUTxO :: UTxOType SimpleTx
 -- | An open state whose
 --   <a>$sel:currentDepositTxId:CoordinatedHeadState</a> is set, with the
 --   deposit registered at the given status. <a>Nothing</a> registers no
---   deposit at all, modelling one that has already been recovered:
---   <a>DepositRecovered</a> deletes the map entry but leaves
---   <a>$sel:currentDepositTxId:CoordinatedHeadState</a> pointing at it.
+--   deposit, modelling a checkpoint with a stale selection after recovery.
+--   Normal recovery also clears the selection.
 reqDecStateWith :: [Party] -> Maybe DepositStatus -> NodeState SimpleTx
 inOpenState' :: [Party] -> CoordinatedHeadState SimpleTx -> NodeState SimpleTx
 inClosedState :: [Party] -> NodeState SimpleTx
@@ -1017,9 +1073,20 @@ instance Data.EventSource.HasEventId Hydra.Events.RotationSpec.TrivialEvent
 
 module Hydra.Logging.MonitoringSpec
 spec :: Spec
+withTestMonitoring :: (Int -> Tracer IO (HydraLog SimpleTx) -> IO a) -> IO a
+
+-- | Occupy the exact IPv4 loopback address used by the test above. Unlike
+--   a wildcard listener, this must conflict on both Linux and macOS.
+withOccupiedMonitoringPort :: (PortNumber -> IO a) -> IO a
 
 -- | The metrics <a>withMonitoring</a> always registers.
 protocolMetrics :: [Text]
+
+-- | Canonical names corresponding to the six compatibility aliases above.
+canonicalAliases :: [Text]
+
+-- | The additions approved for the public metrics interface.
+additionalMetrics :: [Text]
 
 -- | Registered only when the RTS collects statistics, see
 --   <tt>registerRtsMetrics</tt>.
@@ -1034,15 +1101,30 @@ rtsMetrics :: [Text]
 --   and the old name is a prefix of the new one.
 scrapedMetricNames :: Text -> [Text]
 
--- | <a>withMonitoring</a> forks its server and returns immediately, so a
---   scrape can arrive before the socket is listening.
+-- | Retry transient HTTP errors while scraping test endpoints. A scrape
+--   can arrive before the socket is listening.
 scrapeMetrics :: Int -> IO Text
 
 module Hydra.HeadLogicSnapshotSpec
 spec :: Spec
-prop_singleMemberHeadAlwaysSnapshotOnReqTx :: ConfirmedSnapshot SimpleTx -> Property
+prop_singleMemberHeadSnapshotOnReqTx :: SnapshotNumber -> SnapshotVersion -> UTxOType SimpleTx -> Property
 prop_thereIsAlwaysALeader :: Property
 testSnapshot :: forall tx. IsTx tx => SnapshotNumber -> SnapshotVersion -> [tx] -> UTxOType tx -> Snapshot tx
+
+module Hydra.HeadLogic.ReplaySpec
+spec :: Spec
+
+module Hydra.HeadLogic.ProgramSpec
+spec :: Spec
+
+module Hydra.HeadLogic.OperationWorkflowSpec
+spec :: Spec
+
+module Hydra.HeadLogic.LifecycleSpec
+spec :: Spec
+
+module Hydra.HeadLogic.CommitPhaseSpec
+spec :: Spec
 
 module Hydra.API.ServerSpec
 spec :: Spec
@@ -1134,7 +1216,16 @@ waitForValue :: HasCallStack => PortNumber -> (Value -> Maybe ()) -> IO ()
 --   predicate.
 waitMatch :: HasCallStack => Natural -> Connection -> (Value -> Maybe a) -> IO a
 shouldSatisfyAll :: forall a. HasCallStack => Show a => [a] -> [a -> Bool] -> Expectation
-genStateEventForApi :: Gen (StateEvent SimpleTx)
+
+-- | Keep payloads small for the transport deadlines while retaining all
+--   API-visible event types. Only resize the state change: event IDs and
+--   history lengths retain their usual generators.
+genSmallStateEventForApi :: Gen (StateEvent SimpleTx)
+
+-- | Initialize the shared trusted setup before the transport deadlines
+--   start. Even an empty snapshot needs it when its accumulator hash is
+--   first encoded.
+prepareSnapshotEncoding :: IO ()
 
 
 -- | Tests for the <tt>?address=</tt> output filter applied by
@@ -1180,24 +1271,6 @@ matchCBOR :: (Eq a, Show a, FromCBOR a) => a -> MatchBody
 --   against a schema. NOTE: This raises impure exceptions, so only use it
 --   in this test suite.
 matchValidJSON :: FilePath -> SchemaSelector -> MatchBody
-
-
--- | Tests for the <a>EventSource</a> and <a>EventSink</a> implementation
---   in <a>SQLite</a>.
-module Hydra.Events.SQLiteBasedSpec
-spec :: Spec
-
--- | Create a v1 database with <tt>n</tt> JSON-encoded 'StateEvent Tx' rows
---   (as written by hydra-node versions before the CBOR switch), open it
---   (triggering the migration) and assert nothing is lost: the events load
---   back equal, and each migrated row's raw CBOR decodes to exactly the
---   event that was inserted as JSON. Uses the production event type
---   (<a>Tx</a>, the one real hydra.db files store) rather than
---   <a>SimpleTx</a>.
-migratesV1JsonToV2CBOR :: Int -> IO ()
-genContinuousEvents :: Gen [StateEvent SimpleTx]
-mkContinuousEvents :: [StateChanged tx] -> [UTCTime] -> [StateEvent tx]
-withEventSourceAndSink :: (EventSource (StateEvent SimpleTx) IO -> EventSink (StateEvent SimpleTx) IO -> IO b) -> IO b
 
 module Hydra.CryptoSpec
 spec :: Spec
@@ -1411,7 +1484,7 @@ createMockNetworkWithDelay :: (MonadAsync m, MonadDelay m) => DiffTime -> DraftH
 -- | Derive an <a>OnChainTx</a> from <a>PostChainTx</a> to simulate a
 --   "perfect" chain. NOTE: This implementation announces hard-coded
 --   contestationDeadlines. Also, all heads will have the same
---   <a>OpenState</a> and <a>OpenState</a>.
+--   <a>OnChainTx</a> and <a>OnChainTx</a>.
 toOnChainTx :: IsTx tx => UTCTime -> PostChainTx tx -> OnChainTx tx
 newDeadlineFarEnoughFromNow :: MonadTime m => m UTCTime
 nothingHappensFor :: (MonadTimer m, MonadThrow m, IsChainState tx) => TestHydraClient tx m -> NominalDiffTime -> m ()

@@ -4,7 +4,36 @@
 
 -- | Custom Hydra Prelude used across other Hydra packages.
 @package hydra-prelude
-@version 2.4.2
+@version 2.5.0
+
+module Hydra.Prelude.Core
+newtype HexBytes
+HexBytes :: ByteString -> HexBytes
+
+-- | Encode some bytes to hex-encoded text.
+--   
+--   <pre>
+--   &gt;&gt;&gt; encodeBase16 "ab"
+--   "6162"
+--   </pre>
+encodeBase16 :: ByteString -> Text
+
+-- | Decode some hex-encoded text string to raw bytes.
+--   
+--   <pre>
+--   &gt;&gt;&gt; decodeBase16 "zz" :: Maybe ByteString
+--   Nothing
+--   </pre>
+decodeBase16 :: MonadFail f => Text -> f ByteString
+
+-- | If <a>Nothing</a> use given <tt>e</tt> as <a>Left</a>. Infix version
+--   of <tt>maybeToEither</tt>.
+(?>) :: Maybe a -> e -> Either e a
+infixl 4 ?>
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Prelude.Core.HexBytes
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Prelude.Core.HexBytes
+instance Data.Aeson.Types.ToJSON.ToJSONKey Hydra.Prelude.Core.HexBytes
+instance Data.Aeson.Types.FromJSON.FromJSONKey Hydra.Prelude.Core.HexBytes
 
 module Hydra.Prelude
 
@@ -3611,7 +3640,6 @@ lift :: (MonadTrans t, Monad m) => m a -> t m a
 -- | The trivial monad transformer, which maps a monad to an equivalent
 --   monad.
 data () => IdentityT (f :: k -> Type) (a :: k)
-data () => UnicodeException
 type family OneItem x
 data () => Undefined
 Undefined :: Undefined
@@ -3636,6 +3664,7 @@ class Eq a => Hashable a
 hashWithSalt :: Hashable a => Int -> a -> Int
 type OnDecodeError = OnError Word8 Char
 type OnError a b = String -> Maybe a -> Maybe b
+data () => UnicodeException
 data () => HashMap k v
 data () => HashSet a
 pattern Exc :: Exception e => e -> SomeException
@@ -7169,8 +7198,6 @@ maybeToExceptT :: forall (m :: Type -> Type) e a. Functor m => e -> MaybeT m a -
 -- | Convert a <a>ExceptT</a> computation to <a>MaybeT</a>, discarding the
 --   value of any exception.
 exceptToMaybeT :: forall (m :: Type -> Type) e a. Functor m => ExceptT e m a -> MaybeT m a
-decodeUtf8' :: ByteString -> Either UnicodeException Text
-strictDecode :: OnDecodeError
 appliedTo :: Applicative f => f a -> f (a -> b) -> f b
 (&&^) :: Monad m => m Bool -> m Bool -> m Bool
 guardM :: MonadPlus m => m Bool -> m ()
@@ -7269,8 +7296,10 @@ putLTextLn :: MonadIO m => LText -> m ()
 putText :: MonadIO m => Text -> m ()
 putTextLn :: MonadIO m => Text -> m ()
 fromLazy :: LazyStrict l s => l -> s
+decodeUtf8' :: ByteString -> Either UnicodeException Text
 decodeUtf8With :: OnDecodeError -> ByteString -> Text
 lenientDecode :: OnDecodeError
+strictDecode :: OnDecodeError
 class MonadSTM m => MonadLabelledSTM (m :: Type -> Type)
 class (Monad m, Monad STM m) => MonadSTM (m :: Type -> Type)
 type family STM (m :: Type -> Type) = (stm :: Type -> Type) | stm -> m
@@ -7421,15 +7450,15 @@ type Except e = ExceptT e Identity
 --   
 --   <pre>
 --   &gt;&gt;&gt; encodeBase16 "ab"
---   "4142"
+--   "6162"
 --   </pre>
 encodeBase16 :: ByteString -> Text
 
 -- | Decode some hex-encoded text string to raw bytes.
 --   
 --   <pre>
---   &gt;&gt;&gt; decodeBase16 "dflkgjdjgdh"
---   Left "Not base 16"
+--   &gt;&gt;&gt; decodeBase16 "zz" :: Maybe ByteString
+--   Nothing
 --   </pre>
 decodeBase16 :: MonadFail f => Text -> f ByteString
 
