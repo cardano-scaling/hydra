@@ -31,7 +31,7 @@ attachments being available:
 
 ```shell
 mkdir -p bin
-hydra_version=2.4.2
+hydra_version=2.5.0
 nix build "github:cardano-scaling/hydra/${hydra_version}#hydra-node" --out-link hydra-node-build
 nix build "github:cardano-scaling/hydra/${hydra_version}#hydra-tui" --out-link hydra-tui-build
 ln -sfn "$PWD/hydra-node-build/bin/hydra-node" bin/hydra-node
