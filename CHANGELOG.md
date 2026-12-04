@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 As a minor extension, we also keep a semantic version for the `UNRELEASED`
 changes.
 
-## [UNRELEASED]
+## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.
   It defaults to `127.0.0.1`, so `--monitoring-port` no longer exposes metrics on
@@ -27,6 +27,7 @@ changes.
   retaining Conway era.
 
 - Internal wallet outputs bellow min ADA are now rejected on tx construction.
+  [#2957](https://github.com/cardano-scaling/hydra/pull/2957)
 
 - **BREAKING** Switched to a new trusted CRS which bumps the maximum UTxO in the snapshot
   from 4,095 to 32,767! [#2932](https://github.com/cardano-scaling/hydra/pull/2932)
@@ -49,6 +50,26 @@ changes.
   persistence. There's no migration you need to close and fan out existing
   heads and use a fresh persistence directory.
 
+- Fix a crash when constructing increments from empty deposit UTxOs.
+  [#2919](https://github.com/cardano-scaling/hydra/pull/2919)
+
+- Fix output references in decrement observations.
+  [#2920](https://github.com/cardano-scaling/hydra/pull/2920)
+
+- Add metrics for Head state and layer 1 activity.
+  [#2925](https://github.com/cardano-scaling/hydra/pull/2925)
+
+- Fix a SQLite deadlock on large event batches. Reduced startup replay work.
+  [#2929](https://github.com/cardano-scaling/hydra/pull/2929)
+
+- Improve snapshot processing and Head logic performance.
+  [#2963](https://github.com/cardano-scaling/hydra/pull/2963)
+
+- Fix wallet input selection. Fuel and Head seed inputs must contain only ada.
+  [#2966](https://github.com/cardano-scaling/hydra/pull/2966)
+
+- Add supplemental datums to transaction pretty-printing.
+  [#2971](https://github.com/cardano-scaling/hydra/pull/2971)
 
 ## [2.4.2] - 2026.10.22
 
