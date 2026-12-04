@@ -4,7 +4,7 @@
 
 -- | The Hydra node
 @package hydra-node
-@version 2.4.2
+@version 2.5.0
 
 
 -- | <a>Projection</a> module exposes the handle which is our
