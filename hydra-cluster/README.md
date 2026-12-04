@@ -51,6 +51,13 @@ to the `config/credentials/faucet.sk` on that network.
 Smoke tests can also run using _Blockfrost_ in which case there is no need to
 start `cardano-node`.
 
+Set `HYDRA_BACKEND` to match the network when running smoke tests manually.
+The network flag selects the chain, while `HYDRA_BACKEND` selects the test
+timeouts. Use `preproduction` for `--preprod` and `blockfrost` for Blockfrost.
+Without it, Hydra startup gets the local devnet's 20-second connection timeout
+instead of the mainnet's two-hour budget or the other public networks' five-minute
+budget. The GitHub workflow sets this variable from the selected network.
+
 The Hydra nodes can reference pre-existing contracts living at some well-known
 transaction or can post a new transaction to use those contracts.
 
@@ -94,12 +101,12 @@ consult our [release page](https://github.com/cardano-scaling/hydra/releases)
 where you can find pre-published Hydra scripts for different networks.
 
 ```sh
-hydra-cluster --preview --state-directory state-testnet --hydra-scripts-tx-id <tx-id>
+HYDRA_BACKEND=preview hydra-cluster --preview --state-directory state-testnet --hydra-scripts-tx-id <tx-id>
 ```
 
 > Note: If you want to do it on mainnet
 > ```sh
-> hydra-cluster --mainnet --state-directory state-mainnet --hydra-scripts-tx-id <tx-id>
+> HYDRA_BACKEND=mainnet hydra-cluster --mainnet --state-directory state-mainnet --hydra-scripts-tx-id <tx-id>
 > ```
 
 :warning: the C.I. overrides these files for mainnet. On the C.I. the
