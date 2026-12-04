@@ -10,7 +10,6 @@ import Hydra.Prelude
 import Blockfrost.Client (
   Block (..),
   BlockHash (..),
-  BlockfrostClientT,
   Genesis (..),
   Project,
   Slot (..),
@@ -24,7 +23,6 @@ import Blockfrost.Client (
   getLedgerGenesis,
   listPools,
   projectFromFile,
-  runBlockfrost,
   tryError,
   unBlockHash,
   unSlot,
@@ -59,7 +57,7 @@ import Cardano.Ledger.Plutus.CostModels (CostModels, mkCostModel, mkCostModels)
 import Cardano.Ledger.Shelley.API (ProtVer (..))
 import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
 import Control.Lens ((.~), (^.))
-import Control.Retry (RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, retrying)
+import Control.Retry (RetryAction (..), RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, retrying, retryingDynamic)
 import Data.List qualified as List
 import Data.SOP.NonEmpty (nonEmptyFromList)
 import Data.Set qualified as Set
@@ -69,6 +67,7 @@ import Hydra.Tx (ScriptRegistry, newScriptRegistry, txId)
 import Money qualified
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.HardFork.History (Bound (..), EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (..), initBound, pattern NoPerasEnabled)
+import Servant.Client (ClientEnv, runClientM)
 import System.IO.Error (userError)
 
 data BlockfrostException
@@ -169,12 +168,13 @@ runBlockfrostMWithObserver ::
   BlockfrostClientT IO a ->
   m a
 runBlockfrostMWithObserver onRateLimit policy prj action = do
+  bfEnv <- liftIO $ newBlockfrostClientEnv prj
   res <-
     retrying
       policy
       (\_ result -> pure $ isRateLimited result)
       ( \_ -> do
-          result <- liftIO $ Blockfrost.runBlockfrost prj action
+          result <- liftIO $ runBlockfrostWith bfEnv action
           when (isRateLimited result) onRateLimit
           pure result
       )
@@ -189,11 +189,74 @@ runBlockfrostMWithObserver onRateLimit policy prj action = do
     _ -> False
 
 -- | Run a Blockfrost client action, retrying when rate limited (HTTP 429)
--- using 'blockfrostRetryPolicy'. blockfrost-client does not expose the
--- Retry-After header, so the delay is blind. Gives up by throwing
+-- using 'blockfrostRetryPolicy'. Neither the API nor blockfrost-client gives a
+-- Retry-After delay, so the delay is blind. Gives up by throwing
 -- 'BlockfrostRateLimited'.
 runBlockfrostM :: (MonadIO m, MonadThrow m) => Blockfrost.Project -> BlockfrostClientT IO a -> m a
 runBlockfrostM = runBlockfrostMWith blockfrostRetryPolicy
+
+-- * Client monad
+
+-- | Client monad for the Blockfrost API, used in place of blockfrost-client's
+-- own 'Blockfrost.BlockfrostClientT'. The request functions of
+-- blockfrost-client run in either. They differ only in how a failed request is
+-- retried, see 'requestRetryAction'.
+newtype BlockfrostClientT m a = BlockfrostClientT (ExceptT Blockfrost.BlockfrostError (ReaderT BlockfrostClientEnv m) a)
+  deriving newtype (Functor, Applicative, Monad, MonadIO, MonadError Blockfrost.BlockfrostError)
+
+-- | What a 'BlockfrostClientT' action needs to send requests for one project:
+-- the HTTP client, and the blockfrost-client configuration from which its
+-- request functions read the project. The retry settings in that
+-- configuration are not used.
+data BlockfrostClientEnv = BlockfrostClientEnv ClientEnv Blockfrost.ClientConfig
+
+-- | Prepare to send requests for the given project. blockfrost-client builds
+-- a 'Blockfrost.ClientConfig' only inside its own runner, so one is taken from
+-- there.
+newBlockfrostClientEnv :: Blockfrost.Project -> IO BlockfrostClientEnv
+newBlockfrostClientEnv prj =
+  BlockfrostClientEnv
+    <$> Blockfrost.newEnvByProject prj
+    <*> (Blockfrost.runBlockfrost prj Blockfrost.getConf >>= either (throwIO . BlockfrostError . show) pure)
+
+instance MonadIO m => Blockfrost.MonadBlockfrost (BlockfrostClientT m) where
+  liftBlockfrostClient bfRequest =
+    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv httpEnv _) ->
+      liftIO $
+        first Blockfrost.fromServantClientError
+          <$> retryingDynamic
+            Blockfrost.defaultRetryPolicy
+            (\_ -> pure . either (requestRetryAction . Blockfrost.fromServantClientError) (const DontRetry))
+            (\_ -> runClientM bfRequest httpEnv)
+  getConf =
+    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv _ bfConfig) -> pure (Right bfConfig)
+
+-- | How a failed request is retried within 'BlockfrostClientT': as in
+-- blockfrost-client ('Blockfrost.retriableError' under
+-- 'Blockfrost.defaultRetryPolicy'), except that HTTP 429 is returned at once
+-- as 'Blockfrost.BlockfrostUsageLimitReached', for
+-- 'runBlockfrostMWithObserver' to retry under the caller's policy.
+--
+-- blockfrost-client waits a fixed five minutes before each of up to five
+-- retries of a 429 and has no setting to change that. Blockfrost answers 429
+-- when its rate limit of 10 requests per second (bursts of 500, refilled at 10
+-- per second) is exceeded, which clears within seconds, and documents no
+-- Retry-After or rate-limit header with it. Its daily quota is answered with
+-- 402, which is not retried within a request.
+requestRetryAction :: Blockfrost.BlockfrostError -> RetryAction
+requestRetryAction = \case
+  Blockfrost.BlockfrostUsageLimitReached -> DontRetry
+  err -> Blockfrost.retriableError err
+
+-- | Run a 'BlockfrostClientT' action, returning the error of the request that
+-- failed it.
+runBlockfrostWith :: BlockfrostClientEnv -> BlockfrostClientT IO a -> IO (Either Blockfrost.BlockfrostError a)
+runBlockfrostWith bfEnv (BlockfrostClientT action) = runReaderT (runExceptT action) bfEnv
+
+-- | Run a 'BlockfrostClientT' action for the given project, like
+-- blockfrost-client's 'Blockfrost.runBlockfrost'.
+runBlockfrost :: Blockfrost.Project -> BlockfrostClientT IO a -> IO (Either Blockfrost.BlockfrostError a)
+runBlockfrost prj action = newBlockfrostClientEnv prj >>= (`runBlockfrostWith` action)
 
 -- | Query for 'TxIn's in the search for outputs containing all the reference
 -- scripts of the 'ScriptRegistry'.
