@@ -6,7 +6,6 @@ import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Lens ((.~))
-import Control.Monad (forM_)
 import Data.Generics.Labels ()
 import Hydra.Cardano.Api (
   ChainPoint (..),
