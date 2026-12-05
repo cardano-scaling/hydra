@@ -6,6 +6,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Lens ((.~))
+import Control.Monad (forM_)
 import Data.Generics.Labels ()
 import Hydra.Cardano.Api (
   ChainPoint (..),
@@ -16,6 +17,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Network (Host (Host))
+import Hydra.NetworkVersions (hydraNodeVersion, knownNetworks, parseNetworkTxIds)
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (
   BlockfrostOptions (..),
@@ -64,17 +66,68 @@ spec = parallel $
           cks <- replicateM (f1 maximumNumberOfParties) genKeyString
           hks <- replicateM (f2 maximumNumberOfParties) genKeyString
           pure (cks, hks)
+        networkTxIds network =
+          case parseNetworkTxIds hydraNodeVersion network of
+            Left err -> error err
+            Right txIds -> txIds
+        testTxId = fromString (replicate 64 '0') :: TxId
 
     it ("validateRunOptions: using more than " <> show maximumNumberOfParties <> " parties should error out") $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (+ 2) (+ 1)
-          chainCfg = Cardano defaultCardanoChainConfig{cardanoVerificationKeys = cardanoKeys}
+          chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], cardanoVerificationKeys = cardanoKeys}
       validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left MaximumNumberOfPartiesExceeded
     it "validateRunOptions: loaded cardano keys needs to match with the hydra keys length" $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (subtract 2) (subtract 1)
-          chainCfg = Cardano defaultCardanoChainConfig{cardanoVerificationKeys = cardanoKeys}
+          chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], cardanoVerificationKeys = cardanoKeys}
       validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left CardanoAndHydraKeysMismatch
+
+    it "validateRunOptions: missing hydra scripts transaction ids should error out" $ do
+      let chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = []}
+      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+        `shouldBe` Left MissingHydraScriptsTxId
+
+    it "validateRunOptions: accepts custom hydra scripts transaction ids" $ do
+      let chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId]}
+      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+        `shouldBe` Right ()
+
+    it "validateRunOptions: accepts published scripts on their matching network" $
+      forM_ knownNetworks $ \(network, networkId) -> do
+        let chainCfg =
+              Cardano
+                defaultCardanoChainConfig
+                  { hydraScriptsTxId = networkTxIds network
+                  , chainBackendOptions = Direct defaultDirectOptions{networkId = networkId}
+                  }
+        validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+          `shouldBe` Right ()
+
+    it "validateRunOptions: rejects published scripts on a different network" $
+      forM_ knownNetworks $ \(network, matchingNetworkId) -> do
+        let networkId = case matchingNetworkId of
+              Mainnet -> Testnet (NetworkMagic 1)
+              _ -> Mainnet
+            chainCfg =
+              Cardano
+                defaultCardanoChainConfig
+                  { hydraScriptsTxId = networkTxIds network
+                  , chainBackendOptions = Direct defaultDirectOptions{networkId = networkId}
+                  }
+        validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+          `shouldBe` Left NetworkMismatch
+
+    it "validateRunOptions: keeps offline mode independent of hydra scripts" $ do
+      let chainCfg =
+            Offline
+              OfflineChainConfig
+                { offlineHeadSeed = "\01\00"
+                , initialUTxOFile = "utxo.json"
+                , ledgerGenesisFile = Nothing
+                }
+      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+        `shouldBe` Right ()
 
     it "parses with default values" $
       [] `shouldParse` Run defaultRunOptions
@@ -395,6 +448,14 @@ spec = parallel $
           defaultRunOptions
             { chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = toList txIds}
             }
+
+    it "parses --network into published script transaction ids" $
+      forM_ knownNetworks $ \(network, _networkId) ->
+        ["--network", network]
+          `shouldParse` Run
+            defaultRunOptions
+              { chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = networkTxIds network}
+              }
 
     it "parses --blockfrost successfully" $
       ["--blockfrost", "blockfrost-project.txt"]
