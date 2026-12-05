@@ -26,7 +26,12 @@ spec = do
     hydraVerificationKeys <- generate $ replicateM 2 (genFilePath "vk")
     run
       defaultRunOptions
-        { chainConfig = Cardano defaultCardanoChainConfig{cardanoVerificationKeys = cardanoKeys}
+        { chainConfig =
+            Cardano
+              defaultCardanoChainConfig
+                { hydraScriptsTxId = [fromString (replicate 64 '0')]
+                , cardanoVerificationKeys = cardanoKeys
+                }
         , hydraVerificationKeys
         }
       `shouldThrow` aConfigurationException

@@ -37,7 +37,7 @@ import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Contract qualified as Contract
 import Hydra.Ledger.Cardano ()
 import Hydra.Network (Host (..), NodeId (NodeId), PortNumber, WhichEtcd (..), readHost, readPort, showHost)
-import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds)
+import Hydra.NetworkVersions (hydraNodeVersion, knownNetworks, parseNetworkTxIds)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout (..))
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, fromNominalDiffTime)
@@ -933,12 +933,9 @@ hydraScriptsDefaultParser =
         <> help "Uses the last pre-published hydra scripts for the given network."
     )
  where
-  validateNetwork arg =
-    case arg of
-      "preview" -> parseNetworkTxIds hydraNodeVersion arg
-      "preprod" -> parseNetworkTxIds hydraNodeVersion arg
-      "mainnet" -> parseNetworkTxIds hydraNodeVersion arg
-      _ -> Left $ "Unknown network: " <> arg
+  validateNetwork arg
+    | arg `elem` map fst knownNetworks = parseNetworkTxIds hydraNodeVersion arg
+    | otherwise = Left $ "Unknown network: " <> arg
 
 persistenceDirParser :: Parser FilePath
 persistenceDirParser =
@@ -1083,6 +1080,8 @@ unsyncedPeriodParser =
 data InvalidOptions
   = MaximumNumberOfPartiesExceeded
   | CardanoAndHydraKeysMismatch
+  | MissingHydraScriptsTxId
+  | NetworkMismatch
   deriving stock (Eq, Show)
 
 -- | Validate cmd line arguments for hydra-node and check if they make sense before actually running the node.
@@ -1095,12 +1094,35 @@ validateRunOptions :: RunOptions -> Either InvalidOptions ()
 validateRunOptions RunOptions{hydraVerificationKeys, chainConfig} =
   case chainConfig of
     Offline{} -> Right ()
-    Cardano CardanoChainConfig{cardanoVerificationKeys}
+    Cardano CardanoChainConfig{hydraScriptsTxId, cardanoVerificationKeys, chainBackendOptions}
       | max (length hydraVerificationKeys) (length cardanoVerificationKeys) + 1 > maximumNumberOfParties ->
           Left MaximumNumberOfPartiesExceeded
+      | null hydraScriptsTxId ->
+          Left MissingHydraScriptsTxId
       | length cardanoVerificationKeys /= length hydraVerificationKeys ->
           Left CardanoAndHydraKeysMismatch
+      | publishedScriptsNetworkMismatch hydraScriptsTxId chainBackendOptions ->
+          Left NetworkMismatch
       | otherwise -> Right ()
+
+-- The network name used to select published scripts is not preserved after
+-- parsing, so recognize those scripts by their transaction ids instead.
+publishedScriptsNetworkMismatch :: [TxId] -> ChainBackendOptions -> Bool
+publishedScriptsNetworkMismatch hydraScriptsTxId chainBackendOptions =
+  case chainBackendOptions of
+    Direct DirectOptions{networkId} ->
+      any
+        ( \(network, expectedNetworkId) ->
+            publishedTxIds network == Just hydraScriptsTxId
+              && networkId /= expectedNetworkId
+        )
+        knownNetworks
+    Blockfrost _ -> False
+ where
+  publishedTxIds network =
+    case (parseNetworkTxIds hydraNodeVersion network :: Either String [TxId]) of
+      Right txIds -> Just txIds
+      Left _ -> Nothing
 
 -- | Pure parsing of `Option` from a list of arguments.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command
