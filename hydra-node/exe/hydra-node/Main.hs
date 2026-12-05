@@ -232,4 +232,8 @@ validationHint err opts =
             <> "an observer/mirror peer needs neither."
     "MaximumNumberOfPartiesExceeded" ->
       "too many parties are configured. Reduce the peer list or split the head."
+    "MissingHydraScriptsTxId" ->
+      "provide hydra script transaction ids with hydra-scripts-tx-id, or select published scripts with network: mainnet, preprod, or preview."
+    "NetworkMismatch" ->
+      "the script transaction ids match published scripts for a known network, but the Cardano network id selects another network. Pair mainnet with mainnet, preprod with testnet magic 1, and preview with testnet magic 2."
     _ -> "inspect the merged configuration via GET /config once the node starts."
