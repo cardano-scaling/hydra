@@ -1,7 +1,7 @@
 module Hydra.Cardano.Api.PrettySpec where
 
 import Cardano.Ledger.Api qualified as Ledger
-import Control.Lens ((.~), (&))
+import Control.Lens ((&), (.~))
 import Data.ByteString.Short qualified as SBS
 import Data.List (isInfixOf)
 import Data.Sequence.Strict qualified as StrictSeq
