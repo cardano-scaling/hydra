@@ -445,7 +445,7 @@ hydra-node \
   --blockfrost-url https://cardano-preprod.blockfrost.io
 ```
 
-`--blockfrost` without `--blockfrost-url` fails at startup, and `--blockfrost-url` alone uses the project file `blockfrost.txt`. In a YAML configuration file, set `project-path` and `base-url` under `chain.backend` with `mode: blockfrost`.
+In a YAML configuration file, set `project-path` and `base-url` under `chain.backend` with `mode: blockfrost`. With `--config`, `--blockfrost` or `--blockfrost-url` on the command line replaces only that one value from the file. Without `--config`, `--blockfrost-url` alone uses the project file `blockfrost-project.txt`. The node fails at startup if neither the command line nor the configuration file gives a base URL.
 
 To use another service that implements the Blockfrost API (a hosted endpoint, [Dolos](https://github.com/txpipe/dolos) or [Dingo](https://github.com/blinklabs-io/dingo)), give its base URL instead. The project file then contains the project id or API key the service expects:
 

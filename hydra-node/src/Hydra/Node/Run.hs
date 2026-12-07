@@ -56,6 +56,7 @@ import Hydra.Options (
   LedgerConfig (..),
   OfflineChainConfig (..),
   RunOptions (..),
+  blockfrostUrlMissingMessage,
   validateRunOptions,
  )
 import Hydra.Utils (readJsonFileThrow)
@@ -77,6 +78,8 @@ instance Exception ConfigurationException where
       "Maximum number of parties is currently set to: " <> show maximumNumberOfParties
     InvalidOptionException CardanoAndHydraKeysMismatch ->
       "Number of loaded cardano and hydra keys needs to match"
+    InvalidOptionException BlockfrostUrlMissing ->
+      blockfrostUrlMissingMessage
     ConfigurationException err ->
       "Incorrect protocol parameters configuration provided: " <> show err
     TrustedSetupException err ->

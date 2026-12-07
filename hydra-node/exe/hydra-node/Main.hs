@@ -33,6 +33,7 @@ import Hydra.Options (
   Command (GenHydraKey, Publish, Run),
   PublishOptions (..),
   RunOptions (..),
+  blockfrostUrlMissingMessage,
   defaultRunOptions,
   parseHydraCommandFromArgsWith,
   subcommandNames,
@@ -232,4 +233,6 @@ validationHint err opts =
             <> "an observer/mirror peer needs neither."
     "MaximumNumberOfPartiesExceeded" ->
       "too many parties are configured. Reduce the peer list or split the head."
+    "BlockfrostUrlMissing" ->
+      blockfrostUrlMissingMessage
     _ -> "inspect the merged configuration via GET /config once the node starts."

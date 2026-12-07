@@ -395,8 +395,12 @@ spec = parallel $
             { chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = toList txIds}
             }
 
-    it "rejects --blockfrost without --blockfrost-url" $ do
-      ["--blockfrost", "blockfrost-project.txt"] `shouldFailWith` missingBlockfrostUrlError
+    it "rejects --blockfrost without --blockfrost-url once validated" $ do
+      -- The URL may still come from a config file, so parsing accepts it and
+      -- validation of the merged options rejects it.
+      case parseHydraCommandFromArgs ["--blockfrost", "blockfrost-project.txt"] of
+        Success (Run opts) -> validateRunOptions opts `shouldBe` Left BlockfrostUrlMissing
+        other -> failure $ "Unexpected parse result " <> show other
       shouldNotParse ["--blockfrost", "blockfrost-project.txt", "--blockfrost-url", ""]
 
     it "parses --blockfrost-url together with --blockfrost" $
@@ -419,7 +423,7 @@ spec = parallel $
                 Cardano
                   ( defaultCardanoChainConfig
                       & #chainBackendOptions
-                        .~ Blockfrost BlockfrostOptions{projectPath = "blockfrost.txt", baseUrl = "https://example.org"}
+                        .~ Blockfrost BlockfrostOptions{projectPath = "blockfrost-project.txt", baseUrl = "https://example.org"}
                   )
             }
 
