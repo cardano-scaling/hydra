@@ -21,7 +21,9 @@ import Hydra.Options (
   OfflineChainConfig (..),
   RunOptions (..),
   defaultCardanoChainConfig,
+  defaultDirectOptions,
   defaultRunOptions,
+  mergeRunOptions,
   parseHydraCommandFromArgsWith,
   validateRunOptions,
  )
@@ -464,12 +466,26 @@ spec = do
     it "keeps the YAML backend when the CLI has no backend flags" $
       withYaml yaml $ \path dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions []
-        case chainConfig (base <> cli) of
+        merged <- mergeArgs base ["--node-id", "from-cli"]
+        case chainConfig merged of
           Cardano cfg ->
             cfg.chainBackendOptions
               `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://example.org"}
           other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    forM_
+      [ ["--node-socket", "node.socket", "--testnet-magic", "42"]
+      , ["--node-socket=node.socket", "--testnet-magic=42"]
+      ]
+      $ \args ->
+        it ("takes explicit direct flags equal to the defaults over the YAML backend: " <> show args) $
+          withYaml yaml $ \path _dir -> do
+            base <- loadConfig path
+            merged <- mergeArgs base args
+            case chainConfig merged of
+              Cardano cfg ->
+                cfg.chainBackendOptions `shouldBe` Direct defaultDirectOptions
+              other -> expectationFailure $ "Expected Cardano, got: " <> show other
 
     it "rejects the merged options when neither sets a base URL" $
       withYaml yamlWithoutUrl $ \path _dir -> do
@@ -502,6 +518,11 @@ parseRunOptions args = do
   case cmd of
     Run opts -> pure opts
     other -> expectationFailure ("Expected Run, got: " <> show other) >> error "Fail test"
+
+-- | Parse args as 'RunOptions' and merge them over a config file's options as
+-- the node does.
+mergeArgs :: RunOptions -> [String] -> IO RunOptions
+mergeArgs base args = mergeRunOptions args base <$> parseRunOptions args
 
 -- | Write YAML content to a temporary file and run the action with its path
 -- and the directory containing it (for constructing expected resolved paths).

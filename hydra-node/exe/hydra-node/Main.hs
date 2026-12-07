@@ -35,6 +35,7 @@ import Hydra.Options (
   RunOptions (..),
   blockfrostUrlMissingMessage,
   defaultRunOptions,
+  mergeRunOptions,
   parseHydraCommandFromArgsWith,
   subcommandNames,
   validateRunOptions,
@@ -62,7 +63,7 @@ main = do
       cliOpts <- parseHydraCommandFromArgsWith strippedArgs
       case cliOpts of
         Run cliRunOpts -> do
-          let merged = baseOpts <> cliRunOpts
+          let merged = mergeRunOptions strippedArgs baseOpts cliRunOpts
           mapM_ (hPutStrLn stderr) (cliDefaultWarnings strippedArgs baseOpts cliRunOpts)
           case validateRunOptions merged of
             Left err ->

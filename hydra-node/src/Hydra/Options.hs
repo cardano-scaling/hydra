@@ -358,11 +358,51 @@ instance Semigroup CardanoChainConfig where
 instance Semigroup ChainBackendOptions where
   Direct a <> Direct b = Direct (a <> b)
   Blockfrost a <> Blockfrost b = Blockfrost (a <> b)
-  -- A command line without backend flags parses as the default direct
-  -- backend, which does not replace a Blockfrost backend from the config file.
-  base@Blockfrost{} <> Direct cli
-    | cli == defaultDirectOptions = base
   _ <> rhs = rhs
+
+-- | Merge 'RunOptions' from a config file with those parsed from the
+-- command-line arguments @args@, the command line taking precedence.
+--
+-- A command line without chain backend flags parses as the default 'Direct'
+-- backend, which '<>' cannot tell apart from explicit flags whose values equal
+-- the defaults. So the config file's backend is the command line's fallback:
+-- it stands in for the parsed backend unless @args@ contain one of
+-- 'chainBackendFlags', as @--flag value@ or @--flag=value@.
+mergeRunOptions :: [String] -> RunOptions -> RunOptions -> RunOptions
+mergeRunOptions args base cli =
+  base <> cliWithBackend
+ where
+  cliWithBackend =
+    case (base.chainConfig, cli.chainConfig) of
+      (Cardano baseChain, Cardano cliChain)
+        | not (any isBackendFlag args) ->
+            cli{chainConfig = Cardano (withBackend baseChain.chainBackendOptions cliChain)}
+      _ -> cli
+
+  isBackendFlag arg =
+    any (\backendFlag -> arg == backendFlag || (backendFlag <> "=") `isPrefixOf` arg) chainBackendFlags
+
+  -- Built in full because a record update of 'chainBackendOptions' alone is
+  -- ambiguous with 'PublishOptions'.
+  withBackend :: ChainBackendOptions -> CardanoChainConfig -> CardanoChainConfig
+  withBackend backend cfg =
+    CardanoChainConfig
+      { hydraScriptsTxId = cfg.hydraScriptsTxId
+      , cardanoSigningKey = cfg.cardanoSigningKey
+      , cardanoVerificationKeys = cfg.cardanoVerificationKeys
+      , startChainFrom = cfg.startChainFrom
+      , contestationPeriod = cfg.contestationPeriod
+      , depositPeriod = cfg.depositPeriod
+      , depositActivation = cfg.depositActivation
+      , unsyncedPeriod = cfg.unsyncedPeriod
+      , chainBackendOptions = backend
+      }
+
+-- | The command-line flags that select a chain backend or set one of its
+-- options.
+chainBackendFlags :: [String]
+chainBackendFlags =
+  ["--mainnet", "--testnet-magic", "--node-socket", "--blockfrost", "--blockfrost-url"]
 
 instance Semigroup DirectOptions where
   base <> cli =
