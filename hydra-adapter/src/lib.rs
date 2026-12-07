@@ -1,7 +1,9 @@
+use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio::time::timeout;
+use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use url::Url;
 
@@ -19,6 +21,8 @@ pub enum HydraError {
     UnsupportedScheme(String),
     Websocket(String),
     ConnectionTimeout,
+    InvalidMessage(serde_json::Error),
+    UnsupportedMessage(&'static str),
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -31,6 +35,10 @@ pub enum HeadStatus {
 }
 
 pub type HydraSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+
+pub struct HydraConnection {
+    socket: HydraSocket,
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "tag", rename_all_fields = "camelCase")]
@@ -62,7 +70,7 @@ impl HydraClient {
         }
     }
 
-    pub async fn connect(&self) -> Result<HydraSocket, HydraError> {
+    pub async fn connect(&self) -> Result<HydraConnection, HydraError> {
         let mut url = Url::parse(&self.config.node_url).map_err(HydraError::InvalidUrl)?;
         let scheme = match url.scheme() {
             "http" => "ws",
@@ -76,9 +84,49 @@ impl HydraClient {
         let connection_result = timeout(Duration::from_secs(10), connect_async(url.as_str())).await;
 
         match connection_result {
-            Ok(Ok((socket, _))) => Ok(socket),
+            Ok(Ok((socket, _))) => Ok(HydraConnection { socket }),
             Ok(Err(err)) => Err(HydraError::Websocket(err.to_string())),
             Err(_) => Err(HydraError::ConnectionTimeout),
+        }
+    }
+}
+
+impl HydraConnection {
+    /// Read the next supported Hydra message, or None when the connection closes.
+    /// Callers can wrap this operation in a timeout appropriate to their workflow.
+    pub async fn next_message(&mut self) -> Result<Option<ServerMessage>, HydraError> {
+        loop {
+            match self.socket.next().await {
+                Some(Ok(Message::Text(text))) => {
+                    let message =
+                        serde_json::from_str(text.as_str()).map_err(HydraError::InvalidMessage)?;
+                    return Ok(Some(message));
+                }
+                Some(Ok(Message::Ping(_))) => {
+                    // Tungstenite queues the pong; flush it before waiting for more input.
+                    self.socket
+                        .flush()
+                        .await
+                        .map_err(|err| HydraError::Websocket(err.to_string()))?;
+                }
+                Some(Ok(Message::Pong(_))) => {}
+                Some(Ok(Message::Close(_))) => {
+                    // Send the queued close acknowledgement before returning to the caller.
+                    self.socket
+                        .flush()
+                        .await
+                        .map_err(|err| HydraError::Websocket(err.to_string()))?;
+                    return Ok(None);
+                }
+                Some(Ok(Message::Binary(_))) => {
+                    return Err(HydraError::UnsupportedMessage("binary"));
+                }
+                Some(Ok(Message::Frame(_))) => {
+                    return Err(HydraError::UnsupportedMessage("raw frame"));
+                }
+                Some(Err(err)) => return Err(HydraError::Websocket(err.to_string())),
+                None => return Ok(None),
+            }
         }
     }
 }
@@ -167,5 +215,13 @@ mod tests {
 
         assert_eq!(head_status, HeadStatus::Idle);
         assert_eq!(hydra_head_id, None);
+    }
+
+    #[test]
+    fn parses_fanning_out_status() {
+        let status: HeadStatus =
+            serde_json::from_str(r#""FanningOut""#).expect("Status should decode");
+
+        assert_eq!(status, HeadStatus::FanningOut);
     }
 }

@@ -1,29 +1,19 @@
-use futures_util::StreamExt;
-use hydra_adapter::{HydraClient, HydraConfig, ServerMessage};
-use std::time::Duration;
-use tokio::time::timeout;
-use tokio_tungstenite::tungstenite::Message;
+use hydra_adapter::{HydraClient, HydraConfig, HydraError};
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), HydraError> {
     let config = HydraConfig {
         node_url: "http://13.37.150.125:4001".to_owned(),
     };
 
-    let client = HydraClient::new(config).expect("Invalid configuration");
-    let mut socket = client.connect().await.expect("Connection failed");
-    match timeout(Duration::from_secs(10), socket.next()).await {
-        Ok(Some(Ok(Message::Text(text)))) => {
-            let message: ServerMessage =
-                serde_json::from_str(text.as_str()).expect("Invalid Hydra message");
+    let client = HydraClient::new(config)?;
+    let mut connection = client.connect().await?;
+    println!("Connected to Hydra; waiting for messages (Ctrl+C to stop).");
 
-            println!("Decoded: {message:#?}");
-        }
-        Ok(Some(Ok(other))) => {
-            println!("Received a non-text message: {other:?}");
-        }
-        Ok(Some(Err(err))) => panic!("WebSocket read failed: {err}"),
-        Ok(None) => panic!("Connection ended before a message arrived"),
-        Err(_) => panic!("Timed out waiting for a message"),
+    while let Some(message) = connection.next_message().await? {
+        println!("Received: {message:#?}");
     }
+
+    println!("Connection closed");
+    Ok(())
 }
