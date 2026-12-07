@@ -1,4 +1,7 @@
+use serde::Deserialize;
+use std::time::Duration;
 use tokio::net::TcpStream;
+use tokio::time::timeout;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use url::Url;
 
@@ -15,9 +18,29 @@ pub enum HydraError {
     InvalidUrl(url::ParseError),
     UnsupportedScheme(String),
     Websocket(String),
+    ConnectionTimeout,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+pub enum HeadStatus {
+    Idle,
+    Open,
+    Closed,
+    FanoutPossible,
+    FanningOut,
 }
 
 pub type HydraSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "tag", rename_all_fields = "camelCase")]
+pub enum ServerMessage {
+    Greetings {
+        head_status: HeadStatus,
+        hydra_head_id: Option<String>,
+        hydra_node_version: String,
+    },
+}
 
 impl HydraClient {
     pub fn new(config: HydraConfig) -> Result<Self, HydraError> {
@@ -50,9 +73,12 @@ impl HydraClient {
         url.set_scheme(scheme)
             .map_err(|_| HydraError::UnsupportedScheme(scheme.to_owned()))?;
 
-        match connect_async(url.as_str()).await {
-            Ok((socket, _)) => Ok(socket),
-            Err(err) => Err(HydraError::Websocket(err.to_string())),
+        let connection_result = timeout(Duration::from_secs(10), connect_async(url.as_str())).await;
+
+        match connection_result {
+            Ok(Ok((socket, _))) => Ok(socket),
+            Ok(Err(err)) => Err(HydraError::Websocket(err.to_string())),
+            Err(_) => Err(HydraError::ConnectionTimeout),
         }
     }
 }
@@ -94,5 +120,52 @@ mod tests {
         assert!(
             matches!(result, Err(HydraError::UnsupportedScheme(schema)) if schema == ftp_schema)
         );
+    }
+
+    #[test]
+    fn parses_greetings_message() {
+        let json = r#"{
+           "tag": "Greetings",
+           "headStatus": "Open",
+           "hydraHeadId": "794b024923644b0d4585e37faff69db2aa1ca13a3eb2e97ce5693121",
+           "hydraNodeVersion": "2.5.0",
+           "currentSlot": 130002889
+       }"#;
+
+        let message: ServerMessage = serde_json::from_str(json).expect("Greeting should decode");
+
+        let ServerMessage::Greetings {
+            head_status,
+            hydra_head_id,
+            hydra_node_version,
+        } = message;
+
+        assert_eq!(head_status, HeadStatus::Open);
+        assert_eq!(
+            hydra_head_id.as_deref(),
+            Some("794b024923644b0d4585e37faff69db2aa1ca13a3eb2e97ce5693121")
+        );
+        assert_eq!(hydra_node_version, "2.5.0");
+    }
+
+    #[test]
+    fn parses_greetings_message_without_head_id() {
+        let json = r#"{
+            "tag": "Greetings",
+            "headStatus": "Idle",
+            "hydraHeadId": null,
+            "hydraNodeVersion": "2.5.0"
+        }"#;
+
+        let message: ServerMessage = serde_json::from_str(json).expect("Greeting should decode");
+
+        let ServerMessage::Greetings {
+            head_status,
+            hydra_head_id,
+            hydra_node_version: _,
+        } = message;
+
+        assert_eq!(head_status, HeadStatus::Idle);
+        assert_eq!(hydra_head_id, None);
     }
 }
