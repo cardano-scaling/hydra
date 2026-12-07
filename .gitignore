@@ -67,3 +67,7 @@ delegated-demo/js/node_modules/
 
 # Demos
 demo-recordings/
+
+# Rust build output
+/target/
+/hydra-adapter/target/

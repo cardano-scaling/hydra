@@ -51,6 +51,12 @@
         pkgs.yq
         pkgs.nix-fast-build
         pkgs.just
+        # Rust development tools
+        pkgs.rustc
+        pkgs.cargo
+        pkgs.rustfmt
+        pkgs.clippy
+        pkgs.rust-analyzer
       ];
 
       libs = [
