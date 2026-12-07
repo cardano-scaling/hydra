@@ -31,7 +31,6 @@ import Hydra.Options (
   ParserResult (..),
   PublishOptions (..),
   RunOptions (..),
-  defaultBlockfrostOptions,
   defaultCardanoChainConfig,
   defaultDirectOptions,
   defaultLedgerConfig,
@@ -396,11 +395,32 @@ spec = parallel $
             { chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = toList txIds}
             }
 
-    it "parses --blockfrost successfully" $
-      ["--blockfrost", "blockfrost-project.txt"]
+    it "rejects --blockfrost without --blockfrost-url" $ do
+      ["--blockfrost", "blockfrost-project.txt"] `shouldFailWith` missingBlockfrostUrlError
+      shouldNotParse ["--blockfrost", "blockfrost-project.txt", "--blockfrost-url", ""]
+
+    it "parses --blockfrost-url together with --blockfrost" $
+      ["--blockfrost", "key.txt", "--blockfrost-url", "https://example.org/prefix"]
         `shouldParse` Run
           defaultRunOptions
-            { chainConfig = Cardano (defaultCardanoChainConfig & #chainBackendOptions .~ Blockfrost defaultBlockfrostOptions)
+            { chainConfig =
+                Cardano
+                  ( defaultCardanoChainConfig
+                      & #chainBackendOptions
+                        .~ Blockfrost BlockfrostOptions{projectPath = "key.txt", baseUrl = "https://example.org/prefix"}
+                  )
+            }
+
+    it "uses the default project file when only --blockfrost-url is given" $
+      ["--blockfrost-url", "https://example.org"]
+        `shouldParse` Run
+          defaultRunOptions
+            { chainConfig =
+                Cardano
+                  ( defaultCardanoChainConfig
+                      & #chainBackendOptions
+                        .~ Blockfrost BlockfrostOptions{projectPath = "blockfrost.txt", baseUrl = "https://example.org"}
+                  )
             }
 
     it "switches to offline mode when using --offline-head-seed and --initial-utxo" $
@@ -504,10 +524,18 @@ spec = parallel $
               , publishSigningKey = "crux"
               }
 
-      it "should parse using blockfrost" $
+      it "should reject blockfrost without a base url" $
         mconcat
           [ ["publish-scripts"]
           , ["--blockfrost", "baz"]
+          ]
+          `shouldFailWith` missingBlockfrostUrlError
+
+      it "should parse using blockfrost with a base url" $
+        mconcat
+          [ ["publish-scripts"]
+          , ["--blockfrost", "baz"]
+          , ["--blockfrost-url", "http://localhost:3000"]
           ]
           `shouldParse` Publish
             ( PublishOptions
@@ -515,6 +543,7 @@ spec = parallel $
                     Blockfrost
                       BlockfrostOptions
                         { projectPath = "baz"
+                        , baseUrl = "http://localhost:3000"
                         }
                 , publishSigningKey = "cardano.sk"
                 }
@@ -535,6 +564,22 @@ spec = parallel $
     prop "roundtrip parsing & printing" $
       forAll arbitrary canRoundtripRunOptionsAndPrettyPrinting
 
+    it "roundtrips a Blockfrost base url through toArgs" blockfrostBaseUrlRoundtrips
+
+-- | The generator produces a single set of Blockfrost options, so this covers
+-- another project file and base URL through 'toArgs' explicitly.
+blockfrostBaseUrlRoundtrips :: Property
+blockfrostBaseUrlRoundtrips =
+  canRoundtripRunOptionsAndPrettyPrinting
+    defaultRunOptions
+      { chainConfig =
+          Cardano
+            ( defaultCardanoChainConfig
+                & #chainBackendOptions
+                  .~ Blockfrost BlockfrostOptions{projectPath = "key.txt", baseUrl = "https://example.org"}
+            )
+      }
+
 canRoundtripRunOptionsAndPrettyPrinting :: RunOptions -> Property
 canRoundtripRunOptionsAndPrettyPrinting opts =
   let args = toArgs opts
@@ -548,6 +593,18 @@ shouldParse args cmd =
   case parseHydraCommandFromArgs args of
     Success a -> a `shouldBe` cmd
     err -> failure (show err)
+
+-- | Parsing fails and the rendered error contains the given message.
+shouldFailWith :: HasCallStack => [String] -> String -> Expectation
+shouldFailWith args expected =
+  case parseHydraCommandFromArgs args of
+    Failure theFailure -> fst (renderFailure theFailure "hydra-node") `shouldContain` expected
+    other -> failure $ "Unexpected parse result " <> show other
+
+missingBlockfrostUrlError :: String
+missingBlockfrostUrlError =
+  "--blockfrost needs --blockfrost-url. For Blockfrost itself use \
+  \https://cardano-<network>.blockfrost.io (mainnet, preprod or preview)"
 
 shouldNotParse :: HasCallStack => [String] -> Expectation
 shouldNotParse args =

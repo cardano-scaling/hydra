@@ -42,7 +42,7 @@ import Hydra.Cluster.Fixture qualified as Fixture
 import Hydra.Cluster.Mithril (MithrilLog, downloadLatestSnapshotTo)
 import Hydra.Cluster.Options (Options)
 import Hydra.Cluster.Util (readConfigFile)
-import Hydra.Options (BlockfrostOptions (..), ChainBackendOptions (..), DirectOptions (..), defaultBlockfrostOptions)
+import Hydra.Options (BlockfrostOptions (..), ChainBackendOptions (..), DirectOptions (..))
 import Hydra.Options qualified as Options
 import Network.HTTP.Simple (getResponseBody, httpBS, parseRequestThrow)
 import System.Directory (
@@ -216,8 +216,15 @@ withBlockfrostBackend _tracer stateDirectory action = do
   args <- setupCardanoDevnet stateDirectory
   shelleyGenesis <- readFileBS >=> unsafeDecodeJson $ stateDirectory </> nodeShelleyGenesisFile args
   bfProjectPath <- findFileStartingAtDirectory 3 Backend.blockfrostProjectPath
-  let opts = Options.Blockfrost defaultBlockfrostOptions{projectPath = bfProjectPath}
+  opts <- Options.Blockfrost <$> blockfrostOptionsFor bfProjectPath
   action (getShelleyGenesisBlockTime shelleyGenesis) opts
+
+-- | Options for a blockfrost.io project file, which holds the network name
+-- followed by the 32 character project id. The network name gives the host.
+blockfrostOptionsFor :: FilePath -> IO BlockfrostOptions
+blockfrostOptionsFor projectPath = do
+  networkName <- Text.dropEnd 32 . Text.strip . decodeUtf8 <$> readFileBS projectPath
+  pure BlockfrostOptions{projectPath, baseUrl = "https://cardano-" <> toString networkName <> ".blockfrost.io"}
 
 -- | Find the given file in the current directory or its parents.
 --

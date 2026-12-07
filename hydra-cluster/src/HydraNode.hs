@@ -599,8 +599,8 @@ preparePParams chainConfig stateDir paramsDecorator = do
         Direct DirectOptions{networkId, nodeSocket} ->
           -- NOTE: This implicitly tests of cardano-cli with hydra-node
           cliQueryProtocolParameters nodeSocket networkId
-        Blockfrost BlockfrostOptions{projectPath} -> do
-          prj <- Blockfrost.projectFromFile projectPath
+        Blockfrost BlockfrostOptions{projectPath, baseUrl} -> do
+          prj <- Blockfrost.projectFromFileWithBaseUrl baseUrl projectPath
           toJSON <$> Blockfrost.runBlockfrostM prj Blockfrost.queryProtocolParameters
       Aeson.encodeFile cardanoLedgerProtocolParametersFile $
         protocolParameters

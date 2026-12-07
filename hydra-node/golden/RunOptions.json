@@ -16,6 +16,7 @@
                 ],
                 "chainBackendOptions": {
                     "contents": {
+                        "baseUrl": "https://cardano-preview.blockfrost.io",
                         "projectPath": "blockfrost-project.txt"
                     },
                     "tag": "Blockfrost"

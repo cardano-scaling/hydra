@@ -3,13 +3,14 @@
 module Hydra.ConfigSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude
+import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Tracer.JSON (Verbosity (..))
 import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..))
 import Hydra.Config (isSelfAddress, loadConfig, resolvePaths)
 import Hydra.Network (Host (..))
 import Hydra.Options (
+  BlockfrostOptions (..),
   CardanoChainConfig (..),
   ChainBackendOptions (..),
   ChainConfig (..),
@@ -382,6 +383,30 @@ spec = do
             cardanoSigningKey cfg `shouldBe` dir </> "yaml.sk"
             hydraScriptsTxId cfg `shouldNotBe` []
           other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+  describe "blockfrost backend" $ do
+    it "parses project-path and base-url" $ do
+      let yaml =
+            "chain:\n\
+            \  mode: cardano\n\
+            \  cardano-signing-key: cardano.sk\n\
+            \  backend:\n\
+            \    mode: blockfrost\n\
+            \    project-path: key.txt\n\
+            \    base-url: https://example.org\n"
+      withYaml yaml $ \path dir -> do
+        cfg <- loadConfig path
+        case chainConfig cfg of
+          Cardano c ->
+            c.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "rejects a blockfrost backend without base-url" $ do
+      withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n" $ \path _dir ->
+        loadConfig path `shouldThrow` anyException
+      withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n    base-url: \"\"\n" $ \path _dir ->
+        loadConfig path `shouldThrow` anyException
 
   describe "demo configs (demo/configs/*.yaml)" $ do
     -- Guard against the committed demo configs drifting away from the

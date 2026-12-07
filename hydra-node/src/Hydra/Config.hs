@@ -384,9 +384,14 @@ parseDirectOptions o = do
 
 parseBlockfrostOptions :: Object -> Parser BlockfrostOptions
 parseBlockfrostOptions o = do
-  checkUnknownKeys ["mode", "project-path"] o
+  checkUnknownKeys ["mode", "project-path", "base-url"] o
   projectPath <- o .:? "project-path" .!= defaultBlockfrostOptions.projectPath
-  pure BlockfrostOptions{projectPath}
+  baseUrl <- o .:? "base-url" .!= ""
+  when (null baseUrl) $
+    fail
+      "blockfrost backend requires 'base-url'. For Blockfrost itself use \
+      \https://cardano-<network>.blockfrost.io (mainnet, preprod or preview)"
+  pure BlockfrostOptions{projectPath, baseUrl}
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -578,6 +583,7 @@ renderConfig opts =
     object
       [ "mode" .= ("blockfrost" :: Text)
       , "project-path" .= o.projectPath
+      , "base-url" .= o.baseUrl
       ]
 
   renderChainPoint :: ChainPoint -> Text

@@ -45,6 +45,7 @@ import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
 import Hydra.Tx.HeadId (HeadSeed)
 import Options.Applicative (
+  ParseError (ErrorMsg),
   Parser,
   ParserInfo,
   ParserResult (..),
@@ -70,6 +71,7 @@ import Options.Applicative (
   maybeReader,
   metavar,
   option,
+  parserFailure,
   progDesc,
   progDescDoc,
   renderFailure,
@@ -176,16 +178,23 @@ data DirectOptions = DirectOptions
   deriving stock (Generic, Show, Eq)
   deriving anyclass (ToJSON, FromJSON)
 
-newtype BlockfrostOptions = BlockfrostOptions
+data BlockfrostOptions = BlockfrostOptions
   { projectPath :: FilePath
+  -- ^ File with the project id, sent whole as the @project_id@ header.
+  , baseUrl :: String
+  -- ^ Base URL of the Blockfrost API or a compatible one, without the
+  -- @/api/v0@ suffix, for example @https://cardano-preprod.blockfrost.io@.
   }
   deriving stock (Generic, Show, Eq)
   deriving anyclass (ToJSON, FromJSON)
 
+-- | The base URL has no default. It is empty here, which stands for a missing
+-- @--blockfrost-url@ and is rejected by 'parseHydraCommandFromArgs'.
 defaultBlockfrostOptions :: BlockfrostOptions
 defaultBlockfrostOptions =
   BlockfrostOptions
     { projectPath = "blockfrost-project.txt"
+    , baseUrl = ""
     }
 
 publishOptionsParser :: Parser PublishOptions
@@ -362,6 +371,7 @@ instance Semigroup BlockfrostOptions where
   base <> cli =
     BlockfrostOptions
       { projectPath = o defaultBlockfrostOptions.projectPath base.projectPath cli.projectPath
+      , baseUrl = o defaultBlockfrostOptions.baseUrl base.baseUrl cli.baseUrl
       }
    where
     o :: Eq a => a -> a -> a -> a
@@ -449,7 +459,10 @@ chainBackendOptionsParser = directOptionsParser <|> blockfrostOptionsParser
         <*> nodeSocketParser
 
   blockfrostOptionsParser =
-    Blockfrost . BlockfrostOptions <$> blockfrostProjectPathParser
+    fmap Blockfrost $
+      BlockfrostOptions
+        <$> blockfrostProjectPathParser
+        <*> blockfrostBaseUrlParser
 
 newtype GenerateKeyPair = GenerateKeyPair
   { outputFile :: FilePath
@@ -633,6 +646,27 @@ blockfrostProjectPathParser =
         <> help
           "Blockfrost project path containing the api key."
     )
+
+blockfrostBaseUrlParser :: Parser String
+blockfrostBaseUrlParser =
+  option
+    (eitherReader nonEmptyUrl)
+    ( long "blockfrost-url"
+        <> metavar "URL"
+        <> value defaultBlockfrostOptions.baseUrl
+        <> help
+          "Base URL of the Blockfrost API, without the /api/v0 suffix. Required \
+          \with --blockfrost. For Blockfrost itself use \
+          \https://cardano-<network>.blockfrost.io (mainnet, preprod or preview); \
+          \any Blockfrost-compatible API works too, for example \
+          \https://cardano-preprod.blockfrost-m1.dmtr.host. The whole content of \
+          \the --blockfrost file is sent as the project_id header."
+    )
+ where
+  nonEmptyUrl :: String -> Either String String
+  nonEmptyUrl = \case
+    "" -> Left "the URL must not be empty"
+    url -> Right url
 
 networkIdParser :: Parser NetworkId
 networkIdParser = pMainnet <|> fmap Testnet pTestnetMagic
@@ -1103,8 +1137,33 @@ validateRunOptions RunOptions{hydraVerificationKeys, chainConfig} =
       | otherwise -> Right ()
 
 -- | Pure parsing of `Option` from a list of arguments.
+--
+-- The Blockfrost backend needs a base URL. @--blockfrost-url@ parses as empty
+-- when absent, so @--blockfrost@ without it fails here with a message that
+-- names the fix.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command
-parseHydraCommandFromArgs = execParserPure defaultPrefs hydraNodeCommand
+parseHydraCommandFromArgs args =
+  case execParserPure defaultPrefs hydraNodeCommand args of
+    Success cmd
+      | missingBlockfrostUrl cmd ->
+          Failure $ parserFailure defaultPrefs hydraNodeCommand (ErrorMsg missingBlockfrostUrlError) []
+    parsed -> parsed
+ where
+  missingBlockfrostUrl :: Command -> Bool
+  missingBlockfrostUrl = \case
+    Run RunOptions{chainConfig = Cardano CardanoChainConfig{chainBackendOptions}} -> withoutUrl chainBackendOptions
+    Publish PublishOptions{chainBackendOptions} -> withoutUrl chainBackendOptions
+    _ -> False
+
+  withoutUrl :: ChainBackendOptions -> Bool
+  withoutUrl = \case
+    Blockfrost BlockfrostOptions{baseUrl} -> null baseUrl
+    Direct{} -> False
+
+  missingBlockfrostUrlError :: String
+  missingBlockfrostUrlError =
+    "--blockfrost needs --blockfrost-url. For Blockfrost itself use \
+    \https://cardano-<network>.blockfrost.io (mainnet, preprod or preview)"
 
 -- | Parse the given list of arguments, exiting on failure.
 parseHydraCommandFromArgsWith :: [String] -> IO Command
@@ -1205,8 +1264,8 @@ toArgs
           , chainBackendOptions
           } ->
           ( case chainBackendOptions of
-              Blockfrost BlockfrostOptions{projectPath} ->
-                ["--blockfrost", projectPath]
+              Blockfrost BlockfrostOptions{projectPath, baseUrl} ->
+                ["--blockfrost", projectPath, "--blockfrost-url", baseUrl]
               Direct DirectOptions{networkId, nodeSocket} ->
                 toArgNetworkId networkId
                   <> toArgNodeSocket nodeSocket
