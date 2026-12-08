@@ -331,6 +331,10 @@ spec :: Spec
 -- | Parse args as <a>RunOptions</a>, or fail the test.
 parseRunOptions :: [String] -> IO RunOptions
 
+-- | Parse args as <a>RunOptions</a> and merge them over a config file's
+--   options as the node does.
+mergeArgs :: RunOptions -> [String] -> IO RunOptions
+
 -- | Write YAML content to a temporary file and run the action with its
 --   path and the directory containing it (for constructing expected
 --   resolved paths).
@@ -536,8 +540,17 @@ module Hydra.OptionsSpec
 -- | Default options as parsed by the publish command parser.
 defaultPublishOptions :: PublishOptions
 spec :: Spec
+
+-- | The generator produces a single set of Blockfrost options, so this
+--   covers another project file and base URL through <a>toArgs</a>
+--   explicitly.
+blockfrostBaseUrlRoundtrips :: Property
 canRoundtripRunOptionsAndPrettyPrinting :: RunOptions -> Property
 shouldParse :: HasCallStack => [String] -> Command -> Expectation
+
+-- | Parsing fails and the rendered error contains the given message.
+shouldFailWith :: HasCallStack => [String] -> String -> Expectation
+missingBlockfrostUrlError :: String
 shouldNotParse :: HasCallStack => [String] -> Expectation
 
 module Hydra.PartySpec

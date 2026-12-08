@@ -160,6 +160,12 @@ maxRetries :: Int
 --   inside every request.
 awaitPolicy :: MonadIO m => RetryPolicyM m
 
+-- | Load the Blockfrost project: requests go to the base URL, and the
+--   whole stripped content of the file, of any length, is the project id.
+--   A blockfrost.io project file, the network name followed by the project
+--   id, is sent as it is.
+projectFromFileWithBaseUrl :: String -> FilePath -> IO Project
+
 -- | Like <a>runBlockfrostM</a> but with a custom rate-limit retry policy.
 runBlockfrostMWith :: (MonadIO m, MonadThrow m) => RetryPolicyM m -> Project -> BlockfrostClientT IO a -> m a
 
@@ -6588,9 +6594,17 @@ RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortN
 [$sel:ledgerConfig:RunOptions] :: RunOptions -> LedgerConfig
 [$sel:whichEtcd:RunOptions] :: RunOptions -> WhichEtcd
 [$sel:apiTransactionTimeout:RunOptions] :: RunOptions -> ApiTransactionTimeout
-newtype BlockfrostOptions
-BlockfrostOptions :: FilePath -> BlockfrostOptions
+data BlockfrostOptions
+BlockfrostOptions :: FilePath -> String -> BlockfrostOptions
+
+-- | File with the project id, sent whole as the <tt>project_id</tt>
+--   header.
 [$sel:projectPath:BlockfrostOptions] :: BlockfrostOptions -> FilePath
+
+-- | Base URL of the Blockfrost API or a compatible one, without the
+--   <tt><i>api</i>v0</tt> suffix, for example
+--   <tt><a>https://cardano-preprod.blockfrost.io</a></tt>.
+[$sel:baseUrl:BlockfrostOptions] :: BlockfrostOptions -> String
 data CardanoChainConfig
 CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> UnsyncedPeriod -> ChainBackendOptions -> CardanoChainConfig
 
@@ -6651,6 +6665,7 @@ CardanoLedgerConfig :: FilePath -> LedgerConfig
 data InvalidOptions
 MaximumNumberOfPartiesExceeded :: InvalidOptions
 CardanoAndHydraKeysMismatch :: InvalidOptions
+BlockfrostUrlMissing :: InvalidOptions
 newtype GenerateKeyPair
 GenerateKeyPair :: FilePath -> GenerateKeyPair
 [$sel:outputFile:GenerateKeyPair] :: GenerateKeyPair -> FilePath
@@ -6674,6 +6689,13 @@ toArgs :: RunOptions -> [String]
 --   <a>https://github.com/cardano-scaling/hydra/issues/2389</a>
 defaultContestationPeriod :: ContestationPeriod
 defaultDepositPeriod :: DepositPeriod
+
+-- | The base URL has no default. It is empty here, which stands for a URL
+--   set neither by <tt>--blockfrost-url</tt> nor by <tt>base-url</tt> in a
+--   config file. For <tt>run</tt>, <a>validateRunOptions</a> rejects it on
+--   the effective options, after a config file and the command line are
+--   merged; for <tt>publish-scripts</tt>, <a>parseHydraCommandFromArgs</a>
+--   rejects it.
 defaultBlockfrostOptions :: BlockfrostOptions
 defaultCardanoChainConfig :: CardanoChainConfig
 defaultDepositActivation :: DepositPeriod
@@ -6687,11 +6709,17 @@ defaultRunOptions :: RunOptions
 --   in a datum on its own, so only a negative one is rejected.
 depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m DepositPeriod
 
+-- | The error for a Blockfrost backend without a base URL in <tt>run</tt>
+--   options.
+blockfrostUrlMissingMessage :: String
+
 -- | Validate cmd line arguments for hydra-node and check if they make
---   sense before actually running the node. Rules we apply: - Check if
---   number of parties is bigger than our hardcoded limit (by looking at
---   loaded hydra or cardano keys and comparing it to the
---   <a>maximumNumberOfParties</a>) - Check that number of loaded hydra
+--   sense before actually running the node. Rules we apply: - Check that a
+--   Blockfrost backend has a base URL (which may come from the command
+--   line or from a config file, so this runs on the options after the two
+--   are merged) - Check if number of parties is bigger than our hardcoded
+--   limit (by looking at loaded hydra or cardano keys and comparing it to
+--   the <a>maximumNumberOfParties</a>) - Check that number of loaded hydra
 --   keys match with the number of loaded cardano keys (by comparing
 --   lengths of the two lists)
 validateRunOptions :: RunOptions -> Either InvalidOptions ()
@@ -6725,6 +6753,22 @@ defaultLedgerConfig :: LedgerConfig
 --   require tracking which flags were explicitly set (e.g. via
 --   <tt>Maybe</tt>-wrapped parser results).
 overrideField :: Eq a => a -> a -> a -> a
+
+-- | Merge <a>RunOptions</a> from a config file with those parsed from the
+--   command-line arguments <tt>args</tt>, the command line taking
+--   precedence.
+--   
+--   A command line without chain backend flags parses as the default
+--   <a>Direct</a> backend, which <a>&lt;&gt;</a> cannot tell apart from
+--   explicit flags whose values equal the defaults. So the config file's
+--   backend is the command line's fallback: it stands in for the parsed
+--   backend unless <tt>args</tt> contain one of <a>chainBackendFlags</a>,
+--   as <tt>--flag value</tt> or <tt>--flag=value</tt>.
+mergeRunOptions :: [String] -> RunOptions -> RunOptions -> RunOptions
+
+-- | The command-line flags that select a chain backend or set one of its
+--   options.
+chainBackendFlags :: [String]
 verbosityParser :: Parser Verbosity
 nodeIdParser :: Parser NodeId
 listenParser :: Parser Host
@@ -6750,6 +6794,7 @@ offlineChainConfigParser :: Parser OfflineChainConfig
 networkIdParser :: Parser NetworkId
 nodeSocketParser :: Parser SocketPath
 blockfrostProjectPathParser :: Parser FilePath
+blockfrostBaseUrlParser :: Parser String
 cardanoLedgerProtocolParametersParser :: Parser FilePath
 
 -- | Default unsynced period, computed as half of the default contestation
@@ -6771,6 +6816,13 @@ defaultApiTransactionTimeout :: ApiTransactionTimeout
 hydraNodeCommand :: ParserInfo Command
 
 -- | Pure parsing of <tt>Option</tt> from a list of arguments.
+--   
+--   The Blockfrost backend needs a base URL. <tt>--blockfrost-url</tt>
+--   parses as empty when absent. <tt>publish-scripts</tt> takes no config
+--   file, so <tt>--blockfrost</tt> without <tt>--blockfrost-url</tt> fails
+--   here, with a message that names the fix. For <tt>run</tt>, the URL may
+--   come from a config file instead, so <a>validateRunOptions</a> checks
+--   it after the config file and the command line are merged.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command
 
 -- | Parse the given list of arguments, exiting on failure.
