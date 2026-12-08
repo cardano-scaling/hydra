@@ -56,8 +56,9 @@ import Cardano.Ledger.Plutus (ExUnits (..), Language (..), Prices (..))
 import Cardano.Ledger.Plutus.CostModels (CostModels, mkCostModel, mkCostModels)
 import Cardano.Ledger.Shelley.API (ProtVer (..))
 import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
+import Conduit (MonadUnliftIO (..))
 import Control.Lens ((.~), (^.))
-import Control.Retry (RetryAction (..), RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, retrying, retryingDynamic)
+import Control.Retry (RetryAction (..), RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, natTransformRetryPolicy, retrying, retryingDynamic)
 import Data.List qualified as List
 import Data.SOP.NonEmpty (nonEmptyFromList)
 import Data.Set qualified as Set
@@ -124,7 +125,8 @@ blockfrostRetryPolicy = capDelay 60_000_000 (fullJitterBackoff 1_000_000) <> lim
 -- that point could only surface an expired-validity error instead of a timely
 -- rate-limit failure the caller can react to. The cumulative delay limit only
 -- kicks in once reached, so the worst case is ~120s plus one more (up to 60s)
--- delay, still below 'maxGraceTime'.
+-- delay, still below 'maxGraceTime'. The limit applies to each request on its
+-- own (see 'BlockfrostClientEnv'), and a submission is a single request.
 submissionRetryPolicy :: MonadIO m => RetryPolicyM m
 submissionRetryPolicy = limitRetriesByCumulativeDelay 120_000_000 blockfrostRetryPolicy
 
@@ -151,91 +153,102 @@ projectFromFileWithBaseUrl url path = do
 
 -- | Like 'runBlockfrostM' but with a custom rate-limit retry policy.
 runBlockfrostMWith ::
-  (MonadIO m, MonadThrow m) =>
+  MonadUnliftIO m =>
   RetryPolicyM m ->
   Blockfrost.Project ->
   BlockfrostClientT IO a ->
   m a
 runBlockfrostMWith = runBlockfrostMWithObserver (pure ())
 
--- | Count each HTTP 429 response, including the last response when retries
--- are exhausted. The callback does not change the retry policy.
+-- | Like 'runBlockfrostMWith', and count each HTTP 429 response, including
+-- the last response when a request's retries are exhausted. The callback runs
+-- inside the request and does not change the retry policy.
 runBlockfrostMWithObserver ::
-  (MonadIO m, MonadThrow m) =>
+  MonadUnliftIO m =>
   m () ->
   RetryPolicyM m ->
   Blockfrost.Project ->
   BlockfrostClientT IO a ->
   m a
-runBlockfrostMWithObserver onRateLimit policy prj action = do
-  bfEnv <- liftIO $ newBlockfrostClientEnv prj
-  res <-
-    retrying
-      policy
-      (\_ result -> pure $ isRateLimited result)
-      ( \_ -> do
-          result <- liftIO $ runBlockfrostWith bfEnv action
-          when (isRateLimited result) onRateLimit
-          pure result
-      )
-  case res of
-    Right val -> pure val
-    Left Blockfrost.BlockfrostUsageLimitReached -> throwIO BlockfrostRateLimited
-    Left err -> throwIO $ BlockfrostError (show err)
- where
-  isRateLimited :: Either Blockfrost.BlockfrostError b -> Bool
-  isRateLimited = \case
-    Left Blockfrost.BlockfrostUsageLimitReached -> True
-    _ -> False
+runBlockfrostMWithObserver onRateLimit policy prj action =
+  withRunInIO $ \runInIO -> do
+    bfEnv <- newBlockfrostClientEnv (runInIO onRateLimit) (natTransformRetryPolicy runInIO policy) prj
+    runBlockfrostWith bfEnv action >>= \case
+      Right val -> pure val
+      Left Blockfrost.BlockfrostUsageLimitReached -> throwIO BlockfrostRateLimited
+      Left err -> throwIO $ BlockfrostError (show err)
 
--- | Run a Blockfrost client action, retrying when rate limited (HTTP 429)
--- using 'blockfrostRetryPolicy'. Neither the API nor blockfrost-client gives a
--- Retry-After delay, so the delay is blind. Gives up by throwing
--- 'BlockfrostRateLimited'.
-runBlockfrostM :: (MonadIO m, MonadThrow m) => Blockfrost.Project -> BlockfrostClientT IO a -> m a
-runBlockfrostM = runBlockfrostMWith blockfrostRetryPolicy
+-- | Run a Blockfrost client action, retrying each request that is rate limited
+-- (HTTP 429) using 'blockfrostRetryPolicy'. The policy applies to each request
+-- on its own: a request that succeeded is not sent again when a later one is
+-- rate limited, and the action, including any 'tryError' in it, sees the 429
+-- only once that request's retries are exhausted. Neither the API nor
+-- blockfrost-client gives a Retry-After delay, so the delay is blind. Gives up
+-- by throwing 'BlockfrostRateLimited'.
+runBlockfrostM :: MonadIO m => Blockfrost.Project -> BlockfrostClientT IO a -> m a
+runBlockfrostM prj = liftIO . runBlockfrostMWith blockfrostRetryPolicy prj
 
 -- * Client monad
 
 -- | Client monad for the Blockfrost API, used in place of blockfrost-client's
 -- own 'Blockfrost.BlockfrostClientT'. The request functions of
 -- blockfrost-client run in either. They differ only in how a failed request is
--- retried, see 'requestRetryAction'.
+-- retried, see 'requestRetryAction' and 'BlockfrostClientEnv'.
 newtype BlockfrostClientT m a = BlockfrostClientT (ExceptT Blockfrost.BlockfrostError (ReaderT BlockfrostClientEnv m) a)
   deriving newtype (Functor, Applicative, Monad, MonadIO, MonadError Blockfrost.BlockfrostError)
 
 -- | What a 'BlockfrostClientT' action needs to send requests for one project:
--- the HTTP client, and the blockfrost-client configuration from which its
--- request functions read the project. The retry settings in that
--- configuration are not used.
-data BlockfrostClientEnv = BlockfrostClientEnv ClientEnv Blockfrost.ClientConfig
+-- the HTTP client, the blockfrost-client configuration from which its request
+-- functions read the project, the callback run on each HTTP 429 response, and
+-- the policy under which a request answered with HTTP 429 is sent again. That
+-- policy applies to each request on its own, so its limits bound the retries
+-- of one request, not of the action. The retry settings in the
+-- blockfrost-client configuration are not used.
+data BlockfrostClientEnv = BlockfrostClientEnv ClientEnv Blockfrost.ClientConfig (IO ()) (RetryPolicyM IO)
 
--- | Prepare to send requests for the given project. blockfrost-client builds
--- a 'Blockfrost.ClientConfig' only inside its own runner, so one is taken from
--- there.
-newBlockfrostClientEnv :: Blockfrost.Project -> IO BlockfrostClientEnv
-newBlockfrostClientEnv prj =
+-- | Prepare to send requests for the given project, with the callback run on
+-- each HTTP 429 response and the policy to retry it under. blockfrost-client
+-- builds a 'Blockfrost.ClientConfig' only inside its own runner, so one is
+-- taken from there.
+newBlockfrostClientEnv :: IO () -> RetryPolicyM IO -> Blockfrost.Project -> IO BlockfrostClientEnv
+newBlockfrostClientEnv onRateLimit rateLimitPolicy prj =
   BlockfrostClientEnv
     <$> Blockfrost.newEnvByProject prj
     <*> (Blockfrost.runBlockfrost prj Blockfrost.getConf >>= either (throwIO . BlockfrostError . show) pure)
+    <*> pure onRateLimit
+    <*> pure rateLimitPolicy
 
 instance MonadIO m => Blockfrost.MonadBlockfrost (BlockfrostClientT m) where
   liftBlockfrostClient bfRequest =
-    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv httpEnv _) ->
+    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv httpEnv _ onRateLimit rateLimitPolicy) ->
       liftIO $
-        first Blockfrost.fromServantClientError
-          <$> retryingDynamic
-            Blockfrost.defaultRetryPolicy
-            (\_ -> pure . either (requestRetryAction . Blockfrost.fromServantClientError) (const DontRetry))
-            (\_ -> runClientM bfRequest httpEnv)
+        retrying
+          rateLimitPolicy
+          (\_ result -> pure $ isRateLimited result)
+          ( \_ -> do
+              result <-
+                first Blockfrost.fromServantClientError
+                  <$> retryingDynamic
+                    Blockfrost.defaultRetryPolicy
+                    (\_ -> pure . either (requestRetryAction . Blockfrost.fromServantClientError) (const DontRetry))
+                    (\_ -> runClientM bfRequest httpEnv)
+              when (isRateLimited result) onRateLimit
+              pure result
+          )
+   where
+    isRateLimited :: Either Blockfrost.BlockfrostError b -> Bool
+    isRateLimited = \case
+      Left Blockfrost.BlockfrostUsageLimitReached -> True
+      _ -> False
   getConf =
-    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv _ bfConfig) -> pure (Right bfConfig)
+    BlockfrostClientT . ExceptT . ReaderT $ \(BlockfrostClientEnv _ bfConfig _ _) -> pure (Right bfConfig)
 
--- | How a failed request is retried within 'BlockfrostClientT': as in
--- blockfrost-client ('Blockfrost.retriableError' under
--- 'Blockfrost.defaultRetryPolicy'), except that HTTP 429 is returned at once
--- as 'Blockfrost.BlockfrostUsageLimitReached', for
--- 'runBlockfrostMWithObserver' to retry under the caller's policy.
+-- | How a failed request is retried within 'BlockfrostClientT' before the
+-- rate-limit policy of 'BlockfrostClientEnv' sees it: as in blockfrost-client
+-- ('Blockfrost.retriableError' under 'Blockfrost.defaultRetryPolicy'), except
+-- that HTTP 429 is returned at once as
+-- 'Blockfrost.BlockfrostUsageLimitReached', for the same request to be sent
+-- again under the caller's policy.
 --
 -- blockfrost-client waits a fixed five minutes before each of up to five
 -- retries of a 429 and has no setting to change that. Blockfrost answers 429
@@ -254,9 +267,10 @@ runBlockfrostWith :: BlockfrostClientEnv -> BlockfrostClientT IO a -> IO (Either
 runBlockfrostWith bfEnv (BlockfrostClientT action) = runReaderT (runExceptT action) bfEnv
 
 -- | Run a 'BlockfrostClientT' action for the given project, like
--- blockfrost-client's 'Blockfrost.runBlockfrost'.
+-- blockfrost-client's 'Blockfrost.runBlockfrost', retrying each request that
+-- is rate limited (HTTP 429) using 'blockfrostRetryPolicy'.
 runBlockfrost :: Blockfrost.Project -> BlockfrostClientT IO a -> IO (Either Blockfrost.BlockfrostError a)
-runBlockfrost prj action = newBlockfrostClientEnv prj >>= (`runBlockfrostWith` action)
+runBlockfrost prj action = newBlockfrostClientEnv (pure ()) blockfrostRetryPolicy prj >>= (`runBlockfrostWith` action)
 
 -- | Query for 'TxIn's in the search for outputs containing all the reference
 -- scripts of the 'ScriptRegistry'.

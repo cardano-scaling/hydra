@@ -93,30 +93,43 @@ spec = do
           `shouldThrow` \(_ :: IOException) -> True
 
   describe "rate-limit monitoring" $ do
-    it "counts every HTTP 429 including the response that exhausts retries" $ do
-      responses <- newIORef (0 :: Int)
-      let onRateLimit = modifyIORef' responses (+ 1)
-          action :: Blockfrost.BlockfrostClientT IO ()
-          action = Blockfrost.BlockfrostClientT $ ExceptT $ pure $ Left Client.BlockfrostUsageLimitReached
-      Blockfrost.runBlockfrostMWithObserver onRateLimit retry (Client.Project Client.Localhost "unused") action
-        `shouldThrow` \case
-          BlockfrostRateLimited -> True
-          _ -> False
-      readIORef responses `shouldReturn` 4
+    it "counts every HTTP 429 including the response that exhausts retries" $
+      failAfter 10 $
+        withStubApi (const stubTooManyRequests) $ \prj _ -> do
+          responses <- newIORef (0 :: Int)
+          let onRateLimit = modifyIORef' responses (+ 1)
+          Blockfrost.runBlockfrostMWithObserver onRateLimit retry prj Client.getHealth
+            `shouldThrow` \case
+              BlockfrostRateLimited -> True
+              _ -> False
+          readIORef responses `shouldReturn` 4
 
-    it "counts rate limits without counting the eventual successful response" $ do
-      responses <- newIORef (0 :: Int)
-      attempts <- newIORef (0 :: Int)
-      let onRateLimit = modifyIORef' responses (+ 1)
-          action = Blockfrost.BlockfrostClientT $ ExceptT $ liftIO $ do
-            n <- atomicModifyIORef' attempts $ \previous -> (previous + 1, previous)
-            pure $ if n < 2 then Left Client.BlockfrostUsageLimitReached else Right ()
-      Blockfrost.runBlockfrostMWithObserver onRateLimit retry (Client.Project Client.Localhost "unused") action
-      readIORef responses `shouldReturn` 2
-      readIORef attempts `shouldReturn` 3
+    it "counts rate limits without counting the eventual successful response" $
+      failAfter 10 $
+        withStubApi (\n -> if n < 2 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          responses <- newIORef (0 :: Int)
+          let onRateLimit = modifyIORef' responses (+ 1)
+          Blockfrost.runBlockfrostMWithObserver onRateLimit retry prj Client.getHealth
+            `shouldReturn` Client.Healthy True
+          readIORef responses `shouldReturn` 2
+          requestCount `shouldReturn` 3
 
   describe "request retries" $ do
-    it "does not retry HTTP 429 within the request" $
+    it "does not replay successful requests when a later request returns HTTP 429" $
+      failAfter 10 $
+        withStubApi (\n -> if n == 1 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj (Client.getHealth >> Client.getHealth)
+            `shouldReturn` Client.Healthy True
+          requestCount `shouldReturn` 3
+
+    it "retries HTTP 429 before returning an error to tryError" $
+      failAfter 10 $
+        withStubApi (\n -> if n == 0 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj (Client.tryError Client.getHealth)
+            `shouldReturn` Right (Client.Healthy True)
+          requestCount `shouldReturn` 2
+
+    it "does not retry HTTP 429 with blockfrost-client's policy" $
       Blockfrost.requestRetryAction Client.BlockfrostUsageLimitReached `shouldBe` DontRetry
 
     it "returns HTTP 429 at once for the caller's policy to retry" $
