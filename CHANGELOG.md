@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 As a minor extension, we also keep a semantic version for the `UNRELEASED`
 changes.
 
+## [UNRELEASED]
+
+- **BREAKING** The Blockfrost chain backend can use any service that implements
+  the Blockfrost API, hosted or self-hosted, through the new `--blockfrost-url`
+  option (`base-url` under `chain.backend` in a configuration file). The base
+  URL is required wherever the Blockfrost backend is used, `publish-scripts`
+  included. For Blockfrost itself, add
+  `--blockfrost-url https://cardano-<network>.blockfrost.io`. The whole content
+  of the project file is sent as the project id, and the network comes from the
+  service rather than from a prefix in the file, so existing project files keep
+  working. [#3007](https://github.com/cardano-scaling/hydra/pull/3007)
+
+- Fixed a Blockfrost backend set in a configuration file being replaced by the
+  direct backend when the command line passes no chain backend flag.
+  [#3007](https://github.com/cardano-scaling/hydra/pull/3007)
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.
