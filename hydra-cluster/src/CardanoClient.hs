@@ -96,6 +96,11 @@ waitForUTxO opts utxo =
     txOut ->
       throwIO $ userError $ "Unexpected TxOut " <> show txOut
 
+-- | Fee of the transaction built by 'mkGenesisTx', paid out of its initial
+-- amount.
+genesisTxFee :: Coin
+genesisTxFee = 2_000_000
+
 mkGenesisTx ::
   NetworkId ->
   -- | Owner of the 'initialFund'.
@@ -113,14 +118,12 @@ mkGenesisTx networkId signingKey initialAmount recipients =
   body =
     Exp.defaultTxBodyContent
       & Builder.addKeyInputs [initialInput]
-      & Exp.setTxFee 2_000_000
+      & Exp.setTxFee genesisTxFee
 
   initialInput =
     genesisUTxOPseudoTxIn
       networkId
       (unsafeCastHash $ verificationKeyHash $ getVerificationKey signingKey)
-
-  fee = 2_000_000
 
   totalSent = foldMap snd recipients
 
@@ -129,7 +132,7 @@ mkGenesisTx networkId signingKey initialAmount recipients =
   changeOutput =
     TxOut
       changeAddr
-      (lovelaceToValue $ initialAmount - totalSent - fee)
+      (lovelaceToValue $ initialAmount - totalSent - genesisTxFee)
       TxOutDatumNone
       ReferenceScriptNone
 

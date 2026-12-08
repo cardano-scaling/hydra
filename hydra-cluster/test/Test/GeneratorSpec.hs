@@ -6,14 +6,16 @@ import Hydra.Prelude
 import Test.Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
+import CardanoClient (genesisTxFee)
 import Data.Text (unpack)
-import Hydra.Cardano.Api (LedgerEra, UTxO, prettyPrintJSON, utxoFromTx)
+import Hydra.Cardano.Api (Coin (..), LedgerEra, UTxO, prettyPrintJSON, utxoFromTx)
 import Hydra.Chain.ChainState (ChainSlot (ChainSlot))
 import Hydra.Cluster.Fixture (Actor (Faucet))
 import Hydra.Cluster.Util (keysFor)
 import Hydra.Generator (
   ClientDataset (..),
   Dataset (..),
+  genClientFunds,
   generateConstantUTxODataset,
   generateLargeUTxODataset,
  )
@@ -21,6 +23,7 @@ import Hydra.Ledger (applyTransactions)
 import Hydra.Ledger.Cardano (Globals, LedgerEnv, Tx, cardanoLedger, newLedgerEnv)
 import Test.Aeson.GenericSpecs (roundtripSpecs)
 import Test.Hydra.Node.Fixture (defaultGlobals, defaultPParams)
+import Test.Hydra.Tx.Gen (genSigningKey)
 import Test.QuickCheck (
   Positive (Positive),
   Property,
@@ -35,6 +38,7 @@ spec = parallel $ do
   roundtripSpecs (Proxy @Dataset)
   prop "generates a Dataset that keeps UTXO constant" prop_keepsUTxOConstant
   prop "generates a Plateau Dataset that reaches and holds the target UTxO size" prop_plateauHoldsTarget
+  prop "funds clients without spending the funding transaction's fee" prop_clientFundsLeaveFundingFee
 
 prop_keepsUTxOConstant :: Property
 prop_keepsUTxOConstant =
@@ -75,6 +79,23 @@ prop_plateauHoldsTarget =
                in (all (>= target) plateau && and (zipWith (==) plateau (drop 1 plateau)))
                     & counterexample ("utxo sizes after each tx: " <> show sizes)
                     & counterexample ("expected plateau of at least: " <> show target)
+
+-- | The funding transaction pays the clients and its fee out of the available
+-- funds, so the clients' total must leave room for that fee. Up to 100 ADA per
+-- client is often below the per-client floor, where every client gets the
+-- largest share allowed.
+prop_clientFundsLeaveFundingFee :: Property
+prop_clientFundsLeaveFundingFee =
+  forAll (choose (1, 5)) $ \nClients ->
+    forAll (choose (1, 20)) $ \nTxs ->
+      forAll (choose (3_000_000 * toInteger nClients, 100_000_000 * toInteger nClients)) $ \availableFunds ->
+        forAll (replicateM nClients genSigningKey) $ \paymentKeys ->
+          forAll (genClientFunds paymentKeys availableFunds nTxs) $ \clientFunds ->
+            let Coin fee = genesisTxFee
+                total = sum [amount | (_, Coin amount) <- clientFunds]
+             in total + fee <= availableFunds
+                  & counterexample ("client funds: " <> show (snd <$> clientFunds))
+                  & counterexample ("available: " <> show availableFunds <> ", funding fee: " <> show fee)
 
 apply :: Globals -> LedgerEnv LedgerEra -> UTxO -> Tx -> UTxO
 apply globals ledgerEnv utxo tx =
