@@ -111,6 +111,7 @@ renderTxWithUTxO utxo tx =
       [ prettyAddr (Api.txOutAddress o)
       , "\n      " <> prettyValue 1 (Api.txOutValue o)
       , "\n      " <> prettyDatumUtxo (Api.txOutDatum o)
+      , "\n      " <> prettyReferenceScript (Api.txOutReferenceScript o)
       ]
 
   prettyAddr = \case
