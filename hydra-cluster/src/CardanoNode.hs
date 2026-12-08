@@ -243,37 +243,7 @@ findFileStartingAtDirectory maxDepth fileName = do
               then error "Reached root directory without finding the Blockfrost project file."
               else findInDir (depth - 1) parent
 
-withBackend ::
-  forall a.
-  Tracer IO EndToEndLog ->
-  FilePath ->
-  (NominalDiffTime -> ChainBackendOptions -> IO a) ->
-  IO a
-withBackend tracer stateDirectory action = do
-  getHydraNetwork >>= \case
-    LocalDevnet -> withCardanoNodeDevnet (contramap FromCardanoNode tracer) stateDirectory $ \bt opts -> action bt (Direct opts)
-    Preview -> withNode Fixture.Preview action
-    Preproduction -> withNode Fixture.Preproduction action
-    Mainnet -> withNode Fixture.Mainnet action
-    TestPrelude.Blockfrost -> withBlockfrostBackend tracer stateDirectory action
- where
-  withNode network action' = do
-    nodeDir <- fromMaybe stateDirectory <$> lookupEnv "HYDRA_WORK_DIR"
-    createDirectoryIfMissing True nodeDir
-    let syncAndRun blockTime opts = do
-          waitForFullySynchronized (contramap FromCardanoNode tracer) (Direct opts)
-          action' blockTime (Direct opts)
-    findRunningCardanoNode (contramap FromCardanoNode tracer) nodeDir network >>= \case
-      Just (blockTime, opts) ->
-        syncAndRun blockTime opts
-      Nothing -> do
-        let dbDir = nodeDir </> "db"
-        dbExists <- doesDirectoryExist dbDir
-        unless dbExists $ do
-          downloadLatestSnapshotTo (contramap FromMithril tracer) network nodeDir
-        withCardanoNodeOnKnownNetwork (contramap FromCardanoNode tracer) nodeDir network syncAndRun
-
--- | Like 'withBackend', but also publishes (or reuses cached) Hydra scripts.
+-- | Select the configured backend and publish (or reuse cached) Hydra scripts before running the action.
 -- On public testnets the cache file is stored in the persistent 'HYDRA_WORK_DIR',
 -- so scripts are published once and reused across test runs. On local devnet,
 -- the per-test 'stateDirectory' is used, so scripts are always published fresh.
