@@ -11,7 +11,7 @@ import Data.FileEmbed (embedFile, makeRelativeToProject)
 import Data.Text (splitOn)
 import Data.Text.Encoding (encodeUtf8)
 import Data.Version (Version (..), showVersion)
-import Hydra.Cardano.Api (TxId, deserialiseFromRawBytesHex)
+import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..), TxId, deserialiseFromRawBytesHex)
 import Hydra.Version (embeddedRevision, gitRevision, unknownVersion)
 import Paths_hydra_node (version)
 
@@ -27,6 +27,14 @@ hydraNodeVersion =
 
 networkVersions :: ByteString
 networkVersions = $(makeRelativeToProject "./networks.json" >>= embedFile)
+
+-- | Cardano networks for which hydra-node embeds published script transaction ids.
+publishedScriptsNetworks :: [(String, NetworkId)]
+publishedScriptsNetworks =
+  [ ("mainnet", Mainnet)
+  , ("preprod", Testnet (NetworkMagic 1))
+  , ("preview", Testnet (NetworkMagic 2))
+  ]
 
 parseNetworkTxIds :: forall m. MonadFail m => Version -> String -> m [TxId]
 parseNetworkTxIds hydraVersion network = do
