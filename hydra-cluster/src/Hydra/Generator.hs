@@ -6,7 +6,7 @@ import Test.Hydra.Prelude
 
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
-import CardanoClient (QueryPoint (QueryTip), localNodeConnectInfo, mkGenesisTx, queryUTxOFor)
+import CardanoClient (QueryPoint (QueryTip), genesisTxFee, localNodeConnectInfo, mkGenesisTx, queryUTxOFor)
 import Control.Monad (foldM)
 import Data.Aeson (object, withObject, (.:), (.=))
 import Data.List qualified as List
@@ -504,13 +504,18 @@ genClientFunds paymentKeys availableFunds nTxs =
     -- growing/mixed/plateau generators shave up to 4 ADA off an output per tx,
     -- so a client funded below that budget underflows into an invalid negative
     -- TxOut. Floor the draw at that budget (plus a min-UTxO buffer), clamped to
-    -- what is actually available.
+    -- what is available once the funding transaction's fee is set aside.
     let perClientBudget = (fromIntegral nTxs + 1) * 4_000_000 + 30_000_000
-        maxPerClient = availableFunds `div` fromIntegral nClients
+        maxPerClient = (availableFunds - fundingFee) `div` fromIntegral nClients
     amount <- Coin <$> choose (min perClientBudget maxPerClient, maxPerClient)
     pure (getVerificationKey paymentKey, amount)
  where
   nClients = length paymentKeys
+
+  -- The funding transaction pays its fee out of 'availableFunds' too. Without
+  -- this reserve, draws that add up to within the fee of 'availableFunds'
+  -- leave the faucet's change output negative.
+  Coin fundingFee = genesisTxFee
 
 generateClientDataset ::
   NetworkId ->
