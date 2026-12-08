@@ -16,7 +16,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Network (Host (Host))
-import Hydra.NetworkVersions (hydraNodeVersion, knownNetworks, parseNetworkTxIds)
+import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds, publishedScriptsNetworks)
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (
   BlockfrostOptions (..),
@@ -40,6 +40,7 @@ import Hydra.Options (
   outputFile,
   parseHydraCommandFromArgs,
   renderFailure,
+  sameHydraScriptsTxIds,
   toArgs,
   validateRunOptions,
  )
@@ -93,7 +94,7 @@ spec = parallel $
         `shouldBe` Right ()
 
     it "validateRunOptions: accepts published scripts on their matching network" $
-      forM_ knownNetworks $ \(network, networkId) -> do
+      forM_ publishedScriptsNetworks $ \(network, networkId) -> do
         let chainCfg =
               Cardano
                 defaultCardanoChainConfig
@@ -104,7 +105,7 @@ spec = parallel $
           `shouldBe` Right ()
 
     it "validateRunOptions: rejects published scripts on a different network" $
-      forM_ knownNetworks $ \(network, matchingNetworkId) -> do
+      forM_ publishedScriptsNetworks $ \(network, matchingNetworkId) -> do
         let networkId = case matchingNetworkId of
               Mainnet -> Testnet (NetworkMagic 1)
               _ -> Mainnet
@@ -116,6 +117,14 @@ spec = parallel $
                   }
         validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
           `shouldBe` Left NetworkMismatch
+
+    it "sameHydraScriptsTxIds compares transaction id sets independent of ordering" $ do
+      let firstTxId = fromString (replicate 64 '1') :: TxId
+          secondTxId = fromString (replicate 64 '2') :: TxId
+      sameHydraScriptsTxIds [firstTxId, secondTxId] [secondTxId, firstTxId]
+        `shouldBe` True
+      sameHydraScriptsTxIds [firstTxId, secondTxId] [firstTxId]
+        `shouldBe` False
 
     it "validateRunOptions: keeps offline mode independent of hydra scripts" $ do
       let chainCfg =
@@ -449,7 +458,7 @@ spec = parallel $
             }
 
     it "parses --network into published script transaction ids" $
-      forM_ knownNetworks $ \(network, _networkId) ->
+      forM_ publishedScriptsNetworks $ \(network, _networkId) ->
         ["--network", network]
           `shouldParse` Run
             defaultRunOptions

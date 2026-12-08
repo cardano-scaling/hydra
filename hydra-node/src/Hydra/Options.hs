@@ -19,6 +19,7 @@ import Control.Tracer.JSON (Verbosity (..))
 import Data.ByteString.Char8 qualified as BSC
 import Data.IP (IP (IPv4), toIPv4)
 import Data.List (nub)
+import Data.Set qualified as Set
 import Data.Text (unpack)
 import Data.Text qualified as T
 import Data.Version (showVersion)
@@ -37,7 +38,7 @@ import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Contract qualified as Contract
 import Hydra.Ledger.Cardano ()
 import Hydra.Network (Host (..), NodeId (NodeId), PortNumber, WhichEtcd (..), readHost, readPort, showHost)
-import Hydra.NetworkVersions (hydraNodeVersion, knownNetworks, parseNetworkTxIds)
+import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds, publishedScriptsNetworks)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout (..))
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, fromNominalDiffTime)
@@ -934,7 +935,7 @@ hydraScriptsDefaultParser =
     )
  where
   validateNetwork arg
-    | arg `elem` map fst knownNetworks = parseNetworkTxIds hydraNodeVersion arg
+    | arg `elem` map fst publishedScriptsNetworks = parseNetworkTxIds hydraNodeVersion arg
     | otherwise = Left $ "Unknown network: " <> arg
 
 persistenceDirParser :: Parser FilePath
@@ -1113,16 +1114,23 @@ publishedScriptsNetworkMismatch hydraScriptsTxId chainBackendOptions =
     Direct DirectOptions{networkId} ->
       any
         ( \(network, expectedNetworkId) ->
-            publishedTxIds network == Just hydraScriptsTxId
+            maybe
+              False
+              (`sameHydraScriptsTxIds` hydraScriptsTxId)
+              (publishedTxIds network)
               && networkId /= expectedNetworkId
         )
-        knownNetworks
+        publishedScriptsNetworks
     Blockfrost _ -> False
  where
   publishedTxIds network =
     case (parseNetworkTxIds hydraNodeVersion network :: Either String [TxId]) of
       Right txIds -> Just txIds
       Left _ -> Nothing
+
+sameHydraScriptsTxIds :: [TxId] -> [TxId] -> Bool
+sameHydraScriptsTxIds txIds otherTxIds =
+  Set.fromList txIds == Set.fromList otherTxIds
 
 -- | Pure parsing of `Option` from a list of arguments.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command

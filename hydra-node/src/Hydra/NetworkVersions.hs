@@ -29,8 +29,8 @@ networkVersions :: ByteString
 networkVersions = $(makeRelativeToProject "./networks.json" >>= embedFile)
 
 -- | Cardano networks for which hydra-node embeds published script transaction ids.
-knownNetworks :: [(String, NetworkId)]
-knownNetworks =
+publishedScriptsNetworks :: [(String, NetworkId)]
+publishedScriptsNetworks =
   [ ("mainnet", Mainnet)
   , ("preprod", Testnet (NetworkMagic 1))
   , ("preview", Testnet (NetworkMagic 2))
