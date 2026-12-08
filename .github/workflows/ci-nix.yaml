@@ -16,13 +16,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  checks: write
-  pull-requests: write
+  contents: read
 
 jobs:
+  benchmark-publisher-tests:
+    name: Benchmark publisher tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+    - name: Test report publishing
+      run: node --test .github/scripts/publish-benchmark-comment.test.js
+
   build-test:
     name: "Build & test"
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      checks: write
     timeout-minutes: 60
     env:
       # Scale test wait budgets for the slow shared runners; only failure
@@ -230,10 +243,9 @@ jobs:
         path: /tmp/nix-shell.*/bench-*/**/*.log
         if-no-files-found: ignore
 
-  publish-benchmark-results:
-    name: Publish benchmark results
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    # TODO: this is actually only requires the tx-cost benchmark results
+  prepare-benchmark-report:
+    name: Prepare benchmark report
+    if: github.event_name == 'pull_request'
     needs: [benchmarks]
     runs-on: ubuntu-latest
     steps:
@@ -267,18 +279,9 @@ jobs:
           section "Scenario benchmark results" artifact/scenarios.md
         } > comment-body.md
 
-    - name: 🔎 Find Comment
-      uses: peter-evans/find-comment@v3
-      id: find-comment
+    - name: 💾 Upload benchmark comment
+      uses: actions/upload-artifact@v7
       with:
-        issue-number: ${{ github.event.pull_request.number }}
-        comment-author: 'github-actions[bot]'
-        body-includes: Transaction costs
-
-    - name: ✏ Create or update comment
-      uses: peter-evans/create-or-update-comment@v4
-      with:
-        comment-id: ${{ steps.find-comment.outputs.comment-id }}
-        edit-mode: replace
-        issue-number: ${{ github.event.pull_request.number }}
-        body-file: comment-body.md
+        name: pr-comment-benchmarks-attempt-${{ github.run_attempt }}
+        path: comment-body.md
+        if-no-files-found: error

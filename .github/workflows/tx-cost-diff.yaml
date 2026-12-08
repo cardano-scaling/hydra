@@ -7,8 +7,7 @@ on:
   pull_request:
 
 permissions:
-  checks: write
-  pull-requests: write
+  contents: read
 
 
 jobs:
@@ -38,20 +37,9 @@ jobs:
         path: diff.md
         if-no-files-found: error
 
-    - name: 🔎 Find Comment
-      if: github.event.pull_request.head.repo.full_name == github.repository
-      uses: peter-evans/find-comment@v3
-      id: find-comment
+    - name: 💾 Upload transaction cost comment
+      uses: actions/upload-artifact@v4
       with:
-        issue-number: ${{ github.event.pull_request.number }}
-        comment-author: 'github-actions[bot]'
-        body-includes: Transaction cost differences
-
-    - name: ✏ Create or update comment
-      if: github.event.pull_request.head.repo.full_name == github.repository
-      uses: peter-evans/create-or-update-comment@v4
-      with:
-        comment-id: ${{ steps.find-comment.outputs.comment-id }}
-        edit-mode: replace
-        issue-number: ${{ github.event.pull_request.number }}
-        body-file: diff.md
+        name: pr-comment-tx-cost-attempt-${{ github.run_attempt }}
+        path: diff.md
+        if-no-files-found: error

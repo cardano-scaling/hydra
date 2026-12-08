@@ -30,7 +30,7 @@ concurrency:
   group: bench-e2e-diff-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# Default (inherited) token: read-only. Only the comment job is granted write.
+# Report generation has no permission to post comments.
 permissions:
   contents: read
 
@@ -268,25 +268,21 @@ jobs:
         path: results
         if-no-files-found: warn
 
-  # Aggregate all machines' pairs and post/update the PR comment.
+  # Aggregate all machines' pairs and prepare the report for the publisher.
   comment:
     name: Compute e2e benchmark differences
     needs: [generate-datasets, benchmark]
-    # !cancelled(): still post when a benchmark leg fails (partial pairs are
+    # !cancelled(): still report when a benchmark leg fails (partial pairs are
     # fine), but never from a superseded run; always() survives concurrency
     # cancellation and would clobber the comment with "no results". It also
     # ignores the needs-skip, so the draft/label condition must be mirrored
     # here. Wholesale failures (no surviving pair at all) skip the comment
-    # update below via has_pairs, so they never overwrite a previous run's
+    # artifact below via has_pairs, so they never overwrite a previous run's
     # real numbers either. Non-PR (A/A) runs write the diff to the step
     # summary and artifact only.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'bench')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      checks: write
-      pull-requests: write
     steps:
     - name: Checkout
       uses: actions/checkout@v4
@@ -326,20 +322,10 @@ jobs:
         path: bench-e2e-diff.md
         if-no-files-found: warn
 
-    - name: 🔎 Find Comment
-      if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.diff.outputs.has_pairs == 'true'
-      uses: peter-evans/find-comment@v3
-      id: find-comment
+    - name: 💾 Upload e2e benchmark comment
+      if: github.event_name == 'pull_request' && steps.diff.outputs.has_pairs == 'true'
+      uses: actions/upload-artifact@v4
       with:
-        issue-number: ${{ github.event.pull_request.number }}
-        comment-author: 'github-actions[bot]'
-        body-includes: End-to-end benchmark differences
-
-    - name: ✏ Create or update comment
-      if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.diff.outputs.has_pairs == 'true'
-      uses: peter-evans/create-or-update-comment@v4
-      with:
-        comment-id: ${{ steps.find-comment.outputs.comment-id }}
-        edit-mode: replace
-        issue-number: ${{ github.event.pull_request.number }}
-        body-file: bench-e2e-diff.md
+        name: pr-comment-bench-e2e-attempt-${{ github.run_attempt }}
+        path: bench-e2e-diff.md
+        if-no-files-found: error
