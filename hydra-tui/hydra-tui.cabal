@@ -109,6 +109,7 @@ test-suite tests
   build-depends:
     , base
     , blaze-builder
+    , brick                 >=1.10
     , bytestring
     , contra-tracer-json
     , filepath
