@@ -69,6 +69,7 @@ import Hydra.Tx (ScriptRegistry, newScriptRegistry, txId)
 import Money qualified
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.HardFork.History (Bound (..), EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (..), initBound, pattern NoPerasEnabled)
+import System.IO.Error (userError)
 
 data BlockfrostException
   = TimeoutOnUTxO TxId
@@ -136,6 +137,18 @@ awaitPolicy :: MonadIO m => RetryPolicyM m
 awaitPolicy =
   limitRetriesByCumulativeDelay (300 * 1_000_000) $
     capDelay 10_000_000 (fullJitterBackoff 1_000_000)
+
+-- | Load the Blockfrost project: requests go to the base URL, and the whole
+-- stripped content of the file, of any length, is the project id. A
+-- blockfrost.io project file, the network name followed by the project id,
+-- is sent as it is.
+projectFromFileWithBaseUrl :: String -> FilePath -> IO Blockfrost.Project
+projectFromFileWithBaseUrl url path = do
+  projectId <- T.strip . decodeUtf8 <$> readFileBS path
+  when (T.null projectId) $
+    throwIO . userError $
+      "Blockfrost project file " <> path <> " is empty"
+  pure $ Blockfrost.Project (Blockfrost.CustomURL url) projectId
 
 -- | Like 'runBlockfrostM' but with a custom rate-limit retry policy.
 runBlockfrostMWith ::

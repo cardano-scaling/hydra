@@ -61,8 +61,8 @@ newBlockfrostEnv :: BlockfrostOptions -> IO BlockfrostEnv
 newBlockfrostEnv = newBlockfrostEnvWithObserver (pure ())
 
 newBlockfrostEnvWithObserver :: IO () -> BlockfrostOptions -> IO BlockfrostEnv
-newBlockfrostEnvWithObserver onRateLimit BlockfrostOptions{projectPath} =
-  BlockfrostEnv <$> Blockfrost.projectFromFile projectPath <*> newLabelledTVarIO "blockfrost-genesis-cache" Nothing <*> pure onRateLimit
+newBlockfrostEnvWithObserver onRateLimit BlockfrostOptions{projectPath, baseUrl} =
+  BlockfrostEnv <$> Blockfrost.projectFromFileWithBaseUrl baseUrl projectPath <*> newLabelledTVarIO "blockfrost-genesis-cache" Nothing <*> pure onRateLimit
 
 runBlockfrostBackend :: BlockfrostOptions -> BlockfrostBackend a -> IO a
 runBlockfrostBackend = runBlockfrostBackendWithObserver (pure ())

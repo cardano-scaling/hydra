@@ -27,6 +27,7 @@ A few things to keep in mind:
 - **Relative paths are resolved relative to the config file's directory**, not the current working directory. For example, if `alice.yaml` lives in `/etc/hydra/` and sets `hydra-signing-key: alice.sk`, the node will look for `/etc/hydra/alice.sk` regardless of where you run `hydra-node` from.
 - **Scalar fields**: CLI flags override YAML values. There is one known limitation: if you pass a CLI flag whose value happens to equal the compiled-in default (e.g. `--api-port 4001` when 4001 is the default), the YAML value wins silently. The node logs a warning when this happens, so watch for it on startup.
 - **List fields** (`peers`, `hydra-verification-keys`, `cardano-verification-keys`): CLI and YAML values are **unioned**, not overridden. There is no way to "clear" the YAML list from the CLI — if you need full CLI control over a list, omit it from the config file.
+- **Chain backend**: the node uses the backend from `chain.backend` in the file unless the command line passes a backend flag (`--node-socket`, `--testnet-magic`, `--mainnet`, `--blockfrost` or `--blockfrost-url`), even one whose value equals the default. A flag for the other backend replaces the file's backend, and that backend's other options take their defaults. A flag for the same backend replaces only its own value.
 
 #### Peer list with co-located keys
 
@@ -367,11 +368,12 @@ hydra-node publish-scripts \
   --cardano-signing-key cardano.sk
 ```
 
-You can also use blockfrost for script publishing. On top of providing cardano signing key you need to provide a path to the file containing the blockfrost [project id](https://blockfrost.dev/overview/getting-started#creating-first-project).
+You can also use blockfrost for script publishing. On top of providing cardano signing key you need to provide a path to the file containing the blockfrost [project id](https://blockfrost.dev/overview/getting-started#creating-first-project) and the base URL of the API, as described in [Through Blockfrost](#through-blockfrost).
 
 ```shell
 hydra-node publish-scripts \
   --blockfrost /path/to/blockfrost-project.txt \
+  --blockfrost-url https://cardano-preprod.blockfrost.io \
   --cardano-signing-key cardano.sk
 ```
 
@@ -436,12 +438,25 @@ hydra-node \
 
 #### Through Blockfrost
 
-If you decide to use `Blockfrost` service then hydra-node is started with provided path to the blockfrost [project file](https://blockfrost.dev/overview/getting-started#creating-first-project). Underlying Cardano network is then determined using the blockfrost project file so you should not specify `--mainnet` or `--testnet-magic` arguments:
+If you decide to use `Blockfrost` service then hydra-node is started with provided path to the blockfrost [project file](https://blockfrost.dev/overview/getting-started#creating-first-project) and the base URL of the API, without the `/api/v0` suffix. For Blockfrost itself the URL is `https://cardano-<network>.blockfrost.io`, where `<network>` is `mainnet`, `preprod` or `preview`. The whole content of the project file is sent in the `project_id` header, so a Blockfrost project id, which starts with the network name, is used as it is. Underlying Cardano network is then determined by what the service serves so you should not specify `--mainnet` or `--testnet-magic` arguments:
 
 ```shell
 hydra-node \
-  --blockfrost blockfrost-project.txt
+  --blockfrost blockfrost-project.txt \
+  --blockfrost-url https://cardano-preprod.blockfrost.io
 ```
+
+In a YAML configuration file, set `project-path` and `base-url` under `chain.backend` with `mode: blockfrost`. With `--config`, `--blockfrost` or `--blockfrost-url` on the command line replaces only that one value from the file. Without `--config`, `--blockfrost-url` alone uses the project file `blockfrost-project.txt`. The node fails at startup if neither the command line nor the configuration file gives a base URL.
+
+To use another service that implements the Blockfrost API (a hosted endpoint, [Dolos](https://github.com/txpipe/dolos) or [Dingo](https://github.com/blinklabs-io/dingo)), give its base URL instead. The project file then contains the project id or API key the service expects:
+
+```shell
+hydra-node \
+  --blockfrost blockfrost-project.txt \
+  --blockfrost-url https://cardano-preprod.blockfrost-m1.dmtr.host
+```
+
+The service must answer the endpoints the Blockfrost chain backend uses, including `/blocks/{hash}/next`, `/blocks/{hash}/txs/cbor`, `/network/eras` and `/pools`.
 
 :::info
 The `hydra-node` is compatible with the Cardano `mainnet` network, and can consequently operate using **real funds**. Please be sure to read the [known issues](/docs/known-issues) to fully understand the limitations and consequences of running Hydra nodes on mainnet. To choose `mainnet`, use `--mainnet` instead of `--testnet-magic`.

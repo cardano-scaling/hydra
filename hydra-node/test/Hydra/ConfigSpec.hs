@@ -3,23 +3,27 @@
 module Hydra.ConfigSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude
+import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Tracer.JSON (Verbosity (..))
 import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..))
 import Hydra.Config (isSelfAddress, loadConfig, resolvePaths)
 import Hydra.Network (Host (..))
 import Hydra.Options (
+  BlockfrostOptions (..),
   CardanoChainConfig (..),
   ChainBackendOptions (..),
   ChainConfig (..),
   Command (..),
   DirectOptions (..),
+  InvalidOptions (..),
   LedgerConfig (..),
   OfflineChainConfig (..),
   RunOptions (..),
   defaultCardanoChainConfig,
+  defaultDirectOptions,
   defaultRunOptions,
+  mergeRunOptions,
   parseHydraCommandFromArgsWith,
   validateRunOptions,
  )
@@ -383,6 +387,112 @@ spec = do
             hydraScriptsTxId cfg `shouldNotBe` []
           other -> expectationFailure $ "Expected Cardano, got: " <> show other
 
+  describe "blockfrost backend" $ do
+    it "parses project-path and base-url" $ do
+      let yaml =
+            "chain:\n\
+            \  mode: cardano\n\
+            \  cardano-signing-key: cardano.sk\n\
+            \  backend:\n\
+            \    mode: blockfrost\n\
+            \    project-path: key.txt\n\
+            \    base-url: https://example.org\n"
+      withYaml yaml $ \path dir -> do
+        cfg <- loadConfig path
+        case chainConfig cfg of
+          Cardano c ->
+            c.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "loads a blockfrost backend without base-url, which validation rejects" $
+      withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n" $ \path _dir -> do
+        cfg <- loadConfig path
+        validateRunOptions cfg `shouldBe` Left BlockfrostUrlMissing
+
+    it "rejects an empty base-url" $
+      withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n    base-url: \"\"\n" $ \path _dir ->
+        loadConfig path `shouldThrow` anyException
+
+  describe "Blockfrost CLI overrides" $ do
+    let yaml =
+          "chain:\n\
+          \  mode: cardano\n\
+          \  cardano-signing-key: cardano.sk\n\
+          \  backend:\n\
+          \    mode: blockfrost\n\
+          \    project-path: key.txt\n\
+          \    base-url: https://example.org\n"
+        yamlWithoutUrl =
+          "chain:\n\
+          \  mode: cardano\n\
+          \  cardano-signing-key: cardano.sk\n\
+          \  backend:\n\
+          \    mode: blockfrost\n\
+          \    project-path: key.txt\n"
+
+    it "preserves the YAML base URL when overriding only the project path" $
+      withYaml yaml $ \path _dir -> do
+        base <- loadConfig path
+        cli <- parseRunOptions ["--blockfrost", "replacement-key.txt"]
+        case chainConfig (base <> cli) of
+          Cardano cfg ->
+            cfg.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = "replacement-key.txt", baseUrl = "https://example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "preserves the YAML project path when overriding only the base URL" $
+      withYaml yaml $ \path dir -> do
+        base <- loadConfig path
+        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org"]
+        case chainConfig (base <> cli) of
+          Cardano cfg ->
+            cfg.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://new.example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "takes the base URL from the CLI when the YAML has none" $
+      withYaml yamlWithoutUrl $ \path dir -> do
+        base <- loadConfig path
+        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org"]
+        let merged = base <> cli
+        validateRunOptions merged `shouldBe` Right ()
+        case chainConfig merged of
+          Cardano cfg ->
+            cfg.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://new.example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "keeps the YAML backend when the CLI has no backend flags" $
+      withYaml yaml $ \path dir -> do
+        base <- loadConfig path
+        merged <- mergeArgs base ["--node-id", "from-cli"]
+        case chainConfig merged of
+          Cardano cfg ->
+            cfg.chainBackendOptions
+              `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://example.org"}
+          other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    forM_
+      [ ["--node-socket", "node.socket", "--testnet-magic", "42"]
+      , ["--node-socket=node.socket", "--testnet-magic=42"]
+      ]
+      $ \args ->
+        it ("takes explicit direct flags equal to the defaults over the YAML backend: " <> show args) $
+          withYaml yaml $ \path _dir -> do
+            base <- loadConfig path
+            merged <- mergeArgs base args
+            case chainConfig merged of
+              Cardano cfg ->
+                cfg.chainBackendOptions `shouldBe` Direct defaultDirectOptions
+              other -> expectationFailure $ "Expected Cardano, got: " <> show other
+
+    it "rejects the merged options when neither sets a base URL" $
+      withYaml yamlWithoutUrl $ \path _dir -> do
+        base <- loadConfig path
+        cli <- parseRunOptions ["--blockfrost", "replacement-key.txt"]
+        validateRunOptions (base <> cli) `shouldBe` Left BlockfrostUrlMissing
+
   describe "demo configs (demo/configs/*.yaml)" $ do
     -- Guard against the committed demo configs drifting away from the
     -- validation rules enforced by loadConfig + validateRunOptions.
@@ -408,6 +518,11 @@ parseRunOptions args = do
   case cmd of
     Run opts -> pure opts
     other -> expectationFailure ("Expected Run, got: " <> show other) >> error "Fail test"
+
+-- | Parse args as 'RunOptions' and merge them over a config file's options as
+-- the node does.
+mergeArgs :: RunOptions -> [String] -> IO RunOptions
+mergeArgs base args = mergeRunOptions args base <$> parseRunOptions args
 
 -- | Write YAML content to a temporary file and run the action with its path
 -- and the directory containing it (for constructing expected resolved paths).

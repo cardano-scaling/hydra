@@ -33,7 +33,9 @@ import Hydra.Options (
   Command (GenHydraKey, Publish, Run),
   PublishOptions (..),
   RunOptions (..),
+  blockfrostUrlMissingMessage,
   defaultRunOptions,
+  mergeRunOptions,
   parseHydraCommandFromArgsWith,
   subcommandNames,
   validateRunOptions,
@@ -61,7 +63,7 @@ main = do
       cliOpts <- parseHydraCommandFromArgsWith strippedArgs
       case cliOpts of
         Run cliRunOpts -> do
-          let merged = baseOpts <> cliRunOpts
+          let merged = mergeRunOptions strippedArgs baseOpts cliRunOpts
           mapM_ (hPutStrLn stderr) (cliDefaultWarnings strippedArgs baseOpts cliRunOpts)
           case validateRunOptions merged of
             Left err ->
@@ -232,4 +234,6 @@ validationHint err opts =
             <> "an observer/mirror peer needs neither."
     "MaximumNumberOfPartiesExceeded" ->
       "too many parties are configured. Reduce the peer list or split the head."
+    "BlockfrostUrlMissing" ->
+      blockfrostUrlMissingMessage
     _ -> "inspect the merged configuration via GET /config once the node starts."

@@ -6,6 +6,7 @@ import Hydra.Prelude
 
 import CardanoNode (
   EndToEndLog (..),
+  blockfrostOptionsFor,
   findFileStartingAtDirectory,
   findRunningCardanoNode,
   waitForFullySynchronized,
@@ -21,7 +22,7 @@ import Hydra.Cluster.Mithril (downloadLatestSnapshotTo)
 import Hydra.Cluster.Options (Options (..), PublishOrReuse (Publish, Reuse), Scenario (..), UseMithril (UseMithril), parseOptions)
 import Hydra.Cluster.Scenarios (respendNTimes, singlePartyHeadFullLifeCycle, singlePartyOpenAHead)
 import Hydra.Cluster.Util (mkSmokeTiming)
-import Hydra.Options (BlockfrostOptions (..), ChainBackendOptions (..), defaultBlockfrostOptions)
+import Hydra.Options (ChainBackendOptions (..))
 import Options.Applicative (ParserInfo, execParser, fullDesc, header, helper, info, progDesc)
 import System.Directory (doesDirectoryExist, removeDirectoryRecursive)
 import System.FilePath ((</>))
@@ -47,7 +48,7 @@ run options =
                 >>= singlePartyHeadFullLifeCycle tracer workDir mkSmokeTiming (Direct opts)
             else do
               bfProjectPath <- findFileStartingAtDirectory 3 blockfrostProjectPath
-              let opts = Blockfrost defaultBlockfrostOptions{projectPath = bfProjectPath}
+              opts <- Blockfrost <$> blockfrostOptionsFor bfProjectPath
               publishOrReuseHydraScripts tracer opts
                 >>= singlePartyHeadFullLifeCycle tracer workDir mkSmokeTiming opts
         Nothing -> do
