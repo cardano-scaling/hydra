@@ -10,3 +10,4 @@ tokio = { version = "1.54.1", features = ["net", "rt-multi-thread", "macros", "t
 tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 url = "2.5.9"
 futures-util = "0.3.34"
+hex = "0.4.3"

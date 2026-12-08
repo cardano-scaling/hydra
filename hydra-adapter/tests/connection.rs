@@ -1,6 +1,6 @@
 use futures_util::{SinkExt, StreamExt};
 use hydra_adapter::{
-    HeadStatus, HydraClient, HydraConfig, HydraConnection, HydraError, ServerMessage,
+    HeadInfo, HeadStatus, HydraClient, HydraConfig, HydraConnection, HydraError, ServerMessage,
 };
 use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
@@ -117,4 +117,24 @@ async fn abrupt_disconnect_returns_transport_error() {
         next(&mut connection).await,
         Err(HydraError::Websocket(_))
     ));
+}
+
+#[tokio::test]
+async fn greeting_initializes_head_info() {
+    let (mut connection, mut server) = connection_pair().await;
+
+    assert_eq!(connection.head_info(), None);
+
+    server.send(Message::Text(GREETING.into())).await.unwrap();
+
+    let message = next(&mut connection).await.unwrap();
+    assert!(matches!(message, Some(ServerMessage::Greetings { .. })));
+
+    assert_eq!(
+        connection.head_info(),
+        Some(&HeadInfo {
+            status: HeadStatus::Idle,
+            id: None,
+        })
+    );
 }

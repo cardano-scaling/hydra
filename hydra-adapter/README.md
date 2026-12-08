@@ -15,6 +15,14 @@ Only `Greetings` is currently modeled. Other JSON tags and malformed JSON
 return `InvalidMessage`; binary messages are unsupported. A greeting reports
 node state but does not verify the expected Head or confirm a payment.
 
+After reading a greeting, `connection.head_info()` returns the last observed
+Head status and optional `HeadId`. The ID is decoded from hex into 28 bytes.
+This information is updated while reading messages; it is not a live status check.
+
+The implementation is split into `client`, `connection`, and `types` modules.
+Public types remain available from the crate root, such as
+`hydra_adapter::HydraClient`.
+
 From the repository's Nix development shell, inside this directory:
 
 ```sh
