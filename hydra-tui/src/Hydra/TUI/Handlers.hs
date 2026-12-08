@@ -437,6 +437,12 @@ handleHydraEventsActiveLink e = do
       utxoL .= utxo
     Update (ApiTimedServerOutput TimedServerOutput{time, output = API.HeadIsClosed{headId, snapshotNumber, contestationDeadline}}) -> do
       activeHeadStateL .= Closed{closedState = ClosedState{contestationDeadline}}
+    Update (ApiTimedServerOutput TimedServerOutput{time, output = API.HeadIsContested{contestationDeadline}}) -> do
+      ActiveLink{activeHeadState} <- get
+      case activeHeadState of
+        Closed{} ->
+          activeHeadStateL .= Closed{closedState = ClosedState{contestationDeadline}}
+        _ -> pure ()
     Update (ApiTimedServerOutput TimedServerOutput{time, output = API.ReadyToFanout{}}) ->
       activeHeadStateL .= FanoutPossible
     Update (ApiTimedServerOutput TimedServerOutput{time, output = API.HeadPartiallyFannedOut{remainingUTxO, fanoutMode}}) -> do

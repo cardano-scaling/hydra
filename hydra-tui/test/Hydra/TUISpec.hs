@@ -7,6 +7,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude
 
 import Blaze.ByteString.Builder.Char8 (writeChar)
+import Brick (App (..), attrMap, customMain, emptyWidget, halt, nestEventM, neverShowCursor)
 import CardanoNode (NodeLog, withCardanoNodeDevnet)
 import Control.Concurrent.Class.MonadMVar (MonadMVar (..))
 import Control.Concurrent.Class.MonadSTM (tryReadTQueue, writeTQueue)
@@ -22,6 +23,7 @@ import Graphics.Vty (
   Modifier (MCtrl),
   Output (..),
   Vty (..),
+  defAttr,
   displayContext,
   initialAssumedState,
   outputPicture,
@@ -31,8 +33,10 @@ import Graphics.Vty.Image (DisplayRegion)
 import Graphics.Vty.Input (Input (..))
 import Graphics.Vty.Platform.Unix.Output (buildOutput)
 import Graphics.Vty.Platform.Unix.Settings (UnixSettings (..))
-import Hydra.API.ServerOutput (ApiEncoding (..))
-import Hydra.Cardano.Api (Coin)
+import Hydra.API.ServerOutput (ApiEncoding (..), ApiMessage (..), TimedServerOutput (..))
+import Hydra.API.ServerOutput qualified as API
+import Hydra.Cardano.Api (Coin, Tx)
+import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Faucet (
   FaucetLog,
   publishHydraScriptsAs,
@@ -47,6 +51,8 @@ import Hydra.Network (Host (..))
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, persistenceRotateAfter)
 import Hydra.TUI (runWithVty)
 import Hydra.TUI.Drawing.Utils (renderTime)
+import Hydra.TUI.Handlers (handleHydraEventsActiveLink)
+import Hydra.TUI.Model (ActiveHeadState (..), ActiveLink, ClosedState (..), Name, activeHeadState, newActiveLink)
 import Hydra.TUI.Options (Options (..))
 import Hydra.Tx.ContestationPeriod (ContestationPeriod, toNominalDiffTime)
 import Hydra.Tx.Crypto (getVerificationKey)
@@ -356,6 +362,24 @@ spec = do
           shouldRender "Finalized"
           sendInputEvent $ EvKey (KChar 'q') []
 
+  context "active link state transitions" $ do
+    it "updates the contestation deadline when the head is contested" $ do
+      now <- getCurrentTime
+      let headId = generateWith arbitrary 42
+          firstDeadline = addUTCTime 60 now
+          laterDeadline = addUTCTime 120 now
+          closeEvent = timedOutput now $ API.HeadIsClosed{headId, snapshotNumber = 0, contestationDeadline = firstDeadline}
+          contestEvent = timedOutput now $ API.HeadIsContested{headId, snapshotNumber = 1, contestationDeadline = laterDeadline}
+
+      closedLink <- runActiveLinkHandler (newActiveLink [] headId) closeEvent
+      contestedLink <- runActiveLinkHandler closedLink contestEvent
+
+      case activeHeadState contestedLink of
+        Closed{closedState = ClosedState{contestationDeadline}} ->
+          contestationDeadline `shouldBe` laterDeadline
+        _ ->
+          expectationFailure "Expected Closed state"
+
   context "text rendering tests" $ do
     it "should format time with whole values for every unit, not total values" $ do
       let seconds = 1
@@ -396,6 +420,33 @@ spec = do
           contents <- readFileBS configPath
           contents `shouldSatisfy` ("light" `BS.isInfixOf`)
           sendInputEvent $ EvKey (KChar 'q') []
+
+timedOutput :: UTCTime -> API.ServerOutput Tx -> HydraEvent Tx
+timedOutput time output =
+  Update $ ApiTimedServerOutput $ TimedServerOutput 0 time output
+
+runActiveLinkHandler :: ActiveLink -> HydraEvent Tx -> IO ActiveLink
+runActiveLinkHandler initialActiveLink event = do
+  resultRef <- newIORef initialActiveLink
+  withTUITest (80, 24) $ \TUITest{buildVty, sendInputEvent} -> do
+    sendInputEvent $ EvKey (KChar 'x') []
+    initialVty <- buildVty
+    finalActiveLink <- customMain initialVty buildVty Nothing handlerApp initialActiveLink
+    writeIORef resultRef finalActiveLink
+  readIORef resultRef
+ where
+  handlerApp :: App ActiveLink () Name
+  handlerApp =
+    App
+      { appDraw = const [emptyWidget]
+      , appChooseCursor = neverShowCursor
+      , appHandleEvent = const halt
+      , appStartEvent = do
+          (finalActiveLink, ()) <- nestEventM initialActiveLink (handleHydraEventsActiveLink event)
+          put finalActiveLink
+          halt
+      , appAttrMap = const (attrMap defAttr [])
+      }
 
 setupRotatedStateTUI :: (TUIRotatedTest -> IO ()) -> IO ()
 setupRotatedStateTUI action = do
