@@ -6,7 +6,7 @@ import Test.Hspec
 import Blockfrost.Client qualified as Client
 import Control.Concurrent.Class.MonadSTM (newTVarIO, takeTMVar, writeTQueue)
 import Control.Exception (IOException)
-import Control.Retry (RetryPolicyM, limitRetries)
+import Control.Retry (RetryAction (..), RetryPolicyM, limitRetries)
 import Control.Tracer (nullTracer)
 import Control.Tracer.JSON (Tracer)
 import Data.Text qualified as T
@@ -15,6 +15,9 @@ import Hydra.Chain.Blockfrost (blockfrostSubmissionClient, memoizeIO, retryOnBlo
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), BlockfrostException (..), TxHash (..), isRetryable, toCardanoAssetName)
 import Hydra.Chain.Blockfrost.Client qualified as Blockfrost
 import Hydra.Chain.Direct.Handlers (CardanoChainLog)
+import Network.HTTP.Types (hContentType, status200, status429, status500)
+import Network.Wai qualified as Wai
+import Network.Wai.Handler.Warp qualified as Warp
 import System.IO (hClose, hPutStr)
 import System.IO.Temp (withSystemTempFile)
 import Test.Hydra.Prelude (failAfter)
@@ -90,27 +93,60 @@ spec = do
           `shouldThrow` \(_ :: IOException) -> True
 
   describe "rate-limit monitoring" $ do
-    it "counts every HTTP 429 including the response that exhausts retries" $ do
-      responses <- newIORef (0 :: Int)
-      let onRateLimit = modifyIORef' responses (+ 1)
-          action :: Client.BlockfrostClientT IO ()
-          action = Client.BlockfrostClientT $ ExceptT $ pure $ Left Client.BlockfrostUsageLimitReached
-      Blockfrost.runBlockfrostMWithObserver onRateLimit retry (Client.Project Client.Localhost "unused") action
-        `shouldThrow` \case
-          BlockfrostRateLimited -> True
-          _ -> False
-      readIORef responses `shouldReturn` 4
+    it "counts every HTTP 429 including the response that exhausts retries" $
+      failAfter 10 $
+        withStubApi (const stubTooManyRequests) $ \prj _ -> do
+          responses <- newIORef (0 :: Int)
+          let onRateLimit = modifyIORef' responses (+ 1)
+          Blockfrost.runBlockfrostMWithObserver onRateLimit retry prj Client.getHealth
+            `shouldThrow` \case
+              BlockfrostRateLimited -> True
+              _ -> False
+          readIORef responses `shouldReturn` 4
 
-    it "counts rate limits without counting the eventual successful response" $ do
-      responses <- newIORef (0 :: Int)
-      attempts <- newIORef (0 :: Int)
-      let onRateLimit = modifyIORef' responses (+ 1)
-          action = Client.BlockfrostClientT $ ExceptT $ liftIO $ do
-            n <- atomicModifyIORef' attempts $ \previous -> (previous + 1, previous)
-            pure $ if n < 2 then Left Client.BlockfrostUsageLimitReached else Right ()
-      Blockfrost.runBlockfrostMWithObserver onRateLimit retry (Client.Project Client.Localhost "unused") action
-      readIORef responses `shouldReturn` 2
-      readIORef attempts `shouldReturn` 3
+    it "counts rate limits without counting the eventual successful response" $
+      failAfter 10 $
+        withStubApi (\n -> if n < 2 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          responses <- newIORef (0 :: Int)
+          let onRateLimit = modifyIORef' responses (+ 1)
+          Blockfrost.runBlockfrostMWithObserver onRateLimit retry prj Client.getHealth
+            `shouldReturn` Client.Healthy True
+          readIORef responses `shouldReturn` 2
+          requestCount `shouldReturn` 3
+
+  describe "request retries" $ do
+    it "does not replay successful requests when a later request returns HTTP 429" $
+      failAfter 10 $
+        withStubApi (\n -> if n == 1 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj (Client.getHealth >> Client.getHealth)
+            `shouldReturn` Client.Healthy True
+          requestCount `shouldReturn` 3
+
+    it "retries HTTP 429 before returning an error to tryError" $
+      failAfter 10 $
+        withStubApi (\n -> if n == 0 then stubTooManyRequests else stubHealthy) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj (Client.tryError Client.getHealth)
+            `shouldReturn` Right (Client.Healthy True)
+          requestCount `shouldReturn` 2
+
+    it "does not retry HTTP 429 with blockfrost-client's policy" $
+      Blockfrost.requestRetryAction Client.BlockfrostUsageLimitReached `shouldBe` DontRetry
+
+    it "returns HTTP 429 at once for the caller's policy to retry" $
+      failAfter 10 $
+        withStubApi (const stubTooManyRequests) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj Client.getHealth
+            `shouldThrow` \case
+              BlockfrostRateLimited -> True
+              _ -> False
+          requestCount `shouldReturn` 4
+
+    it "retries a server error within the request" $
+      failAfter 10 $
+        withStubApi (\n -> if n == 0 then stubServerError else stubHealthy) $ \prj requestCount -> do
+          Blockfrost.runBlockfrostMWith retry prj Client.getHealth
+            `shouldReturn` Client.Healthy True
+          requestCount `shouldReturn` 2
 
   describe "isRetryable" $ do
     it "treats DecodeError as non-retryable" $ do
@@ -230,3 +266,25 @@ spec = do
       writeTQueue queue (tx, r)
       pure r
     atomically $ takeTMVar response
+
+-- | Serve a Blockfrost API stub on a free local port. The n-th request,
+-- counting from 0, gets @respondTo n@. The action receives the project for the
+-- stub and a reader of the number of requests served.
+withStubApi :: (Int -> Wai.Response) -> (Client.Project -> IO Int -> IO a) -> IO a
+withStubApi respondTo action = do
+  served <- newIORef (0 :: Int)
+  let app :: Wai.Application
+      app _ sendResponse = do
+        n <- atomicModifyIORef' served $ \previous -> (previous + 1, previous)
+        sendResponse (respondTo n)
+  Warp.testWithApplication (pure app) $ \port ->
+    action (Client.Project (Client.CustomURL $ "http://127.0.0.1:" <> show port) "stub") (readIORef served)
+
+stubTooManyRequests :: Wai.Response
+stubTooManyRequests = Wai.responseLBS status429 [] ""
+
+stubServerError :: Wai.Response
+stubServerError = Wai.responseLBS status500 [] ""
+
+stubHealthy :: Wai.Response
+stubHealthy = Wai.responseLBS status200 [(hContentType, "application/json")] "{\"is_healthy\":true}"

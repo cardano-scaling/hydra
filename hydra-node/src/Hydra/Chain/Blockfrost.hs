@@ -3,6 +3,7 @@ module Hydra.Chain.Blockfrost where
 import Hydra.Prelude
 
 import Blockfrost.Client qualified as BlockfrostAPI
+import Conduit (MonadUnliftIO)
 import Control.Concurrent.Class.MonadSTM (putTMVar, readTQueue, readTVarIO, takeTMVar, writeTQueue, writeTVar)
 import Control.Exception (IOException)
 import Control.Monad.Catch (Handler (Handler))
@@ -222,7 +223,7 @@ newtype BlockfrostConnectException = BlockfrostConnectException
 instance Exception BlockfrostConnectException
 
 blockfrostChain ::
-  (MonadIO m, MonadFail m, MonadCatch m, MonadAsync m, MonadDelay m, MonadLabelledSTM m, Catch.MonadMask m) =>
+  (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadAsync m, MonadDelay m, MonadLabelledSTM m, Catch.MonadMask m) =>
   Tracer m CardanoChainLog ->
   TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) ->
   Blockfrost.Project ->
@@ -239,7 +240,7 @@ blockfrostChain tracer queue prj getGenesis prefix handler wallet = do
 
 blockfrostChainFollow ::
   forall m.
-  (MonadIO m, MonadFail m, MonadCatch m, MonadDelay m, MonadLabelledSTM m, Catch.MonadMask m) =>
+  (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadDelay m, MonadLabelledSTM m, Catch.MonadMask m) =>
   Tracer m CardanoChainLog ->
   Blockfrost.Project ->
   m Blockfrost.Genesis ->
@@ -324,7 +325,7 @@ blockfrostChainFollow tracer prj getGenesis prefix handler wallet = do
       pure $ Blockfrost.BlockHash (decodeUtf8 . Base16.encode . serialiseToRawBytes $ headerHash)
 
 processBlock ::
-  (MonadIO m, MonadThrow m) =>
+  (MonadUnliftIO m, MonadThrow m) =>
   Tracer m CardanoChainLog ->
   Blockfrost.Project ->
   ChainSyncHandler m ->
@@ -381,7 +382,7 @@ blockfrostSubmissionClient tracer submit queue = bfClient
 
 -- | Submit a transaction via Blockfrost, rendering both transport and API
 -- level failures into a reason.
-submitViaBlockfrost :: (MonadIO m, MonadCatch m) => Tracer m CardanoChainLog -> Blockfrost.Project -> Tx -> m (Either Text Blockfrost.TxHash)
+submitViaBlockfrost :: (MonadUnliftIO m, MonadCatch m) => Tracer m CardanoChainLog -> Blockfrost.Project -> Tx -> m (Either Text Blockfrost.TxHash)
 submitViaBlockfrost tracer prj tx =
   (Right <$> Blockfrost.runBlockfrostMWithObserver (traceWith tracer BlockfrostRateLimit) submissionRetryPolicy prj (Blockfrost.submitTransaction tx))
     `catch` (\(e :: APIBlockfrostError) -> pure . Left $ show e)
