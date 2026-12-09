@@ -20,7 +20,14 @@ existing comments alone.
 Artifacts include the attempt number so a failed rerun cannot publish an
 earlier attempt's report. Partial e2e comparisons still publish when some
 benchmark legs fail, provided at least one pair survives. Reports have a
-60,000-byte text limit and a 1 MiB archive limit.
+1 MiB limit on both the archive and the extracted text. A run from another
+fork does not supersede this PR's report even if its branch and commit match.
+
+Comment bodies match the previous publishers: the generated Markdown is
+posted without added markers or footers, and existing bot comments are found
+using the same report headings. Reports longer than 65,536 JavaScript string
+characters use the previous action's truncation behavior and
+`...*[Comment body truncated]*` suffix. Run details stay in workflow logs.
 
 Run the publisher's mocked GitHub API tests with:
 
