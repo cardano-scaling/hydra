@@ -268,11 +268,11 @@ emptyConnection =
     , headState = Idle
     }
 
--- | Wait for Greetings before displaying the replayed history.
+-- | Hide history during replay, but keep it available while disconnected.
 visibleLogMessages :: ConnectedState -> LogState -> [LogMessage]
-visibleLogMessages connected LogState{logMessages}
-  | replayComplete connected = logMessages
-  | otherwise = []
+visibleLogMessages connected LogState{logMessages} = case connected of
+  Connected Connection{me = Unidentified} -> []
+  _ -> logMessages
 
 replayProgress :: ConnectedState -> LogState -> Maybe Text
 replayProgress connected LogState{replayedEvents} = case connected of

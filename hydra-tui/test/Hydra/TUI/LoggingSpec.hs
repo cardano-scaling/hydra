@@ -53,6 +53,14 @@ spec = parallel $ do
     Model.visibleLogMessages replaying logs `shouldBe` []
     length (Model.visibleLogMessages (connected headA) logs) `shouldBe` 1
 
+  it "keeps completed history and warnings visible while disconnected" $ do
+    let (_, opened) = updateLog True now (event $ HeadIsOpen headA []) emptyLogState
+        (_, logs) = updateLog True now (event mismatch) opened
+        (_, disconnected) = updateLog False now ClientDisconnected logs
+    map message (Model.visibleLogMessages Model.Disconnected disconnected)
+      `shouldBe` ["Network cluster ID mismatch", "Head is open"]
+    Model.replayComplete Model.Disconnected `shouldBe` False
+
   it "rebuilds history on reconnect without duplicating Head events or old warnings" $ do
     let opened = event $ HeadIsOpen headA []
         (_, firstOpen) = updateLog True now opened emptyLogState
@@ -60,6 +68,8 @@ spec = parallel $ do
         (_, reconnected) = updateLog False now ClientConnected logs
         (_, oldWarning) = updateLog False now (event mismatch) reconnected
         (_, replayed) = updateLog False now opened oldWarning
+    Model.visibleLogMessages (Model.Connected Model.emptyConnection) replayed `shouldBe` []
+    map message (Model.visibleLogMessages (connected headA) replayed) `shouldBe` ["Head is open"]
     map message (logMessages replayed) `shouldBe` ["Head is open"]
 
   it "keeps command errors visible before a Head opens" $ do
