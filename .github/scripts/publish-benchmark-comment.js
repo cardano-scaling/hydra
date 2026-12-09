@@ -6,27 +6,24 @@ const reports = {
     workflow: '.github/workflows/ci-nix.yaml',
     artifact: 'pr-comment-benchmarks',
     file: 'comment-body.md',
-    marker: '<!-- hydra-benchmarks -->',
-    legacy: '<details>\n<summary><b>Transaction costs</b></summary>',
+    comment: 'Transaction costs',
   },
   'Compute cost differences': {
     workflow: '.github/workflows/tx-cost-diff.yaml',
     artifact: 'pr-comment-tx-cost',
     file: 'diff.md',
-    marker: '<!-- hydra-tx-cost-diff -->',
-    legacy: '# Transaction cost differences',
+    comment: 'Transaction cost differences',
   },
   'Compute e2e benchmark differences': {
     workflow: '.github/workflows/bench-e2e-diff.yaml',
     artifact: 'pr-comment-bench-e2e',
     file: 'bench-e2e-diff.md',
-    marker: '<!-- hydra-bench-e2e-diff -->',
-    legacy: '# End-to-end benchmark differences',
+    comment: 'End-to-end benchmark differences',
   },
 };
 
 // All routing information comes from GitHub, never from the artifact.
-async function currentReport({github, context, core}) {
+async function resolveReport({github, context, core}) {
   const repo = context.repo;
   const trigger = context.payload.workflow_run;
   const {data: run} = await github.rest.actions.getWorkflowRun({...repo, run_id: trigger.id});
@@ -55,9 +52,7 @@ async function currentReport({github, context, core}) {
   const matches = [];
   for (const candidate of candidates) {
     const {data: pr} = await github.rest.pulls.get({...repo, pull_number: candidate.number});
-    if (pr.state === 'open' && pr.base.repo.full_name === `${repo.owner}/${repo.repo}`
-        && pr.head.sha === run.head_sha && pr.head.ref === run.head_branch
-        && pr.head.repo?.full_name === run.head_repository.full_name) {
+    if (matchesPR(pr, repo, run)) {
       matches.push(pr);
     }
   }
@@ -66,22 +61,52 @@ async function currentReport({github, context, core}) {
     return;
   }
 
-  // A newer run, including one still in progress or cancelled, supersedes
-  // this report. Re-running an older run must not restore its results.
+  return {repo, run, report, pr: matches[0]};
+}
+
+async function hasNewerRun({github, core}, {repo, run}) {
   const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
     ...repo, workflow_id: run.workflow_id, event: 'pull_request',
     head_sha: run.head_sha, per_page: 100,
   });
-  if (runs.some(other => other.head_branch === run.head_branch && other.run_number > run.run_number)) {
-    core.info('A newer benchmark run supersedes this report.');
-    return;
+  const newer = runs.some(other =>
+    other.head_repository?.full_name === run.head_repository.full_name
+      && other.head_branch === run.head_branch && other.run_number > run.run_number);
+  if (newer) core.info('A newer benchmark run supersedes this report.');
+  return newer;
+}
+
+// Recheck only mutable state before posting; workflow identity and PR routing
+// remain the ones resolved from GitHub before reading the artifact.
+async function stillCurrent(args, {repo, run, pr}) {
+  const {data: latestRun} = await args.github.rest.actions.getWorkflowRun({...repo, run_id: run.id});
+  const {data: latestPR} = await args.github.rest.pulls.get({...repo, pull_number: pr.number});
+  return latestRun.status === 'completed' && latestRun.run_attempt === run.run_attempt
+    && ['success', 'failure'].includes(latestRun.conclusion)
+    && latestPR.number === pr.number && matchesPR(latestPR, repo, run)
+    && !await hasNewerRun(args, {repo, run});
+}
+
+function matchesPR(pr, repo, run) {
+  return pr.state === 'open' && pr.base.repo.full_name === `${repo.owner}/${repo.repo}`
+    && pr.head.sha === run.head_sha && pr.head.ref === run.head_branch
+    && pr.head.repo?.full_name === run.head_repository.full_name;
+}
+
+// Match the previous create-or-update-comment action, including its suffix
+// and JavaScript string-length limit rather than a UTF-8 byte limit.
+function commentBody(text, core) {
+  const warning = '...*[Comment body truncated]*';
+  if (text.length > 65536) {
+    core.warning('Comment body is too long. Truncating to 65536 characters.');
+    return text.substring(0, 65536 - warning.length) + warning;
   }
-  return {repo, run, report, pr: matches[0]};
+  return text;
 }
 
 async function prepare(args) {
-  const current = await currentReport(args);
-  if (!current) return;
+  const current = await resolveReport(args);
+  if (!current || await hasNewerRun(args, current)) return;
   const artifacts = await args.github.paginate(args.github.rest.actions.listWorkflowRunArtifacts, {
     ...current.repo, run_id: current.run.id, per_page: 100,
   });
@@ -97,31 +122,33 @@ async function prepare(args) {
 
 async function publish(args) {
   const {github, core} = args;
-  const current = await currentReport(args);
+  const current = await resolveReport(args);
   if (!current) return;
   const {repo, run, report, pr} = current;
   const filename = path.join('benchmark-comment', report.file);
   const stat = await fs.lstat(filename);
-  if (!stat.isFile() || stat.size === 0 || stat.size > 60000) {
-    throw new Error('The comment must be a nonempty regular file of at most 60000 bytes.');
+  if (!stat.isFile() || stat.size === 0 || stat.size > 1024 * 1024) {
+    throw new Error('The report must be a nonempty regular file of at most 1 MiB.');
   }
-  const text = new TextDecoder('utf-8', {fatal: true}).decode(await fs.readFile(filename));
-  const body = `${report.marker}\n${text}\n\n[Source run](${run.html_url}) · Commit \`${run.head_sha}\` · Attempt ${run.run_attempt}\n`;
+  const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(await fs.readFile(filename));
+  const body = commentBody(text, core);
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...repo, issue_number: pr.number, per_page: 100,
   });
   const botComments = comments.filter(comment => comment.user?.login === 'github-actions[bot]');
-  const existing = botComments.find(comment => comment.body?.startsWith(report.marker))
-    || botComments.find(comment => comment.body?.startsWith(report.legacy));
+  const existing = botComments.find(comment => comment.body?.includes(report.comment));
   // Recheck after artifact processing and comment lookup, before any write.
-  const latest = await currentReport(args);
-  if (!latest || latest.pr.number !== pr.number) return;
+  if (!await stillCurrent(args, current)) {
+    core.info('The PR or run is no longer current; leaving its comment unchanged.');
+    return;
+  }
   if (existing) {
     await github.rest.issues.updateComment({...repo, comment_id: existing.id, body});
   } else {
     await github.rest.issues.createComment({...repo, issue_number: pr.number, body});
   }
-  core.info(`Published ${report.artifact} on PR #${pr.number}.`);
+  core.info(`Published ${report.artifact} on PR #${pr.number} from ${run.html_url} `
+    + `(commit ${run.head_sha}, attempt ${run.run_attempt}).`);
 }
 
 module.exports = {prepare, publish};
