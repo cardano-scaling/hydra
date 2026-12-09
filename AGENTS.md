@@ -34,8 +34,4 @@ You can use the infrastructure in `./demo/lifecycle` to record demo videos
 with captions. You can use this to record a "demo video" if I ask you for that
 specific phrase.
 
-For Hydra work, read and follow
-/Users/v0d1ch/Sync/obsidian/Hydra/prompt.md
-at the start of each task.
-
 Always talk to me in plain english with concise sentences easy to understand to non native english speaker.
