@@ -37,9 +37,9 @@ import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.State qualified as NodeState
 import Hydra.TUI.Config (TuiConfig (..), toggleTheme, writeConfig)
 import Hydra.TUI.Forms
-import Hydra.TUI.Logging.Types (EventHistoryFilter (..), LogMessage (..), Severity (..), logMessagesL)
+import Hydra.TUI.Logging (updateLog)
+import Hydra.TUI.Logging.Types (EventHistoryFilter (..), LogMessage (..), Severity (..))
 import Hydra.TUI.Model
-import Hydra.TUI.RenderMessage (renderMessage, toLogMessage)
 import Hydra.TUI.Style (own)
 import Hydra.Tx (IsTx (..), Snapshot (..))
 import Hydra.Tx.Crypto (getVerificationKey)
@@ -59,31 +59,42 @@ handleEvent cardanoClient client chan = \case
     zoom connectedStateL $ do
       handleHydraEventsConnectedState e
       zoom connectionL $ handleHydraEventsConnection now e
-    beforeLen <- length <$> use (logStateL . logMessagesL)
-    zoom (logStateL . logMessagesL) $
-      handleHydraEventsLog now e
-    afterLen <- length <$> use (logStateL . logMessagesL)
-    when (afterLen > beforeLen) $
+    connected <- use connectedStateL
+    previousLog <- use logStateL
+    let live = replayComplete connected
+        (logChanged, nextLog) = updateLog live now e previousLog
+    logStateL .= nextLog
+    when (live && logChanged) $
       pendingActionL .= Nothing
-    syncEventHistoryList
-    refreshRecoveryForm
-    refreshFanoutForm
+    when (live && logChanged) syncEventHistoryList
+    when live $ do
+      refreshRecoveryForm
+      refreshFanoutForm
     case e of
-      ClientConnected ->
+      ClientConnected -> syncEventHistoryList
+      Update ApiGreetings{} -> do
+        unless logChanged syncEventHistoryList
         triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.HeadIsOpen{}}) ->
-        triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitRecorded{}}) ->
-        triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitFinalized{}}) ->
-        triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitRecovered{}}) ->
-        triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.DecommitFinalized{}}) ->
-        triggerL1Query cardanoClient client chan
-      Update (ApiTimedServerOutput TimedServerOutput{output = API.HeadIsFinalized{}}) ->
-        triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.HeadIsOpen{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitRecorded{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitFinalized{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.CommitRecovered{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.DecommitFinalized{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
+      Update (ApiTimedServerOutput TimedServerOutput{output = API.HeadIsFinalized{}})
+        | live ->
+            triggerL1Query cardanoClient client chan
       ClientDisconnected -> do
+        syncEventHistoryList
         recoveryFormL .= Nothing
         fanoutSelectionFormL .= Nothing
         pendingActionL .= Nothing
@@ -91,6 +102,10 @@ handleEvent cardanoClient client chan = \case
         fuelUTxOL .= Nothing
         tab <- use activeTabL
         when (tab == ModalTab) leaveModal
+      _ -> pure ()
+    -- The one-second Tick redraws replay progress while input remains responsive.
+    case e of
+      Update{} | not live -> continueWithoutRedraw
       _ -> pure ()
   AppEvent (L1UTxORefresh utxo) -> do
     l1UTxOL .= Just utxo
@@ -491,11 +506,6 @@ handleHydraEventsActiveLink e = do
       pendingIncrementsL .= activePendingIncrements
     _ -> pure ()
 
-handleHydraEventsLog :: UTCTime -> HydraEvent Tx -> EventM Name [LogMessage] ()
-handleHydraEventsLog now = \case
-  Update msg -> id %= (toLogMessage (renderMessage now msg) :)
-  _ -> pure ()
-
 -- * VtyEvent handlers
 
 handleVtyEventsHeadState :: CardanoClient -> Client Tx IO -> BChan (TUIEvent Tx) -> Vty.Event -> EventM Name HeadState ()
@@ -735,9 +745,10 @@ handleVtyEventsScrollable e = do
 
 syncEventHistoryList :: EventM Name RootState ()
 syncEventHistoryList = do
-  msgs <- use (logStateL . logMessagesL)
+  logs <- use logStateL
   flt <- use eventHistoryFilterL
-  let filteredMsgs = applyEventHistoryFilter flt msgs
+  connected <- use connectedStateL
+  let filteredMsgs = applyEventHistoryFilter flt (visibleLogMessages connected logs)
   eventHistoryListL %= \l ->
     let oldLen = Vec.length (BrickList.listElements l)
         newVec = Vec.fromList filteredMsgs

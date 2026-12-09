@@ -23,7 +23,7 @@ import Hydra.HeadLogic.State qualified as State
 import Hydra.Network (Host (..))
 import Hydra.Node.State (Deposit (..), NodeState (..))
 import Hydra.TUI.Config (Theme (..))
-import Hydra.TUI.Logging.Types (EventHistoryFilter, LogMessage, LogState)
+import Hydra.TUI.Logging.Types (EventHistoryFilter, LogMessage, LogState (..))
 import Hydra.Tx (HeadId, Party (..), Snapshot (..))
 import Hydra.Tx.ContestationPeriod qualified as CP
 import Hydra.Tx.HeadParameters as HeadParameters
@@ -267,6 +267,23 @@ emptyConnection =
     , chainSyncedStatus = CatchingUp
     , headState = Idle
     }
+
+-- | Hide history during replay, but keep it available while disconnected.
+visibleLogMessages :: ConnectedState -> LogState -> [LogMessage]
+visibleLogMessages connected LogState{logMessages} = case connected of
+  Connected Connection{me = Unidentified} -> []
+  _ -> logMessages
+
+replayProgress :: ConnectedState -> LogState -> Maybe Text
+replayProgress connected LogState{replayedEvents} = case connected of
+  Connected Connection{me = Unidentified} ->
+    Just $ "Replaying history… " <> show replayedEvents <> " events processed"
+  _ -> Nothing
+
+replayComplete :: ConnectedState -> Bool
+replayComplete = \case
+  Connected Connection{me = Identified{}} -> True
+  _ -> False
 
 newActiveLink :: [Party] -> HeadId -> ActiveLink
 newActiveLink parties headId =

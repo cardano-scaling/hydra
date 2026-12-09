@@ -24,6 +24,9 @@ changes.
   direct backend when the command line passes no chain backend flag.
   [#3007](https://github.com/cardano-scaling/hydra/pull/3007)
 
+- Improve `hydra-tui` responsiveness during event replay by filtering historical
+  network and sync notifications and avoiding repeated redraws and UTxO queries.
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.
