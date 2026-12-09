@@ -98,6 +98,14 @@ module Hydra.Chain.BlockfrostSpec
 retry :: RetryPolicyM IO
 spec :: Spec
 
+-- | Serve a Blockfrost API stub on a free local port. The n-th request,
+--   counting from 0, gets <tt>respondTo n</tt>. The action receives the
+--   project for the stub and a reader of the number of requests served.
+withStubApi :: (Int -> Response) -> (Project -> IO Int -> IO a) -> IO a
+stubTooManyRequests :: Response
+stubServerError :: Response
+stubHealthy :: Response
+
 module Hydra.Chain.Direct.HandlersSpec
 genTimeHandleWithSlotInsideHorizon :: Gen (TimeHandle, SlotNo)
 genTimeHandleWithSlotPastHorizon :: Gen (TimeHandle, SlotNo)

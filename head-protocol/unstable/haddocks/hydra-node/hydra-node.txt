@@ -89,6 +89,25 @@ ByronAddressNotSupported :: BlockfrostException
 FailedUTxOForHash :: Text -> BlockfrostException
 FailedEraHistory :: BlockfrostException
 DeserialiseError :: Text -> BlockfrostException
+
+-- | Client monad for the Blockfrost API, used in place of
+--   blockfrost-client's own <a>BlockfrostClientT</a>. The request
+--   functions of blockfrost-client run in either. They differ only in how
+--   a failed request is retried, see <a>requestRetryAction</a> and
+--   <a>BlockfrostClientEnv</a>.
+newtype BlockfrostClientT m a
+BlockfrostClientT :: ExceptT BlockfrostError (ReaderT BlockfrostClientEnv m) a -> BlockfrostClientT m a
+
+-- | What a <a>BlockfrostClientT</a> action needs to send requests for one
+--   project: the HTTP client, the blockfrost-client configuration from
+--   which its request functions read the project, the callback run on each
+--   HTTP 429 response, and the policy under which a request answered with
+--   HTTP 429 is sent again. That policy applies to each request on its
+--   own, so its limits bound the retries of one request, not of the
+--   action. The retry settings in the blockfrost-client configuration are
+--   not used.
+data BlockfrostClientEnv
+BlockfrostClientEnv :: ClientEnv -> ClientConfig -> IO () -> RetryPolicyM IO -> BlockfrostClientEnv
 data BlockfrostConversion
 BlockfrostConversion :: NonNegativeInterval -> UnitInterval -> UnitInterval -> NonNegativeInterval -> NonNegativeInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> Quantity -> Quantity -> Quantity -> Coin -> Integer -> Quantity -> NonNegativeInterval -> BlockfrostConversion
 [$sel:a0:BlockfrostConversion] :: BlockfrostConversion -> NonNegativeInterval
@@ -133,7 +152,9 @@ isRetryable :: APIBlockfrostError -> Bool
 --   surface an expired-validity error instead of a timely rate-limit
 --   failure the caller can react to. The cumulative delay limit only kicks
 --   in once reached, so the worst case is ~120s plus one more (up to 60s)
---   delay, still below <tt>maxGraceTime</tt>.
+--   delay, still below <tt>maxGraceTime</tt>. The limit applies to each
+--   request on its own (see <a>BlockfrostClientEnv</a>), and a submission
+--   is a single request.
 submissionRetryPolicy :: MonadIO m => RetryPolicyM m
 
 -- | Query the Blockfrost API for <a>Genesis</a>
@@ -167,17 +188,53 @@ awaitPolicy :: MonadIO m => RetryPolicyM m
 projectFromFileWithBaseUrl :: String -> FilePath -> IO Project
 
 -- | Like <a>runBlockfrostM</a> but with a custom rate-limit retry policy.
-runBlockfrostMWith :: (MonadIO m, MonadThrow m) => RetryPolicyM m -> Project -> BlockfrostClientT IO a -> m a
+runBlockfrostMWith :: MonadUnliftIO m => RetryPolicyM m -> Project -> BlockfrostClientT IO a -> m a
 
--- | Count each HTTP 429 response, including the last response when retries
---   are exhausted. The callback does not change the retry policy.
-runBlockfrostMWithObserver :: (MonadIO m, MonadThrow m) => m () -> RetryPolicyM m -> Project -> BlockfrostClientT IO a -> m a
+-- | Like <a>runBlockfrostMWith</a>, and count each HTTP 429 response,
+--   including the last response when a request's retries are exhausted.
+--   The callback runs inside the request and does not change the retry
+--   policy.
+runBlockfrostMWithObserver :: MonadUnliftIO m => m () -> RetryPolicyM m -> Project -> BlockfrostClientT IO a -> m a
 
--- | Run a Blockfrost client action, retrying when rate limited (HTTP 429)
---   using <a>blockfrostRetryPolicy</a>. blockfrost-client does not expose
---   the Retry-After header, so the delay is blind. Gives up by throwing
+-- | Prepare to send requests for the given project, with the callback run
+--   on each HTTP 429 response and the policy to retry it under.
+--   blockfrost-client builds a <a>ClientConfig</a> only inside its own
+--   runner, so one is taken from there.
+newBlockfrostClientEnv :: IO () -> RetryPolicyM IO -> Project -> IO BlockfrostClientEnv
+
+-- | Run a <a>BlockfrostClientT</a> action, returning the error of the
+--   request that failed it.
+runBlockfrostWith :: BlockfrostClientEnv -> BlockfrostClientT IO a -> IO (Either BlockfrostError a)
+
+-- | Run a Blockfrost client action, retrying each request that is rate
+--   limited (HTTP 429) using <a>blockfrostRetryPolicy</a>. The policy
+--   applies to each request on its own: a request that succeeded is not
+--   sent again when a later one is rate limited, and the action, including
+--   any <a>tryError</a> in it, sees the 429 only once that request's
+--   retries are exhausted. Neither the API nor blockfrost-client gives a
+--   Retry-After delay, so the delay is blind. Gives up by throwing
 --   <a>BlockfrostRateLimited</a>.
-runBlockfrostM :: (MonadIO m, MonadThrow m) => Project -> BlockfrostClientT IO a -> m a
+runBlockfrostM :: MonadIO m => Project -> BlockfrostClientT IO a -> m a
+
+-- | How a failed request is retried within <a>BlockfrostClientT</a> before
+--   the rate-limit policy of <a>BlockfrostClientEnv</a> sees it: as in
+--   blockfrost-client (<a>retriableError</a> under
+--   <a>defaultRetryPolicy</a>), except that HTTP 429 is returned at once
+--   as <a>BlockfrostUsageLimitReached</a>, for the same request to be sent
+--   again under the caller's policy.
+--   
+--   blockfrost-client waits a fixed five minutes before each of up to five
+--   retries of a 429 and has no setting to change that. Blockfrost answers
+--   429 when its rate limit of 10 requests per second (bursts of 500,
+--   refilled at 10 per second) is exceeded, which clears within seconds,
+--   and documents no Retry-After or rate-limit header with it. Its daily
+--   quota is answered with 402, which is not retried within a request.
+requestRetryAction :: BlockfrostError -> RetryAction
+
+-- | Run a <a>BlockfrostClientT</a> action for the given project, like
+--   blockfrost-client's <a>runBlockfrost</a>, retrying each request that
+--   is rate limited (HTTP 429) using <a>blockfrostRetryPolicy</a>.
+runBlockfrost :: Project -> BlockfrostClientT IO a -> IO (Either BlockfrostError a)
 
 -- | Query the Blockfrost API to get the <a>UTxO</a> for <a>TxIn</a> and
 --   convert to cardano <a>UTxO</a>. Awaits the tx being indexed by
@@ -249,7 +306,6 @@ newtype () => Slot
 Slot :: Integer -> Slot
 newtype () => BlockHash
 BlockHash :: Text -> BlockHash
-data () => BlockfrostClientT (m :: Type -> Type) a
 data () => Genesis
 Genesis :: Rational -> Integer -> Lovelaces -> Integer -> Integer -> POSIXTime -> Integer -> Integer -> Integer -> Integer -> Genesis
 [$sel:_genesisActiveSlotsCoefficient:Genesis] :: Genesis -> Rational
@@ -282,12 +338,17 @@ getBlockTxsCBOR' :: MonadBlockfrost m => Either Integer BlockHash -> Paged -> So
 getLedgerGenesis :: MonadBlockfrost m => m Genesis
 listPools :: MonadBlockfrost m => m [PoolId]
 projectFromFile :: FilePath -> IO Project
-runBlockfrost :: Project -> BlockfrostClientT IO a -> IO (Either BlockfrostError a)
 unBlockHash :: BlockHash -> Text
 unSlot :: Slot -> Integer
 instance GHC.Show.Show Hydra.Chain.Blockfrost.Client.BlockfrostException
 instance GHC.Exception.Type.Exception Hydra.Chain.Blockfrost.Client.APIBlockfrostError
 instance GHC.Show.Show Hydra.Chain.Blockfrost.Client.APIBlockfrostError
+instance GHC.Base.Monad m => Control.Monad.Error.Class.MonadError Blockfrost.Client.Core.BlockfrostError (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
+instance Control.Monad.IO.Class.MonadIO m => Control.Monad.IO.Class.MonadIO (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
+instance GHC.Base.Monad m => GHC.Base.Monad (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
+instance GHC.Base.Monad m => GHC.Base.Applicative (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
+instance GHC.Base.Functor m => GHC.Base.Functor (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
+instance Control.Monad.IO.Class.MonadIO m => Blockfrost.Client.Types.MonadBlockfrost (Hydra.Chain.Blockfrost.Client.BlockfrostClientT m)
 
 
 -- | A basic cardano-node client that can talk to a local cardano-node.
@@ -7000,14 +7061,14 @@ withBlockfrostChain :: BlockfrostEnv -> Tracer IO CardanoChainLog -> CardanoChai
 newtype BlockfrostConnectException
 BlockfrostConnectException :: IOException -> BlockfrostConnectException
 [$sel:ioException:BlockfrostConnectException] :: BlockfrostConnectException -> IOException
-blockfrostChain :: (MonadIO m, MonadFail m, MonadCatch m, MonadAsync m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
-blockfrostChainFollow :: forall m. (MonadIO m, MonadFail m, MonadCatch m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
-processBlock :: (MonadIO m, MonadThrow m) => Tracer m CardanoChainLog -> Project -> ChainSyncHandler m -> TinyWallet m -> Block -> m ()
+blockfrostChain :: (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadAsync m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
+blockfrostChainFollow :: forall m. (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
+processBlock :: (MonadUnliftIO m, MonadThrow m) => Tracer m CardanoChainLog -> Project -> ChainSyncHandler m -> TinyWallet m -> Block -> m ()
 blockfrostSubmissionClient :: forall m. MonadSTM m => Tracer m CardanoChainLog -> (Tx -> m (Either Text TxHash)) -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> m ()
 
 -- | Submit a transaction via Blockfrost, rendering both transport and API
 --   level failures into a reason.
-submitViaBlockfrost :: (MonadIO m, MonadCatch m) => Tracer m CardanoChainLog -> Project -> Tx -> m (Either Text TxHash)
+submitViaBlockfrost :: (MonadUnliftIO m, MonadCatch m) => Tracer m CardanoChainLog -> Project -> Tx -> m (Either Text TxHash)
 toChainPoint :: Block -> ChainPoint
 
 -- | Maximum number of blocks fetched per poll iteration (the Blockfrost
