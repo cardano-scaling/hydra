@@ -1,3 +1,49 @@
+# Benchmark PR comments
+
+`CI`, `Compute cost differences`, and `Compute e2e benchmark differences`
+prepare Markdown reports and upload dedicated `pr-comment-*-attempt-N`
+artifacts. This also happens for fork PRs after any required workflow approval.
+The report jobs have no permission to post PR comments; CI retains
+`checks: write` for test reports.
+
+`publish-benchmark-comments.yaml` runs on their `workflow_run` completion and
+posts or updates the three report comments with `pull-requests: write`.
+It checks out its own trusted default-branch commit, downloads only the named
+report artifact, and treats the Markdown as data. It never checks out or runs
+code from the PR, including report-generation scripts.
+
+The publisher resolves the PR through GitHub's run metadata, falling back to
+the fork owner and branch when metadata omits the PR number. It requires a
+unique open PR matching the run's head repository, commit and branch.
+Cancelled runs, superseded runs, old rerun attempts, and missing reports leave
+existing comments alone.
+Artifacts include the attempt number so a failed rerun cannot publish an
+earlier attempt's report. Partial e2e comparisons still publish when some
+benchmark legs fail, provided at least one pair survives. Reports have a
+1 MiB limit on both the archive and the extracted text. A run from another
+fork does not supersede this PR's report even if its branch and commit match.
+
+Comment bodies match the previous publishers: the generated Markdown is
+posted without added markers or footers, and existing bot comments are found
+using the same report headings. Reports longer than 65,536 JavaScript string
+characters use the previous action's truncation behavior and
+`...*[Comment body truncated]*` suffix. Run details stay in workflow logs.
+
+Run the publisher's mocked GitHub API tests with:
+
+```shell
+node --test .github/scripts/publish-benchmark-comment.test.js
+```
+
+The tests also run in CI and `just check`. The `workflow_run` publisher becomes
+active after it is merged into the default branch. For an end-to-end check,
+open a fork PR after that merge, approve its workflows if required, and check
+that each report appears on the PR. Push another commit and rerun an older
+run to check that old results cannot replace the current report. No extra
+repository secret or write token for fork jobs is needed.
+
+# Cardano runner setup
+
 This explains how to install a cardano runner for the Hydra project.
 
 This runner is used by our smoke-tests and allows us to keep on disk an, as up to date as possible, cardano-node database.

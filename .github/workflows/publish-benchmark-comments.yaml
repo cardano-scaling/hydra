@@ -1,0 +1,59 @@
+name: Publish benchmark comments
+
+on:
+  workflow_run:
+    workflows: [CI, Compute cost differences, Compute e2e benchmark differences]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+# Serialize publishers for the same source workflow and branch. The script
+# also checks for superseding runs and commits immediately before posting.
+concurrency:
+  group: benchmark-comments-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    # workflow_sha identifies this trusted workflow's commit on the default
+    # branch. Never check out the PR or execute anything from its artifacts.
+    - name: Checkout publisher
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ github.workflow_sha }}
+        persist-credentials: false
+
+    - name: Identify report and current PR
+      id: report
+      uses: actions/github-script@v8
+      with:
+        script: |
+          const publisher = require('./.github/scripts/publish-benchmark-comment.js');
+          await publisher.prepare({github, context, core});
+
+    - name: Download report
+      if: steps.report.outputs.artifact_id != ''
+      uses: actions/download-artifact@v8
+      with:
+        github-token: ${{ github.token }}
+        run-id: ${{ github.event.workflow_run.id }}
+        artifact-ids: ${{ steps.report.outputs.artifact_id }}
+        path: benchmark-comment
+        merge-multiple: true
+
+    - name: Publish report
+      if: steps.report.outputs.artifact_id != ''
+      uses: actions/github-script@v8
+      with:
+        script: |
+          const publisher = require('./.github/scripts/publish-benchmark-comment.js');
+          await publisher.publish({github, context, core});
