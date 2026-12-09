@@ -103,10 +103,11 @@ LogMessage :: Severity -> Text -> Text -> UTCTime -> Text -> LogMessage
 data EventHistoryFilter
 ShowAll :: EventHistoryFilter
 ErrorsOnly :: EventHistoryFilter
-newtype LogState
-LogState :: [LogMessage] -> LogState
+data LogState
+LogState :: [LogMessage] -> !Natural -> LogState
 [logMessages] :: LogState -> [LogMessage]
-logMessagesL :: Lens' LogState [LogMessage]
+[replayedEvents] :: LogState -> !Natural
+emptyLogState :: LogState
 instance GHC.Generics.Generic Hydra.TUI.Logging.Types.Severity
 instance GHC.Show.Show Hydra.TUI.Logging.Types.Severity
 instance GHC.Classes.Eq Hydra.TUI.Logging.Types.Severity
@@ -116,6 +117,9 @@ instance GHC.Classes.Eq Hydra.TUI.Logging.Types.LogMessage
 instance GHC.Generics.Generic Hydra.TUI.Logging.Types.EventHistoryFilter
 instance GHC.Show.Show Hydra.TUI.Logging.Types.EventHistoryFilter
 instance GHC.Classes.Eq Hydra.TUI.Logging.Types.EventHistoryFilter
+instance GHC.Generics.Generic Hydra.TUI.Logging.Types.LogState
+instance GHC.Show.Show Hydra.TUI.Logging.Types.LogState
+instance GHC.Classes.Eq Hydra.TUI.Logging.Types.LogState
 
 module Hydra.TUI.Style
 severityToAttr :: Severity -> AttrName
@@ -478,6 +482,11 @@ fundsFuelViewportName :: Name
 fanoutSelectionViewportName :: Name
 emptyEventHistoryList :: List Name LogMessage
 emptyConnection :: Connection
+
+-- | Hide history during replay, but keep it available while disconnected.
+visibleLogMessages :: ConnectedState -> LogState -> [LogMessage]
+replayProgress :: ConnectedState -> LogState -> Maybe Text
+replayComplete :: ConnectedState -> Bool
 newActiveLink :: [Party] -> HeadId -> ActiveLink
 isModalOpen :: RootState -> Bool
 recoverHeadState :: UTCTime -> HeadState -> NodeState Tx -> HeadState
@@ -501,6 +510,18 @@ drawEventListItem :: TimeZone -> Bool -> LogMessage -> Widget Name
 --   the raw JSON.
 drawEventDetail :: TimeZone -> Bool -> Maybe (Int, LogMessage) -> Widget Name
 
+module Hydra.TUI.Logging
+
+-- | Skip replay noise before rendering or storing messages. Each update
+--   examines only the incoming event and reports whether the visible log
+--   needs rebuilding.
+updateLog :: Bool -> UTCTime -> HydraEvent Tx -> LogState -> (Bool, LogState)
+
+-- | Historical status notifications do not describe the current node.
+--   Greetings supplies the current status; all live outputs and unlisted
+--   events stay visible.
+ignoreDuringReplay :: ServerOutput tx -> Bool
+
 module Hydra.TUI.Handlers
 handleEvent :: CardanoClient -> Client Tx IO -> BChan (TUIEvent Tx) -> BrickEvent Name (TUIEvent Tx) -> EventM Name RootState ()
 handleTick :: HydraEvent Tx -> EventM Name RootState ()
@@ -508,7 +529,6 @@ handleHydraEventsConnectedState :: HydraEvent Tx -> EventM Name ConnectedState (
 handleHydraEventsConnection :: UTCTime -> HydraEvent Tx -> EventM Name Connection ()
 handleHydraEventsHeadState :: UTCTime -> HydraEvent Tx -> EventM Name HeadState ()
 handleHydraEventsActiveLink :: HydraEvent Tx -> EventM Name ActiveLink ()
-handleHydraEventsLog :: UTCTime -> HydraEvent Tx -> EventM Name [LogMessage] ()
 handleVtyEventsHeadState :: CardanoClient -> Client Tx IO -> BChan (TUIEvent Tx) -> Event -> EventM Name HeadState ()
 handleVtyEventsActiveLink :: CardanoClient -> Client Tx IO -> BChan (TUIEvent Tx) -> Event -> EventM Name ActiveLink ()
 handleVtyEventsActiveHeadState :: CardanoClient -> Client Tx IO -> BChan (TUIEvent Tx) -> UTxO -> [PendingIncrement] -> Event -> EventM Name ActiveHeadState ()
