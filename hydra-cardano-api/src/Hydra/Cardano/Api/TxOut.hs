@@ -8,6 +8,7 @@ import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Babbage.TxInfo qualified as Ledger
 import Cardano.Ledger.BaseTypes qualified as Ledger
+import Cardano.Ledger.Compactible (fromCompact, toCompact)
 import Cardano.Ledger.Credential qualified as Ledger
 import Control.DeepSeq (deepseq)
 import Control.Lens ((^.))
@@ -175,7 +176,12 @@ fromPlutusTxOut ::
   Maybe (TxOut CtxUTxO era)
 fromPlutusTxOut network out = do
   addressInEra <- fromPlutusAddress network plutusAddress
-  value <- shelleyBasedEraConstraints (shelleyBasedEra @era) (TxOutValueShelleyBased (shelleyBasedEra @era) . toLedgerValue (maryBasedEra @era) <$> fromPlutusValue plutusValue)
+  value <- shelleyBasedEraConstraints (shelleyBasedEra @era) $ do
+    decoded <- fromPlutusValue plutusValue
+    -- Output values must fit the ledger's compact representation. Parsing a
+    -- signed or oversized value here would defer failure to 'toLedgerTxOut'.
+    compact <- toCompact $ toLedgerValue (maryBasedEra @era) decoded
+    pure $ TxOutValueShelleyBased (shelleyBasedEra @era) (fromCompact compact)
   datum <- case plutusDatum of
     NoOutputDatum -> pure TxOutDatumNone
     OutputDatumHash (Plutus.DatumHash hashBytes) ->
