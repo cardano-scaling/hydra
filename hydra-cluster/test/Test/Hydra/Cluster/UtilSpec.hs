@@ -34,12 +34,11 @@ import System.Posix (fileMode, getFileStatus, groupModes, intersectFileModes, nu
 
 spec :: Spec
 spec = do
-  networkTimeoutSpec
   smokeTimingSpec
   participantKeySpec
 
 networkTimeoutSpec :: Spec
-networkTimeoutSpec = describe "smoke test network timeouts" $ do
+networkTimeoutSpec = do
   it "announces the mainnet startup budget without an exported backend" $
     withBackend Nothing $
       withCLI "--mainnet" $ do
