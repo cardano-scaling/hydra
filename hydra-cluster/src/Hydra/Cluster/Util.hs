@@ -28,6 +28,7 @@ import Hydra.Cardano.Api (
   writeLazyByteStringFileWithOwnerPermissions,
  )
 import Hydra.Cluster.Fixture (Actor, actorName, fundsOf)
+import Hydra.Cluster.Fixture qualified as Fixture
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (
   CardanoChainConfig (..),
@@ -44,10 +45,33 @@ import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.DepositPeriod qualified as DP
 import Paths_hydra_cluster qualified as Pkg
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, listDirectory, removeFile, renameDirectory, renameFile)
+import System.Environment qualified as Env
 import System.FilePath (takeFileName, (<.>), (</>))
 import Test.Hydra.Prelude (failure)
 import Test.Hydra.Tx.Gen (genSigningKey)
 import Test.QuickCheck (generate)
+
+-- | Select the harness settings from the CLI network before starting workers.
+-- Restore the inherited environment when the command exits, including on failure.
+withNetworkEnvironment :: Maybe Fixture.KnownNetwork -> IO a -> IO a
+withNetworkEnvironment network action =
+  bracket
+    ( do
+        previous <- Env.lookupEnv "HYDRA_BACKEND"
+        Env.setEnv "HYDRA_BACKEND" backend
+        pure previous
+    )
+    (maybe (Env.unsetEnv "HYDRA_BACKEND") (Env.setEnv "HYDRA_BACKEND"))
+    (const action)
+ where
+  backend = case network of
+    Nothing -> "devnet"
+    Just Fixture.Preview -> "preview"
+    Just Fixture.Preproduction -> "preproduction"
+    Just Fixture.Mainnet -> "mainnet"
+    Just Fixture.BlockfrostPreview -> "blockfrost"
+    Just Fixture.BlockfrostPreprod -> "blockfrost"
+    Just Fixture.BlockfrostMainnet -> "blockfrost"
 
 -- | Lookup a config file similar reading a file from disk.
 -- If the env variable `HYDRA_CONFIG_DIR` is set, filenames will be

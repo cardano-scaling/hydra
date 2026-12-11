@@ -15,9 +15,9 @@ import Test.Hydra.Cluster.FaucetSpec qualified
 import Test.Hydra.Cluster.FaultSpec qualified
 import Test.Hydra.Cluster.MithrilSpec qualified
 import Test.Hydra.Cluster.UtilSpec qualified
-import Test.Hydra.TastyMain (hydraTestTree, runHydraTests, testSpec)
+import Test.Hydra.TastyMain (hydraTestTree, runHydraTests, testSpec, testSpecs)
 import Test.OfflineChainSpec qualified
-import Test.Tasty (Timeout, localOption, mkTimeout)
+import Test.Tasty (Timeout, inOrderTestGroup, localOption, mkTimeout, testGroup)
 import Test.Tasty.Runners (NumThreads (..))
 
 -- Most tests in this suite each spawn a cardano-node devnet plus 3-6
@@ -36,9 +36,8 @@ import Test.Tasty.Runners (NumThreads (..))
 -- over the in-tree default, so the CLI value wins.
 main :: IO ()
 main = do
-  tree <-
-    hydraTestTree
-      "hydra-cluster"
+  generalTests <-
+    sequence
       [ testSpec "BlockfrostChain" Test.BlockfrostChainSpec.spec
       , testSpec "CardanoClient" Test.CardanoClientSpec.spec
       , testSpec "CardanoNode" Test.CardanoNodeSpec.spec
@@ -52,6 +51,19 @@ main = do
       , testSpec "Hydra.Cluster.Mithril" Test.Hydra.Cluster.MithrilSpec.spec
       , testSpec "Hydra.Cluster.Util" Test.Hydra.Cluster.UtilSpec.spec
       , testSpec "OfflineChain" Test.OfflineChainSpec.spec
+      ]
+  networkTimeoutTests <- testSpecs Test.Hydra.Cluster.UtilSpec.networkTimeoutSpec
+  -- HYDRA_BACKEND is process-global: finish the general tests before running
+  -- the environment tests, and run those one at a time.
+  tree <-
+    hydraTestTree
+      "hydra-cluster"
+      [ pure $
+          inOrderTestGroup
+            "Test phases"
+            [ testGroup "General" generalTests
+            , inOrderTestGroup "Hydra.Cluster.Util.smoke test network timeouts" networkTimeoutTests
+            ]
       ]
   -- hydraTestTree's own default per-test timeout is a fixed 900s, sized
   -- against the direct/local backend's failAfter budgets. It doesn't know
