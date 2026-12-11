@@ -82,7 +82,7 @@ Enable flakes and add the Hydra binary caches in your `nix.conf`:
 ```
 experimental-features = nix-command flakes
 extra-substituters = https://cache.iog.io https://cardano-scaling.cachix.org
-extra-trusted-public-keys = hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cardano-scaling.cachix.org-1:QNK4nFrowZ/aIJMCBsE35m+O70fV6eewsBNdQnCSMKA=
+extra-trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cardano-scaling.cachix.org-1:QNK4nFrowZ/aIJMCBsE35m+O70fV6eewsBNdQnCSMKA=
 ```
 
 The `extra-` settings preserve your existing caches and trusted keys,
