@@ -1,0 +1,99 @@
+name: Publish benchmark comments
+
+# Posts the reports that the PR workflows upload as artifacts. It runs from the
+# default branch with a write token, so it also works for fork PRs. It never
+# checks out or runs PR code; the report is only used as the comment body.
+on:
+  workflow_run:
+    workflows: [CI, Compute cost differences, Compute e2e benchmark differences]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+# Avoid two runs of the same workflow both creating a new comment. The event is
+# part of the key, so a skipped non-PR run never cancels a pending PR run.
+concurrency:
+  group: benchmark-comments-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: 📥 Download report
+      id: download
+      # A run without a report (e.g. a skipped or failed report job) posts nothing.
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        github-token: ${{ github.token }}
+        run-id: ${{ github.event.workflow_run.id }}
+        name: pr-comment-attempt-${{ github.event.workflow_run.run_attempt }}
+        path: report
+
+    # The file name comes from the PR, so copy it to a fixed path instead of
+    # passing the name on as a step output. A zero-width space after each "@"
+    # stops the report from notifying people or teams.
+    - name: 🔎 Check report file
+      id: file
+      if: steps.download.outcome == 'success'
+      run: |
+        shopt -s nullglob
+        files=(report/*.md)
+        if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ] || [ -L "${files[0]}" ]; then
+          echo "Expected exactly one regular Markdown file in the report."
+          exit 1
+        fi
+        zwsp=$'\xE2\x80\x8B'
+        sed -E "s/@([A-Za-z0-9])/@${zwsp}\1/g" -- "${files[0]}" > "$RUNNER_TEMP/comment.md"
+
+    - name: 🔎 Find PR
+      id: pr
+      if: steps.file.outcome == 'success'
+      uses: actions/github-script@v8
+      with:
+        # The PR comes from GitHub's run metadata, never from the artifact. The
+        # PR head must still be the benchmarked commit, so old results never
+        # replace newer ones.
+        script: |
+          const run = context.payload.workflow_run;
+          // The head repository is null when the fork was deleted.
+          if (!run.head_repository) {
+            core.info('The head repository no longer exists.');
+            return;
+          }
+          const {data: prs} = await github.rest.pulls.list({
+            ...context.repo, state: 'open',
+            head: `${run.head_repository.owner.login}:${run.head_branch}`,
+          });
+          const pr = prs.find(p => p.head.sha === run.head_sha
+            && p.head.repo?.full_name === run.head_repository.full_name);
+          if (pr) {
+            core.setOutput('number', pr.number);
+          } else {
+            core.info('No open PR at the benchmarked commit.');
+          }
+
+    - name: 🔎 Find comment
+      id: find-comment
+      if: steps.pr.outputs.number
+      uses: peter-evans/find-comment@v3
+      with:
+        issue-number: ${{ steps.pr.outputs.number }}
+        comment-author: 'github-actions[bot]'
+        body-includes: ${{ fromJSON('{"CI":"Transaction costs","Compute cost differences":"Transaction cost differences","Compute e2e benchmark differences":"End-to-end benchmark differences"}')[github.event.workflow_run.name] }}
+
+    - name: ✏ Create or update comment
+      if: steps.pr.outputs.number
+      uses: peter-evans/create-or-update-comment@v4
+      with:
+        comment-id: ${{ steps.find-comment.outputs.comment-id }}
+        edit-mode: replace
+        issue-number: ${{ steps.pr.outputs.number }}
+        body-path: ${{ runner.temp }}/comment.md
