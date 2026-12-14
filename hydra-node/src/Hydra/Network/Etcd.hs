@@ -104,10 +104,12 @@ import Network.GRPC.Client.StreamType.IO (biDiStreaming, nonStreaming)
 import Network.GRPC.Common (GrpcError (..), GrpcException (..), HTTP2Settings (..), NextElem (..), def, defaultHTTP2Settings)
 import Network.GRPC.Common.Protobuf (Proto (..), Protobuf, defMessage, (.~))
 import Network.GRPC.Etcd (
+  AlarmType (..),
   Compare'CompareResult (..),
   Compare'CompareTarget (..),
   KV,
   Lease,
+  Maintenance,
   Watch,
  )
 import Network.HTTP2.Client (HTTP2Error)
@@ -278,15 +280,9 @@ withEtcdNetwork tracer protocolVersion config originalCallback action = do
   defaultEnv =
     -- Keep up to 1000 revisions. See also:
     -- https://etcd.io/docs/v3.6/op-guide/maintenance/#auto-compaction
-    --
-    -- Compaction frees space inside the database file but does not shrink it,
-    -- and etcd checks its space quota against the file size. Defragment on
-    -- start when that returns at least 256 MiB to the disk. See also:
-    -- https://etcd.io/docs/v3.6/op-guide/maintenance/#defragmentation
     Map.fromList
       [ ("ETCD_AUTO_COMPACTION_MODE", "revision")
       , ("ETCD_AUTO_COMPACTION_RETENTION", "1000")
-      , ("ETCD_BOOTSTRAP_DEFRAG_THRESHOLD_MEGABYTES", "256")
       ]
 
   -- NOTE: Building a canonical list of labels from the advertised addresses
@@ -779,17 +775,24 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
         -- The keep alive did not work as no time to live remaining. Get a new lease instead
         traceWith tracer LowLeaseTTL{ttlRemaining}
       else do
-        -- Determine alive peers
-        alive <- getAlive
-        let othersAlive = alive \\ [advertise]
-        seenAlive <- atomically $ swapTVar seenAliveVar othersAlive
-        forM_ (othersAlive \\ seenAlive) $ onConnectivity . PeerConnected
-        forM_ (seenAlive \\ othersAlive) $ onConnectivity . PeerDisconnected
-        threadDelay 1
-        aliveLoop seenAliveVar keepAlive
+        -- A full database makes etcd reject every write, but it still renews
+        -- our lease. Give the lease up, so that the next 'createLease' fails
+        -- and the network is reported as disconnected.
+        spaceExceeded <- hasNoSpaceAlarm
+        unless spaceExceeded $ do
+          -- Determine alive peers
+          alive <- getAlive
+          let othersAlive = alive \\ [advertise]
+          seenAlive <- atomically $ swapTVar seenAliveVar othersAlive
+          forM_ (othersAlive \\ seenAlive) $ onConnectivity . PeerConnected
+          forM_ (seenAlive \\ othersAlive) $ onConnectivity . PeerDisconnected
+          threadDelay 1
+          aliveLoop seenAliveVar keepAlive
 
   -- Report the network as down and let the outer loop take a fresh lease.
-  onConnectionLost seenAliveVar _reason = do
+  onConnectionLost seenAliveVar reason = do
+    when (databaseSpaceExceeded `T.isInfixOf` reason) $
+      traceWith tracer DatabaseSpaceExceeded{reason}
     onConnectivity NetworkDisconnected
     atomically $ writeTVar seenAliveVar []
     threadDelay 1
@@ -809,6 +812,11 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
           NoNextElem -> do
             traceWith tracer NoKeepAliveResponse
             pure 0
+
+  hasNoSpaceAlarm = withGrpcContext "alarm" $ do
+    -- The default request lists the active alarms of all members.
+    res <- nonStreaming conn (rpc @(Protobuf Maintenance "alarm")) defMessage
+    pure $ Proto NOSPACE `elem` (res ^.. #alarms . traverse . #alarm)
 
   writeAlive leaseId = withGrpcContext "writeAlive" $ do
     void . nonStreaming conn (rpc @(Protobuf KV "put")) $
@@ -862,7 +870,12 @@ isTransientGrpcError =
 isDatabaseSpaceExceeded :: GrpcError -> Maybe Text -> Bool
 isDatabaseSpaceExceeded grpcError grpcErrorMessage =
   grpcError == GrpcResourceExhausted
-    && maybe False ("database space exceeded" `T.isInfixOf`) grpcErrorMessage
+    && maybe False (databaseSpaceExceeded `T.isInfixOf`) grpcErrorMessage
+
+-- | Part of the message etcd sends with every write it rejects while its
+-- NOSPACE alarm is active.
+databaseSpaceExceeded :: Text
+databaseSpaceExceeded = "database space exceeded"
 
 -- | Handle transient RPC failures without losing cancellation to an exception
 -- raised by RPC cleanup.
@@ -967,6 +980,10 @@ data EtcdLog
   | WatchMessagesFallbackTo {compactRevision :: Int64}
   | -- | The watch stream failed; it is restarted from the last known revision.
     WatchFailed {reason :: Text}
+  | -- | etcd rejects all writes because its database reached the space quota.
+    -- The network is reported as disconnected until the NOSPACE alarm is
+    -- cleared.
+    DatabaseSpaceExceeded {reason :: Text}
   | -- | The etcd transaction wrapping a broadcast 'put' found that our
     -- key's @mod_revision@ had moved past what we last recorded — the
     -- expected outcome when a 'GrpcDeadlineExceeded'-retried put already
