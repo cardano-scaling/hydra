@@ -43,12 +43,10 @@
                 hydraw.dontStrip = false;
               };
           }
-          # Give Linux crem a fresh build key: its cached interfaces reference
-          # singletons-base axioms absent from the cached dependency. Rebuild
-          # its consumers, including hydra-node and its test library, with it.
-          # TODO: remove when crem, singletons-base, GHC or the index-state is
-          # bumped (new store paths are built together and match), then check
-          # that the hydra-node testlib builds on Linux.
+          # Workaround: the cached Linux builds of crem and singletons-base do
+          # not match, so force a fresh crem build.
+          # TODO: remove on the next bump of crem, singletons-base, GHC or the
+          # index-state.
           (pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
             packages.crem.ghcOptions = [ "-fforce-recomp" ];
           })
