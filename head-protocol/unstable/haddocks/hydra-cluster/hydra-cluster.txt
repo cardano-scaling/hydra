@@ -140,6 +140,11 @@ getSysconfDir :: IO FilePath
 -- | Utilities used across hydra-cluster
 module Hydra.Cluster.Util
 
+-- | Select the harness settings from the CLI network before starting
+--   workers. Restore the inherited environment when the command exits,
+--   including on failure.
+withNetworkEnvironment :: Maybe KnownNetwork -> IO a -> IO a
+
 -- | Lookup a config file similar reading a file from disk. If the env
 --   variable <tt>HYDRA_CONFIG_DIR</tt> is set, filenames will be resolved
 --   relative to its value otherwise they will be looked up in the
@@ -516,6 +521,14 @@ module CardanoNode
 data HydraNodeLog
 HydraNodeCommandSpec :: Text -> HydraNodeLog
 [$sel:cmd:HydraNodeCommandSpec] :: HydraNodeLog -> Text
+ConnectingToHydraNode :: Int -> Host -> NominalDiffTime -> HydraNodeLog
+[$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
+[$sel:apiHost:HydraNodeCommandSpec] :: HydraNodeLog -> Host
+[$sel:timeoutSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
+WaitingForHydraNode :: Int -> NominalDiffTime -> NominalDiffTime -> HydraNodeLog
+[$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
+[$sel:elapsedSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
+[$sel:timeoutSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
 NodeStarted :: Int -> HydraNodeLog
 [$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
 SentMessage :: Int -> Value -> HydraNodeLog
@@ -943,9 +956,20 @@ preparePParams :: ChainConfig -> FilePath -> (Value -> Value) -> IO FilePath
 --   the given query string instead of the default "/?history=yes".
 withPreparedHydraNodeWithQuery :: HasCallStack => Maybe String -> [(String, String)] -> Tracer IO HydraNodeLog -> FilePath -> Int -> RunOptions -> (HydraClient -> IO a) -> IO a
 withConnectionToNodeHost :: forall a. Tracer IO HydraNodeLog -> Int -> Host -> Maybe PortNumber -> Maybe String -> (HydraClient -> IO a) -> IO a
+
+-- | Retry counts and delays for connecting to a Hydra node's API.
+connectionRetryPolicy :: IO (Int, NominalDiffTime)
 data HydraNodeLog
 HydraNodeCommandSpec :: Text -> HydraNodeLog
 [$sel:cmd:HydraNodeCommandSpec] :: HydraNodeLog -> Text
+ConnectingToHydraNode :: Int -> Host -> NominalDiffTime -> HydraNodeLog
+[$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
+[$sel:apiHost:HydraNodeCommandSpec] :: HydraNodeLog -> Host
+[$sel:timeoutSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
+WaitingForHydraNode :: Int -> NominalDiffTime -> NominalDiffTime -> HydraNodeLog
+[$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
+[$sel:elapsedSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
+[$sel:timeoutSeconds:HydraNodeCommandSpec] :: HydraNodeLog -> NominalDiffTime
 NodeStarted :: Int -> HydraNodeLog
 [$sel:nodeId:HydraNodeCommandSpec] :: HydraNodeLog -> Int
 SentMessage :: Int -> Value -> HydraNodeLog
