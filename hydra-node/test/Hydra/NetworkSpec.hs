@@ -449,18 +449,23 @@ etcdSpec =
             let singleConfig = aliceConfig{peers = []}
             traces <- newTVarIO []
             let recorded = tracer <> traceInTVar traces "NetworkSpec"
-                spaceExceeded = atomically $ do
+                waitForTrace p = atomically $ do
                   entries <- readTVar traces
-                  check $ any (isSpaceExceeded . message) entries
+                  check $ any (p . message) entries
                 bigMessage = T.replicate (64 * 1024) "a"
-            withEtcdNetwork @Text recorded v1 singleConfig noopCallback $ \n ->
-              race_ (forever $ broadcast n bigMessage) spaceExceeded
+            (recordRunning, _, waitRunning) <- newRecordingCallback
+            withEtcdNetwork @Text recorded v1 singleConfig recordRunning $ \n -> do
+              race_ (forever $ broadcast n bigMessage) (waitForTrace isSpaceExceeded)
+              -- etcd still renews the lease of a running node, so the
+              -- disconnection comes from checking the alarm.
+              waitEq waitRunning 30 NetworkDisconnected
+              waitForTrace isDatabaseSpaceExceededLog
             -- After a restart into the alarm, the network is reported as down,
             -- again on each retry, instead of taking the node down.
-            (recordReceived, _, waitConnectivity) <- newRecordingCallback
-            withEtcdNetwork @Text tracer v1 singleConfig recordReceived $ \_ -> do
-              waitEq waitConnectivity 30 NetworkDisconnected
-              waitEq waitConnectivity 30 NetworkDisconnected
+            (recordRestarted, _, waitRestarted) <- newRecordingCallback
+            withEtcdNetwork @Text tracer v1 singleConfig recordRestarted $ \_ -> do
+              waitEq waitRestarted 30 NetworkDisconnected
+              waitEq waitRestarted 30 NetworkDisconnected
 
     it "handles broadcast to majority" $ \tracer -> do
       withTempDir "test-etcd" $ \tmp -> do
@@ -717,6 +722,11 @@ isBroadcastFailed = \case
 isSpaceExceeded :: EtcdLog -> Bool
 isSpaceExceeded = \case
   BroadcastFailed{reason} -> "database space exceeded" `T.isInfixOf` reason
+  _ -> False
+
+isDatabaseSpaceExceededLog :: EtcdLog -> Bool
+isDatabaseSpaceExceededLog = \case
+  DatabaseSpaceExceeded{} -> True
   _ -> False
 
 -- | Set an environment variable, which etcd reads on start, for the duration
