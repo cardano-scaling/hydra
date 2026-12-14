@@ -36,6 +36,8 @@ jobs:
         name: pr-comment-attempt-${{ github.event.workflow_run.run_attempt }}
         path: report
 
+    # The file name comes from the PR, so copy it to a fixed path instead of
+    # passing the name on as a step output.
     - name: 🔎 Check report file
       id: file
       if: steps.download.outcome == 'success'
@@ -46,7 +48,7 @@ jobs:
           echo "Expected exactly one regular Markdown file in the report."
           exit 1
         fi
-        echo "path=${files[0]}" >> "$GITHUB_OUTPUT"
+        cp -- "${files[0]}" "$RUNNER_TEMP/comment.md"
 
     - name: 🔎 Find PR
       id: pr
@@ -58,6 +60,11 @@ jobs:
         # replace newer ones.
         script: |
           const run = context.payload.workflow_run;
+          // The head repository is null when the fork was deleted.
+          if (!run.head_repository) {
+            core.info('The head repository no longer exists.');
+            return;
+          }
           const {data: prs} = await github.rest.pulls.list({
             ...context.repo, state: 'open',
             head: `${run.head_repository.owner.login}:${run.head_branch}`,
@@ -86,4 +93,4 @@ jobs:
         comment-id: ${{ steps.find-comment.outputs.comment-id }}
         edit-mode: replace
         issue-number: ${{ steps.pr.outputs.number }}
-        body-path: ${{ steps.file.outputs.path }}
+        body-path: ${{ runner.temp }}/comment.md
