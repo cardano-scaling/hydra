@@ -10,9 +10,8 @@ default:
 ci:
   selfci check --print-output
 
-# Test benchmark publishing, then run the nix checks with "nix-fast-build".
+# run "nix-fast-build" to run the nix checks
 check:
-  node --test .github/scripts/publish-benchmark-comment.test.js
   nix-fast-build \
     --flake ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem)" \
     --no-link \

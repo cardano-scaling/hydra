@@ -326,6 +326,6 @@ jobs:
       if: github.event_name == 'pull_request' && steps.diff.outputs.has_pairs == 'true'
       uses: actions/upload-artifact@v4
       with:
-        name: pr-comment-bench-e2e-attempt-${{ github.run_attempt }}
+        name: pr-comment-attempt-${{ github.run_attempt }}
         path: bench-e2e-diff.md
         if-no-files-found: error

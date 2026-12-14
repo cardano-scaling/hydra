@@ -1,17 +1,18 @@
 name: Publish benchmark comments
 
+# Posts the reports that the PR workflows upload as artifacts. It runs from the
+# default branch with a write token, so it also works for fork PRs. It never
+# checks out or runs PR code; the report is only used as the comment body.
 on:
   workflow_run:
     workflows: [CI, Compute cost differences, Compute e2e benchmark differences]
     types: [completed]
 
 permissions:
-  contents: read
   actions: read
   pull-requests: write
 
-# Serialize publishers for the same source workflow and branch. The script
-# also checks for superseding runs and commits immediately before posting.
+# Avoid two runs of the same workflow both creating a new comment.
 concurrency:
   group: benchmark-comments-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
@@ -24,36 +25,65 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    # workflow_sha identifies this trusted workflow's commit on the default
-    # branch. Never check out the PR or execute anything from its artifacts.
-    - name: Checkout publisher
-      uses: actions/checkout@v7
-      with:
-        ref: ${{ github.workflow_sha }}
-        persist-credentials: false
-
-    - name: Identify report and current PR
-      id: report
-      uses: actions/github-script@v8
-      with:
-        script: |
-          const publisher = require('./.github/scripts/publish-benchmark-comment.js');
-          await publisher.prepare({github, context, core});
-
-    - name: Download report
-      if: steps.report.outputs.artifact_id != ''
+    - name: 📥 Download report
+      id: download
+      # A run without a report (e.g. a skipped or failed report job) posts nothing.
+      continue-on-error: true
       uses: actions/download-artifact@v8
       with:
         github-token: ${{ github.token }}
         run-id: ${{ github.event.workflow_run.id }}
-        artifact-ids: ${{ steps.report.outputs.artifact_id }}
-        path: benchmark-comment
-        merge-multiple: true
+        name: pr-comment-attempt-${{ github.event.workflow_run.run_attempt }}
+        path: report
 
-    - name: Publish report
-      if: steps.report.outputs.artifact_id != ''
+    - name: 🔎 Check report file
+      id: file
+      if: steps.download.outcome == 'success'
+      run: |
+        shopt -s nullglob
+        files=(report/*.md)
+        if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ] || [ -L "${files[0]}" ]; then
+          echo "Expected exactly one regular Markdown file in the report."
+          exit 1
+        fi
+        echo "path=${files[0]}" >> "$GITHUB_OUTPUT"
+
+    - name: 🔎 Find PR
+      id: pr
+      if: steps.file.outcome == 'success'
       uses: actions/github-script@v8
       with:
+        # The PR comes from GitHub's run metadata, never from the artifact. The
+        # PR head must still be the benchmarked commit, so old results never
+        # replace newer ones.
         script: |
-          const publisher = require('./.github/scripts/publish-benchmark-comment.js');
-          await publisher.publish({github, context, core});
+          const run = context.payload.workflow_run;
+          const {data: prs} = await github.rest.pulls.list({
+            ...context.repo, state: 'open',
+            head: `${run.head_repository.owner.login}:${run.head_branch}`,
+          });
+          const pr = prs.find(p => p.head.sha === run.head_sha
+            && p.head.repo?.full_name === run.head_repository.full_name);
+          if (pr) {
+            core.setOutput('number', pr.number);
+          } else {
+            core.info('No open PR at the benchmarked commit.');
+          }
+
+    - name: 🔎 Find comment
+      id: find-comment
+      if: steps.pr.outputs.number
+      uses: peter-evans/find-comment@v3
+      with:
+        issue-number: ${{ steps.pr.outputs.number }}
+        comment-author: 'github-actions[bot]'
+        body-includes: ${{ fromJSON('{"CI":"Transaction costs","Compute cost differences":"Transaction cost differences","Compute e2e benchmark differences":"End-to-end benchmark differences"}')[github.event.workflow_run.name] }}
+
+    - name: ✏ Create or update comment
+      if: steps.pr.outputs.number
+      uses: peter-evans/create-or-update-comment@v4
+      with:
+        comment-id: ${{ steps.find-comment.outputs.comment-id }}
+        edit-mode: replace
+        issue-number: ${{ steps.pr.outputs.number }}
+        body-path: ${{ steps.file.outputs.path }}
