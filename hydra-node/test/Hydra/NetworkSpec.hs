@@ -24,7 +24,7 @@ import Control.Concurrent.Class.MonadSTM (
   writeTQueue,
  )
 import Control.Exception qualified as Exception
-import Control.Monad.Class.MonadAsync (AsyncCancelled (..), cancel, replicateConcurrently_, wait)
+import Control.Monad.Class.MonadAsync (AsyncCancelled (..), cancel, race_, replicateConcurrently_, wait)
 import Control.Monad.Class.MonadFork (throwTo)
 import Control.Tracer.JSON (Envelope (message), showLogsOnFailure, traceInTVar)
 import Data.Aeson (Result (..), fromJSON, object, (.=))
@@ -67,6 +67,7 @@ import Network.Socket (
 import Network.Socket qualified as Socket
 import Network.Socket.ByteString (recv, sendAll)
 import System.Directory (removeFile)
+import System.Environment (setEnv, unsetEnv)
 import System.FilePath ((</>))
 import System.IO.Error (userError)
 import System.Process.Typed (proc, readProcessStdout_, runProcess_, shell, waitExitCode)
@@ -175,6 +176,19 @@ spec = do
     it "retries transient grpc errors" $
       retryableEtcdError (toException GrpcException{grpcError = GrpcUnavailable, grpcErrorMessage = Just "etcd is electing", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
         `shouldBe` Just "etcd is electing"
+    -- etcd answers every write with RESOURCE_EXHAUSTED once its database hit
+    -- the space quota, and keeps doing so after a restart. Escalating it would
+    -- crash-loop the node.
+    it "retries a full etcd database" $
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Just "broadcastMessages: etcdserver: mvcc: database space exceeded", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Just "broadcastMessages: etcdserver: mvcc: database space exceeded"
+    -- gRPC uses the same code for a message over its size limit, which a retry
+    -- cannot fix.
+    it "escalates other resource exhausted errors" $ do
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Just "grpc: received message larger than max", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Nothing
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Nothing, grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Nothing
     it "escalates other grpc errors" $
       retryableEtcdError (toException GrpcException{grpcError = GrpcInvalidArgument, grpcErrorMessage = Nothing, grpcErrorDetails = Nothing, grpcErrorMetadata = []})
         `shouldBe` Nothing
@@ -423,6 +437,30 @@ etcdSpec =
             atomically $ do
               entries <- readTVar traces
               check $ any (isBroadcastFailed . message) entries
+
+    it "keeps running when etcd's database is full" $ \tracer -> do
+      -- etcd rejects writes with RESOURCE_EXHAUSTED once its database reaches
+      -- the space quota, and keeps this NOSPACE alarm across restarts. A small
+      -- quota gets there in a few puts.
+      withEnv "ETCD_QUOTA_BACKEND_BYTES" (show (4 * 1024 * 1024 :: Int)) $
+        withTempDir "test-etcd" $ \tmp -> do
+          failAfter 60 $ do
+            PeerConfig2{aliceConfig} <- setup2Peers tmp
+            let singleConfig = aliceConfig{peers = []}
+            traces <- newTVarIO []
+            let recorded = tracer <> traceInTVar traces "NetworkSpec"
+                spaceExceeded = atomically $ do
+                  entries <- readTVar traces
+                  check $ any (isSpaceExceeded . message) entries
+                bigMessage = T.replicate (64 * 1024) "a"
+            withEtcdNetwork @Text recorded v1 singleConfig noopCallback $ \n ->
+              race_ (forever $ broadcast n bigMessage) spaceExceeded
+            -- After a restart into the alarm, the network is reported as down,
+            -- again on each retry, instead of taking the node down.
+            (recordReceived, _, waitConnectivity) <- newRecordingCallback
+            withEtcdNetwork @Text tracer v1 singleConfig recordReceived $ \_ -> do
+              waitEq waitConnectivity 30 NetworkDisconnected
+              waitEq waitConnectivity 30 NetworkDisconnected
 
     it "handles broadcast to majority" $ \tracer -> do
       withTempDir "test-etcd" $ \tmp -> do
@@ -675,6 +713,16 @@ isBroadcastFailed :: EtcdLog -> Bool
 isBroadcastFailed = \case
   BroadcastFailed{} -> True
   _ -> False
+
+isSpaceExceeded :: EtcdLog -> Bool
+isSpaceExceeded = \case
+  BroadcastFailed{reason} -> "database space exceeded" `T.isInfixOf` reason
+  _ -> False
+
+-- | Set an environment variable, which etcd reads on start, for the duration
+-- of an action. Only safe because the etcd tests run one at a time.
+withEnv :: String -> String -> IO a -> IO a
+withEnv name value = bracket_ (setEnv name value) (unsetEnv name)
 
 lo :: IsString s => s
 lo = "127.0.0.1"

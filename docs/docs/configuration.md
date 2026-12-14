@@ -591,6 +591,40 @@ export ETCD_AUTO_COMPACTION_RETENTION=168h
 hydra-node --config alice.yaml
 ```
 
+:::warning
+
+In `periodic` mode, etcd starts the retention window again each time the process starts. A node that restarts more often than the retention period never compacts, and its database keeps growing. Choose a retention shorter than the time between restarts, and make sure the messages of one retention window fit in the database size limit below.
+
+:::
+
+#### Database size limit
+
+etcd limits its database to **2 GiB** by default. You can change this with `ETCD_QUOTA_BACKEND_BYTES`. etcd compares the limit with the size of the database file. Compaction frees space inside the file and etcd reuses it, but the file does not get smaller. Defragmentation returns the free space to the disk. hydra-node defragments the database when it starts, if this frees at least 256 MiB. You can change this with `ETCD_BOOTSTRAP_DEFRAG_THRESHOLD_MEGABYTES`.
+
+When the database reaches the limit, etcd raises a `NOSPACE` alarm and rejects all writes. The hydra-node keeps running and following the chain, so you can still close, contest and fan out the head. It reports the network as disconnected and logs `BroadcastFailed` with the reason `database space exceeded`. The alarm stays after a restart, so you need to clear it by hand.
+
+:::warning
+
+Because the hydra-node does not exit, a process supervisor or restart policy does not notice a full database. Monitor `hydra_network_connected` on the `--monitoring-port` (it drops to `0`), or watch the logs for `BroadcastFailed` with `database space exceeded`. See [Monitoring](./how-to/operating-hydra.md#monitoring).
+
+:::
+
+To recover, use an `etcdctl` of the same version as the embedded etcd. The etcd of a hydra-node accepts clients on `127.0.0.1`, on port `2379 + <listen port> - 5001`.
+
+1. Read the revision in `<persistence-dir>/last-known-revision` on every node of the head, and take the smallest. Do not compact past this revision: a node would then skip the messages it has not received yet.
+2. Compact to that revision. If etcd answers that the revision is already compacted, go to the next step.
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> compact <revision>
+   ```
+3. Defragment the database of every node:
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> defrag
+   ```
+4. Clear the alarm:
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> alarm disarm
+   ```
+
 ### Network protocol version and upgrades
 
 Nodes of the same head must run the same network protocol version to exchange

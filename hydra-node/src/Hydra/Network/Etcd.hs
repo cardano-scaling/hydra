@@ -278,9 +278,15 @@ withEtcdNetwork tracer protocolVersion config originalCallback action = do
   defaultEnv =
     -- Keep up to 1000 revisions. See also:
     -- https://etcd.io/docs/v3.6/op-guide/maintenance/#auto-compaction
+    --
+    -- Compaction frees space inside the database file but does not shrink it,
+    -- and etcd checks its space quota against the file size. Defragment on
+    -- start when that returns at least 256 MiB to the disk. See also:
+    -- https://etcd.io/docs/v3.6/op-guide/maintenance/#defragmentation
     Map.fromList
       [ ("ETCD_AUTO_COMPACTION_MODE", "revision")
       , ("ETCD_AUTO_COMPACTION_RETENTION", "1000")
+      , ("ETCD_BOOTSTRAP_DEFRAG_THRESHOLD_MEGABYTES", "256")
       ]
 
   -- NOTE: Building a canonical list of labels from the advertised addresses
@@ -844,6 +850,20 @@ isTransientGrpcError :: GrpcError -> Bool
 isTransientGrpcError =
   (`elem` [GrpcUnavailable, GrpcDeadlineExceeded, GrpcCancelled, GrpcNotFound])
 
+-- | Whether etcd rejected a request because its database reached the space
+-- quota. etcd keeps this NOSPACE alarm across restarts, so escalating would
+-- crash-loop the node. Retrying reports the network as disconnected instead,
+-- and the node keeps following the chain so it can still close, contest and
+-- fan out.
+--
+-- Matched on the message because gRPC uses the same 'GrpcResourceExhausted'
+-- for other errors, such as a message over its size limit. Retrying cannot fix
+-- those, so they still escalate.
+isDatabaseSpaceExceeded :: GrpcError -> Maybe Text -> Bool
+isDatabaseSpaceExceeded grpcError grpcErrorMessage =
+  grpcError == GrpcResourceExhausted
+    && maybe False ("database space exceeded" `T.isInfixOf`) grpcErrorMessage
+
 -- | Handle transient RPC failures without losing cancellation to an exception
 -- raised by RPC cleanup.
 catchEtcdError :: IO a -> (Text -> IO a) -> IO a
@@ -866,7 +886,7 @@ catchEtcdError action =
 retryableEtcdError :: SomeException -> Maybe Text
 retryableEtcdError e
   | Just GrpcException{grpcError, grpcErrorMessage} <- fromException e =
-      if isTransientGrpcError grpcError
+      if isTransientGrpcError grpcError || isDatabaseSpaceExceeded grpcError grpcErrorMessage
         then Just $ fromMaybe (show grpcError) grpcErrorMessage
         else Nothing
   | Just (http2Error :: HTTP2Error) <- fromException e = Just $ show http2Error
