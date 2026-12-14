@@ -21,7 +21,7 @@ import Hydra.Cluster.Fixture (Actor (Faucet), KnownNetwork (..))
 import Hydra.Cluster.Mithril (downloadLatestSnapshotTo)
 import Hydra.Cluster.Options (Options (..), PublishOrReuse (Publish, Reuse), Scenario (..), UseMithril (UseMithril), parseOptions)
 import Hydra.Cluster.Scenarios (respendNTimes, singlePartyHeadFullLifeCycle, singlePartyOpenAHead)
-import Hydra.Cluster.Util (mkSmokeTiming)
+import Hydra.Cluster.Util (mkSmokeTiming, withNetworkEnvironment)
 import Hydra.Options (ChainBackendOptions (..))
 import Options.Applicative (ParserInfo, execParser, fullDesc, header, helper, info, progDesc)
 import System.Directory (doesDirectoryExist, removeDirectoryRecursive)
@@ -29,8 +29,9 @@ import System.FilePath ((</>))
 import Test.Hydra.Prelude (withTempDir)
 
 main :: IO ()
-main =
-  execParser hydraClusterOptions >>= run
+main = do
+  options@Options{knownNetwork} <- execParser hydraClusterOptions
+  withNetworkEnvironment knownNetwork $ run options
 
 run :: Options -> IO ()
 run options =

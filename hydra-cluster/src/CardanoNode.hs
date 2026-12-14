@@ -42,6 +42,7 @@ import Hydra.Cluster.Fixture qualified as Fixture
 import Hydra.Cluster.Mithril (MithrilLog, downloadLatestSnapshotTo)
 import Hydra.Cluster.Options (Options)
 import Hydra.Cluster.Util (readConfigFile)
+import Hydra.Network (Host)
 import Hydra.Options (BlockfrostOptions (..), ChainBackendOptions (..), DirectOptions (..))
 import Hydra.Options qualified as Options
 import Network.HTTP.Simple (getResponseBody, httpBS, parseRequestThrow)
@@ -72,6 +73,8 @@ import Test.Hydra.Prelude qualified as TestPrelude
 
 data HydraNodeLog
   = HydraNodeCommandSpec {cmd :: Text}
+  | ConnectingToHydraNode {nodeId :: Int, apiHost :: Host, timeoutSeconds :: NominalDiffTime}
+  | WaitingForHydraNode {nodeId :: Int, elapsedSeconds :: NominalDiffTime, timeoutSeconds :: NominalDiffTime}
   | NodeStarted {nodeId :: Int}
   | SentMessage {nodeId :: Int, message :: Aeson.Value}
   | StartWaiting {nodeIds :: [Int], messages :: [Aeson.Value]}

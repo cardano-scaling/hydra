@@ -43,6 +43,12 @@
                 hydraw.dontStrip = false;
               };
           }
+          # Give Linux crem a fresh build key: its cached interfaces reference
+          # singletons-base axioms absent from the cached dependency. Rebuild
+          # its consumers, including hydra-node and its test library, with it.
+          (pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+            packages.crem.ghcOptions = [ "-fforce-recomp" ];
+          })
           # Use different static libs on darwin
           # TODO: Always use these?
           (pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {

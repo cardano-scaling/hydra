@@ -26,6 +26,7 @@ import Data.List qualified as List
 import Data.Map.Strict qualified as Map
 import Data.Secret (Secret, withSecret)
 import Data.Text qualified as T
+import Data.Time.Clock qualified as Clock
 import Hydra.API.ClientInput (ClientInput)
 import Hydra.API.HTTPServer (DraftCommitTxRequest (..), DraftCommitTxResponse (..))
 import Hydra.API.ServerOutput (ApiEncoding (..), ApiMessage)
@@ -913,21 +914,31 @@ withConnectionToNode tracer hydraNodeId apiHost monitoringPort =
 withConnectionToNodeHost :: forall a. Tracer IO HydraNodeLog -> Int -> Host -> Maybe Network.PortNumber -> Maybe String -> (HydraClient -> IO a) -> IO a
 withConnectionToNodeHost tracer hydraNodeId apiHost@Host{hostname, port} monitoringPort mQueryParams action = do
   connectedOnce <- newIORef False
-  (retries, delay) <-
-    Prelude.getHydraNetwork >>= \case
-      Prelude.LocalDevnet -> pure (200, 0.1)
-      Prelude.Mainnet -> pure (7200, 1)
-      _ -> pure (300, 1)
-  tryConnect connectedOnce (retries :: Int) delay
+  (retries, delay) <- connectionRetryPolicy
+  let timeoutSeconds = fromIntegral retries * delay
+  traceWith tracer ConnectingToHydraNode{nodeId = hydraNodeId, apiHost, timeoutSeconds}
+  startedAt <- Clock.getCurrentTime
+  lastReport <- newIORef startedAt
+  let reportProgress = do
+        now <- Clock.getCurrentTime
+        previous <- readIORef lastReport
+        when (Clock.diffUTCTime now previous >= 30) $ do
+          writeIORef lastReport now
+          let elapsedSeconds = Clock.diffUTCTime now startedAt
+          traceWith tracer WaitingForHydraNode{nodeId = hydraNodeId, elapsedSeconds, timeoutSeconds}
+  tryConnect connectedOnce retries delay reportProgress
  where
-  tryConnect connectedOnce n delay
+  tryConnect connectedOnce n delay reportProgress
     | n == 0 = failure $ "Timed out waiting for connection to hydra-node " <> show hydraNodeId
     | otherwise = do
         let
           retryOrThrow :: forall proxy e. Exception e => proxy e -> e -> IO a
           retryOrThrow _ e =
             readIORef connectedOnce >>= \case
-              False -> threadDelay delay >> tryConnect connectedOnce (n - 1) delay
+              False -> do
+                reportProgress
+                threadDelay (realToFrac delay)
+                tryConnect connectedOnce (n - 1) delay reportProgress
               True -> throwIO e
         doConnect connectedOnce
           `catches` [ Handler $ retryOrThrow (Proxy @IOException)
@@ -949,6 +960,14 @@ withConnectionToNodeHost tracer hydraNodeId apiHost@Host{hostname, port} monitor
       res <- action $ HydraClient{hydraNodeId, apiHost, monitoringPort, connection, tracer, apiEncoding, workDir = Nothing, processId = Nothing}
       sendClose connection ("Bye" :: Text)
       pure res
+
+-- | Retry counts and delays for connecting to a Hydra node's API.
+connectionRetryPolicy :: IO (Int, NominalDiffTime)
+connectionRetryPolicy =
+  Prelude.getHydraNetwork >>= \case
+    Prelude.LocalDevnet -> pure (200, 0.1)
+    Prelude.Mainnet -> pure (7200, 1)
+    _ -> pure (300, 1)
 
 waitForNodesConnected :: Tracer IO HydraNodeLog -> NominalDiffTime -> NonEmpty HydraClient -> IO ()
 waitForNodesConnected tracer delay clients =
