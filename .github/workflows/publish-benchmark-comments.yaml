@@ -12,9 +12,10 @@ permissions:
   actions: read
   pull-requests: write
 
-# Avoid two runs of the same workflow both creating a new comment.
+# Avoid two runs of the same workflow both creating a new comment. The event is
+# part of the key, so a skipped non-PR run never cancels a pending PR run.
 concurrency:
-  group: benchmark-comments-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  group: benchmark-comments-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +38,8 @@ jobs:
         path: report
 
     # The file name comes from the PR, so copy it to a fixed path instead of
-    # passing the name on as a step output.
+    # passing the name on as a step output. A zero-width space after each "@"
+    # stops the report from notifying people or teams.
     - name: 🔎 Check report file
       id: file
       if: steps.download.outcome == 'success'
@@ -48,7 +50,8 @@ jobs:
           echo "Expected exactly one regular Markdown file in the report."
           exit 1
         fi
-        cp -- "${files[0]}" "$RUNNER_TEMP/comment.md"
+        zwsp=$'\xE2\x80\x8B'
+        sed -E "s/@([A-Za-z0-9])/@${zwsp}\1/g" -- "${files[0]}" > "$RUNNER_TEMP/comment.md"
 
     - name: 🔎 Find PR
       id: pr

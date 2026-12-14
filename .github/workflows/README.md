@@ -7,7 +7,8 @@ tokens are read-only, which is all fork PRs get.
 `publish-benchmark-comments.yaml` runs from the default branch when one of
 them completes. It downloads the report, finds the open PR whose head is the
 benchmarked commit, and creates or updates that report's comment. It never
-checks out or runs PR code; the report is only used as the comment body.
+checks out or runs PR code; the report is only used as the comment body, with
+@mentions disabled.
 
 GitHub only triggers `workflow_run` workflows from the default branch, so
 changes to the publisher take effect after they are merged. To try it before
