@@ -10,8 +10,8 @@ import Hydra.Prelude hiding (STM, delete)
 
 import Cardano.Binary (serialize')
 import CardanoNode (HydraNodeLog (..), cliQueryProtocolParameters)
-import Control.Concurrent.Async (forConcurrently_)
-import Control.Concurrent.Class.MonadSTM (modifyTVar', readTVarIO)
+import Control.Concurrent.Async (forConcurrently_, link, withAsync)
+import Control.Concurrent.Class.MonadSTM (modifyTVar', newEmptyTMVarIO, putTMVar, readTMVar, readTVarIO, retry)
 import Control.Exception (Handler (..), IOException, catches)
 import Control.Lens ((?~), (^?))
 import Control.Monad.Class.MonadAsync (forConcurrently)
@@ -391,6 +391,23 @@ getMetrics HydraClient{hydraNodeId, apiHost = Host{hostname}, monitoringPort} = 
       NoReqBody
       Req.bsResponse
       (Req.port (fromIntegral metricsPort))
+
+-- | Start every node before waiting for its API. Policy agreement needs all
+-- parties running. Keep the processes alive until the action finishes.
+withHydraNodes :: [(HydraClient -> IO ()) -> IO ()] -> ([HydraClient] -> IO a) -> IO a
+withHydraNodes [] action = action []
+withHydraNodes (startNode : rest) action = do
+  ready <- newEmptyTMVarIO
+  withAsync
+    ( startNode $ \client -> do
+        atomically $ putTMVar ready client
+        atomically retry
+    )
+    $ \worker -> do
+      link worker
+      withHydraNodes rest $ \clients -> do
+        client <- atomically $ readTMVar ready
+        action (client : clients)
 
 -- * Start / connect to a cluster of nodes
 

@@ -28,6 +28,7 @@ aggregateChainStateHistory history = \case
   PeerConnected{} -> history
   PeerDisconnected{} -> history
   HeadOpened{chainState} -> pushNewState chainState history
+  HeadPolicyBound{} -> history
   TransactionAppliedToLocalUTxO{} -> history
   SnapshotRequestDecided{} -> history
   SnapshotRequested{} -> history

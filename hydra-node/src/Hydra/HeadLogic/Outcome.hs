@@ -42,6 +42,7 @@ import Hydra.Tx (
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
 import Hydra.Tx.Crypto (MultiSignature, Signature)
 import Hydra.Tx.OnChainId (OnChainId)
+import Hydra.UserValidation (PolicyFingerprint)
 
 -- | Analogous to inputs, the pure head logic "core" can have effects emitted to
 -- the "shell" layers and we distinguish the same: effects onto the client, the
@@ -83,6 +84,7 @@ data StateChanged tx
       , headSeed :: HeadSeed
       , parties :: [Party]
       }
+  | HeadPolicyBound {headId :: HeadId, policyFingerprint :: PolicyFingerprint}
   | TransactionReceived {tx :: tx}
   | TransactionAppliedToLocalUTxO
       { headId :: HeadId
@@ -263,6 +265,7 @@ deriving anyclass instance IsTx tx => ToJSON (WaitReason tx)
 eventHeadId :: StateChanged tx -> Maybe HeadId
 eventHeadId = \case
   HeadOpened{headId} -> Just headId
+  HeadPolicyBound{headId} -> Just headId
   TransactionAppliedToLocalUTxO{headId} -> Just headId
   SnapshotConfirmed{headId} -> Just headId
   LocalStateCleared{headId} -> Just headId

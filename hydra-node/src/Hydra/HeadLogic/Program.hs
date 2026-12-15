@@ -31,7 +31,7 @@ import Hydra.Tx.Crypto (
   VerificationKey,
  )
 import Hydra.Tx.Snapshot (Snapshot)
-import Hydra.UserValidationRules (UserValidation)
+import Hydra.UserValidation (UserValidation)
 
 -- | Church encoding of the operational free monad. Composition does not allocate
 -- an intermediate instruction tree; an interpreter can still reify one using

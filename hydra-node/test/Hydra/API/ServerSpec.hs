@@ -739,6 +739,7 @@ spec =
 surfacedOutputs :: [(String, Maybe Text)]
 surfacedOutputs =
   [ ("HeadOpened", Just "HeadIsOpen")
+  , ("HeadPolicyBound", Nothing)
   , ("HeadClosed", Just "HeadIsClosed")
   , ("HeadContested", Just "HeadIsContested")
   , ("HeadIsReadyToFanout", Just "ReadyToFanout")

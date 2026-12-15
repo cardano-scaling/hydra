@@ -8,6 +8,7 @@
                     "drift": 1
                 },
                 "deposits": {},
+                "headPolicies": null,
                 "headState": {
                     "contents": {
                         "chainState": {

@@ -36,7 +36,7 @@ data Runtime tx = Runtime
 start :: IsChainState tx => NodeState tx -> Runtime tx
 start node =
   Runtime
-    { nodeState = node
+    { nodeState = clearFinalizedPolicy node
     , depositMachine = Executable $ DepositRegistry.machine node.deposits
     , headMachine = Executable $ Lifecycle.machine node.headState
     }
@@ -62,17 +62,27 @@ step runtime@Runtime{nodeState = node, ..} event =
   case (headIdOf node.headState, eventHeadId event) of
     (Just ours, Just theirs) | ours /= theirs -> runtime
     _ -> case event of
-      Checkpoint restored -> start restored
+      Checkpoint restored -> start $ case restored.headState of
+        Idle{} -> restored{headPolicies = Nothing}
+        _ -> restored
       _ ->
         -- Capture a settled deposit before consuming it, then update the Head.
         let (depositUpdate, nextDeposits) = runIdentity $ run depositMachine event
             (headState, nextHead) = runIdentity $ run headMachine depositUpdate
-            updated = updateChainObservation node{headState, deposits = depositUpdate.deposits} event
+            updated = clearFinalizedPolicy $ updateChainObservation node{headState, deposits = depositUpdate.deposits} event
          in Runtime updated nextDeposits nextHead
 
--- | Remember observed chain time and synchronisation status in the node state.
+-- | Finalization releases the policy without erasing the completed Head identity.
+clearFinalizedPolicy :: NodeState tx -> NodeState tx
+clearFinalizedPolicy node = case node.headState of
+  Finalized{} -> node{headPolicies = Nothing}
+  _ -> node
+
+-- | Remember policy binding, observed chain time and synchronisation status.
 updateChainObservation :: IsChainState tx => NodeState tx -> StateChanged tx -> NodeState tx
 updateChainObservation node = \case
+  HeadPolicyBound{headId, policyFingerprint} ->
+    node{headPolicies = Just (headId, policyFingerprint)}
   HeadOpened{chainState} ->
     node{chainPointTime = observed{currentSlot = chainStateSlot chainState}}
   TickObserved{chainPoint, chainTime} ->
@@ -80,9 +90,9 @@ updateChainObservation node = \case
   ChainRolledBack{chainState} ->
     node{chainPointTime = observed{currentSlot = chainStateSlot chainState}}
   NodeSynced{chainSlot, chainTime, drift} ->
-    NodeInSync node.headState node.deposits (ChainPointTime chainSlot chainTime drift)
+    NodeInSync node.headState node.deposits node.headPolicies (ChainPointTime chainSlot chainTime drift)
   NodeUnsynced{chainSlot, chainTime, drift} ->
-    NodeCatchingUp node.headState node.deposits (ChainPointTime chainSlot chainTime drift)
+    NodeCatchingUp node.headState node.deposits node.headPolicies (ChainPointTime chainSlot chainTime drift)
   _ -> node
  where
   observed = node.chainPointTime

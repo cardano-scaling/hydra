@@ -13,8 +13,8 @@ import Hydra.HeadLogic.Error (SideLoadRequirementFailure)
 import Hydra.HeadLogic.State (HeadState)
 import Hydra.Ledger (ValidationError)
 import Hydra.Network (StallReason)
-import Hydra.Tx (IsTx (..), HeadId, SnapshotNumber)
-import Hydra.UserValidationRules (PolicyViolation)
+import Hydra.Tx (HeadId, IsTx (..), SnapshotNumber)
+import Hydra.UserValidation (PolicyViolation)
 
 data DecommitInvalidReason tx
   = DecommitTxInvalid {localUTxO :: UTxOType tx, validationError :: ValidationError}

@@ -28,7 +28,7 @@ import Hydra.Tx.Crypto (
   verifyMultiSignatureBytes,
  )
 import Hydra.Tx.Snapshot (Snapshot)
-import Hydra.UserValidationRules (UserValidation)
+import Hydra.UserValidation (UserValidation)
 
 data SnapshotSigner tx = SnapshotSigner
   { signOne :: Snapshot tx -> Signature (Snapshot tx)

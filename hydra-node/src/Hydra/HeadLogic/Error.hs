@@ -15,7 +15,7 @@ import Hydra.Tx (
   SnapshotVersion,
  )
 import Hydra.Tx.Crypto (HydraKey, VerificationKey)
-import Hydra.UserValidationRules (PolicyViolation)
+import Hydra.UserValidation (PolicyViolation)
 
 data LogicError tx
   = UnhandledInput {input :: Input tx, currentHeadState :: HeadState tx}

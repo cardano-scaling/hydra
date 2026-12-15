@@ -116,8 +116,8 @@ s6 --> s7
 
 Check duplicates, outputs and deposits before selecting a snapshot or deciding whether to retry.
 
-- Machine: [`Hydra.HeadLogic.Rules.Network.ReqTx.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L136).
-- Topology: [`Hydra.HeadLogic.Rules.Network.ReqTx.ReqTxTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L96).
+- Machine: [`Hydra.HeadLogic.Rules.Network.ReqTx.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L137).
+- Topology: [`Hydra.HeadLogic.Rules.Network.ReqTx.ReqTxTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Network/ReqTx.hs#L97).
 
 ```mermaid
 stateDiagram-v2
@@ -348,8 +348,8 @@ s4 --> s5
 
 Attempt adoption, record the observed chain fact even when verification fails, then consider contesting with a newer certificate.
 
-- Machine: [`Hydra.HeadLogic.Rules.Chain.Lifecycle.maybeContestWorkflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Chain/Lifecycle.hs#L196).
-- Topology: [`Hydra.HeadLogic.Rules.Chain.Lifecycle.ObservationTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Chain/Lifecycle.hs#L79).
+- Machine: [`Hydra.HeadLogic.Rules.Chain.Lifecycle.maybeContestWorkflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Chain/Lifecycle.hs#L199).
+- Topology: [`Hydra.HeadLogic.Rules.Chain.Lifecycle.ObservationTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Chain/Lifecycle.hs#L80).
 
 ```mermaid
 stateDiagram-v2

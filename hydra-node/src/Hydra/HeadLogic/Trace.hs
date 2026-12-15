@@ -32,6 +32,7 @@ changeLabel = \case
   DecommitApproved{} -> "decommit approved"
   TxInvalid{} -> "tx invalid"
   HeadOpened{} -> "head opened"
+  HeadPolicyBound{} -> "head policy bound"
   IgnoredHeadInitializing{} -> "ignored head initializing"
   LocalStateCleared{} -> "local state cleared"
   DepositRecorded{} -> "deposit recorded"

@@ -1,4 +1,4 @@
-module Hydra.Network.Policy where
+module Hydra.Network.Policy (module Hydra.Network.Policy, PolicyFingerprint (..)) where
 
 import Hydra.Prelude
 
@@ -14,11 +14,8 @@ import Data.Set qualified as Set
 import Hydra.Network.Authenticate (Signed (..))
 import Hydra.Tx (Party (..), deriveParty)
 import Hydra.Tx.Crypto (HydraKey, SigningKey, sign, verify)
+import Hydra.UserValidation (PolicyFingerprint (..))
 import Hydra.UserValidationRules (MintingOnL2Rule (..), PolicyRule (..), UserValidationRules (..))
-
-newtype PolicyFingerprint = PolicyFingerprint Text
-  deriving stock (Eq, Show, Generic)
-  deriving newtype (FromJSON, ToJSON, ToCBOR, FromCBOR)
 
 data PolicyAnnouncement = PolicyAnnouncement
   { session :: Text

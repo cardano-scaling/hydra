@@ -111,6 +111,7 @@ replay headId parties initial deposited event = withInitialState initial $ \stat
     HeadFanoutReverted{} -> Nothing
     HeadFannedOut{} -> Nothing
     HeadPartialFannedOut{} -> Nothing
+    HeadPolicyBound{} -> Nothing
     IgnoredHeadInitializing{} -> Nothing
     -- State.Node applies time and synchronisation changes.
     TickObserved{} -> Nothing

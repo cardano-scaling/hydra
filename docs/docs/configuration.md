@@ -47,6 +47,38 @@ The option is unset by default, and the configured path is included in `GET /con
 The node reads the file once at startup and rejects unreadable or invalid files.
 Restart the node to load a changed file.
 
+For example, this policy permits ADA-only outputs, forbids L2 minting and burning,
+and limits the Head to 100 spendable outputs:
+
+```yaml
+head-policy:
+  allowed-assets: []
+  l2-minting: forbidden
+  max-utxo-count: 100
+  max-output-value-assets: 0
+  max-datum-bytes: 256
+  allowed-script-addresses: []
+```
+
+Omitted fields impose no restriction. An empty `allowed-assets` list permits only
+ADA; otherwise it lists allowed policy IDs, including every asset name under each
+policy. `l2-minting: forbidden` applies to both ordinary transactions and decommits.
+`deposits` accepts a list of allowed deposit transaction IDs: `[]` rejects new
+deposits, while `null` or an omitted field permits all IDs. Rejected deposits remain
+tracked and recoverable.
+
+`max-output-value-assets` limits distinct non-ADA assets across the complete Head
+UTxO, counting each policy ID and asset name once. The complete UTxO includes active
+outputs, the incoming deposit selected for the snapshot, and outgoing decommit
+outputs awaiting settlement. Outgoing outputs are excluded from `max-utxo-count`
+but remain subject to asset, datum and script-address rules. Other pending deposits
+do not count until selected.
+
+`max-datum-bytes` limits serialized inline or supplemental datum bytes per output;
+a datum hash has no datum bytes to check. `allowed-script-addresses` restricts script
+payment addresses and leaves key addresses unrestricted. These optional rules do
+not replace the ledger's checks or the hard accumulator capacity limit.
+
 The `configuredPolicy` field in the API's `Greetings` environment identifies the
 loaded policy by its fingerprint. Nodes exchange signed policy announcements in
 the background and log missing or mismatching peers. This exchange does not block
@@ -68,6 +100,17 @@ resolve later snapshot requests.
 Transactions submitted before their inputs arrive are broadcast after checking
 transaction-only policy rules. The node checks their resulting UTxO through the
 normal transaction retry path, once their dependencies are available.
+
+A Head opened with a policy records its fingerprint. Restarting that Head requires
+the same policy until fanout completes, including while it is closed or partially
+fanned out. Completion clears the binding while retaining the finalized Head's
+identity. Earlier persisted state without a binding loads as unbound; restarting
+it with a policy does not create a binding retroactively.
+
+The node retains an in-memory policy summary between transactions. It updates the
+summary for accepted local transactions and rebuilds it after snapshots, settlement
+or state replacement. This cache is derived from the ledger state, is not persisted,
+and does not replace ledger validation. No cache is built without a policy.
 
 When a submitted transaction violates a configured policy, `POST /transaction`
 returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured

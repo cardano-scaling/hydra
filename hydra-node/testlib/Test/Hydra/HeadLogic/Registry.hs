@@ -148,6 +148,6 @@ registryRegression = do
       , headId = testHeadId
       , headSeed = testHeadSeed
       }
-  initial = NodeInSync (Open initialOpen) mempty time
+  initial = NodeInSync (Open initialOpen) mempty Nothing time
   asOpen :: NodeState Tx -> OpenState Tx
   asOpen node = case node.headState of Open os -> os; _ -> error "registry regression left the open phase"

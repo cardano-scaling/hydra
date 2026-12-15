@@ -127,4 +127,4 @@ examples =
   closedSeen = advance seen $ observe $ OnCloseTx hid 0 deadline (aggregate [])
   driving = advance closed $ ClientInput Fanout
   fullFanout = mkFullFanoutTx os.coordinatedHeadState.confirmedSnapshot 0 os.headSeed deadline
-  catchingUp = NodeCatchingUp initial.headState initial.deposits initial.chainPointTime
+  catchingUp = NodeCatchingUp initial.headState initial.deposits initial.headPolicies initial.chainPointTime

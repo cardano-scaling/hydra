@@ -4294,6 +4294,20 @@ components:
       description: A hex-encoded Blake2b-256 hash of the user policy rules.
       pattern: "^[0-9a-f]{64}$"
 
+    HeadPolicyBinding:
+      $schema: "http://json-schema.org/draft-07/schema#"
+      description: |
+        The Head identifier and policy fingerprint bound to this node, or null
+        when no policy is bound.
+      oneOf:
+        - type: "null"
+        - type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            - $ref: "api.yaml#/components/schemas/HeadId"
+            - $ref: "api.yaml#/components/schemas/PolicyFingerprint"
+
     NodeState:
       oneOf:
         - title: NodeInSync
@@ -4316,6 +4330,8 @@ components:
                 $ref: "api.yaml#/components/schemas/TxId"
               additionalProperties:
                 $ref: "api.yaml#/components/schemas/TrackedDeposit"
+            headPolicies:
+              $ref: "api.yaml#/components/schemas/HeadPolicyBinding"
             chainPointTime:
               $ref: "api.yaml#/components/schemas/ChainPointTime"
         - title: NodeCatchingUp
@@ -4338,6 +4354,8 @@ components:
                 $ref: "api.yaml#/components/schemas/TxId"
               additionalProperties:
                 $ref: "api.yaml#/components/schemas/TrackedDeposit"
+            headPolicies:
+              $ref: "api.yaml#/components/schemas/HeadPolicyBinding"
             chainPointTime:
               $ref: "api.yaml#/components/schemas/ChainPointTime"
 

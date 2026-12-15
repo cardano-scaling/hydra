@@ -8,7 +8,7 @@ import Hydra.HeadLogic.Snapshot.Settlement (settledUTxO)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), SeenSnapshot (..))
 import Hydra.Prelude
 import Hydra.Tx (IsTx (TxIdType), Snapshot (..), SnapshotVersion, UTxOType, applyTxTo, getSnapshot, utxoFromTx, withoutUTxO)
-import Hydra.UserValidationRules (PolicyContext (..), PolicyViolation, UserValidation (..), localPolicyContextFor, preparePolicyContext)
+import Hydra.UserValidation (PolicyContext (..), PolicyViolation, UserValidation (..), localPolicyContextFor, preparePolicyContext)
 
 -- | Check policy rules on the transaction itself, without checking its UTxO
 -- effects or ledger validity.

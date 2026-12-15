@@ -59,7 +59,7 @@ import Hydra.Chain (ChainEvent, OnChainTx, PostChainTx, PostTxError)
 import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.Chain.Direct.State (ChainStateAt)
 import Hydra.HeadLogic.Error (RequirementFailure, SideLoadRequirementFailure)
-import Hydra.HeadLogic.Outcome (StateChanged)
+import Hydra.HeadLogic.Outcome (StateChanged (HeadPolicyBound))
 import Hydra.HeadLogic.State (FanoutMode, FinalizedState, HeadState (Finalized), OnChainFanoutDatum (..), PartialFanoutState (..), SeenSnapshot)
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.Ledger (ValidationError (..))
@@ -70,7 +70,7 @@ import Hydra.Network.Authenticate (Signed)
 import Hydra.Network.Message (Message)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
 import Hydra.Node.Environment (Environment (..))
-import Hydra.Node.State (ChainPointTime, Deposit, DepositStatus, NodeState, SyncedStatus, TrackedDeposit)
+import Hydra.Node.State (ChainPointTime, Deposit, DepositStatus, NodeState (..), SyncedStatus, TrackedDeposit)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod)
 import Hydra.Tx (ConfirmedSnapshot, HeadId, HeadParameters, HeadSeed, Party, Snapshot (..), SnapshotNumber, SnapshotVersion)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
@@ -288,9 +288,27 @@ spec = parallel $ do
         decodeFull' (serialize' configured) `shouldBe` Right configured
         Aeson.fromJSON (toJSON configured) `shouldBe` Aeson.Success configured
 
+  describe "policy binding persistence" $ do
+    forM_ (zip ["NodeInSync", "NodeCatchingUp"] $ generateWith (genGoldenSamples @(NodeState Tx)) 42) $ \(tag, sample) -> do
+      let unbound = sample{headPolicies = Nothing}
+          oldEncoding = toCBOR (tag :: Text) <> toCBOR (headState sample) <> toCBOR (deposits sample) <> toCBOR (chainPointTime sample)
+      it ("loads pre-policy CBOR as unbound: " <> toString tag) $
+        decodeFull' (toStrictByteString oldEncoding) `shouldBe` Right unbound
+      it ("leaves the following CBOR field intact: " <> toString tag) $
+        decodeFull' (toStrictByteString $ toCBOR ("LegacyWrapper" :: Text) <> oldEncoding <> toCBOR (42 :: Int))
+          `shouldBe` Right (LegacyWrapper unbound 42)
+      it ("loads JSON without a policy binding: " <> toString tag) $
+        Aeson.fromJSON (withoutField "headPolicies" $ toJSON sample) `shouldBe` Aeson.Success unbound
+      it ("rejects a truncated policy layout: " <> toString tag) $
+        decodeFull' @(NodeState Tx) (toStrictByteString $ toCBOR (tag <> "Policy") <> toCBOR (headState sample) <> toCBOR (deposits sample) <> toCBOR (chainPointTime sample))
+          `shouldSatisfy` isLeft
+
   describe "pre-policy API fixtures" $ do
     legacyCBOR (Proxy @Environment) "golden/legacy-policy/Environment.cbor"
     legacyCBOR (Proxy @(Greetings Tx)) "golden/legacy-policy/Greetings.cbor"
+    legacyCBOR (Proxy @(NodeState Tx)) "golden/legacy-policy/NodeState.cbor"
+    legacyCBOR (Proxy @(ServerOutput Tx)) "golden/legacy-policy/ServerOutput.cbor"
+    legacyCBOR (Proxy @(StateEvent Tx)) "golden/legacy-policy/StateEvent.cbor"
 
   describe "protocol types" $ do
     roundtripCBOR $ Proxy @(Snapshot Tx)
@@ -335,6 +353,7 @@ spec = parallel $ do
     roundtripCBOR $ Proxy @ChainPoint
 
   describe "persisted types" $ do
+    goldenCBOR "HeadPolicyBound Tx" "golden/HeadPolicyBound.cbor" ((: []) <$> (HeadPolicyBound <$> arbitrary <*> arbitrary :: Gen (StateChanged Tx)))
     roundtripCBOR $ Proxy @(StateChanged Tx)
     roundtripCBOR $ Proxy @(StateEvent Tx)
     -- Locks the on-disk format of hydra.db events: one sample per

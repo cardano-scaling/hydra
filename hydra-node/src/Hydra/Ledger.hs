@@ -8,7 +8,7 @@ import Hydra.Prelude
 import Data.Aeson (object, withObject, (.:), (.:?), (.=))
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Tx.IsTx (IsTx (..))
-import Hydra.UserValidationRules (PolicyViolation)
+import Hydra.UserValidation (PolicyViolation)
 
 -- | An abstract interface for a 'Ledger'. Allows to define mock / simpler
 -- implementation for testing as well as limiting feature-envy from the business

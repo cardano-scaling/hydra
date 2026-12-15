@@ -35,6 +35,7 @@
                         "recordedAt": 0
                     }
                 },
+                "headPolicies": null,
                 "headState": {
                     "contents": {
                         "chainState": {

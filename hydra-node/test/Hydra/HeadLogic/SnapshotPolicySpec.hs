@@ -17,6 +17,7 @@ import Hydra.HeadLogic.Rules.Coordinated qualified as Staging
 import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Rules.Network.ReqSn qualified as ReqSn
 import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
+import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId, requestTxs)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), HeadState (Open), OpenState (..), SeenSnapshot (SeenSnapshot))
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated
@@ -70,7 +71,7 @@ spec = describe "snapshot user policy" $ do
         Continue _ effects -> ClientEffect (ServerOutput.TxPrunedByPolicy testHeadId 1 10 (MaxUTxOCountExceeded 4 3)) `elem` effects
         _ -> False
       snapshot <- case after.seenSnapshot of
-        SeenSnapshot seen _ _ -> pure seen
+        SeenSnapshot seen _ -> pure $ Cached.snapshot seen
         _ -> fail "the deposit snapshot was not recorded"
       withAlice <- deliver requested $ NetworkInput 2 $ ReceivedMessage alice $ AckSn (sign aliceSk snapshot) 1
       withBob <- deliver withAlice $ NetworkInput 2 $ ReceivedMessage bob $ AckSn (sign bobSk snapshot) 1

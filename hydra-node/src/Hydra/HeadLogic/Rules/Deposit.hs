@@ -11,7 +11,7 @@ import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (State)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge)
 import Hydra.Tx.IsTx (IsTx (TxIdType, UTxOType))
-import Hydra.UserValidationRules (PolicyViolation)
+import Hydra.UserValidation (PolicyViolation)
 
 data Failure
   = PolicyRejected PolicyViolation

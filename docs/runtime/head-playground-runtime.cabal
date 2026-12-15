@@ -113,6 +113,7 @@ library node
     Hydra.HeadLogic.Interpreter
     Hydra.HeadLogic.Limits
     Hydra.HeadLogic.Outcome
+    Hydra.HeadLogic.Policy
     Hydra.HeadLogic.Program
     Hydra.HeadLogic.Retry
     Hydra.HeadLogic.Rules.Chain
@@ -130,6 +131,7 @@ library node
     Hydra.HeadLogic.Rules.Client.SideLoad
     Hydra.HeadLogic.Rules.Coordinated
     Hydra.HeadLogic.Rules.Decommit
+    Hydra.HeadLogic.Rules.Deposit
     Hydra.HeadLogic.Rules.Environment
     Hydra.HeadLogic.Rules.Fanout
     Hydra.HeadLogic.Rules.Input
@@ -138,6 +140,7 @@ library node
     Hydra.HeadLogic.Rules.Network.ReqDec
     Hydra.HeadLogic.Rules.Network.ReqSn
     Hydra.HeadLogic.Rules.Network.ReqTx
+    Hydra.HeadLogic.Rules.SnapshotPolicy
     Hydra.HeadLogic.Rules.Transactions
     Hydra.HeadLogic.Snapshot.Cached
     Hydra.HeadLogic.Snapshot.Candidate
@@ -171,6 +174,7 @@ library node
     Hydra.Node.Input
     Hydra.Node.State
     Hydra.Node.UnsyncedPeriod
+    Hydra.UserValidation
 
   build-depends:
     , aeson

@@ -7,6 +7,7 @@
 
 module Hydra.UserValidationRulesSpec where
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address qualified as Ledger
 import Cardano.Ledger.BaseTypes qualified as Ledger
@@ -27,11 +28,7 @@ import Hydra.Cardano.Api (
   TxOut,
   fromLedgerAddr,
   getOriginalScriptDataBytes,
-  getTxBody,
-  getTxBodyContent,
   hashScriptDataBytes,
-  txMintValue,
-  txMintValueToValue,
   unsafeHashableScriptData,
   pattern TxOut,
   pattern TxOutDatumHash,
@@ -40,7 +37,7 @@ import Hydra.Cardano.Api (
   pattern TxOutSupplementalDatum,
  )
 import Hydra.Cardano.Api qualified as Api
-import Hydra.Ledger.Cardano.Builder (addTxInsSpending, unsafeBuildTransaction)
+import Hydra.Ledger.Cardano.Builder (addKeyInputs, addOutputs, buildPartialTransaction)
 import Hydra.Prelude hiding (toList)
 import Hydra.Tx (applyTxTo)
 import Hydra.UserValidation.IncrementalValidation (cardanoUserValidation, prepareCardanoPolicyContext)
@@ -320,7 +317,7 @@ spec = do
       utxo <- outputs $ replicate 2 (assetValue asset)
       let rules = unrestricted{maxOutputValueAssets = Just 0}
           initial = prepareCardanoPolicyContext rules utxo mempty
-          consume input = unsafeBuildTransaction $ Api.defaultTxBodyContent & addTxInsSpending [input]
+          consume input = buildPartialTransaction $ Exp.defaultTxBodyContent & addKeyInputs [input]
           states = scanl (\current input -> current.applyPolicyTx $ consume input) initial (Map.keys $ UTxO.unUTxO utxo)
       map policyResult states `shouldBe` [Left (MaxOutputValueAssetsExceeded 1 0), Left (MaxOutputValueAssetsExceeded 1 0), Right ()]
       -- An invalid candidate does not alter the context it was derived from.
@@ -353,7 +350,7 @@ spec = do
       TxOut address _ _ _ <- generate (genTxOut :: Gen (TxOut CtxTx))
       let datum = unsafeHashableScriptData $ ScriptDataBytes "too large"
           output = TxOut address (Api.valueFromList [(AdaAssetId, 2000000)]) (TxOutSupplementalDatum datum) Api.ReferenceScriptNone
-          tx = unsafeBuildTransaction $ Api.defaultTxBodyContent & addTxInsSpending [input] & Api.addTxOuts [output]
+          tx = buildPartialTransaction $ Exp.defaultTxBodyContent & addKeyInputs [input] & addOutputs [output]
           validation = cardanoUserValidation unrestricted{maxDatumSize = Just 0}
       validateTransaction validation tx `shouldBe` checkMaxDatumSize 0 output
 
@@ -415,8 +412,7 @@ prop_checkMintedAssets =
     $ forAll genTxWithMint
     $ \tx ->
       let mintedValue =
-            txMintValueToValue . txMintValue . getTxBodyContent $
-              getTxBody tx
+            Api.txMintedValue tx
           usedPolicies =
             Set.fromList
               [ policyId
@@ -624,7 +620,7 @@ genPolicyUpdates = do
         , do
             inputs <- sublistOf $ Map.keys $ UTxO.unUTxO current
             outputs <- resize 3 $ listOf genTxOut
-            pure . Right $ unsafeBuildTransaction $ Api.defaultTxBodyContent & addTxInsSpending inputs & Api.addTxOuts outputs
+            pure . Right $ buildPartialTransaction $ Exp.defaultTxBodyContent & addKeyInputs inputs & addOutputs outputs
         ]
     let next = either (current <>) (`applyTxTo` current) update
     (update :) <$> go (n - 1) next

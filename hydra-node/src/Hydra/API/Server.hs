@@ -305,6 +305,7 @@ mkTimedServerOutputFromStateEvent mSeenSnapshot event =
     StateChanged.NetworkBroadcastResumed -> Just NetworkBroadcastResumed
     StateChanged.PeerConnected{..} -> Just PeerConnected{..}
     StateChanged.PeerDisconnected{..} -> Just PeerDisconnected{..}
+    StateChanged.HeadPolicyBound{} -> Nothing
     StateChanged.TransactionReceived{} -> Nothing
     StateChanged.SnapshotRequested{} -> Nothing
     StateChanged.SnapshotRequestDecided{} -> Nothing

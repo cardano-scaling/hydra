@@ -49,7 +49,6 @@ import Hydra.Node.HeadLogic (
   Outcome (..),
   aggregateChainStateHistory,
   aggregateNodeState,
-  aggregateState,
  )
 import Hydra.Node.HeadLogic qualified as HeadLogic
 import Hydra.Node.Input
@@ -61,9 +60,9 @@ import Hydra.Node.Stats (NodeStats, nodeStats)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
-import Hydra.Tx (HeadParameters (..), Party (..), deriveParty)
+import Hydra.Tx (HeadId, HeadParameters (..), Party (..), deriveParty)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
-import Hydra.UserValidationRules (UserValidation)
+import Hydra.UserValidationRules (PolicyContext, UserValidation)
 
 -- * Environment Handling
 
@@ -171,6 +170,35 @@ checkHeadState tracer env headState = do
 
   Environment{contestationPeriod = configuredCp, depositPeriod = configuredDp, otherParties, party} = env
 
+data PolicyBindingException
+  = PolicyHeadMismatch HeadId (Maybe HeadId)
+  | HeadPolicyMismatch
+      HeadId
+      PolicyFingerprint
+      (Maybe PolicyFingerprint)
+  deriving stock (Show)
+
+instance Exception PolicyBindingException
+
+checkHeadPolicy :: MonadThrow m => Environment -> NodeState tx -> m ()
+checkHeadPolicy env nodeState =
+  case headPolicies nodeState of
+    Nothing ->
+      pure ()
+    Just (boundHeadId, expectedPolicy) -> do
+      let recoveredHeadId = HeadLogic.headIdOf (headState nodeState)
+
+      unless (recoveredHeadId == Just boundHeadId) $
+        throwIO $
+          PolicyHeadMismatch boundHeadId recoveredHeadId
+
+      unless (configuredPolicy env == Just expectedPolicy) $
+        throwIO $
+          HeadPolicyMismatch
+            boundHeadId
+            expectedPolicy
+            (configuredPolicy env)
+
 -- * Create and run a hydra node
 
 -- | A draft version of the 'HydraNode' that holds state, but is not yet
@@ -220,6 +248,7 @@ hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} e
   -- Check whether the loaded state matches our configuration (env)
   -- XXX: re-stream events just for this?
   checkHeadState tracer env (headState nodeState)
+  checkHeadPolicy env nodeState
   -- (Re-)submit events to sinks; de-duplication is handled by the sinks
   unless (null eventSinks) $ do
     traceWith tracer ReplayingState
@@ -588,10 +617,12 @@ processNextInput ::
   UTCTime ->
   STM m (Outcome tx)
 processNextInput HydraNode{nodeStateHandler, ledger, env, userValidation} e now =
-  modifyNodeState $ \s ->
-    let config = (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = userValidation}
+  modifyNodeState $ \s cached ->
+    let context = HeadLogic.prepareLocalPolicyContext userValidation s cached
+        config = (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = HeadLogic.withLocalPolicyContext userValidation context}
         outcome = HeadLogic.updateWithConfig config env now s e
-     in (outcome, aggregateState s outcome)
+        (next, nextContext) = HeadLogic.aggregateStateWithPolicy userValidation s context outcome
+     in (outcome, next, nextContext)
  where
   NodeStateHandler{modifyNodeState} = nodeStateHandler
 
@@ -666,7 +697,7 @@ processEffects node tracer inputId effects = do
 
 -- | Handle to access and modify the state in the Hydra Node.
 data NodeStateHandler tx m = NodeStateHandler
-  { modifyNodeState :: forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a
+  { modifyNodeState :: forall a. (NodeState tx -> Maybe (PolicyContext tx) -> (a, NodeState tx, Maybe (PolicyContext tx))) -> STM m a
   , queryNodeState :: STM m (NodeState tx)
   , getNextEventId :: STM m EventId
   }
@@ -680,11 +711,13 @@ createNodeStateHandler ::
   m (NodeStateHandler tx m)
 createNodeStateHandler lastSeenEventId initialState = do
   nextEventIdV <- newLabelledTVarIO "next-event-id" $ maybe 0 (+ 1) lastSeenEventId
-  ns <- newLabelledTVarIO "node-state" initialState
+  ns <- newLabelledTVarIO "node-state" (initialState, Nothing)
   pure
     NodeStateHandler
-      { modifyNodeState = stateTVar ns
-      , queryNodeState = readTVar ns
+      { modifyNodeState = \f -> stateTVar ns $ \(nodeState, context) ->
+          let (result, next, nextContext) = f nodeState context
+           in (result, (next, nextContext))
+      , queryNodeState = fst <$> readTVar ns
       , getNextEventId = do
           eventId <- readTVar nextEventIdV
           writeTVar nextEventIdV $ eventId + 1

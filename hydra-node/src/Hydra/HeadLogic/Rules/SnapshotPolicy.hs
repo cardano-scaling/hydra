@@ -20,7 +20,7 @@ import Hydra.HeadLogic.Workflow (Transition, Workflow, branch, finish)
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (State)
 import Hydra.Tx (IsTx (TxIdType, UTxOType), Snapshot (..), SnapshotVersion)
-import Hydra.UserValidationRules (PolicyViolation)
+import Hydra.UserValidation (PolicyViolation)
 
 data Stage
   = CheckDepositId
