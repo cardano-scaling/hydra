@@ -454,7 +454,7 @@ spec = do
     it "takes the base URL from the CLI when the YAML has none" $
       withYaml yamlWithoutUrl $ \path dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org"]
+        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org", "--hydra-scripts-tx-id", replicate 64 '0']
         let merged = base <> cli
         validateRunOptions merged `shouldBe` Right ()
         case chainConfig merged of
@@ -499,14 +499,18 @@ spec = do
     forM_ ["alice.yaml", "bob.yaml", "carol.yaml", "alice-mirror.yaml"] $ \name ->
       it ("loads and validates " <> name) $ do
         opts <- loadConfig ("../demo/configs/" <> name)
-        validateRunOptions opts `shouldBe` Right ()
+        -- The demo scripts are published when the devnet is seeded, so the
+        -- static YAML files are completed by this CLI flag at runtime.
+        cli <- parseRunOptions ["--hydra-scripts-tx-id", replicate 64 '0']
+        let merged = opts <> cli
+        validateRunOptions merged `shouldBe` Right ()
         -- Self entry (if any) is filtered out, leaving exactly 3 peers:
         -- the two other signers plus (depending on which config) either
         -- the mirror or the primary alice.
-        length (peers opts) `shouldBe` 3
+        length (peers merged) `shouldBe` 3
         -- 2 other signing peers → 2 hydra-verification-keys.
-        length (hydraVerificationKeys opts) `shouldBe` 2
-        case chainConfig opts of
+        length (hydraVerificationKeys merged) `shouldBe` 2
+        case chainConfig merged of
           Cardano cfg ->
             length (cardanoVerificationKeys cfg) `shouldBe` 2
           other -> expectationFailure $ "Expected Cardano chain, got: " <> show other

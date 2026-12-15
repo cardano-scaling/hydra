@@ -78,6 +78,10 @@ instance Exception ConfigurationException where
       "Maximum number of parties is currently set to: " <> show maximumNumberOfParties
     InvalidOptionException CardanoAndHydraKeysMismatch ->
       "Number of loaded cardano and hydra keys needs to match"
+    InvalidOptionException MissingHydraScriptsTxId ->
+      "Missing hydra scripts transaction id. Use --hydra-scripts-tx-id or --network."
+    InvalidOptionException NetworkMismatch ->
+      "Published hydra scripts do not match the configured Cardano network id."
     InvalidOptionException BlockfrostUrlMissing ->
       blockfrostUrlMissingMessage
     ConfigurationException err ->

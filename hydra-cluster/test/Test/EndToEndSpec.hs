@@ -10,7 +10,7 @@ import Cardano.Api.UTxO qualified as UTxO
 import CardanoClient (
   waitForUTxO,
  )
-import CardanoNode (EndToEndLog (..), runBackend, withBackend, withCardanoNodeDevnet, withHydraScriptsAndBackendRunning)
+import CardanoNode (EndToEndLog (..), runBackend, withCardanoNodeDevnet, withHydraScriptsAndBackendRunning)
 import Control.Lens ((^..), (^?))
 import Control.Tracer.JSON (Tracer, showLogsOnFailure)
 import Data.Aeson (Result (..), Value (Null, String), fromJSON, object, (.=))
@@ -498,22 +498,11 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
     describe "withHydraNode" $ do
       it "detects crashes" $ \tracer -> do
         withClusterTempDir $ \dir -> do
-          withBackend tracer dir $ \blockTime opts -> do
-            let nodeSocket' = case opts of
-                  Direct DirectOptions{nodeSocket} -> nodeSocket
-                  _ -> error "Unexpected Blockfrost opts"
+          withHydraScriptsAndBackendRunning tracer dir $ \opts hydraScriptsTxId -> do
+            blockTime <- runBackend opts getBlockTime
+            aliceChainConfig <- chainConfigFor Alice dir opts hydraScriptsTxId [] (mkTestTiming blockTime)
             -- NOTE: Deliberately broken configuration so we expect the node to not start.
-            let chainConfig =
-                  Cardano
-                    defaultCardanoChainConfig
-                      { cardanoSigningKey = "not-existing.sk"
-                      , chainBackendOptions =
-                          Direct
-                            DirectOptions
-                              { networkId = Hydra.Options.networkId defaultDirectOptions
-                              , nodeSocket = nodeSocket'
-                              }
-                      }
+            let chainConfig = aliceChainConfig & modifyConfig (\cfg -> cfg{cardanoSigningKey = "not-existing.sk"})
             withSoloHydraNode (contramap FromHydraNode tracer) blockTime chainConfig dir 1 aliceSk [] (const $ pure ())
               `shouldThrow` \(e :: SomeException) ->
                 "hydra-node" `isInfixOf` show e
