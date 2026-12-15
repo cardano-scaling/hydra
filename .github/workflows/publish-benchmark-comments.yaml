@@ -56,7 +56,7 @@ jobs:
     - name: 🔎 Find PR
       id: pr
       if: steps.file.outcome == 'success'
-      uses: actions/github-script@v8
+      uses: actions/github-script@v9
       with:
         # The PR comes from GitHub's run metadata, never from the artifact. The
         # PR head must still be the benchmarked commit, so old results never
