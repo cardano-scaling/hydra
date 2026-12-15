@@ -6627,6 +6627,10 @@ instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.CardanoChainLog
 module Hydra.NetworkVersions
 hydraNodeVersion :: Version
 networkVersions :: ByteString
+
+-- | Cardano networks for which hydra-node embeds published script
+--   transaction ids.
+publishedScriptsNetworks :: [(String, NetworkId)]
 parseNetworkTxIds :: forall m. MonadFail m => Version -> String -> m [TxId]
 
 module Hydra.Options
@@ -6726,6 +6730,8 @@ CardanoLedgerConfig :: FilePath -> LedgerConfig
 data InvalidOptions
 MaximumNumberOfPartiesExceeded :: InvalidOptions
 CardanoAndHydraKeysMismatch :: InvalidOptions
+MissingHydraScriptsTxId :: InvalidOptions
+NetworkMismatch :: InvalidOptions
 BlockfrostUrlMissing :: InvalidOptions
 newtype GenerateKeyPair
 GenerateKeyPair :: FilePath -> GenerateKeyPair
@@ -6875,6 +6881,8 @@ depositActivationParser :: Parser DepositPeriod
 unsyncedPeriodParser :: Parser UnsyncedPeriod
 defaultApiTransactionTimeout :: ApiTransactionTimeout
 hydraNodeCommand :: ParserInfo Command
+publishedScriptsNetworkMismatch :: [TxId] -> ChainBackendOptions -> Bool
+sameHydraScriptsTxIds :: [TxId] -> [TxId] -> Bool
 
 -- | Pure parsing of <tt>Option</tt> from a list of arguments.
 --   

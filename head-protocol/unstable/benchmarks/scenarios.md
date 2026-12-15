@@ -13,7 +13,7 @@ Numbers are approximate. They come from cloud VMs rather than  controlled hardwa
 
 :::
 
-_Generated at_  2026-12-14 15:23:04.973218543 UTC
+_Generated at_  2026-12-15 15:11:32.457684661 UTC
 
 
 ## Summary across cells
@@ -22,24 +22,24 @@ TPS columns are rates (transactions per second); _Wall clock (s)_ is the measure
 
 | Scenario | Txs | Wall clock (s) | End-to-end TPS (tx/s) | Sustained TPS (tx/s) | Avg conf (ms) | P95 conf (ms) |
 | -- | -- | -- | -- | -- | -- | -- |
-| Nodes=1, Constant, fire and forget | 30 | 0.0 | 1159.72 | n/a | 25.3 | 25.8 |
-| Nodes=1, Constant, wait for tx valid | 30 | 0.1 | 222.22 | 230.01 | 4.4 | 5.0 |
-| Nodes=1, Growing, fire and forget | 30 | 0.0 | 1055.37 | n/a | 27.7 | 28.2 |
-| Nodes=1, Growing, wait for tx valid | 30 | 0.2 | 170.34 | 176.91 | 5.8 | 9.5 |
-| Nodes=1, Mixed, fire and forget | 30 | 0.4 | 82.88 | n/a | 361.3 | 361.8 |
-| Nodes=1, Mixed, wait for tx valid | 30 | 0.2 | 124.37 | 191.85 | 8.0 | 6.8 |
-| Nodes=2, Constant, fire and forget | 60 | 0.1 | 970.41 | n/a | 60.2 | 61.6 |
-| Nodes=2, Constant, wait for tx valid | 60 | 0.4 | 145.93 | 145.57 | 13.5 | 18.5 |
-| Nodes=2, Growing, fire and forget | 60 | 0.1 | 762.55 | n/a | 76.7 | 78.5 |
-| Nodes=2, Growing, wait for tx valid | 60 | 0.5 | 111.99 | 108.99 | 17.7 | 26.0 |
-| Nodes=2, Mixed, fire and forget | 60 | 0.1 | 922.04 | n/a | 63.7 | 64.3 |
-| Nodes=2, Mixed, wait for tx valid | 60 | 0.5 | 115.08 | 109.56 | 17.2 | 24.0 |
-| Nodes=3, Constant, fire and forget | 90 | 0.1 | 784.61 | n/a | 111.3 | 112.9 |
-| Nodes=3, Constant, wait for tx valid | 90 | 0.7 | 123.60 | 122.18 | 23.9 | 32.5 |
-| Nodes=3, Growing, fire and forget | 90 | 0.1 | 661.03 | n/a | 133.4 | 135.0 |
-| Nodes=3, Growing, wait for tx valid | 90 | 0.9 | 97.03 | 96.04 | 30.2 | 40.2 |
-| Nodes=3, Mixed, fire and forget | 90 | 0.1 | 760.16 | n/a | 116.3 | 118.2 |
-| Nodes=3, Mixed, wait for tx valid | 90 | 0.9 | 104.26 | 100.55 | 28.4 | 36.4 |
+| Nodes=1, Constant, fire and forget | 30 | 0.0 | 935.89 | n/a | 31.4 | 31.8 |
+| Nodes=1, Constant, wait for tx valid | 30 | 0.2 | 153.63 | 158.39 | 6.4 | 7.7 |
+| Nodes=1, Growing, fire and forget | 30 | 0.0 | 887.02 | n/a | 33.1 | 33.6 |
+| Nodes=1, Growing, wait for tx valid | 30 | 0.2 | 133.68 | 134.13 | 7.4 | 8.7 |
+| Nodes=1, Mixed, fire and forget | 30 | 0.0 | 869.08 | n/a | 33.9 | 34.4 |
+| Nodes=1, Mixed, wait for tx valid | 30 | 0.2 | 138.89 | 137.35 | 7.1 | 8.8 |
+| Nodes=2, Constant, fire and forget | 60 | 0.1 | 909.05 | n/a | 64.8 | 65.3 |
+| Nodes=2, Constant, wait for tx valid | 60 | 0.5 | 117.61 | 122.86 | 16.8 | 21.8 |
+| Nodes=2, Growing, fire and forget | 60 | 0.1 | 734.88 | n/a | 79.9 | 81.4 |
+| Nodes=2, Growing, wait for tx valid | 60 | 0.6 | 95.55 | 97.26 | 20.7 | 29.3 |
+| Nodes=2, Mixed, fire and forget | 60 | 0.1 | 702.36 | n/a | 83.8 | 85.2 |
+| Nodes=2, Mixed, wait for tx valid | 60 | 0.7 | 91.86 | 88.64 | 21.4 | 30.3 |
+| Nodes=3, Constant, fire and forget | 90 | 0.1 | 634.97 | n/a | 137.8 | 140.5 |
+| Nodes=3, Constant, wait for tx valid | 90 | 0.9 | 98.79 | 101.63 | 30.1 | 38.0 |
+| Nodes=3, Growing, fire and forget | 90 | 0.1 | 631.91 | n/a | 138.1 | 142.1 |
+| Nodes=3, Growing, wait for tx valid | 90 | 1.1 | 83.85 | 82.66 | 35.2 | 43.2 |
+| Nodes=3, Mixed, fire and forget | 90 | 0.1 | 668.20 | n/a | 130.5 | 134.4 |
+| Nodes=3, Mixed, wait for tx valid | 90 | 1.1 | 85.57 | 83.88 | 34.6 | 43.1 |
 
 
 ## Nodes=1, Constant, fire and forget
@@ -50,17 +50,17 @@ TPS columns are rates (transactions per second); _Wall clock (s)_ is the measure
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 25.3 |
-| _P99_ | 25.8ms |
-| _P95_ | 25.8ms |
-| _P50_ | 25.5ms |
-| _Tx validation time p50 (ms)_ | 9.3 |
-| _End-to-end TPS_ | 1159.72 tx/s |
+| _Avg. Confirmation Time (ms)_ | 31.4 |
+| _P99_ | 31.8ms |
+| _P95_ | 31.8ms |
+| _P50_ | 31.7ms |
+| _Tx validation time p50 (ms)_ | 11.8 |
+| _End-to-end TPS_ | 935.89 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 77.31 /s |
+| _Snapshots per second_ | 62.39 /s |
 | _Avg txs per snapshot_ | 15.0 |
-| _Peak node RSS (MB)_ | 171.4 |
+| _Peak node RSS (MB)_ | 171.8 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -74,18 +74,18 @@ TPS columns are rates (transactions per second); _Wall clock (s)_ is the measure
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 4.4 |
-| _P99_ | 6.5ms |
-| _P95_ | 5.0ms |
-| _P50_ | 4.3ms |
-| _Tx validation time p50 (ms)_ | 1.5 |
-| _End-to-end TPS_ | 222.22 tx/s |
-| _Sustained TPS_ | 230.01 tx/s |
+| _Avg. Confirmation Time (ms)_ | 6.4 |
+| _P99_ | 9.2ms |
+| _P95_ | 7.7ms |
+| _P50_ | 6.2ms |
+| _Tx validation time p50 (ms)_ | 2.3 |
+| _End-to-end TPS_ | 153.63 tx/s |
+| _Sustained TPS_ | 158.39 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 30 |
-| _Snapshots per second_ | 222.22 /s |
+| _Snapshots per second_ | 153.63 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 172.1 |
+| _Peak node RSS (MB)_ | 174.9 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -99,17 +99,17 @@ TPS columns are rates (transactions per second); _Wall clock (s)_ is the measure
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 27.7 |
-| _P99_ | 28.3ms |
-| _P95_ | 28.2ms |
-| _P50_ | 27.9ms |
-| _Tx validation time p50 (ms)_ | 13.3 |
-| _End-to-end TPS_ | 1055.37 tx/s |
+| _Avg. Confirmation Time (ms)_ | 33.1 |
+| _P99_ | 33.6ms |
+| _P95_ | 33.6ms |
+| _P50_ | 33.4ms |
+| _Tx validation time p50 (ms)_ | 11.8 |
+| _End-to-end TPS_ | 887.02 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 70.36 /s |
+| _Snapshots per second_ | 59.13 /s |
 | _Avg txs per snapshot_ | 15.0 |
-| _Peak node RSS (MB)_ | 172.2 |
+| _Peak node RSS (MB)_ | 174.0 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 31 |
@@ -123,18 +123,18 @@ TPS columns are rates (transactions per second); _Wall clock (s)_ is the measure
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 5.8 |
-| _P99_ | 13.1ms |
-| _P95_ | 9.5ms |
-| _P50_ | 5.2ms |
-| _Tx validation time p50 (ms)_ | 1.5 |
-| _End-to-end TPS_ | 170.34 tx/s |
-| _Sustained TPS_ | 176.91 tx/s |
+| _Avg. Confirmation Time (ms)_ | 7.4 |
+| _P99_ | 9.7ms |
+| _P95_ | 8.7ms |
+| _P50_ | 7.2ms |
+| _Tx validation time p50 (ms)_ | 2.3 |
+| _End-to-end TPS_ | 133.68 tx/s |
+| _Sustained TPS_ | 134.13 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 30 |
-| _Snapshots per second_ | 170.34 /s |
+| _Snapshots per second_ | 133.68 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 179.8 |
+| _Peak node RSS (MB)_ | 172.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 31 |
@@ -148,17 +148,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 361.3 |
-| _P99_ | 361.8ms |
-| _P95_ | 361.8ms |
-| _P50_ | 361.6ms |
-| _Tx validation time p50 (ms)_ | 9.1 |
-| _End-to-end TPS_ | 82.88 tx/s |
-| _Backlog drain time (s)_ | 0.4 |
+| _Avg. Confirmation Time (ms)_ | 33.9 |
+| _P99_ | 34.4ms |
+| _P95_ | 34.4ms |
+| _P50_ | 34.2ms |
+| _Tx validation time p50 (ms)_ | 12.7 |
+| _End-to-end TPS_ | 869.08 tx/s |
+| _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 5.53 /s |
+| _Snapshots per second_ | 57.94 /s |
 | _Avg txs per snapshot_ | 15.0 |
-| _Peak node RSS (MB)_ | 171.8 |
+| _Peak node RSS (MB)_ | 172.4 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -172,18 +172,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 30 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 8.0 |
-| _P99_ | 68.2ms |
-| _P95_ | 6.8ms |
-| _P50_ | 5.0ms |
-| _Tx validation time p50 (ms)_ | 1.6 |
-| _End-to-end TPS_ | 124.37 tx/s |
-| _Sustained TPS_ | 191.85 tx/s |
+| _Avg. Confirmation Time (ms)_ | 7.1 |
+| _P99_ | 10.7ms |
+| _P95_ | 8.8ms |
+| _P50_ | 6.9ms |
+| _Tx validation time p50 (ms)_ | 2.4 |
+| _End-to-end TPS_ | 138.89 tx/s |
+| _Sustained TPS_ | 137.35 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 30 |
-| _Snapshots per second_ | 124.37 /s |
+| _Snapshots per second_ | 138.89 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 175.2 |
+| _Peak node RSS (MB)_ | 172.3 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -197,17 +197,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 60.2 |
-| _P99_ | 61.7ms |
-| _P95_ | 61.6ms |
-| _P50_ | 60.5ms |
-| _Tx validation time p50 (ms)_ | 20.3 |
-| _End-to-end TPS_ | 970.41 tx/s |
+| _Avg. Confirmation Time (ms)_ | 64.8 |
+| _P99_ | 65.3ms |
+| _P95_ | 65.3ms |
+| _P50_ | 65.1ms |
+| _Tx validation time p50 (ms)_ | 23.6 |
+| _End-to-end TPS_ | 909.05 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 32.35 /s |
+| _Snapshots per second_ | 30.30 /s |
 | _Avg txs per snapshot_ | 30.0 |
-| _Peak node RSS (MB)_ | 173.7 |
+| _Peak node RSS (MB)_ | 172.5 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 2 |
@@ -221,18 +221,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 13.5 |
-| _P99_ | 24.7ms |
-| _P95_ | 18.5ms |
-| _P50_ | 12.9ms |
-| _Tx validation time p50 (ms)_ | 3.2 |
-| _End-to-end TPS_ | 145.93 tx/s |
-| _Sustained TPS_ | 145.57 tx/s |
+| _Avg. Confirmation Time (ms)_ | 16.8 |
+| _P99_ | 28.3ms |
+| _P95_ | 21.8ms |
+| _P50_ | 15.9ms |
+| _Tx validation time p50 (ms)_ | 4.4 |
+| _End-to-end TPS_ | 117.61 tx/s |
+| _Sustained TPS_ | 122.86 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 60 |
-| _Snapshots per second_ | 145.93 /s |
+| _Snapshots per second_ | 117.61 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 180.8 |
+| _Peak node RSS (MB)_ | 178.4 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 2 |
@@ -246,17 +246,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 76.7 |
-| _P99_ | 78.5ms |
-| _P95_ | 78.5ms |
-| _P50_ | 77.2ms |
-| _Tx validation time p50 (ms)_ | 23.8 |
-| _End-to-end TPS_ | 762.55 tx/s |
+| _Avg. Confirmation Time (ms)_ | 79.9 |
+| _P99_ | 81.5ms |
+| _P95_ | 81.4ms |
+| _P50_ | 80.2ms |
+| _Tx validation time p50 (ms)_ | 24.4 |
+| _End-to-end TPS_ | 734.88 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 25.42 /s |
+| _Snapshots per second_ | 24.50 /s |
 | _Avg txs per snapshot_ | 30.0 |
-| _Peak node RSS (MB)_ | 173.3 |
+| _Peak node RSS (MB)_ | 172.9 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 62 |
@@ -270,18 +270,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 17.7 |
-| _P99_ | 31.7ms |
-| _P95_ | 26.0ms |
-| _P50_ | 16.6ms |
-| _Tx validation time p50 (ms)_ | 4.6 |
-| _End-to-end TPS_ | 111.99 tx/s |
-| _Sustained TPS_ | 108.99 tx/s |
+| _Avg. Confirmation Time (ms)_ | 20.7 |
+| _P99_ | 29.7ms |
+| _P95_ | 29.3ms |
+| _P50_ | 20.4ms |
+| _Tx validation time p50 (ms)_ | 6.9 |
+| _End-to-end TPS_ | 95.55 tx/s |
+| _Sustained TPS_ | 97.26 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 60 |
-| _Snapshots per second_ | 111.99 /s |
+| _Snapshots per second_ | 95.55 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 180.9 |
+| _Peak node RSS (MB)_ | 181.5 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 62 |
@@ -295,17 +295,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 63.7 |
-| _P99_ | 64.4ms |
-| _P95_ | 64.3ms |
-| _P50_ | 63.9ms |
-| _Tx validation time p50 (ms)_ | 24.0 |
-| _End-to-end TPS_ | 922.04 tx/s |
+| _Avg. Confirmation Time (ms)_ | 83.8 |
+| _P99_ | 85.2ms |
+| _P95_ | 85.2ms |
+| _P50_ | 84.2ms |
+| _Tx validation time p50 (ms)_ | 26.1 |
+| _End-to-end TPS_ | 702.36 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 30.73 /s |
+| _Snapshots per second_ | 23.41 /s |
 | _Avg txs per snapshot_ | 30.0 |
-| _Peak node RSS (MB)_ | 172.6 |
+| _Peak node RSS (MB)_ | 173.5 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 2 |
@@ -319,18 +319,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 60 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 17.2 |
-| _P99_ | 30.3ms |
-| _P95_ | 24.0ms |
-| _P50_ | 16.5ms |
-| _Tx validation time p50 (ms)_ | 4.8 |
-| _End-to-end TPS_ | 115.08 tx/s |
-| _Sustained TPS_ | 109.56 tx/s |
+| _Avg. Confirmation Time (ms)_ | 21.4 |
+| _P99_ | 39.4ms |
+| _P95_ | 30.3ms |
+| _P50_ | 20.5ms |
+| _Tx validation time p50 (ms)_ | 6.0 |
+| _End-to-end TPS_ | 91.86 tx/s |
+| _Sustained TPS_ | 88.64 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 60 |
-| _Snapshots per second_ | 115.08 /s |
+| _Snapshots per second_ | 91.86 /s |
 | _Avg txs per snapshot_ | 1.0 |
-| _Peak node RSS (MB)_ | 181.0 |
+| _Peak node RSS (MB)_ | 180.5 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 2 |
@@ -344,17 +344,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 111.3 |
-| _P99_ | 113.0ms |
-| _P95_ | 112.9ms |
-| _P50_ | 111.2ms |
-| _Tx validation time p50 (ms)_ | 38.5 |
-| _End-to-end TPS_ | 784.61 tx/s |
+| _Avg. Confirmation Time (ms)_ | 137.8 |
+| _P99_ | 140.6ms |
+| _P95_ | 140.5ms |
+| _P50_ | 137.8ms |
+| _Tx validation time p50 (ms)_ | 46.1 |
+| _End-to-end TPS_ | 634.97 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 17.44 /s |
+| _Snapshots per second_ | 14.11 /s |
 | _Avg txs per snapshot_ | 45.0 |
-| _Peak node RSS (MB)_ | 172.6 |
+| _Peak node RSS (MB)_ | 173.6 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |
@@ -368,18 +368,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 23.9 |
-| _P99_ | 35.5ms |
-| _P95_ | 32.5ms |
-| _P50_ | 23.5ms |
-| _Tx validation time p50 (ms)_ | 6.2 |
-| _End-to-end TPS_ | 123.60 tx/s |
-| _Sustained TPS_ | 122.18 tx/s |
+| _Avg. Confirmation Time (ms)_ | 30.1 |
+| _P99_ | 41.8ms |
+| _P95_ | 38.0ms |
+| _P50_ | 28.8ms |
+| _Tx validation time p50 (ms)_ | 7.9 |
+| _End-to-end TPS_ | 98.79 tx/s |
+| _Sustained TPS_ | 101.63 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
-| _Snapshots observed_ | 61 |
-| _Snapshots per second_ | 83.77 /s |
+| _Snapshots observed_ | 60 |
+| _Snapshots per second_ | 65.86 /s |
 | _Avg txs per snapshot_ | 1.5 |
-| _Peak node RSS (MB)_ | 173.7 |
+| _Peak node RSS (MB)_ | 176.8 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |
@@ -393,17 +393,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 133.4 |
-| _P99_ | 135.2ms |
-| _P95_ | 135.0ms |
-| _P50_ | 133.4ms |
-| _Tx validation time p50 (ms)_ | 50.2 |
-| _End-to-end TPS_ | 661.03 tx/s |
+| _Avg. Confirmation Time (ms)_ | 138.1 |
+| _P99_ | 142.2ms |
+| _P95_ | 142.1ms |
+| _P50_ | 138.3ms |
+| _Tx validation time p50 (ms)_ | 77.4 |
+| _End-to-end TPS_ | 631.91 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 14.69 /s |
+| _Snapshots per second_ | 14.04 /s |
 | _Avg txs per snapshot_ | 45.0 |
-| _Peak node RSS (MB)_ | 174.9 |
+| _Peak node RSS (MB)_ | 174.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 93 |
@@ -417,18 +417,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 30.2 |
+| _Avg. Confirmation Time (ms)_ | 35.2 |
 | _P99_ | 45.7ms |
-| _P95_ | 40.2ms |
-| _P50_ | 30.1ms |
-| _Tx validation time p50 (ms)_ | 8.7 |
-| _End-to-end TPS_ | 97.03 tx/s |
-| _Sustained TPS_ | 96.04 tx/s |
+| _P95_ | 43.2ms |
+| _P50_ | 35.3ms |
+| _Tx validation time p50 (ms)_ | 10.0 |
+| _End-to-end TPS_ | 83.85 tx/s |
+| _Sustained TPS_ | 82.66 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 61 |
-| _Snapshots per second_ | 65.77 /s |
+| _Snapshots per second_ | 56.83 /s |
 | _Avg txs per snapshot_ | 1.5 |
-| _Peak node RSS (MB)_ | 174.7 |
+| _Peak node RSS (MB)_ | 175.3 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 93 |
@@ -442,17 +442,17 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 116.3 |
-| _P99_ | 118.3ms |
-| _P95_ | 118.2ms |
-| _P50_ | 116.0ms |
-| _Tx validation time p50 (ms)_ | 52.4 |
-| _End-to-end TPS_ | 760.16 tx/s |
+| _Avg. Confirmation Time (ms)_ | 130.5 |
+| _P99_ | 134.4ms |
+| _P95_ | 134.4ms |
+| _P50_ | 130.0ms |
+| _Tx validation time p50 (ms)_ | 50.8 |
+| _End-to-end TPS_ | 668.20 tx/s |
 | _Backlog drain time (s)_ | 0.1 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 16.89 /s |
+| _Snapshots per second_ | 14.85 /s |
 | _Avg txs per snapshot_ | 45.0 |
-| _Peak node RSS (MB)_ | 172.6 |
+| _Peak node RSS (MB)_ | 172.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |
@@ -466,18 +466,18 @@ Each client first grows its UTxO set (1-in to 2-out) for half of its tx budget, 
 | -- | -- |
 | _Number of txs_ | 90 |
 | _Load mode_ | closed-loop |
-| _Avg. Confirmation Time (ms)_ | 28.4 |
-| _P99_ | 38.0ms |
-| _P95_ | 36.4ms |
-| _P50_ | 28.1ms |
-| _Tx validation time p50 (ms)_ | 7.6 |
-| _End-to-end TPS_ | 104.26 tx/s |
-| _Sustained TPS_ | 100.55 tx/s |
+| _Avg. Confirmation Time (ms)_ | 34.6 |
+| _P99_ | 63.4ms |
+| _P95_ | 43.1ms |
+| _P50_ | 33.9ms |
+| _Tx validation time p50 (ms)_ | 9.3 |
+| _End-to-end TPS_ | 85.57 tx/s |
+| _Sustained TPS_ | 83.88 tx/s |
 | _Backlog drain time (s)_ | 0.0 |
 | _Snapshots observed_ | 61 |
-| _Snapshots per second_ | 70.66 /s |
+| _Snapshots per second_ | 58.00 /s |
 | _Avg txs per snapshot_ | 1.5 |
-| _Peak node RSS (MB)_ | 174.2 |
+| _Peak node RSS (MB)_ | 173.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |

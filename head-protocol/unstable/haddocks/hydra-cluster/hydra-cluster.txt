@@ -644,14 +644,13 @@ blockfrostOptionsFor :: FilePath -> IO BlockfrostOptions
 --   the specified file exists there. If not found, it recursively checks
 --   the parent directories up to the given maximum depth.
 findFileStartingAtDirectory :: Int -> FilePath -> IO FilePath
-withBackend :: forall a. Tracer IO EndToEndLog -> FilePath -> (NominalDiffTime -> ChainBackendOptions -> IO a) -> IO a
 
--- | Like <a>withBackend</a>, but also publishes (or reuses cached) Hydra
---   scripts. On public testnets the cache file is stored in the persistent
---   <tt>HYDRA_WORK_DIR</tt>, so scripts are published once and reused
---   across test runs. On local devnet, the per-test
---   <a>$sel:stateDirectory:MsgNodeCmdSpec</a> is used, so scripts are
---   always published fresh.
+-- | Select the configured backend and publish (or reuse cached) Hydra
+--   scripts before running the action. On public testnets the cache file
+--   is stored in the persistent <tt>HYDRA_WORK_DIR</tt>, so scripts are
+--   published once and reused across test runs. On local devnet, the
+--   per-test <a>$sel:stateDirectory:MsgNodeCmdSpec</a> is used, so scripts
+--   are always published fresh.
 withHydraScriptsAndBackendRunning :: forall a. Tracer IO EndToEndLog -> FilePath -> (ChainBackendOptions -> [TxId] -> IO a) -> IO a
 
 -- | Run a cardano-node as normal network participant on a known network.
