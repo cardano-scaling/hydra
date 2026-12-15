@@ -362,13 +362,7 @@ checkVersion ::
   NetworkCallback msg IO ->
   IO ()
 checkVersion tracer conn ourVersion NetworkCallback{onConnectivity} = do
-  -- Get or write our version into kv store
-  res <-
-    nonStreaming conn (rpc @(Protobuf KV "txn")) $
-      defMessage
-        & #compare .~ [versionExists]
-        & #success .~ [getVersion]
-        & #failure .~ [putVersion]
+  res <- getOrPutVersion
 
   -- Check version if version was already present
   if res ^. #succeeded
@@ -387,6 +381,23 @@ checkVersion tracer conn ourVersion NetworkCallback{onConnectivity} = do
             onConnectivity VersionMismatch{ourVersion, theirVersion = Just theirVersion}
     else traceWith tracer $ MatchingProtocolVersion{version = ourVersion}
  where
+  -- Get or write our version into kv store. Nobody waits on this check, so it
+  -- must not give up: a minority cluster rejects the txn, and so does a full
+  -- database, because the txn may write.
+  getOrPutVersion =
+    catchEtcdError
+      ( withGrpcContext "checkVersion" $
+          nonStreaming conn (rpc @(Protobuf KV "txn")) $
+            defMessage
+              & #compare .~ [versionExists]
+              & #success .~ [getVersion]
+              & #failure .~ [putVersion]
+      )
+      $ \reason -> do
+        traceWith tracer VersionCheckFailed{reason}
+        threadDelay 1
+        getOrPutVersion
+
   versionKey = "version"
 
   -- exists = create_revision of key 'version' > 0
@@ -813,10 +824,22 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
             traceWith tracer NoKeepAliveResponse
             pure 0
 
-  hasNoSpaceAlarm = withGrpcContext "alarm" $ do
+  -- The alarm check only adds information, so it must not take the node down.
+  -- Errors the outer loop retries go there; any other gRPC error counts as no
+  -- alarm.
+  hasNoSpaceAlarm =
+    catchJust nonRetryableGrpcError queryNoSpaceAlarm $ \reason -> do
+      traceWith tracer AlarmCheckFailed{reason}
+      pure False
+
+  queryNoSpaceAlarm = withGrpcContext "alarm" $ do
     -- The default request lists the active alarms of all members.
     res <- nonStreaming conn (rpc @(Protobuf Maintenance "alarm")) defMessage
     pure $ Proto NOSPACE `elem` (res ^.. #alarms . traverse . #alarm)
+
+  nonRetryableGrpcError e@GrpcException{grpcError, grpcErrorMessage}
+    | isJust (retryableEtcdError $ toException e) = Nothing
+    | otherwise = Just $ fromMaybe (show grpcError) grpcErrorMessage
 
   writeAlive leaseId = withGrpcContext "writeAlive" $ do
     void . nonStreaming conn (rpc @(Protobuf KV "put")) $
@@ -984,6 +1007,10 @@ data EtcdLog
     -- The network is reported as disconnected until the NOSPACE alarm is
     -- cleared.
     DatabaseSpaceExceeded {reason :: Text}
+  | -- | Getting or writing the protocol version failed; it is retried.
+    VersionCheckFailed {reason :: Text}
+  | -- | Checking etcd's alarms failed; this check counts as no alarm.
+    AlarmCheckFailed {reason :: Text}
   | -- | The etcd transaction wrapping a broadcast 'put' found that our
     -- key's @mod_revision@ had moved past what we last recorded — the
     -- expected outcome when a 'GrpcDeadlineExceeded'-retried put already

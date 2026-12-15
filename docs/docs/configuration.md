@@ -629,6 +629,8 @@ To recover, use an `etcdctl` of the same version as the embedded etcd. The Docke
    etcdctl --endpoints=127.0.0.1:<client port> alarm disarm
    ```
 
+The hydra-node reconnects on its own after the alarm is cleared; you do not need to restart it.
+
 If the data that is left after compaction is still bigger than the limit, etcd raises the alarm again right away. Then raise `ETCD_QUOTA_BACKEND_BYTES` on every node and restart the nodes before you clear the alarm.
 
 ### Network protocol version and upgrades
