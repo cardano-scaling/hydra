@@ -4478,6 +4478,7 @@ components:
       required:
         - mode
         - project-path
+        - base-url
       properties:
         mode:
           type: string
@@ -4485,3 +4486,6 @@ components:
         project-path:
           type: string
           description: Path to the Blockfrost project ID file.
+        base-url:
+          type: string
+          description: Base URL of the Blockfrost API or a compatible one, without the /api/v0 suffix.

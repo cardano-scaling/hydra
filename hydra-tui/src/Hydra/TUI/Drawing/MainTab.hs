@@ -26,7 +26,6 @@ import Hydra.TUI.Drawing.Utils (
   prettyHeadId,
   scrollableViewport,
  )
-import Hydra.TUI.Logging.Types (logMessagesL)
 import Hydra.TUI.Model
 import Hydra.TUI.Style
 import Hydra.Tx (Party (..))
@@ -69,7 +68,7 @@ drawMainTab CardanoClient{networkId} Client{sk} s =
       , hBorderWithLabel (withAttr neutral $ txt " Recent events ")
       , viewport "recent-events" Vertical $
           vBox $
-            map (drawEventListItem (s ^. timeZoneL) False) (s ^. logStateL . logMessagesL)
+            map (drawEventListItem (s ^. timeZoneL) False) (take 20 $ visibleLogMessages connState (s ^. logStateL))
       ]
  where
   connState = s ^. connectedStateL

@@ -38,7 +38,7 @@ draw cardanoClient hydraClient s =
           , drawTabContent cardanoClient hydraClient s
           , vLimit 1 $
               padLeft (Pad 2) $
-                case s ^. pendingActionL of
+                case replayProgress (s ^. connectedStateL) (s ^. logStateL) <|> s ^. pendingActionL of
                   Nothing -> fill ' '
                   Just msg -> withAttr pendingA (txt msg) <+> fill ' '
           , padLeftRight 2 $ drawActionBar s

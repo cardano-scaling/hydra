@@ -16,7 +16,7 @@ import Hydra.Cardano.Api (
  )
 
 import Control.Tracer.JSON (Verbosity (..))
-import Hydra.Options (CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), LedgerConfig (..), OfflineChainConfig (..), RunOptions (..), defaultBlockfrostOptions, defaultDirectOptions)
+import Hydra.Options (BlockfrostOptions (..), CardanoChainConfig (..), ChainBackendOptions (..), ChainConfig (..), LedgerConfig (..), OfflineChainConfig (..), RunOptions (..), defaultBlockfrostOptions, defaultDirectOptions)
 import Test.Hydra.Logging ()
 import Test.Hydra.Network ()
 import Test.Hydra.Node.ApiTransactionTimeout ()
@@ -98,7 +98,7 @@ instance Arbitrary ChainConfig where
       chainBackendOptions <-
         oneof
           [ pure $ Direct defaultDirectOptions
-          , pure $ Hydra.Options.Blockfrost defaultBlockfrostOptions
+          , pure $ Hydra.Options.Blockfrost defaultBlockfrostOptions{baseUrl = "https://cardano-preview.blockfrost.io"}
           ]
       pure
         CardanoChainConfig

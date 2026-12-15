@@ -384,9 +384,21 @@ parseDirectOptions o = do
 
 parseBlockfrostOptions :: Object -> Parser BlockfrostOptions
 parseBlockfrostOptions o = do
-  checkUnknownKeys ["mode", "project-path"] o
+  checkUnknownKeys ["mode", "project-path", "base-url"] o
   projectPath <- o .:? "project-path" .!= defaultBlockfrostOptions.projectPath
-  pure BlockfrostOptions{projectPath}
+  -- A missing base-url may come from --blockfrost-url, so 'validateRunOptions'
+  -- checks it once the config file and the command line are merged. An empty
+  -- one is rejected here, as the command line rejects an empty URL.
+  baseUrl <-
+    o .:? "base-url" >>= \case
+      Nothing -> pure defaultBlockfrostOptions.baseUrl
+      Just "" ->
+        fail
+          "blockfrost backend 'base-url' must not be empty. For Blockfrost \
+          \itself use https://cardano-<network>.blockfrost.io (mainnet, \
+          \preprod or preview)"
+      Just url -> pure url
+  pure BlockfrostOptions{projectPath, baseUrl}
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -578,6 +590,7 @@ renderConfig opts =
     object
       [ "mode" .= ("blockfrost" :: Text)
       , "project-path" .= o.projectPath
+      , "base-url" .= o.baseUrl
       ]
 
   renderChainPoint :: ChainPoint -> Text

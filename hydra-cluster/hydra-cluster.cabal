@@ -174,10 +174,11 @@ test-suite tests
   build-depends:
     , aeson
     , async
-    , base                >=4.7 && <5
+    , base                  >=4.7 && <5
     , bytestring
     , cardano-api
     , containers
+    , contra-tracer
     , contra-tracer-json
     , directory
     , filepath
@@ -194,6 +195,7 @@ test-suite tests
     , io-classes
     , lens
     , lens-aeson
+    , optparse-applicative
     , process
     , QuickCheck
     , secret

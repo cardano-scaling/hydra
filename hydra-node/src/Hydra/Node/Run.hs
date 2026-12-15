@@ -56,6 +56,7 @@ import Hydra.Options (
   LedgerConfig (..),
   OfflineChainConfig (..),
   RunOptions (..),
+  blockfrostUrlMissingMessage,
   validateRunOptions,
  )
 import Hydra.Utils (readJsonFileThrow)
@@ -81,6 +82,8 @@ instance Exception ConfigurationException where
       "Missing hydra scripts transaction id. Use --hydra-scripts-tx-id or --network."
     InvalidOptionException NetworkMismatch ->
       "Published hydra scripts do not match the configured Cardano network id."
+    InvalidOptionException BlockfrostUrlMissing ->
+      blockfrostUrlMissingMessage
     ConfigurationException err ->
       "Incorrect protocol parameters configuration provided: " <> show err
     TrustedSetupException err ->

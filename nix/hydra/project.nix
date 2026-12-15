@@ -43,6 +43,15 @@
                 hydraw.dontStrip = false;
               };
           }
+          # Cached Linux crem interfaces reference singletons-base definitions
+          # absent from the cached dependency. This no-op hook changes the Nix
+          # build key, rebuilding crem and its consumers with matching interfaces.
+          # TODO: remove once the hydra-node testlib builds on Linux without it.
+          (pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+            packages.crem.preConfigure = ''
+              # Rebuild crem against the current singletons-base interfaces.
+            '';
+          })
           # Use different static libs on darwin
           # TODO: Always use these?
           (pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {

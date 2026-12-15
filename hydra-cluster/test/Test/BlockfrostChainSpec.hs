@@ -6,6 +6,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Cardano.Api.UTxO qualified as UTxO
+import CardanoNode (blockfrostOptionsFor)
 import Control.Concurrent.STM (takeTMVar)
 import Control.Concurrent.STM.TMVar (putTMVar)
 import Control.Exception (IOException)
@@ -39,11 +40,9 @@ import Hydra.Cluster.Util (chainConfigFor', keysFor)
 import Hydra.Ledger.Cardano (Tx)
 import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds)
 import Hydra.Options (
-  BlockfrostOptions (..),
   CardanoChainConfig (..),
   ChainBackendOptions (..),
   ChainConfig (..),
-  defaultBlockfrostOptions,
  )
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (aggregate, sign)
@@ -95,7 +94,7 @@ spec = around (onlyWithBlockfrostProjectFile . showLogsOnFailure "BlockfrostChai
       (_, sk) <- keysFor Faucet
       prj <- Blockfrost.projectFromFile blockfrostProjectPath
       (aliceCardanoVk, _) <- keysFor Alice
-      let blockfrostOpts = defaultBlockfrostOptions{projectPath = blockfrostProjectPath}
+      blockfrostOpts <- blockfrostOptionsFor blockfrostProjectPath
       hydraScriptsTxId <- runBlockfrostBackend blockfrostOpts $ publishHydraScripts (withSecret sk (mkSecret . CardanoSigningKey))
 
       Blockfrost.Genesis

@@ -33,3 +33,5 @@
 You can use the infrastructure in `./demo/lifecycle` to record demo videos
 with captions. You can use this to record a "demo video" if I ask you for that
 specific phrase.
+
+Always talk to me in plain english with concise sentences easy to understand to non native english speaker.

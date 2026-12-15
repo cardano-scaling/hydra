@@ -1,3 +1,22 @@
+# Benchmark PR comments
+
+`CI`, `Compute cost differences`, and `Compute e2e benchmark differences`
+write their Markdown report to a `pr-comment-attempt-N` artifact. Their
+tokens are read-only, which is all fork PRs get.
+
+`publish-benchmark-comments.yaml` runs from the default branch when one of
+them completes. It downloads the report, finds the open PR whose head is the
+benchmarked commit, and creates or updates that report's comment. It never
+checks out or runs PR code; the report is only used as the comment body, with
+@mentions disabled.
+
+GitHub only triggers `workflow_run` workflows from the default branch, so
+changes to the publisher take effect after they are merged. To try it before
+that, push the branch to the default branch of a personal fork and open a PR
+there.
+
+# Cardano runner setup
+
 This explains how to install a cardano runner for the Hydra project.
 
 This runner is used by our smoke-tests and allows us to keep on disk an, as up to date as possible, cardano-node database.

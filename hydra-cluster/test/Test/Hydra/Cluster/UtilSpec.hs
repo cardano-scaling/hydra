@@ -1,9 +1,12 @@
 module Test.Hydra.Cluster.UtilSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldNotReturn, shouldReturn, shouldSatisfy, withTempDir)
+import Test.Hydra.Prelude (Spec, anyIOException, describe, failAfter, failure, it, shouldBe, shouldNotReturn, shouldReturn, shouldSatisfy, shouldThrow, withTempDir)
 
+import Control.Tracer (emit)
+import Control.Tracer.JSON (Tracer (..))
 import Hydra.Chain.Direct.Handlers (maxGraceTime)
+import Hydra.Cluster.Options (Options (..), parseOptions)
 import Hydra.Cluster.Util (
   BlockTime,
   Participant (..),
@@ -16,17 +19,80 @@ import Hydra.Cluster.Util (
   participantHydraKeyFile,
   participantWalletKeyFile,
   sweptParticipantKeysDir,
+  withNetworkEnvironment,
  )
+import Hydra.Network (Host (..))
 import Hydra.Tx.ContestationPeriod qualified as CP
 import Hydra.Tx.Crypto (getVerificationKey)
 import Hydra.Tx.DepositPeriod qualified as DP
+import HydraNode (HydraNodeLog (ConnectingToHydraNode), connectionRetryPolicy, withConnectionToNode)
+import Options.Applicative (defaultPrefs, execParserPure, getParseResult, info)
 import System.Directory (doesFileExist, listDirectory)
+import System.Environment qualified as Env
+import System.IO.Error (userError)
 import System.Posix (fileMode, getFileStatus, groupModes, intersectFileModes, nullFileMode, otherModes, unionFileModes)
 
 spec :: Spec
 spec = do
   smokeTimingSpec
   participantKeySpec
+
+networkTimeoutSpec :: Spec
+networkTimeoutSpec = do
+  it "announces the mainnet startup budget without an exported backend" $
+    withBackend Nothing $
+      withCLI "--mainnet" $ do
+        messages <- newIORef []
+        let host = Host "127.0.0.1" 1
+        let tracer = Tracer . emit $ \message -> do
+              modifyIORef' messages (<> [message])
+              throwIO $ userError "Stop before connecting"
+        failAfter 1 (withConnectionToNode tracer 1 host Nothing (const $ pure ()))
+          `shouldThrow` anyIOException
+        readIORef messages `shouldReturn` [ConnectingToHydraNode 1 host 7200]
+
+  forM_
+    [ ("--devnet", "devnet", (200, 0.1))
+    , ("--preview", "preview", (300, 1))
+    , ("--preprod", "preproduction", (300, 1))
+    , ("--mainnet", "mainnet", (7200, 1))
+    , ("--blockfrost-preview", "blockfrost", (300, 1))
+    , ("--blockfrost-preprod", "blockfrost", (300, 1))
+    , ("--blockfrost-mainnet", "blockfrost", (300, 1))
+    ]
+    $ \(flag, backend, policy) ->
+      it ("selects " <> flag <> " despite an invalid inherited backend") $
+        withBackend (Just "invalid-inherited-backend") $
+          withCLI flag $ do
+            Env.lookupEnv "HYDRA_BACKEND" `shouldReturn` Just backend
+            connectionRetryPolicy `shouldReturn` policy
+
+  it "restores an unset backend after the command" $
+    withBackend Nothing $ do
+      withCLI "--mainnet" $ pure ()
+      Env.lookupEnv "HYDRA_BACKEND" `shouldReturn` Nothing
+
+  it "restores an inherited backend when the command fails" $
+    withBackend (Just "preview") $ do
+      withCLI "--mainnet" (throwIO $ userError "Command failed")
+        `shouldThrow` anyIOException
+      Env.lookupEnv "HYDRA_BACKEND" `shouldReturn` Just "preview"
+ where
+  withCLI :: String -> IO a -> IO a
+  withCLI flag action = do
+    let parsed = getParseResult $ execParserPure defaultPrefs (info parseOptions mempty) [flag, "--publish-hydra-scripts"]
+    Options{knownNetwork} <- maybe (failure $ "Could not parse " <> flag) pure parsed
+    withNetworkEnvironment knownNetwork action
+
+  withBackend :: Maybe String -> IO a -> IO a
+  withBackend backend action =
+    bracket
+      (Env.lookupEnv "HYDRA_BACKEND" <* setBackend backend)
+      setBackend
+      (const action)
+
+  setBackend :: Maybe String -> IO ()
+  setBackend = maybe (Env.unsetEnv "HYDRA_BACKEND") (Env.setEnv "HYDRA_BACKEND")
 
 participantKeySpec :: Spec
 participantKeySpec = describe "generateParticipant" $ do

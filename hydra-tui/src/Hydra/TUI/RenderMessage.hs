@@ -19,6 +19,7 @@ import Hydra.API.ServerOutput (
   DecommitInvalidReason (..),
   Greetings (..),
   InvalidInput (..),
+  NetworkInfo (..),
   ServerOutput (..),
   TimedServerOutput (..),
  )
@@ -427,18 +428,24 @@ renderClientMessage now msg raw = case msg of
 -- ---------------------------------------------------------------------------
 
 renderGreetings :: UTCTime -> Greetings Tx -> Text -> RenderedMessage
-renderGreetings now Greetings{me, headStatus, hydraHeadId, hydraNodeVersion, chainSyncedStatus} =
+renderGreetings now Greetings{me, headStatus, hydraHeadId, hydraNodeVersion, chainSyncedStatus, networkInfo = NetworkInfo{broadcastStall}} =
   mk
-    Info
+    (maybe Info (const Error) broadcastStall)
     now
-    ("Connected to hydra-node " <> toText hydraNodeVersion)
+    summary
     ( [ fld "Node version" (toText hydraNodeVersion)
       , fld "Party" (show me)
       , fld "Head status" (show headStatus)
       , fld "Chain sync" (show chainSyncedStatus)
       ]
         <> maybe [] (\hid -> [fld "Head ID" (prettyHeadId hid)]) hydraHeadId
+        <> maybe [] (const [summary]) broadcastStall
     )
+ where
+  summary = case broadcastStall of
+    Nothing -> "Connected to hydra-node " <> toText hydraNodeVersion
+    Just NoProgress -> "Outbound message queue is not draining"
+    Just BacklogFull -> "Outbound message queue is backed up faster than it can send"
 
 -- ---------------------------------------------------------------------------
 -- InvalidInput

@@ -33,7 +33,9 @@ import Hydra.Options (
   Command (GenHydraKey, Publish, Run),
   PublishOptions (..),
   RunOptions (..),
+  blockfrostUrlMissingMessage,
   defaultRunOptions,
+  mergeRunOptions,
   parseHydraCommandFromArgsWith,
   subcommandNames,
   validateRunOptions,
@@ -61,7 +63,7 @@ main = do
       cliOpts <- parseHydraCommandFromArgsWith strippedArgs
       case cliOpts of
         Run cliRunOpts -> do
-          let merged = baseOpts <> cliRunOpts
+          let merged = mergeRunOptions strippedArgs baseOpts cliRunOpts
           mapM_ (hPutStrLn stderr) (cliDefaultWarnings strippedArgs baseOpts cliRunOpts)
           case validateRunOptions merged of
             Left err ->
@@ -236,4 +238,6 @@ validationHint err opts =
       "provide hydra script transaction ids with hydra-scripts-tx-id, or select published scripts with network: mainnet, preprod, or preview."
     "NetworkMismatch" ->
       "the script transaction ids match published scripts for a known network, but the Cardano network id selects another network. Pair mainnet with mainnet, preprod with testnet magic 1, and preview with testnet magic 2."
+    "BlockfrostUrlMissing" ->
+      blockfrostUrlMissingMessage
     _ -> "inspect the merged configuration via GET /config once the node starts."
