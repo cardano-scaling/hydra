@@ -11,6 +11,7 @@ module Hydra.HeadLogicSpec where
 
 import Data.Secret (Secret, mkSecret)
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
+import Hydra.HeadLogic.Outcome (RetryPolicy (..))
 import Hydra.HeadLogic.Rules.Transactions (applyTransactionsProgram)
 import Hydra.Prelude
 import Test.Hydra.HeadLogic.Interpreter (evaluateResult, testInterpreterConfig)
@@ -335,8 +336,7 @@ spec =
             _ -> False
           now <- nowFromSlot initial.chainPointTime.currentSlot
           let replay = update aliceEnv ledger now leader (ChainInput Tick{chainPoint = 0, chainTime = now})
-          [batch | NetworkRetransmission batch <- effectsOf replay]
-            `shouldBe` [[header, header, AckSn (sign aliceSk snapshot) 1]]
+          replay `hasEffect` NetworkRetransmission (RetryWhenStalled 1 0) [header, header, AckSn (sign aliceSk snapshot) 1]
           update bobEnv ledger now initial (receiveMessage header)
             `hasEffect` NetworkEffect (AckSn (sign bobSk snapshot) 1)
 
@@ -373,8 +373,7 @@ spec =
           update bobEnv ledger now awaiting (expired parentTx) `shouldBe` noop
           decodeFull' (serialize' awaiting) `shouldBe` Right awaiting
           fromJSON (toJSON awaiting) `shouldBe` Success awaiting
-          [batch | NetworkRetransmission batch <- effectsOf replay]
-            `shouldBe` [[header, ReqTx parentTx, ReqTx childTx, header, AckSn (sign aliceSk snapshot) 1]]
+          replay `hasEffect` NetworkRetransmission (RetryWhenStalled 1 0) [header, ReqTx parentTx, ReqTx childTx, header, AckSn (sign aliceSk snapshot) 1]
           let catchingUpLeader = NodeCatchingUp{headState = leader.headState, deposits = leader.deposits, chainPointTime = leader.chainPointTime}
           update aliceEnv ledger now catchingUpLeader tick `hasNoEffectSatisfying` \case
             NetworkRetransmission{} -> True
@@ -388,7 +387,7 @@ spec =
             pure (recovered, signed)
           signed `hasEffect` NetworkEffect (AckSn (sign bobSk snapshot) 1)
           update bobEnv ledger now recovered (receiveMessage header)
-            `hasEffect` NetworkRetransmission [AckSn (sign bobSk snapshot) 1]
+            `hasEffect` NetworkRetransmission RetryNow [AckSn (sign bobSk snapshot) 1]
           forM_ [receiveMessageFrom carol header, receiveMessage header{transactionIds = []}] $ \input ->
             update bobEnv ledger now recovered input
               `shouldBe` Error (RequireFailed $ ReqSnNumberInvalid 1 1)

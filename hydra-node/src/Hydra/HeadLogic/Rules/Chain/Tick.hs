@@ -5,9 +5,9 @@
 
 module Hydra.HeadLogic.Rules.Chain.Tick where
 
-import Data.Map.Strict qualified as Map (elems)
+import Data.Map.Strict qualified as Map (elems, size)
 import Hydra.Chain.ChainState (IsChainState (..))
-import Hydra.HeadLogic.Outcome (Effect (NetworkRetransmission), StateChanged (..))
+import Hydra.HeadLogic.Outcome (Effect (NetworkRetransmission), RetryPolicy (RetryWhenStalled), StateChanged (..))
 import Hydra.HeadLogic.Program (Program, change, emit, signSnapshot, traceB)
 import Hydra.HeadLogic.Rules.Chain.Deposits (
   maybeRequestDepositSnapshot,
@@ -66,18 +66,19 @@ handleTick env now pendingDeposits headState chainTime chainPoint syncStatus = d
     -- Snapshot selection uses this Head's deposits after activation and expiry.
     Open open -> do
       case (syncStatus, open.coordinatedHeadState.seenSnapshot) of
-        (InSync, SeenSnapshot{cachedSnapshot})
+        (InSync, SeenSnapshot{cachedSnapshot, signatories})
           | let snapshot = Cached.snapshot cachedSnapshot
+          , let policy = RetryWhenStalled snapshot.number (fromIntegral $ Map.size signatories)
           , isLeader open.parameters env.party snapshot.number
           , snapshot.version == open.coordinatedHeadState.version ->
               case snapshot.utxoToDecommit of
-                Nothing -> retransmit snapshot Nothing
+                Nothing -> retransmit policy snapshot Nothing
                 Just _ ->
                   forM_
                     ( find (matchesSnapshotDecommit snapshot) open.coordinatedHeadState.decommitTx
                         <|> find (matchesSnapshotDecommit snapshot) (Map.elems open.coordinatedHeadState.allTxs)
                     )
-                    (retransmit snapshot . Just)
+                    (retransmit policy snapshot . Just)
         _ -> pure ()
       maybeRequestDepositSnapshot
         env
@@ -88,11 +89,12 @@ handleTick env now pendingDeposits headState chainTime chainPoint syncStatus = d
     _ -> forM_ (getClosedState headState) notifyReadyToFanout
  where
   -- Headers pin bodies before receipt and retry validation after the batch.
-  retransmit :: IsTx tx => Snapshot tx -> Maybe tx -> Program tx ()
-  retransmit snapshot decommit = do
+  -- Every tick offers the batch; the policy decides whether it is sent.
+  retransmit :: IsTx tx => RetryPolicy -> Snapshot tx -> Maybe tx -> Program tx ()
+  retransmit policy snapshot decommit = do
     signed <- signSnapshot snapshot
     let header = ReqSn snapshot.version snapshot.number (txId <$> snapshot.confirmed) decommit snapshot.depositTxId
-    emit $ NetworkRetransmission (header : (ReqTx <$> snapshot.confirmed) <> [header, AckSn signed snapshot.number])
+    emit $ NetworkRetransmission policy (header : (ReqTx <$> snapshot.confirmed) <> [header, AckSn signed snapshot.number])
 
   notifyReadyToFanout ClosedState{..} = do
     shouldNotify <-

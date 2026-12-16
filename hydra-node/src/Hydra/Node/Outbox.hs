@@ -12,6 +12,7 @@ import Control.Concurrent.Class.MonadSTM (
   writeTVar,
  )
 import Hydra.Network (StallReason (..))
+import Hydra.Tx.Snapshot (SnapshotNumber)
 
 -- | Bounds beyond which an 'Outbox' reports itself stalled.
 data StallBounds = StallBounds
@@ -48,6 +49,11 @@ data Outbox m = Outbox
   , submitRetry :: m () -> m ()
   -- ^ Append at most one retry action at a time. Ordinary work does not
   -- prevent a retry from being queued, so a busy producer cannot starve it.
+  , submitStalledRetry :: SnapshotNumber -> Natural -> m () -> m ()
+  -- ^ Like 'submitRetry', but only once the snapshot has kept the same number
+  -- of signatures for 'retryDelay'. The wait doubles after every retry, up to
+  -- 'maxRetryDelay', and starts over when the snapshot makes progress. Safe to
+  -- call as often as convenient: a call before the retry is due does nothing.
   , outboxStalled :: m (Maybe (StallReason, Natural))
   -- ^ The cause, and the amount of queued work, once it exceeds the
   -- 'StallBounds'.
@@ -91,6 +97,9 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
   queue <- newLabelledTQueueIO name
   count <- newLabelledTVarIO (name <> "-pending") 0
   retryPending <- newLabelledTVarIO (name <> "-retry-pending") False
+  -- The snapshot progress last offered for a retry, when it becomes due and
+  -- how long that wait is.
+  retrySchedule <- newLabelledTVarIO (name <> "-retry-schedule") Nothing
   -- The last point at which the outbox was known to be keeping up: either an
   -- action completed, or the queue was empty and we started waiting. Both
   -- reset the clock, so neither an idle producer nor a busy one that keeps up
@@ -132,6 +141,13 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
           | busy >= serviceWindow -> writeTVar lastWindow (busy, completed) >> writeTVar window (0, 0)
           | otherwise -> writeTVar window (busy, completed)
         writeTVar progressAt completedAt
+
+    enqueueRetry submittedAt action = do
+      writeTVar retryPending True
+      n <- readTVar count
+      when (n == 0) $ modifyTVar' progressAt (max submittedAt)
+      writeTVar count (n + 1)
+      writeTQueue queue (action >> atomically (writeTVar retryPending False))
   pure
     Outbox
       { submit = \action -> do
@@ -148,12 +164,20 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
           submittedAt <- getMonotonicTime
           atomically $ do
             alreadyPending <- readTVar retryPending
-            unless alreadyPending $ do
-              writeTVar retryPending True
-              n <- readTVar count
-              when (n == 0) $ modifyTVar' progressAt (max submittedAt)
-              writeTVar count (n + 1)
-              writeTQueue queue (action >> atomically (writeTVar retryPending False))
+            unless alreadyPending $ enqueueRetry submittedAt action
+      , submitStalledRetry = \number signatures action -> do
+          offeredAt <- getMonotonicTime
+          let progress = (number, signatures)
+              schedule wait = writeTVar retrySchedule $ Just (progress, addTime wait offeredAt, wait)
+          atomically $
+            readTVar retrySchedule >>= \case
+              Just (scheduled, dueAt, wait)
+                | scheduled == progress -> do
+                    alreadyPending <- readTVar retryPending
+                    when (offeredAt >= dueAt && not alreadyPending) $ do
+                      schedule $ min maxRetryDelay (2 * wait)
+                      enqueueRetry offeredAt action
+              _ -> schedule retryDelay
       , outboxStalled = do
           -- NOTE: our own clock, deliberately. Callers may be working off
           -- another notion of time, such as chain time.
@@ -191,6 +215,16 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
            in go
       , stallBounds = bounds
       }
+
+-- | How long a snapshot may go without a new signature before its first retry.
+-- Well above the time a healthy Head needs to sign a full snapshot: a retry
+-- repeats all its transactions, so retrying too early slows the signing down.
+retryDelay :: DiffTime
+retryDelay = 10
+
+-- | Upper bound on the wait between retries of one snapshot.
+maxRetryDelay :: DiffTime
+maxRetryDelay = 300
 
 -- | How much busy time the service time estimate averages over. Long enough
 -- that a pause of a few hundred milliseconds barely moves it, short against

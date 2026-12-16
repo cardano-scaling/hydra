@@ -313,5 +313,5 @@ orderActions _ choices = choices
 broadcastMessages :: Effect tx -> [Message tx]
 broadcastMessages = \case
   NetworkEffect message -> [message]
-  NetworkRetransmission messages -> messages
+  NetworkRetransmission _ messages -> messages
   _ -> []

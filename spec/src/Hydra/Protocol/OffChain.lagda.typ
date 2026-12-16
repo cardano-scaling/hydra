@@ -652,9 +652,10 @@ Furthermore, the protocol validates the snapshot request by:
   active UTxO $U$, before computing an accumulator commitment or signing.
 The implementation releases transaction bodies removed from its optimistic
 pending list after processing a snapshot, retaining the request-carried decommit
-until confirmation reconciles its reservation. While confirmation is pending, the
-leader periodically retransmits the existing snapshot-request header, its
-transaction bodies, the header again, and its acknowledgement. A follower
+until confirmation reconciles its reservation. While confirmation is pending and
+no new signature arrives, the leader retransmits, at growing intervals, the
+existing snapshot-request header, its transaction bodies, the header again, and
+its acknowledgement. A follower
 waiting for missing bodies persists the requested identifiers and protects those
 bodies from local expiry until validation completes. The first header establishes
 that protection; the final header resumes validation even after restart or expiry

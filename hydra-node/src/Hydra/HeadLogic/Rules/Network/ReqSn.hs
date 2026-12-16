@@ -29,7 +29,7 @@ import Hydra.HeadLogic.Error (
   RequirementFailure (..),
  )
 import Hydra.HeadLogic.Input (TTL)
-import Hydra.HeadLogic.Outcome (Effect (..), WaitReason (..))
+import Hydra.HeadLogic.Outcome (Effect (..), RetryPolicy (RetryNow), WaitReason (..))
 import Hydra.HeadLogic.Program (
   Program,
   applyTransaction,
@@ -330,7 +330,7 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
         , snapshot.depositTxId == depositTxId
         , snapshot.utxoToDecommit == (utxoFromTx <$> decommitTx) -> do
             signed <- signSnapshot snapshot
-            emit $ NetworkRetransmission [AckSn signed snapshotNumber]
+            emit $ NetworkRetransmission RetryNow [AckSn signed snapshotNumber]
             pure $ next Done
       _ -> next . Sign <$> Workflow.run (validationWorkflow pinRequest args)
     Sign checked -> continue (const $ Acknowledged checked) $ do
