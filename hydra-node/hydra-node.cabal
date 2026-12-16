@@ -151,6 +151,7 @@ library
     Hydra.Node.ApiTransactionTimeout
     Hydra.Node.EmbedTH
     Hydra.Node.Environment
+    Hydra.Node.EnvironmentView
     Hydra.Node.HeadLogic
     Hydra.Node.HeadLogic.Configuration
     Hydra.Node.Input
