@@ -108,12 +108,14 @@ withAPIServer ::
   -- | Why the node's outbound messages are backing up, if they are, see
   -- 'Hydra.API.ServerOutput.NetworkInfo'.
   IO (Maybe StallReason) ->
-  (ClientInput tx -> IO ()) ->
+  (Server tx IO -> ClientInput tx -> IO ()) ->
   ((EventSink (StateEvent tx) IO, Server tx IO) -> IO ()) ->
   IO ()
 withAPIServer config runOptions env party eventSource tracer initialChainState chain pparams serverOutputFilter broadcastStall callback action =
   handle onIOException $ do
     responseChannel <- newBroadcastTChanIO
+    let server = Server{sendMessage = atomically . writeTChan responseChannel . Right}
+        handleInput = callback server
     -- Initialize our read models from stored events
     -- NOTE: we do not keep the stored events around in memory
     -- Retain the typed owners across events; expose their ordinary state view
@@ -167,7 +169,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
             . simpleCors
             $ websocketsOr
               defaultConnectionOptions
-              (wsApp env party tracer chain historyTimedOutputs callback nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
+              (wsApp env party tracer chain historyTimedOutputs handleInput nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
               ( httpApp
                   tracer
                   (renderConfig runOptions)
@@ -182,7 +184,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                   -- deposits), so a bespoke projection would diverge from the
                   -- node state after any rollback.
                   (Map.keys . pendingDeposits <$> atomically (getLatest nodeStateP))
-                  callback
+                  handleInput
                   (apiTransactionTimeout config)
                   responseChannel
               )
@@ -206,7 +208,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                       Just timedOutput -> do
                         atomically $ writeTChan responseChannel (Left timedOutput)
                 )
-            , Server{sendMessage = atomically . writeTChan responseChannel . Right}
+            , server
             )
       )
  where

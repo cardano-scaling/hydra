@@ -13,8 +13,8 @@ import Hydra.HeadLogic.Error (SideLoadRequirementFailure)
 import Hydra.HeadLogic.State (HeadState)
 import Hydra.Ledger (ValidationError)
 import Hydra.Network (StallReason)
-import Hydra.Tx (HeadId, IsTx (..), SnapshotNumber)
-import Hydra.UserValidation (PolicyViolation)
+import Hydra.Tx (HeadId, IsTx (..), Party, SnapshotNumber)
+import Hydra.UserValidation (PolicyFingerprint, PolicyViolation)
 
 data DecommitInvalidReason tx
   = DecommitTxInvalid {localUTxO :: UTxOType tx, validationError :: ValidationError}
@@ -83,6 +83,14 @@ data ClientMessage tx
       , rejectedDepositTxId :: TxIdType tx
       , policyViolation :: PolicyViolation
       }
+  | -- | Init was rejected because participants have not confirmed matching policy settings.
+    -- Bring missing participants online or fix differing settings, then send Init again.
+    -- Restart nodes whose policy files changed.
+    InitRejectedByPolicy
+      { ourPolicy :: Maybe PolicyFingerprint
+      , missingParties :: [Party]
+      , mismatchedPolicies :: [(Party, Maybe PolicyFingerprint)]
+      }
   | RejectRecoverBeforeDeadline {recoverTxId :: TxIdType tx, depositDeadline :: UTCTime}
   deriving stock (Eq, Show, Generic)
 
@@ -117,5 +125,6 @@ decodeClientMessageBody = \case
   "SnapshotRequestRejectedByPolicy" -> SnapshotRequestRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
   "TxPrunedByPolicy" -> TxPrunedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
   "DepositRejectedByPolicy" -> DepositRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "InitRejectedByPolicy" -> InitRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR
   "RejectRecoverBeforeDeadline" -> RejectRecoverBeforeDeadline <$> fromCBOR <*> fromCBOR
   tag -> fail $ show tag <> " is not a proper CBOR-encoded ClientMessage"

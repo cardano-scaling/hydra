@@ -1079,3 +1079,20 @@ first-deposit-rejection-is-visible : ∀ current sameReason →
 first-deposit-rejection-is-visible _ _ = refl
 
 {-# COMPILE GHC depositPolicyNoticeRef as hsDepositPolicyNoticeRef #-}
+
+-- A node can submit Init only when it is synced, is Idle or Finalized,
+-- and all participants have confirmed matching policy settings.
+-- An Init already on the chain is still processed.
+initPolicyReadyRef : Bool → Bool → Bool → Bool
+initPolicyReadyRef synced initializable agreed = synced && initializable && agreed
+
+init-without-agreement-waits : ∀ synced initializable →
+  initPolicyReadyRef synced initializable false ≡ false
+init-without-agreement-waits false _ = refl
+init-without-agreement-waits true false = refl
+init-without-agreement-waits true true = refl
+
+init-with-agreement-and-readiness-proceeds : initPolicyReadyRef true true true ≡ true
+init-with-agreement-and-readiness-proceeds = refl
+
+{-# COMPILE GHC initPolicyReadyRef as hsInitPolicyReadyRef #-}

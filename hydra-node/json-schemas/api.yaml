@@ -87,6 +87,7 @@ channels:
           - $ref: "api.yaml#/components/messages/RejectRecoverBeforeDeadline"
           - $ref: "api.yaml#/components/messages/SnapshotRequestRejectedByPolicy"
           - $ref: "api.yaml#/components/messages/TxPrunedByPolicy"
+          - $ref: "api.yaml#/components/messages/InitRejectedByPolicy"
           - $ref: "api.yaml#/components/messages/DepositRejectedByPolicy"
           - $ref: "api.yaml#/components/messages/PostTxOnChainFailed"
           - $ref: "api.yaml#/components/messages/PeerConnected"
@@ -525,7 +526,7 @@ components:
     Init:
       title: Init
       description: |
-        Initializes a new Head. This command is a no-op when a Head is already open and the server will output an `CommandFailed` message should this happen.
+        Initializes a new Head after every participant freshly acknowledges matching configuration: either all have no policy, or all configure the same policy. Policy validation runs only when configured. A mismatch or a check exceeding 15 seconds returns `InitRejectedByPolicy`; no request is retained. Correct the policies, restart affected nodes and send Init again. After policy validation, an already-open Head produces `CommandFailed`.
       payload:
         $ref: "api.yaml#/components/schemas/Init"
 
@@ -769,6 +770,13 @@ components:
         Emitted by the server when a NewTx or Decommit was refused because the node's outbound broadcast queue has been backed up for a while and the resulting message cannot be handed to the network. Chain and protocol processing are unaffected, and Close, Contest and Fanout keep working. Retry once the network recovers.
       payload:
         $ref: "api.yaml#/components/schemas/RejectedInputBecauseBroadcastStalled"
+
+    InitRejectedByPolicy:
+      title: InitRejectedByPolicy
+      description: |
+        Init was refused because fresh agreement from every configured participant was not obtained within 15 seconds or a participant reported a different policy. No Init request is retained or retried. Correct configuration, restart affected nodes and send Init again.
+      payload:
+        $ref: "api.yaml#/components/schemas/InitRejectedByPolicy"
 
     DepositRejectedByPolicy:
       title: DepositRejectedByPolicy
@@ -1023,6 +1031,7 @@ components:
         - $ref: "api.yaml#/components/schemas/RejectRecoverBeforeDeadline"
         - $ref: "api.yaml#/components/schemas/SnapshotRequestRejectedByPolicy"
         - $ref: "api.yaml#/components/schemas/TxPrunedByPolicy"
+        - $ref: "api.yaml#/components/schemas/InitRejectedByPolicy"
         - $ref: "api.yaml#/components/schemas/DepositRejectedByPolicy"
 
     Greetings:
@@ -1686,6 +1695,34 @@ components:
           $ref: "api.yaml#/components/schemas/TxId"
         policyViolation:
           $ref: "api.yaml#/components/schemas/PolicyViolation"
+
+    InitRejectedByPolicy:
+      type: object
+      additionalProperties: false
+      required: [tag, missingParties, mismatchedPolicies]
+      properties:
+        tag:
+          enum: [InitRejectedByPolicy]
+        ourPolicy:
+          $ref: "api.yaml#/components/schemas/PolicyFingerprint"
+          description: The configured fingerprint; omitted when no policy is configured.
+        missingParties:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "api.yaml#/components/schemas/Party"
+        mismatchedPolicies:
+          type: array
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              - $ref: "api.yaml#/components/schemas/Party"
+              - oneOf:
+                  - $ref: "api.yaml#/components/schemas/PolicyFingerprint"
+                  - type: "null"
+          description: Pairs of participant and configured fingerprint; null denotes no policy.
 
     DepositRejectedByPolicy:
       type: object

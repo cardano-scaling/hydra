@@ -188,6 +188,15 @@ spec = parallel $ do
         Right v -> expectationFailure $ "unexpectedly decoded: " <> show v
 
   describe "API types" $ do
+    it "roundtrips Init rejection notifications including absent policies through the API envelope" $ do
+      let participant = generateWith arbitrary 42
+          fingerprint = generateWith arbitrary 43
+      forM_ [Nothing, Just fingerprint] $ \ours ->
+        forM_ [Nothing, Just fingerprint] $ \theirs -> do
+          let message = ApiClientMessage (InitRejectedByPolicy ours [participant] [(participant, theirs)]) :: ApiMessage Tx
+          decodeFull' (serialize' message) `shouldBe` Right message
+          Aeson.eitherDecode (Aeson.encode message) `shouldBe` Right message
+
     it "roundtrips early recovery notifications through the API envelope" $ do
       let depositTxId = generateWith arbitrary 42
           deadline = generateWith arbitrary 43
@@ -440,6 +449,10 @@ spec = parallel $ do
         ]
     goldenCBOR "PolicyAssetsViolation" "golden/PolicyAssetsViolation.cbor" $
       filter (\case PolicyAssetsViolation{} -> True; _ -> False) <$> genGoldenSamples @PolicyViolation
+    goldenCBOR "InitRejectedByPolicy" "golden/InitRejectedByPolicy.cbor" $ do
+      participant <- arbitrary
+      fingerprint <- arbitrary
+      pure [InitRejectedByPolicy ours [participant] [(participant, theirs)] :: ClientMessage Tx | ours <- [Nothing, Just fingerprint], theirs <- [Nothing, Just fingerprint]]
     goldenCBOR "DepositRejectedByPolicy" "golden/DepositRejectedByPolicy.cbor" $ do
       headId <- arbitrary
       depositId <- arbitrary

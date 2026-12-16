@@ -2032,3 +2032,19 @@ d_depositPolicyNoticeRef_984 v0 v1 v2
 d_first'45'deposit'45'rejection'45'is'45'visible_996 ::
   Integer -> Bool -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_first'45'deposit'45'rejection'45'is'45'visible_996 = erased
+-- Hydra.Protocol.OffChainReference.initPolicyReadyRef
+hsInitPolicyReadyRef :: Bool -> Bool -> Bool -> Bool
+hsInitPolicyReadyRef = coe d_initPolicyReadyRef_998
+d_initPolicyReadyRef_998 :: Bool -> Bool -> Bool -> Bool
+d_initPolicyReadyRef_998 v0 v1 v2
+  = coe
+      d__'38''38'__34 (coe v0) (coe d__'38''38'__34 (coe v1) (coe v2))
+-- Hydra.Protocol.OffChainReference.init-without-agreement-waits
+d_init'45'without'45'agreement'45'waits_1010 ::
+  Bool -> Bool -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_init'45'without'45'agreement'45'waits_1010 = erased
+-- Hydra.Protocol.OffChainReference.init-with-agreement-and-readiness-proceeds
+d_init'45'with'45'agreement'45'and'45'readiness'45'proceeds_1012 ::
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_init'45'with'45'agreement'45'and'45'readiness'45'proceeds_1012
+  = erased

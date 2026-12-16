@@ -43,6 +43,7 @@ import Hydra.Ledger (Ledger)
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
 import Hydra.Network (Network (..))
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Policy (newPolicyAgreement)
 import Hydra.Node (
   DraftHydraNode (..),
   HydraNode (..),
@@ -1596,7 +1597,8 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
               mockNetwork = networkCallback draftNode nodes
               mockServer :: Server tx m
               mockServer = Server{sendMessage = const $ pure ()}
-          node <- connect mockChain mockNetwork mockServer draftNode
+          agreement <- newPolicyAgreement alice [] Nothing
+          node <- connect mockChain mockNetwork agreement mockServer draftNode
           atomically $ modifyTVar nodes (node :)
           pure node
       , tickThread

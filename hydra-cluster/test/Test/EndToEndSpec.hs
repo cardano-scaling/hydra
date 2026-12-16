@@ -88,6 +88,7 @@ import Hydra.Cluster.SecurityScenarios (
 import Hydra.Cluster.Util (chainConfigFor, depositTimeout, keysFor, mkTestTiming, modifyConfig, onChainObservationBudget)
 import Hydra.Ledger.Cardano (mkSimpleTx)
 import Hydra.Options
+import Hydra.Tx (Party)
 import Hydra.Tx.IsTx (txId)
 import HydraNode (HydraClient, allocateHydraNodePortsFor, getSnapshotUTxO, input, output, prepareHydraNode, requestCommitTx, send, waitFor, waitForAllMatch, waitForNodesConnected, waitForNodesSynced, waitForSnapshotUTxO, waitMatch, withHydraCluster, withHydraNode, withHydraNodes, withPreparedHydraNode, withSoloHydraNode, withUnsyncedSoloHydraNode)
 import System.Directory (doesDirectoryExist, listDirectory, removeDirectoryRecursive)
@@ -285,7 +286,7 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
               _ -> failure "expected two policy-configured nodes"
 
   describe "Cardano devnet" $ do
-    it "policy monitoring keeps processing the chain through fanout regardless of agreement" $ \tracer ->
+    it "Init rejects policy disagreement and requires retry after peer restart" $ \tracer ->
       forM_ [False, True] $ \matching ->
         failAfter 180 $
           withClusterTempDir $ \tmpDir ->
@@ -304,38 +305,50 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
               nodePorts <- allocateHydraNodePortsFor [1, 2]
               aliceOptions <- prepareHydraNode aliceChainConfig tmpDir 1 aliceSk [bobVk] nodePorts id
               bobOptions <- prepareHydraNode bobChainConfig tmpDir 2 bobSk [aliceVk] nodePorts id
-              withHydraNodes
-                [ withPreparedHydraNode hydraTracer tmpDir 1 aliceOptions{policy = Just alicePolicyFile}
-                , withPreparedHydraNode hydraTracer tmpDir 2 bobOptions{policy = Just bobPolicyFile}
-                ]
-                $ \case
-                  nodes@[aliceNode, bobNode] -> do
-                    forM_ nodes $ \node -> waitForNodesSynced observationBudget [node]
-                    send aliceNode $ input "Init" []
-                    headId <- waitForAllMatch observationBudget nodes $ headIsOpenWith (Set.fromList [alice, bob])
+              withPreparedHydraNode hydraTracer tmpDir 1 aliceOptions{policy = Just alicePolicyFile} $ \aliceNode -> do
+                unless matching $
+                  withPreparedHydraNode hydraTracer tmpDir 2 bobOptions{policy = Just bobPolicyFile} $ \bobNode -> do
+                    forM_ [aliceNode, bobNode] $ \node -> waitForNodesSynced observationBudget [node]
+                    forM_ [aliceNode, bobNode] $ \node -> send node $ input "Init" []
+                    forM_ [(aliceNode, bob), (bobNode, alice)] $ \(node, other) ->
+                      waitMatch observationBudget node $ \value -> do
+                        guard $ value ^? key "tag" == Just "InitRejectedByPolicy"
+                        mismatches <- value ^? key "mismatchedPolicies" . _JSON :: Maybe [(Party, Maybe Text)]
+                        guard $ map fst mismatches == [other]
+                    forM_ [aliceNode, bobNode] $ \node ->
+                      timeout 2 (waitMatch observationBudget node $ headIsOpenWith $ Set.fromList [alice, bob]) `shouldReturn` Nothing
+                -- Restarting Bob with matching settings must not retry either rejected Init.
+                void $ writeHeadPolicy bobPolicyFile 10
+                withPreparedHydraNode hydraTracer tmpDir 2 bobOptions{policy = Just bobPolicyFile} $ \bobNode -> do
+                  let nodes = [aliceNode, bobNode]
+                  when matching $ waitForNodesSynced observationBudget [aliceNode]
+                  waitForNodesSynced observationBudget [bobNode]
+                  unless matching $
+                    timeout 12 (waitMatch observationBudget aliceNode $ headIsOpenWith $ Set.fromList [alice, bob]) `shouldReturn` Nothing
+                  send aliceNode $ input "Init" []
+                  headId <- waitForAllMatch observationBudget nodes $ headIsOpenWith (Set.fromList [alice, bob])
 
-                    (walletVk, walletSk) <- generate genKeyPair
-                    deposited <- seedFromFaucet opts walletVk (lovelaceToValue 10_000_000) (contramap FromFaucet tracer)
-                    depositTx <- requestCommitTx aliceNode deposited <&> signTx walletSk
-                    runBackend opts $ submitTransaction depositTx
-                    waitFor hydraTracer (depositTimeout timing) nodes $
-                      output "CommitFinalized" ["headId" .= headId, "depositTxId" .= txId depositTx]
-                    forM_ nodes $ \node -> waitForSnapshotUTxO observationBudget node deposited
-                    runBackend opts (queryUTxOByTxIn $ fst <$> UTxO.toList deposited) `shouldReturn` mempty
+                  (walletVk, walletSk) <- generate genKeyPair
+                  deposited <- seedFromFaucet opts walletVk (lovelaceToValue 10_000_000) (contramap FromFaucet tracer)
+                  depositTx <- requestCommitTx aliceNode deposited <&> signTx walletSk
+                  runBackend opts $ submitTransaction depositTx
+                  waitFor hydraTracer (depositTimeout timing) nodes $
+                    output "CommitFinalized" ["headId" .= headId, "depositTxId" .= txId depositTx]
+                  forM_ nodes $ \node -> waitForSnapshotUTxO observationBudget node deposited
+                  runBackend opts (queryUTxOByTxIn $ fst <$> UTxO.toList deposited) `shouldReturn` mempty
 
-                    send bobNode $ input "Close" []
-                    deadline <- waitForAllMatch observationBudget nodes $ \value -> do
-                      guard $ value ^? key "tag" == Just "HeadIsClosed"
-                      guard $ value ^? key "headId" == Just (toJSON headId)
-                      guard $ value ^? key "snapshotNumber" == Just (toJSON (1 :: Int))
-                      value ^? key "contestationDeadline" . _JSON
-                    remainingTime <- diffUTCTime deadline <$> getCurrentTime
-                    waitFor hydraTracer (max 0 remainingTime + observationBudget) nodes $
-                      output "ReadyToFanout" ["headId" .= headId]
-                    send aliceNode $ input "Fanout" []
-                    waitForAllMatch observationBudget nodes $ headIsFinalizedWith headId deposited
-                    failAfter observationBudget $ waitForUTxO opts deposited
-                  _ -> failure "expected two policy-configured nodes"
+                  send bobNode $ input "Close" []
+                  deadline <- waitForAllMatch observationBudget nodes $ \value -> do
+                    guard $ value ^? key "tag" == Just "HeadIsClosed"
+                    guard $ value ^? key "headId" == Just (toJSON headId)
+                    guard $ value ^? key "snapshotNumber" == Just (toJSON (1 :: Int))
+                    value ^? key "contestationDeadline" . _JSON
+                  remainingTime <- diffUTCTime deadline <$> getCurrentTime
+                  waitFor hydraTracer (max 0 remainingTime + observationBudget) nodes $
+                    output "ReadyToFanout" ["headId" .= headId]
+                  send aliceNode $ input "Fanout" []
+                  waitForAllMatch observationBudget nodes $ headIsFinalizedWith headId deposited
+                  failAfter observationBudget $ waitForUTxO opts deposited
 
     describe "single party hydra head" $ do
       it "full head life-cycle" $ \tracer ->

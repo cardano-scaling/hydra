@@ -70,6 +70,7 @@ import Hydra.Ledger.Cardano.Evaluate (renderEvaluationReport)
 import Hydra.Model.Payment (CardanoSigningKey (..))
 import Hydra.Network (Network (..))
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Policy (newPolicyAgreement)
 import Hydra.Node (DraftHydraNode (..), HydraNode (..), NodeStateHandler (..), connect, mkNetworkInput)
 import Hydra.Node.Environment (Environment (Environment, depositPeriod, participants, party))
 import Hydra.Node.InputQueue (InputQueue (..))
@@ -218,7 +219,8 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
             getTimeHandle
             seedInput
             localChainState
-    node <- connect mockChain (createMockNetwork draftNode networkHistory nodes) mockServer draftNode
+    agreement <- newPolicyAgreement (party env) [] Nothing
+    node <- connect mockChain (createMockNetwork draftNode networkHistory nodes) agreement mockServer draftNode
     let node' = (node :: HydraNode Tx m){env = updateEnvironment env}
     -- Advance this party's consumer offset as a message reaches the node, so a
     -- later reconnect resumes from exactly here (see the network-log replay).

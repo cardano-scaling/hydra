@@ -1167,6 +1167,25 @@ versionDiscipline-reachable inv base       = inv
 versionDiscipline-reachable inv (step r s) = versionDiscipline-step s (versionDiscipline-reachable inv r)
 ```
 
+#dparagraph[Policy agreement before Init.]
+Policy validation is optional: it runs only on nodes with a configured policy.
+If any participant enables a policy, every participant must configure the same
+policy. A Head with no policies remains valid.
+Before submitting a client-requested Init, the runtime obtains signed declarations
+from every configured participant for a fresh challenge. Every declaration must
+acknowledge that challenge and select the same policy, including an explicit
+choice of no policy. Saved agreement from an earlier request is insufficient.
+The API performs a bounded check before admitting Init. A mismatch or timeout
+emits `InitRejectedByPolicy`; the request is discarded, not retained for automatic
+continuation. After correcting configuration and restarting the affected node,
+the client sends a new Init. Admission still requires synchronization and an Idle
+or Finalized Head, and the runtime rechecks the latest agreement before posting.
+
+This admission check does not change the on-chain Init rule or the observation
+rule. Chain processing, networking, closing, contesting, fanout and recovery remain
+available without policy agreement. Peer declarations describe their configuration
+at acknowledgement time; this is not an on-chain commitment to a common policy.
+
 #dparagraph[Deposit policy notifications.]
 When policy excludes a deposit from a candidate snapshot, the proposer emits `DepositRejectedByPolicy` with the Head, deposit transaction ID, proposed snapshot number and violation. It continues selection and leaves the deposit tracked and recoverable.
 Consecutive identical deposit rejection notifications are suppressed for the same proposed snapshot. A changed snapshot number or reason is reported again. This runtime notification cache is cleared on restart and discards deposits that are no longer pending; it does not affect protocol decisions.

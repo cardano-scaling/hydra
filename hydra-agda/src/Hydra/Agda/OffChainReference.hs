@@ -12,6 +12,7 @@ module Hydra.Agda.OffChainReference (
   HsChainClock (..),
   chainClockRef,
   depositPolicyNoticeRef,
+  initPolicyReadyRef,
   effectiveDepositStatusRef,
   accumulatorCapacityRef,
   snapshotCapacityRef,
@@ -385,3 +386,7 @@ chainClockRef = M.hsChainClockRef
 -- | Report a deposit rejection when its snapshot or reason differs from the last report.
 depositPolicyNoticeRef :: Maybe Integer -> Integer -> Bool -> Bool
 depositPolicyNoticeRef = M.hsDepositPolicyNoticeRef
+
+-- | Whether the node is synced, can start a Head, and has matching policy settings.
+initPolicyReadyRef :: Bool -> Bool -> Bool -> Bool
+initPolicyReadyRef = M.hsInitPolicyReadyRef

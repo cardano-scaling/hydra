@@ -10,6 +10,7 @@ import Test.Hydra.Prelude
 import Conduit (MonadUnliftIO, yieldMany)
 import Control.Concurrent.Class.MonadSTM (check, modifyTVar, newEmptyTMVarIO, newTVarIO, putTMVar, readTMVar, readTVarIO, writeTVar)
 import Control.Concurrent.PersistentQueue (newPersistentQueue, writePersistentQueue)
+import Control.Monad.Class.MonadAsync (wait)
 import Control.Tracer.JSON (Tracer, nullTracer, showLogsOnFailure, traceInTVar)
 import Control.Tracer.JSON qualified as Logging
 import Data.EventSource (EventSink (..), EventSource (..), getEventId, mkEventSink)
@@ -26,13 +27,13 @@ import Hydra.Chain (Chain (..), ChainEvent (..), OnChainTx (..), PostChainTx (..
 import Hydra.Chain.ChainState (ChainSlot (..), IsChainState (..))
 import Hydra.HeadLogic (Input (..), StateChanged (..), TTL)
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
-import Hydra.HeadLogicSpec (hasEffectSatisfying, inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
+import Hydra.HeadLogicSpec (hasEffectSatisfying, inClosedState, inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
 import Hydra.Ledger (ValidationError (..))
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
 import Hydra.Network (Network (..), StallReason (..))
 import Hydra.Network qualified as Network
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
-import Hydra.Network.Policy (PolicyFingerprint (..))
+import Hydra.Network.Policy (PolicyFingerprint (..), PolicyLog (..), agreementRound, agreementStatus, newPolicyAgreement)
 import Hydra.Node (
   DraftHydraNode,
   HydraNode (..),
@@ -47,13 +48,13 @@ import Hydra.Node (
   stepHydraNode,
   withNetworkOutbox,
  )
-import Hydra.Node qualified as Node (DraftHydraNode (userValidation), filterDepositPolicyEffects, processNextInput)
+import Hydra.Node qualified as Node (DraftHydraNode (userValidation), filterDepositPolicyEffects, processNextInput, wireClientInput)
 import Hydra.Node.Environment as Environment
 import Hydra.Node.HeadLogic qualified as Head
 import Hydra.Node.InputQueue (InputQueue (..), Queued (queuedItem))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParameterMismatch (..))
-import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits, syncedStatus, trackedFromPending)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, requireFreshChainObservation, rollbackDeposits, syncedStatus, trackedFromPending)
 import Hydra.Node.Stats qualified as Stats
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultUnsyncedPeriod)
@@ -90,6 +91,109 @@ import Test.Util (isStrictlyMonotonic)
 
 spec :: Spec
 spec = parallel $ do
+  describe "Init policy agreement" $ do
+    it "refuses missing or mismatched policies and requires a new client request after agreement" $ failAfter 5 $ do
+      (node, posts, outputs) <- policyGatedNode (Just initPolicy)
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      posts `shouldReturn` []
+      outputs `shouldReturn` [Right $ InitRejectedByPolicy (Just initPolicy) (sort [bob, carol]) []]
+      atomically $ writeTVar (agreementStatus $ policyAgreement node) $ PolicyAgreementPending (Just initPolicy) [] [(bob, Nothing)]
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      posts `shouldReturn` []
+      outputs
+        `shouldReturn` [ Right $ InitRejectedByPolicy (Just initPolicy) (sort [bob, carol]) []
+                       , Right $ InitRejectedByPolicy (Just initPolicy) [] [(bob, Nothing)]
+                       ]
+      atomically $ writeTVar (agreementStatus $ policyAgreement node) $ PolicyAgreementReached (Just initPolicy)
+      -- Fixing the settings alone must not submit a rejected Init.
+      primeWithTime node >>= runToCompletion
+      posts `shouldReturn` []
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      posts `shouldReturn` [InitTx node.env.participants (mkHeadParameters $ env node)]
+
+    it "discards a rejected API request and rechecks agreement before runtime submission" $ failAfter 5 $ do
+      draft <- hydrate nullTracer testEnvironment simpleLedger 0 (mockEventStore []) []
+      agreement <- newPolicyAgreement alice [bob] (Just initPolicy)
+      connected <- connect mockChain mockNetwork agreement mockServer draft
+      primeWithTime connected >>= runToCompletion
+      (recordingChain, posts) <- recordChain connected
+      (node, outputs) <- recordServerOutputs recordingChain
+      let submit = Node.wireClientInput agreement draft (server node) Init
+          answer roundNumber status = atomically $ do
+            currentRound <- readTVar $ agreementRound agreement
+            check $ currentRound >= roundNumber
+            writeTVar (agreementStatus agreement) status
+          mismatch = PolicyAgreementPending (Just initPolicy) [] [(bob, Nothing)]
+      withAsyncLabelled ("mismatched-policy", answer 1 mismatch) $ const submit
+      outputs `shouldReturn` [Right $ InitRejectedByPolicy (Just initPolicy) [] [(bob, Nothing)]]
+      isEmpty (inputQueue node) `shouldReturn` True
+      atomically $ writeTVar (agreementStatus agreement) $ PolicyAgreementReached (Just initPolicy)
+      primeWithTime node >>= runToCompletion
+      posts `shouldReturn` []
+      -- The node may finish syncing while the API checks the settings.
+      -- That must not allow Init to skip the check.
+      synchronized <- atomically $ queryNodeState $ nodeStateHandler node
+      atomically $ modifyNodeState (nodeStateHandler node) $ \current cached -> ((), requireFreshChainObservation current, cached)
+      withAsyncLabelled ("fresh-init-check", submit) $ \request -> do
+        atomically $ readTVar (agreementRound agreement) >>= check . (>= 2)
+        isEmpty (inputQueue node) `shouldReturn` True
+        atomically $ modifyNodeState (nodeStateHandler node) $ \_ cached -> ((), synchronized, cached)
+        answer 2 $ PolicyAgreementReached (Just initPolicy)
+        wait request
+      -- If a peer disagrees before the queued Init is processed, do not submit it.
+      atomically $ writeTVar (agreementStatus agreement) mismatch
+      runToCompletion node
+      posts `shouldReturn` []
+
+    it "agrees with the reference on Init admission" $ failAfter 5 $ do
+      let completed = Head.aggregateNodeState (inClosedState [alice, bob, carol]) (HeadFannedOut testHeadId mempty 1)
+          opened = inOpenState [alice, bob, carol]
+      forM_ [False, True] $ \synced ->
+        forM_ [(True, Nothing), (True, Just completed), (False, Just opened)] $ \(initializable, lifecycle) ->
+          forM_ [False, True] $ \agreed -> do
+            (node, posts, _) <- policyGatedNode (Just initPolicy)
+            atomically $ do
+              modifyNodeState (nodeStateHandler node) $ \current cached ->
+                let lifecycleState = fromMaybe current lifecycle
+                    ready = if synced then lifecycleState else requireFreshChainObservation lifecycleState
+                 in ((), ready, cached)
+              when agreed $ writeTVar (agreementStatus $ policyAgreement node) $ PolicyAgreementReached (Just initPolicy)
+            enqueue (inputQueue node) $ ClientInput Init
+            stepHydraNode initialChainTime node
+            submitted <- not . null <$> posts
+            submitted `shouldBe` Agda.initPolicyReadyRef synced initializable agreed
+
+    it "also refuses Init when this node has no policy and its peers have not agreed" $ failAfter 5 $ do
+      (node, posts, outputs) <- policyGatedNode Nothing
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      posts `shouldReturn` []
+      outputs `shouldReturn` [Right $ InitRejectedByPolicy Nothing (sort [bob, carol]) []]
+
+    it "submits Init when all participants have no policy" $ failAfter 5 $ do
+      (node, posts, _) <- policyGatedNode Nothing
+      atomically $ writeTVar (agreementStatus $ policyAgreement node) $ PolicyAgreementReached Nothing
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      posts `shouldReturn` [InitTx node.env.participants (mkHeadParameters $ env node)]
+
+    it "observes an external Init and can close without policy agreement" $ failAfter 5 $ do
+      (node, posts, _) <- policyGatedNode (Just initPolicy)
+      enqueue (inputQueue node) $ ClientInput Init
+      runToCompletion node
+      forM_ inputsToOpenHead $ enqueue (inputQueue node)
+      runToCompletion node
+      current <- atomically $ queryNodeState $ nodeStateHandler node
+      headState current `shouldSatisfy` \case Head.Open{} -> True; _ -> False
+      enqueue (inputQueue node) $ ClientInput Close
+      runToCompletion node
+      posts >>= \case
+        [CloseTx{}] -> pure ()
+        other -> failure $ "expected only CloseTx, got " <> show other
+
   describe "runtime user validation" $ do
     it "carries a configured validator through connection into input processing" $ do
       draft <- hydrate nullTracer testEnvironment simpleLedger 0 (mockEventStore []) []
@@ -923,9 +1027,19 @@ spec = parallel $ do
       entries <- fmap Logging.message <$> readTVarIO logs
       entries `shouldSatisfy` any isContestationPeriodMismatch
 
--- | Add given list of inputs to the 'InputQueue'. A preceding 'Tick' is enqueued
--- to advance the chain slot and ensure the 'NodeState' is in sync. This is
--- returning the node to allow for chaining with 'runToCompletion'.
+initPolicy :: PolicyFingerprint
+initPolicy = PolicyFingerprint $ Text.replicate 64 "a"
+
+policyGatedNode :: Maybe PolicyFingerprint -> IO (HydraNode SimpleTx IO, IO [PostChainTx SimpleTx], IO [Either (ServerOutput SimpleTx) (ClientMessage SimpleTx)])
+policyGatedNode fingerprint = do
+  agreement <- newPolicyAgreement alice [bob, carol] fingerprint
+  node <- testHydraNode nullTracer aliceSk [bob, carol] cperiod []
+  runToCompletion node
+  (recordingChain, posts) <- recordChain node{policyAgreement = agreement}
+  (recordingNode, outputs) <- recordServerOutputs recordingChain
+  pure (recordingNode, posts, outputs)
+
+-- | Queue these inputs so the test can process them with 'runToCompletion'.
 primeWith :: MonadSTM m => [Input tx] -> HydraNode tx m -> m (HydraNode tx m)
 primeWith inputs node@HydraNode{inputQueue = InputQueue{enqueue}} = do
   forM_ inputs enqueue
@@ -944,9 +1058,10 @@ primeWithTime node@HydraNode{inputQueue = InputQueue{enqueue}, nodeStateHandler 
   pure node
 
 -- | Convert a 'DraftHydraNode' to a 'HydraNode' by providing mock implementations.
-notConnect :: MonadThrow m => DraftHydraNode tx m -> m (HydraNode tx m)
-notConnect =
-  connect mockChain mockNetwork mockServer
+notConnect :: (MonadThrow m, MonadLabelledSTM m) => DraftHydraNode tx m -> m (HydraNode tx m)
+notConnect draft = do
+  agreement <- newPolicyAgreement alice [] Nothing
+  connect mockChain mockNetwork agreement mockServer draft
 
 mockServer :: Monad m => Server tx m
 mockServer =

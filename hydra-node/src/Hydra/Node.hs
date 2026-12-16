@@ -41,7 +41,7 @@ import Hydra.Network (Host (..), Network (..), NetworkCallback (..))
 import Hydra.Network qualified as Network
 import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
-import Hydra.Network.Policy (PolicyFingerprint)
+import Hydra.Network.Policy (PolicyAgreement (PolicyAgreement, agreementStatus), PolicyFingerprint, PolicyLog (..), checkPolicyAgreement)
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (
   Effect (..),
@@ -291,10 +291,14 @@ wireChainInput node = enqueue . ChainInput
  where
   DraftHydraNode{inputQueue = InputQueue{enqueue}} = node
 
-wireClientInput :: DraftHydraNode tx m -> (ClientInput tx -> m ())
-wireClientInput node = enqueue . ClientInput
- where
-  DraftHydraNode{inputQueue = InputQueue{enqueue}} = node
+wireClientInput :: (MonadAsync m, MonadDelay m) => PolicyAgreement m -> DraftHydraNode tx m -> Server tx m -> ClientInput tx -> m ()
+wireClientInput agreement DraftHydraNode{inputQueue = InputQueue{enqueue}} server = \case
+  Init -> do
+    status <- checkPolicyAgreement agreement
+    case initPolicyRejection status of
+      Just rejection -> sendMessage server rejection
+      Nothing -> enqueue $ ClientInput Init
+  input -> enqueue $ ClientInput input
 
 wireNetworkInput :: DraftHydraNode tx m -> NetworkCallback (Authenticated (Message tx)) m
 wireNetworkInput node =
@@ -313,11 +317,12 @@ connect ::
   Monad m =>
   Chain tx m ->
   Network m (Message tx) ->
+  PolicyAgreement m ->
   Server tx m ->
   DraftHydraNode tx m ->
   m (HydraNode tx m)
-connect chain network server node =
-  pure HydraNode{tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
+connect chain network policyAgreement server node =
+  pure HydraNode{policyAgreement, tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
  where
   DraftHydraNode{tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, networkOutbox} = node
 
@@ -333,6 +338,7 @@ data HydraNode tx m = HydraNode
   , eventSinks :: [EventSink (StateEvent tx) m]
   , oc :: Chain tx m
   , hn :: Network m (Message tx)
+  , policyAgreement :: PolicyAgreement m
   , server :: Server tx m
   , networkOutbox :: Outbox m
   -- ^ Hand-off for 'NetworkEffect's, see 'Outbox'.
@@ -514,7 +520,9 @@ stepHydraNode now node = do
   outcome <-
     refuseWhenStalled queuedItem >>= \case
       Just refusal -> pure refusal
-      Nothing -> atomically $ processNextInput node queuedItem now
+      Nothing ->
+        atomically $
+          rejectInitWithoutAgreement node queuedItem >>= maybe (processNextInput node queuedItem now) pure
   traceWith tracer (LogicOutcome party outcome)
   case outcome of
     Continue{stateChanges, effects} -> do
@@ -579,6 +587,29 @@ stepHydraNode now node = do
   Environment{party} = env
 
   HydraNode{tracer, inputQueue = InputQueue{dequeue, reenqueue, park, releaseParked}, env, networkOutbox, nodeStateHandler = NodeStateHandler{queryNodeState}} = node
+
+-- | Check agreement again before processing Init, since it may have changed
+-- after the API check. Reject the request instead of saving it for later.
+rejectInitWithoutAgreement :: MonadSTM m => HydraNode tx m -> Input tx -> STM m (Maybe (Outcome tx))
+rejectInitWithoutAgreement HydraNode{policyAgreement = PolicyAgreement{agreementStatus}, nodeStateHandler = NodeStateHandler{queryNodeState}} (ClientInput Init) = do
+  current <- queryNodeState
+  status <- readTVar agreementStatus
+  pure $ case (canInitialize current, initPolicyRejection status) of
+    (True, Just rejection) -> Just Continue{stateChanges = [], effects = [ClientEffect rejection]}
+    _ -> Nothing
+rejectInitWithoutAgreement _ _ = pure Nothing
+
+initPolicyRejection :: PolicyLog -> Maybe (ServerOutput.ClientMessage tx)
+initPolicyRejection = \case
+  PolicyAgreementReached{} -> Nothing
+  PolicyAgreementPending{ourPolicy, missingParties, mismatchedPolicies} ->
+    Just ServerOutput.InitRejectedByPolicy{ourPolicy, missingParties, mismatchedPolicies}
+
+canInitialize :: NodeState tx -> Bool
+canInitialize = \case
+  NodeInSync{headState = Idle{}} -> True
+  NodeInSync{headState = Finalized{}} -> True
+  _ -> False
 
 -- | Client inputs that turn into a broadcast directly, and so are the ones
 -- worth refusing: the protocol's own messages cannot pile up while the

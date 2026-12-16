@@ -4,6 +4,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude
 
 import Cardano.Binary (decodeFull', serialize')
+import Cardano.Crypto.Util (SignableRepresentation (getSignableRepresentation))
 import Control.Concurrent.Class.MonadSTM (modifyTVar', readTVarIO, retry, writeTVar)
 import Control.Tracer (Tracer (..), emit, nullTracer)
 import Data.Aeson.Types (parseEither)
@@ -14,7 +15,7 @@ import Data.Text qualified as Text
 import Data.Yaml qualified as Yaml
 import Hydra.Network.Authenticate (Signed (..))
 import Hydra.Network.Policy
-import Hydra.Tx (Party)
+import Hydra.Tx (Party, deriveParty)
 import Hydra.Tx.Crypto (HydraKey, SigningKey, sign)
 import Hydra.UserValidationRules (MintingOnL2Rule (..), PolicyRule (..), UserValidationRules (..), parsePolicyFile)
 import Test.Hydra.Tx.Fixture (alice, aliceSk, bob, bobSk, carol, carolSk)
@@ -58,25 +59,45 @@ spec = do
       policyFingerprint unrestricted{maxUTxOCount = Just 1}
         `shouldNotBe` policyFingerprint unrestricted{maxUTxOCount = Just 2}
 
-  it "roundtrips signed declarations through CBOR" $ do
-    let declaration = response bobSk bob policy "alice-new"
-    decodeFull' (serialize' declaration) `shouldBe` Right declaration
+  it "preserves the original configured-policy encoding and signed bytes" $ do
+    let declaration = PolicyAnnouncement "peer-session" (Just policy) (Map.singleton alice "alice-new:0")
+        original =
+          serialize' ("PolicyAnnouncement" :: Text)
+            <> serialize' ("peer-session" :: Text)
+            <> serialize' policy
+            <> serialize' (Map.singleton alice ("alice-new:0" :: Text))
+    serialize' declaration `shouldBe` original
+    getSignableRepresentation declaration `shouldBe` original
+    decodeFull' original `shouldBe` Right declaration
+
+  it "roundtrips signed declarations with and without a policy through CBOR" $
+    forM_ [Nothing, Just policy] $ \fingerprint -> do
+      let declaration = PolicyAnnouncement "peer-session" fingerprint (Map.singleton alice "alice-new:0")
+          signed = Signed declaration (sign bobSk declaration) bob
+      decodeFull' (serialize' signed) `shouldBe` Right signed
 
   describe "startup agreement" $ do
-    it "starts without reading or publishing policies when none is configured" $ do
-      (elapsed, accesses) <- shouldRunInSim $ do
-        accessed <- newLabelledTVarIO "policy-store-accesses" (0 :: Int)
-        let recordAccess = atomically $ modifyTVar' accessed (+ 1)
-            store = PolicyStore{publish = const recordAccess, load = recordAccess >> pure []}
-        start <- getMonotonicTime
-        started <- newLabelledTVarIO "started" Nothing
-        withPolicyAgreement nullTracer aliceSk [bob] Nothing "alice-new" store $ do
-          now <- getMonotonicTime
-          atomically $ writeTVar started (Just $ diffTime now start)
-          threadDelay 2
-        (,) <$> readTVarIO started <*> readTVarIO accessed
-      elapsed `shouldBe` Just 0
-      accesses `shouldBe` 0
+    forM_
+      [ ("no policies", Nothing, Nothing)
+      , ("matching policies", Just policy, Just policy)
+      , ("only Alice configured", Just policy, Nothing)
+      , ("only Bob configured", Nothing, Just policy)
+      ]
+      $ \(policyCase, alicePolicy, bobPolicy) ->
+        it ("checks fresh Init agreement on both nodes with " <> policyCase) $ do
+          statuses <- shouldRunInSim $ timeout 20 $ do
+            store <- newStore []
+            aliceAgreement <- newPolicyAgreement alice [bob] alicePolicy
+            bobAgreement <- newPolicyAgreement bob [alice] bobPolicy
+            withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" aliceAgreement store) $ \_ ->
+              withAsyncLabelled ("bob", runPolicyAgreement nullTracer bobSk "bob" bobAgreement store) $ \_ ->
+                concurrentlyLabelled
+                  ("alice-init", checkPolicyAgreement aliceAgreement)
+                  ("bob-init", checkPolicyAgreement bobAgreement)
+          let expected ours theirs peer
+                | ours == theirs = PolicyAgreementReached ours
+                | otherwise = PolicyAgreementPending ours [] [(peer, theirs)]
+          statuses `shouldBe` Just (expected alicePolicy bobPolicy bob, expected bobPolicy alicePolicy alice)
 
     it "starts a single-party node immediately" $ do
       elapsed <- shouldRunInSim $ do
@@ -126,7 +147,7 @@ spec = do
         result <- timeout 16 $ withPolicyAgreement tracer aliceSk [bob] (Just policy) "alice-new" store $ atomically retry
         (result,,,) <$> readLogs <*> readTVarIO polls <*> readTVarIO writes
       result `shouldBe` Nothing
-      logs `shouldBe` [PolicyAgreementPending policy [bob] []]
+      logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] []]
       pollTimes `shouldBe` [0, 5, 10, 15]
       announcements `shouldBe` 1
 
@@ -142,7 +163,7 @@ spec = do
                 writeTVar started True
         (result,,) <$> readLogs <*> readTVarIO started
       result `shouldBe` Nothing
-      logs `shouldBe` [PolicyAgreementPending policy [bob] [], PolicyAgreementPending policy [] [(bob, otherPolicy)]]
+      logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] [], PolicyAgreementPending (Just policy) [] [(bob, Just otherPolicy)]]
       started `shouldBe` False
 
     it "keeps waiting when the store is unreachable" $ do
@@ -157,7 +178,7 @@ spec = do
                 writeTVar started True
         (result,,) <$> readLogs <*> readTVarIO started
       result `shouldBe` Nothing
-      logs `shouldBe` [PolicyAgreementPending policy [bob] []]
+      logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] []]
       started `shouldBe` False
 
     it "reaches agreement when a peer aligns after five minutes" $ do
@@ -174,13 +195,13 @@ spec = do
         (result,diffTime end start,) <$> readLogs
       result `shouldBe` Just ()
       elapsed `shouldBe` 310
-      logs `shouldBe` [PolicyAgreementPending policy [bob] [], PolicyAgreementPending policy [] [(bob, otherPolicy)], PolicyAgreementReached policy]
+      logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] [], PolicyAgreementPending (Just policy) [] [(bob, Just otherPolicy)], PolicyAgreementReached (Just policy)]
 
-    it "polls every minute after agreement and resumes five-second polling when agreement is lost" $
+    it "continues polling after agreement and notices a restarted or mismatched peer" $
       forM_ ["mismatched policy", "missing acknowledgement"] $ \(reason :: Text) -> do
         let (declaration, pendingLog) = case reason of
-              "mismatched policy" -> (response bobSk bob otherPolicy "alice-new", PolicyAgreementPending policy [] [(bob, otherPolicy)])
-              _ -> (response bobSk bob policy "alice-old", PolicyAgreementPending policy [bob] [])
+              "mismatched policy" -> (response bobSk bob otherPolicy "alice-new", PolicyAgreementPending (Just policy) [] [(bob, Just otherPolicy)])
+              _ -> (response bobSk bob policy "alice-old", PolicyAgreementPending (Just policy) [bob] [])
         (logs, pollTimes) <- shouldRunInSim $ do
           (tracer, readLogs) <- newPolicyTracer
           store <- newStore []
@@ -204,8 +225,8 @@ spec = do
               publish store $ response bobSk bob policy "alice-new"
               threadDelay 65
           (,) <$> readLogs <*> readTVarIO polls
-        logs `shouldBe` [PolicyAgreementPending policy [bob] [], PolicyAgreementReached policy, pendingLog, PolicyAgreementReached policy]
-        pollTimes `shouldBe` [0, 5, 65, 70, 75, 135]
+        logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] [], PolicyAgreementReached (Just policy), pendingLog, PolicyAgreementReached (Just policy)]
+        pollTimes `shouldBe` [0, 5 .. 135]
 
     forM_ ["stale session", "unknown party", "forged signature"] $ \reason ->
       it ("does not accept a " <> reason) $ do
@@ -224,8 +245,70 @@ spec = do
                   writeTVar started True
           (result,,) <$> readLogs <*> readTVarIO started
         result `shouldBe` Nothing
-        logs `shouldBe` [PolicyAgreementPending policy [bob] []]
+        logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] []]
         started `shouldBe` False
+
+    it "bounds a fresh policy check without retaining any client command" $ do
+      (elapsed, result) <- shouldRunInSim $ do
+        agreement <- newPolicyAgreement alice [bob] (Just policy)
+        start <- getMonotonicTime
+        result <- checkPolicyAgreement agreement
+        end <- getMonotonicTime
+        pure (diffTime end start, result)
+      elapsed `shouldBe` 15
+      result `shouldBe` PolicyAgreementPending (Just policy) [bob] []
+
+    it "allows concurrent fresh checks to share newer signed replies" $ do
+      results <- shouldRunInSim $ do
+        store <- newStore []
+        aliceAgreement <- newPolicyAgreement alice [bob] (Just policy)
+        bobAgreement <- newPolicyAgreement bob [alice] (Just policy)
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" aliceAgreement store) $ \_ ->
+          withAsyncLabelled ("bob", runPolicyAgreement nullTracer bobSk "bob" bobAgreement store) $ \_ ->
+            concurrentlyLabelled
+              ("first-client", checkPolicyAgreement aliceAgreement)
+              ("second-client", checkPolicyAgreement aliceAgreement)
+      results `shouldBe` (PolicyAgreementReached (Just policy), PolicyAgreementReached (Just policy))
+
+    it "requires a new acknowledgement for each Init and rejects saved agreement" $ do
+      statuses <- shouldRunInSim $ do
+        store <- newStore [response bobSk bob policy "alice-new"]
+        agreement <- newPolicyAgreement alice [bob] (Just policy)
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice-new" agreement store) $ \_ -> do
+          threadDelay 1
+          previous <- readTVarIO $ agreementStatus agreement
+          atomically $ refreshAgreement agreement
+          threadDelay 6
+          stale <- readTVarIO $ agreementStatus agreement
+          let declaration = PolicyAnnouncement "bob-session" (Just policy) (Map.singleton alice "alice-new:1")
+          publish store $ Signed declaration (sign bobSk declaration) bob
+          threadDelay 5
+          fresh <- readTVarIO $ agreementStatus agreement
+          atomically $ refreshAgreement agreement
+          threadDelay 6
+          next <- readTVarIO $ agreementStatus agreement
+          pure [previous, stale, fresh, next]
+      statuses
+        `shouldBe` [ PolicyAgreementReached (Just policy)
+                   , PolicyAgreementPending (Just policy) [bob] []
+                   , PolicyAgreementReached (Just policy)
+                   , PolicyAgreementPending (Just policy) [bob] []
+                   ]
+
+    it "does not install a stale load result after Init refreshes the challenge" $ do
+      status <- shouldRunInSim $ do
+        agreement <- newPolicyAgreement alice [bob] (Just policy)
+        let store =
+              PolicyStore
+                { publish = const $ pure ()
+                , load = threadDelay 10 >> pure [response bobSk bob policy "alice-new"]
+                }
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice-new" agreement store) $ \_ -> do
+          threadDelay 1
+          atomically $ refreshAgreement agreement
+          threadDelay 10
+          readTVarIO $ agreementStatus agreement
+      status `shouldBe` PolicyAgreementPending (Just policy) [bob] []
 
     it "allows all parties to restart with a new policy" $ do
       completed <- shouldRunInSim $ do
@@ -256,6 +339,25 @@ spec = do
         readTVarIO started
       completed `shouldBe` Just True
 
+withPolicyAgreement ::
+  (MonadAsync m, MonadDelay m, MonadLabelledSTM m) =>
+  Tracer m PolicyLog ->
+  Secret (SigningKey HydraKey) ->
+  [Party] ->
+  Maybe PolicyFingerprint ->
+  Text ->
+  PolicyStore m ->
+  m () ->
+  m ()
+withPolicyAgreement tracer key parties fingerprint session store action = do
+  agreement <- newPolicyAgreement (deriveParty key) parties fingerprint
+  withAsyncLabelled ("policy-monitor", runPolicyAgreement tracer key session agreement store) $ \_ -> do
+    atomically $
+      readTVar (agreementStatus agreement) >>= \case
+        PolicyAgreementReached{} -> pure ()
+        _ -> retry
+    action
+
 newPolicyTracer :: MonadLabelledSTM m => m (Tracer m PolicyLog, m [PolicyLog])
 newPolicyTracer = do
   logs <- newLabelledTVarIO "policy-logs" []
@@ -272,7 +374,7 @@ newStore initial = do
 
 response :: Secret (SigningKey HydraKey) -> Party -> PolicyFingerprint -> Text -> Signed PolicyAnnouncement
 response key party fingerprint challenge =
-  let declaration = PolicyAnnouncement "peer-session" fingerprint (Map.singleton alice challenge)
+  let declaration = PolicyAnnouncement "peer-session" (Just fingerprint) (Map.singleton alice $ challenge <> ":0")
    in Signed declaration (sign key declaration) party
 
 policy, otherPolicy :: PolicyFingerprint

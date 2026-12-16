@@ -79,10 +79,35 @@ a datum hash has no datum bytes to check. `allowed-script-addresses` restricts s
 payment addresses and leaves key addresses unrestricted. These optional rules do
 not replace the ledger's checks or the hard accumulator capacity limit.
 
-The `configuredPolicy` field in the API's `Greetings` environment identifies the
-loaded policy by its fingerprint. Nodes exchange signed policy announcements in
-the background and log missing or mismatching peers. This exchange does not block
-node startup, chain processing, or the API.
+Policy validation is optional. Without `--policy`, a node runs ordinary ledger
+validation without additional policy rules or a policy cache. The `configuredPolicy`
+field in the API's `Greetings` environment identifies a loaded policy by its
+fingerprint.
+
+Before admitting `Init`, nodes check fresh signed configuration announcements from
+every participant. All participants must either have no policy or configure the
+same policy. If one participant enables a policy, every participant must configure
+the same policy; a node without a policy also rejects Init in a mixed setup.
+This configuration check does not enable policy validation on nodes without a policy.
+
+Earlier agreement cannot authorize a new request. The check takes at most 15 seconds;
+a missing participant or a different configuration produces `InitRejectedByPolicy`,
+including the participants and policy fingerprints involved. No rejected Init is
+retained or retried automatically. Correct the policy, restart the affected node,
+and send Init again. Policy files are loaded at startup.
+
+This check gates local Init submission only. Startup, chain processing and other
+API connections remain available. The requesting WebSocket connection processes
+its next command after the bounded check finishes. Closing, contesting, fanning
+out and recovering funds do not require policy agreement. An Init submitted by
+an older or external node is still observed; agreement is not enforced by the
+on-chain validator, and declarations cannot prevent a peer from changing
+configuration after acknowledging.
+
+Configured-policy announcements retain their existing encoding and `policy/`
+namespace. Older policy-enabled peers may acknowledge too slowly for the 15-second
+check. Older nodes without a policy do not announce their configuration, so they
+cannot satisfy this check or enforce the mixed-configuration rule themselves.
 
 Nodes check the complete snapshot against their configured policy before proposing
 or signing it, including ordinary transactions, deposits and decommits. A deposit

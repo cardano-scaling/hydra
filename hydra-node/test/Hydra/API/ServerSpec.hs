@@ -556,6 +556,7 @@ spec =
           let messages :: [ClientMessage SimpleTx]
               messages =
                 [ RejectedInputBecauseUnsynced{clientInput = Init, drift = 1}
+                , InitRejectedByPolicy Nothing [alice] []
                 , DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)
                 ]
           withFreeServerSocket $ \sock port ->
@@ -619,7 +620,7 @@ spec =
                     , listenSocket = Just sock
                     }
                 initialChainState = 0
-            withAPIServer @SimpleTx config defaultRunOptions testEnvironment alice (mockSource []) tracer initialChainState dummyChainHandle defaultPParams allowEverythingServerOutputFilter (pure Nothing) noop $ \_ -> do
+            withAPIServer @SimpleTx config defaultRunOptions testEnvironment alice (mockSource []) tracer initialChainState dummyChainHandle defaultPParams allowEverythingServerOutputFilter (pure Nothing) (const noop) $ \_ -> do
               let clientParams = defaultParamsClient "127.0.0.1" ""
                   allowAnyParams =
                     clientParams{clientHooks = (clientHooks clientParams){onServerCertificate = \_ _ _ _ -> pure []}}
@@ -996,7 +997,7 @@ withTestAPIServerStalledWhen ::
   ((EventSink (StateEvent SimpleTx) IO, Server SimpleTx IO) -> IO ()) ->
   IO ()
 withTestAPIServerStalledWhen sock queryBroadcastStall port actor eventSource tracer =
-  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams allowEverythingServerOutputFilter queryBroadcastStall noop
+  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams allowEverythingServerOutputFilter queryBroadcastStall (const noop)
  where
   config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket = Just sock}
 
@@ -1038,7 +1039,7 @@ withTestAPIServer' ::
   ((EventSink (StateEvent SimpleTx) IO, Server SimpleTx IO) -> IO ()) ->
   IO ()
 withTestAPIServer' listenSocket port actor eventSource outputFilter tracer =
-  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams outputFilter (pure Nothing)
+  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams outputFilter (pure Nothing) . const
  where
   config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket}
 

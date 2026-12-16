@@ -5,8 +5,9 @@ import Hydra.Prelude
 import Cardano.Binary (serialize')
 import Cardano.Crypto.Hash (Blake2b_256, hashToStringAsHex, hashWithSerialiser)
 import Cardano.Crypto.Util (SignableRepresentation (..))
-import Codec.CBOR.Encoding (Encoding)
-import Control.Concurrent.Class.MonadSTM (check, writeTVar)
+import Codec.CBOR.Decoding (TokenType (TypeNull), decodeNull, peekTokenType)
+import Codec.CBOR.Encoding (Encoding, encodeNull)
+import Control.Concurrent.Class.MonadSTM (check, modifyTVar', readTVarIO, writeTVar)
 import Control.Tracer (Tracer, traceWith)
 import Data.Map.Strict qualified as Map
 import Data.Secret (Secret)
@@ -19,16 +20,33 @@ import Hydra.UserValidationRules (MintingOnL2Rule (..), PolicyRule (..), UserVal
 
 data PolicyAnnouncement = PolicyAnnouncement
   { session :: Text
-  , fingerprint :: PolicyFingerprint
+  , fingerprint :: Maybe PolicyFingerprint
   , acknowledgements :: Map Party Text
   }
   deriving stock (Eq, Show, Generic)
 
 instance ToCBOR PolicyAnnouncement where
-  toCBOR = genericToCBOR
+  -- Keep configured-policy messages unchanged so existing signatures still verify.
+  -- Null means that this participant has no policy.
+  toCBOR PolicyAnnouncement{session, fingerprint, acknowledgements} =
+    toCBOR ("PolicyAnnouncement" :: Text)
+      <> toCBOR session
+      <> maybe encodeNull toCBOR fingerprint
+      <> toCBOR acknowledgements
 
 instance FromCBOR PolicyAnnouncement where
-  fromCBOR = genericFromCBOR
+  fromCBOR = do
+    tag <- fromCBOR
+    unless (tag == ("PolicyAnnouncement" :: Text)) $
+      fail $
+        show tag <> " is not a proper CBOR-encoded PolicyAnnouncement"
+    session <- fromCBOR
+    fingerprint <-
+      peekTokenType >>= \case
+        TypeNull -> Nothing <$ decodeNull
+        _ -> Just <$> fromCBOR
+    acknowledgements <- fromCBOR
+    pure PolicyAnnouncement{session, fingerprint, acknowledgements}
 
 instance SignableRepresentation PolicyAnnouncement where
   getSignableRepresentation = serialize'
@@ -39,14 +57,58 @@ data PolicyStore m = PolicyStore
   }
 
 data PolicyLog
-  = PolicyAgreementReached PolicyFingerprint
+  = PolicyAgreementReached (Maybe PolicyFingerprint)
   | PolicyAgreementPending
-      { ourPolicy :: PolicyFingerprint
+      { ourPolicy :: Maybe PolicyFingerprint
       , missingParties :: [Party]
-      , mismatchedPolicies :: [(Party, PolicyFingerprint)]
+      , mismatchedPolicies :: [(Party, Maybe PolicyFingerprint)]
       }
   deriving stock (Eq, Show, Generic)
   deriving anyclass (ToJSON)
+
+-- | Track whether participants use the same policy settings.
+-- Every Init asks for new replies so an old agreement cannot approve it.
+-- This tracks agreement, not Init commands.
+data PolicyAgreement m = PolicyAgreement
+  { expectedParties :: Set Party
+  , configuredPolicy :: Maybe PolicyFingerprint
+  , agreementRound :: TVar m Natural
+  , agreementStatus :: TVar m PolicyLog
+  }
+
+newPolicyAgreement :: MonadLabelledSTM m => Party -> [Party] -> Maybe PolicyFingerprint -> m (PolicyAgreement m)
+newPolicyAgreement me parties configuredPolicy = do
+  let expectedParties = Set.delete me $ Set.fromList parties
+  agreementRound <- newLabelledTVarIO "policy-agreement-round" 0
+  agreementStatus <- newLabelledTVarIO "policy-agreement-status" $ initialAgreement expectedParties configuredPolicy
+  pure PolicyAgreement{expectedParties, configuredPolicy, agreementRound, agreementStatus}
+
+initialAgreement :: Set Party -> Maybe PolicyFingerprint -> PolicyLog
+initialAgreement parties policy
+  | Set.null parties = PolicyAgreementReached policy
+  | otherwise = PolicyAgreementPending policy (Set.toList parties) []
+
+refreshAgreement :: MonadSTM m => PolicyAgreement m -> STM m ()
+refreshAgreement PolicyAgreement{expectedParties, configuredPolicy, agreementRound, agreementStatus} = do
+  modifyTVar' agreementRound (+ 1)
+  writeTVar agreementStatus $ initialAgreement expectedParties configuredPolicy
+
+-- | Ask participants to confirm their settings for this Init.
+-- Wait up to 15 seconds, stopping sooner if a peer disagrees.
+-- The caller rejects failed checks instead of saving Init for later.
+checkPolicyAgreement :: (MonadAsync m, MonadDelay m) => PolicyAgreement m -> m PolicyLog
+checkPolicyAgreement agreement@PolicyAgreement{agreementStatus} = do
+  atomically $ refreshAgreement agreement
+  either id id
+    <$> raceLabelled
+      ("policy-check-timeout", threadDelay 15 >> readTVarIO agreementStatus)
+      ( "policy-check"
+      , atomically $ do
+          status <- readTVar agreementStatus
+          case status of
+            PolicyAgreementReached{} -> pure status
+            PolicyAgreementPending{mismatchedPolicies} -> status <$ check (not $ null mismatchedPolicies)
+      )
 
 policyFingerprint :: UserValidationRules -> PolicyFingerprint
 policyFingerprint =
@@ -70,58 +132,58 @@ policyFingerprint =
       Just ForbidAnyPolicy -> Just []
       Just (AllowOnlyPolicies policies) -> Just $ Set.toAscList policies
 
-withPolicyAgreement ::
-  (MonadAsync m, MonadDelay m, MonadLabelledSTM m) =>
+-- | Exchange policy settings while the node keeps running.
+-- Publish a new request when Init asks for a check. Keep answering peers
+-- even when this node has no Init request.
+runPolicyAgreement ::
+  (MonadAsync m, MonadDelay m) =>
   Tracer m PolicyLog ->
   Secret (SigningKey HydraKey) ->
-  [Party] ->
-  Maybe PolicyFingerprint ->
   Text ->
+  PolicyAgreement m ->
   PolicyStore m ->
-  m () ->
   m ()
-withPolicyAgreement _ _ _ Nothing _ _ action = action
-withPolicyAgreement tracer signingKey otherParties (Just fingerprint) session PolicyStore{publish, load} action = do
-  observed <- newLabelledTVarIO "peer-policies" Map.empty
-  let initialStatus = (Set.toList expected, [])
-      statusLog = \case
-        ([], []) -> PolicyAgreementReached fingerprint
-        (missingParties, mismatchedPolicies) -> PolicyAgreementPending{ourPolicy = fingerprint, missingParties, mismatchedPolicies}
-      announce acknowledgements =
-        let declaration = PolicyAnnouncement{session, fingerprint, acknowledgements}
-         in publish $ Signed declaration (sign signingKey declaration) me
-      poll previousAcknowledgements previousStatus = do
-        declarations <- load
-        let peers =
-              Map.fromList
-                [ (party, declaration)
-                | Signed declaration signature party@Party{vkey} <- declarations
-                , party `Set.member` expected
-                , verify vkey signature declaration
-                ]
-            acknowledgements = Map.map (\PolicyAnnouncement{session = peerSession} -> peerSession) peers
-            -- A saved declaration cannot acknowledge this startup's random session.
-            fresh = Map.filter (\PolicyAnnouncement{acknowledgements = acks} -> Map.lookup me acks == Just session) peers
-            status =
-              ( Set.toList $ expected Set.\\ Map.keysSet fresh
-              , [(party, peerPolicy) | (party, PolicyAnnouncement{fingerprint = peerPolicy}) <- Map.toList fresh, peerPolicy /= fingerprint]
-              )
-        when (status /= previousStatus) $ traceWith tracer $ statusLog status
-        when (acknowledgements /= previousAcknowledgements) $ announce acknowledgements
-        atomically $ writeTVar observed fresh
-        threadDelay $ if status == ([], []) then 60 else 5
-        poll acknowledgements status
-      awaitAgreement = do
-        atomically $ do
-          peers <- readTVar observed
-          check $ Map.keysSet peers == expected && all (\PolicyAnnouncement{fingerprint = peerPolicy} -> peerPolicy == fingerprint) peers
-        action
-  traceWith tracer $ statusLog initialStatus
-  -- Keep responding after startup so a restarting peer can check us as well.
-  either pure pure
-    =<< raceLabelled
-      ("publish-policy", announce Map.empty >> poll Map.empty initialStatus)
-      ("await-policy-agreement", awaitAgreement)
+runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, configuredPolicy, agreementRound, agreementStatus} PolicyStore{publish, load} = do
+  initial <- readTVarIO agreementStatus
+  traceWith tracer initial
+  poll Nothing Map.empty initial
  where
   me = deriveParty signingKey
-  expected = Set.delete me $ Set.fromList otherParties
+  challenge roundNumber = session <> ":" <> show roundNumber
+
+  announce roundNumber acknowledgements = do
+    let declaration = PolicyAnnouncement (challenge roundNumber) configuredPolicy acknowledgements
+    publish $ Signed declaration (sign signingKey declaration) me
+
+  poll previousRound previousAcknowledgements previousStatus = do
+    roundNumber <- readTVarIO agreementRound
+    when (previousRound /= Just roundNumber) $ announce roundNumber previousAcknowledgements
+    declarations <- load
+    let peers =
+          Map.fromList
+            [ (party, declaration)
+            | Signed declaration signature party@Party{vkey} <- declarations
+            , party `Set.member` expectedParties
+            , verify vkey signature declaration
+            ]
+        acknowledgements = Map.map (\PolicyAnnouncement{session = peerSession} -> peerSession) peers
+        fresh = Map.filter (\PolicyAnnouncement{acknowledgements = acks} -> Map.lookup me acks == Just (challenge roundNumber)) peers
+        missing = Set.toList $ expectedParties Set.\\ Map.keysSet fresh
+        mismatched = [(party, peerPolicy) | (party, PolicyAnnouncement{fingerprint = peerPolicy}) <- Map.toList fresh, peerPolicy /= configuredPolicy]
+        status = case (missing, mismatched) of
+          ([], []) -> PolicyAgreementReached configuredPolicy
+          _ -> PolicyAgreementPending configuredPolicy missing mismatched
+    when (acknowledgements /= previousAcknowledgements) $ announce roundNumber acknowledgements
+    -- Another Init may start while etcd is still responding.
+    -- Ignore this result if it belongs to an earlier check.
+    accepted <- atomically $ do
+      currentRound <- readTVar agreementRound
+      if currentRound /= roundNumber
+        then pure False
+        else True <$ writeTVar agreementStatus status
+    when (accepted && status /= previousStatus) $ traceWith tracer status
+    void $
+      raceLabelled
+        ("policy-poll-delay", threadDelay 5)
+        ("policy-refresh", atomically $ readTVar agreementRound >>= check . (/= roundNumber))
+    poll (Just roundNumber) acknowledgements (if accepted then status else previousStatus)

@@ -46,7 +46,6 @@ module Hydra.Node.Network (
 import Hydra.Prelude hiding (fromList, replicate)
 
 import Cardano.Binary (decodeFull', serialize')
-import Control.Concurrent.Class.MonadSTM (retry)
 import Control.Lens ((^.), (^..))
 import Control.Tracer (Tracer)
 import Crypto.Random (getRandomBytes)
@@ -54,7 +53,7 @@ import Hydra.Network (NetworkComponent, NetworkConfiguration (..), ProtocolVersi
 import Hydra.Network.Authenticate (AuthLog, Authenticated, Signed (..), withAuthentication)
 import Hydra.Network.Etcd (EtcdLog, catchEtcdError, withEtcdNetworkSetup)
 import Hydra.Network.Message (Message)
-import Hydra.Network.Policy (PolicyFingerprint, PolicyLog, PolicyStore (..), withPolicyAgreement)
+import Hydra.Network.Policy (PolicyAgreement, PolicyLog, PolicyStore (..), runPolicyAgreement)
 import Hydra.Tx (IsTx, Party)
 import Network.GRPC.Client (Connection, rpc)
 import Network.GRPC.Client.StreamType.IO (nonStreaming)
@@ -69,22 +68,20 @@ withNetwork ::
   Tracer IO NetworkLog ->
   -- | The network configuration
   NetworkConfiguration ->
-  Maybe PolicyFingerprint ->
+  PolicyAgreement IO ->
   -- | Produces a `NetworkComponent` that can send `msg` and consumes `Authenticated` @msg@.
   NetworkComponent IO (Authenticated (Message tx)) (Message tx) ()
-withNetwork tracer conf fingerprint callback action = do
+withNetwork tracer conf agreement callback action = do
   session <- encodeBase16 <$> (getRandomBytes 32 :: IO ByteString)
   let setup conn runNetwork =
         withAsyncLabelled
           ( "network-and-policy"
-          , withPolicyAgreement
+          , runPolicyAgreement
               (contramap PolicyAgreement tracer)
               signingKey
-              otherParties
-              fingerprint
               session
+              agreement
               (policyStore conn)
-              (atomically retry)
           )
           (const runNetwork)
 
@@ -98,8 +95,8 @@ withNetwork tracer conf fingerprint callback action = do
  where
   NetworkConfiguration{signingKey, otherParties} = conf
 
--- | One declaration per party. Old values are harmless: startup requires a
--- signed acknowledgement of a fresh random session, not a saved fingerprint.
+-- | Store each participant's latest signed settings.
+-- A saved value counts only after that participant answers the current Init check.
 policyStore :: Connection -> PolicyStore IO
 policyStore conn =
   PolicyStore

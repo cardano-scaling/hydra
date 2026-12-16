@@ -44,7 +44,7 @@ import Hydra.Network (
 import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Etcd (EtcdLog (..), LastKnownRevisionException (..), batchValue, catchEtcdError, connParams, getClientPort, getLastKnownRevision, grpcServer, isTransientGrpcError, peerPortToClientPort, putLastKnownRevision, putMessage, queryInitialModRev, retryableEtcdError, withEtcdNetwork, withProcessInterrupt)
 import Hydra.Network.Message (Message (..))
-import Hydra.Network.Policy (PolicyLog (..), policyFingerprint)
+import Hydra.Network.Policy (PolicyLog (..), newPolicyAgreement, policyFingerprint)
 import Hydra.Node.Network (NetworkConfiguration (..))
 import Hydra.Node.Network qualified as NodeNetwork
 import Hydra.UserValidationRules (MintingOnL2Rule (..), UserValidationRules (..))
@@ -269,15 +269,17 @@ etcdSpec =
                 fingerprint = Just ownFingerprint
                 peerFingerprint = policyFingerprint . (\minting -> rules{l2MintingRule = minting}) <$> bobMinting
                 expectedPolicyLog = NodeNetwork.PolicyAgreement $ case peerFingerprint of
-                  Nothing -> PolicyAgreementPending ownFingerprint [bob] []
+                  Nothing -> PolicyAgreementPending (Just ownFingerprint) [] [(bob, Nothing)]
                   Just theirs
-                    | theirs == ownFingerprint -> PolicyAgreementReached ownFingerprint
-                    | otherwise -> PolicyAgreementPending ownFingerprint [] [(bob, theirs)]
+                    | theirs == ownFingerprint -> PolicyAgreementReached (Just ownFingerprint)
+                    | otherwise -> PolicyAgreementPending (Just ownFingerprint) [] [(bob, Just theirs)]
                 aliceTracer = tracer <> traceInTVar alicePolicyLogs "alice-policy"
                 announcement = ReqTx (SimpleTx 1 mempty mempty)
+            aliceAgreement <- newPolicyAgreement alice [bob] fingerprint
+            bobAgreement <- newPolicyAgreement bob [alice] peerFingerprint
             concurrentlyLabelled_
               ( "alice-policy-startup"
-              , NodeNetwork.withNetwork aliceTracer aliceConfig{otherParties = [bob]} fingerprint recordAlice $ \network -> do
+              , NodeNetwork.withNetwork aliceTracer aliceConfig{otherParties = [bob]} aliceAgreement recordAlice $ \network -> do
                   broadcast network announcement
                   receiveAlice `shouldReturn` Authenticated announcement alice
                   atomically $ do
@@ -286,7 +288,7 @@ etcdSpec =
                   atomically $ putTMVar bobReceived ()
               )
               ( "bob-policy-startup"
-              , NodeNetwork.withNetwork tracer bobConfig{otherParties = [alice]} peerFingerprint recordBob $ \_ -> do
+              , NodeNetwork.withNetwork tracer bobConfig{otherParties = [alice]} bobAgreement recordBob $ \_ -> do
                   receiveBob `shouldReturn` Authenticated announcement alice
                   atomically $ takeTMVar bobReceived
               )

@@ -9,7 +9,7 @@ import Test.Hydra.Prelude
 
 import Data.Time (UTCTime (..), fromGregorian)
 import Hydra.API.ClientInput (ClientInput (Init))
-import Hydra.API.ServerOutput (ApiMessage (..), ClientMessage (DepositRejectedByPolicy, RejectedInputBecauseUnsynced), Greetings (..), NetworkInfo (..), ServerOutput (..), TimedServerOutput (..))
+import Hydra.API.ServerOutput (ApiMessage (..), ClientMessage (DepositRejectedByPolicy, InitRejectedByPolicy, RejectedInputBecauseUnsynced), Greetings (..), NetworkInfo (..), ServerOutput (..), TimedServerOutput (..))
 import Hydra.Cardano.Api (Tx)
 import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Fixture (aliceSk)
@@ -23,6 +23,14 @@ import Test.QuickCheck (property)
 
 spec :: Spec
 spec = parallel $ do
+  it "renders Init policy rejection as a live error" $ do
+    let notification :: HydraEvent Tx
+        notification = Update $ ApiClientMessage $ InitRejectedByPolicy Nothing [deriveParty aliceSk] []
+        (changed, logs) = updateLog True now notification emptyLogState
+    changed `shouldBe` True
+    map message (logMessages logs) `shouldBe` ["Init rejected: policies have not agreed"]
+    map severity (logMessages logs) `shouldBe` [Error]
+
   it "suppresses historical status notifications" $
     forM_ replayNoise $ \output -> do
       let (changed, logs) = updateLog False now (event output) emptyLogState

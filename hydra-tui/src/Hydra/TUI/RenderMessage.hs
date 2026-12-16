@@ -413,6 +413,17 @@ renderClientMessage now msg raw = case msg of
       , "Wait for the node to catch up with the chain before retrying."
       ]
       raw
+  InitRejectedByPolicy{ourPolicy, missingParties, mismatchedPolicies} ->
+    mk
+      Error
+      now
+      "Init rejected: policies have not agreed"
+      [ fld "Our policy" (maybe "No policy" show ourPolicy)
+      , fld "Missing participants" (show missingParties)
+      , fld "Different policies" (show mismatchedPolicies)
+      , "Correct the policies, restart the affected nodes, and send Init again."
+      ]
+      raw
   SnapshotRequestRejectedByPolicy{headId, snapshotNumber, transactionId, depositTxId, policyViolation} ->
     mk
       Error
