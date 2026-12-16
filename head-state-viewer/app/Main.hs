@@ -227,10 +227,7 @@ main = do
               }
           mm =
             mkMultiModel
-              [ mkSpec alice aliceSk [bob, carol]
-              , mkSpec bob bobSk [alice, carol]
-              , mkSpec carol carolSk [alice, bob]
-              ]
+              (mkSpec alice aliceSk [bob, carol] :| [mkSpec bob bobSk [alice, carol], mkSpec carol carolSk [alice, bob]])
       runMultiServer port mm
     Serve{port, source, txKind = Simple, startAt, followFlag, logPath} -> do
       let initial = initNodeState (SimpleChainState (ChainSlot 0))
