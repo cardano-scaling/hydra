@@ -1042,3 +1042,6 @@ repeated-settlement-preserves-new-reservation _ _ = refl
 -- The API retains state owners across events. MachineSpec checks every prefix
 -- against reconstruction and CBOR recovery, including the phase projections
 -- above. Retention changes neither event order nor checkpoint restoration.
+
+-- Output representability is a ledger-specific premise. The Haskell parser
+-- traverses every output, retaining the elements only when every parse succeeds.

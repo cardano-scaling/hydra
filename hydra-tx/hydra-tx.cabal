@@ -54,6 +54,7 @@ library
     Hydra.Tx.Accumulator.Core
     Hydra.Tx.BlueprintTx
     Hydra.Tx.Close
+    Hydra.Tx.CommittedUTxO
     Hydra.Tx.Contest
     Hydra.Tx.ContestationPeriod
     Hydra.Tx.ContestationPeriod.Types
@@ -128,6 +129,7 @@ library testlib
   exposed-modules:
     Test.Hydra.Ledger.Cardano.Fixtures
     Test.Hydra.Ledger.Cardano.Fixtures.TH
+    Test.Hydra.Tx.Deposit
     Test.Hydra.Tx.Fixture
     Test.Hydra.Tx.Gen
     Test.Hydra.Tx.Mutation

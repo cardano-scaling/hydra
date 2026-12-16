@@ -34,7 +34,6 @@ import Hydra.Tx.Contract.Contest.Healthy (
  )
 import Hydra.Tx.Crypto (MultiSignature, toPlutusSignatures)
 import Hydra.Tx.DepositPeriod qualified as DP
-import Hydra.Tx.HeadId (mkHeadId)
 import Hydra.Tx.Init (mkHeadOutput)
 import Hydra.Tx.IsTx (hashUTxO)
 import Hydra.Tx.Snapshot (Snapshot (..), SnapshotVersion, commitOutputsHash)
@@ -116,7 +115,7 @@ healthyContestUsedTx =
     contestTx
       scriptRegistry
       healthyContesterVerificationKey
-      (mkHeadId testPolicyId)
+      testPolicyId
       healthyContestationPeriod
       healthyContestUsedOpenVersion
       healthyContestSnapshot

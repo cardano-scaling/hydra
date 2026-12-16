@@ -80,7 +80,7 @@ import Hydra.Tx (
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Close (PointInTime)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
-import Hydra.Tx.Deposit (DepositObservation (..), depositTx, observeDepositTx)
+import Hydra.Tx.Deposit (DepositObservation (..), observeDepositTx)
 import Hydra.Tx.Increment (IncrementObservation (..), observeIncrementTx)
 import Hydra.Tx.Observe (
   CloseObservation (..),
@@ -93,6 +93,7 @@ import Hydra.Tx.OnChainId (OnChainId)
 import Hydra.Tx.Recover (recoverTx)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
 import Test.Hydra.Ledger.Cardano.Fixtures (evaluateTx, evaluateTx', maxCpu, maxMem, slotLength, systemStart)
+import Test.Hydra.Tx.Deposit (depositTx)
 import Test.Hydra.Tx.Fixture (defaultPParams, testNetworkId)
 import Test.Hydra.Tx.Gen (
   genConfirmedSnapshot,
