@@ -5,6 +5,7 @@
 
 module Hydra.HeadLogic.Rules.Chain.Deposits where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 
 import Data.Map.Strict qualified as Map (
@@ -110,7 +111,7 @@ determineNextDepositStatus env pendingDeposits chainTime =
   RuleEnvironment{depositPeriod} = env
 
 depositActivationTime :: RuleEnvironment -> Deposit tx -> UTCTime
-depositActivationTime env deposit = addUTCTime (toNominalDiffTime env.depositActivation) deposit.created
+depositActivationTime env deposit = addUTCTime (ActivationDelay.toNominalDiffTime env.depositActivation) deposit.created
 
 -- | Either activate or expire deposits that meet those criteria.
 updateDepositStates ::

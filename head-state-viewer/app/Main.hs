@@ -12,6 +12,7 @@
 --   (sample databases produced by @--gen-db@).
 module Main where
 
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Prelude
 
 import System.FilePath (takeDirectory, takeFileName)
@@ -213,7 +214,7 @@ main = do
               , otherParties = others
               , contestationPeriod = cperiod
               , depositPeriod = DepositPeriod 20
-              , depositActivation = DepositPeriod 20
+              , depositActivation = ActivationDelay.seconds 20
               , unsyncedPeriod = defaultUnsyncedPeriodFor cperiod
               , participants = deriveOnChainId <$> [alice, bob, carol]
               , configuredPeers = ""
