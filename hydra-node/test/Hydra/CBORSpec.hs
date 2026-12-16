@@ -195,6 +195,13 @@ spec = parallel $ do
       decodeFull' (serialize' message) `shouldBe` Right message
       Aeson.eitherDecode (Aeson.encode message) `shouldBe` Right message
 
+    it "roundtrips deposit policy notifications through the API envelope" $ do
+      let headId = generateWith arbitrary 42
+          depositId = generateWith arbitrary 43
+          message = ApiClientMessage (DepositRejectedByPolicy headId 7 depositId (MaxUTxOCountExceeded 5 4)) :: ApiMessage Tx
+      decodeFull' (serialize' message) `shouldBe` Right message
+      Aeson.eitherDecode (Aeson.encode message) `shouldBe` Right message
+
     it "roundtrips policy notifications through the API envelope" $ do
       let headId = generateWith arbitrary 42
           transactionId = generateWith arbitrary 43
@@ -433,6 +440,10 @@ spec = parallel $ do
         ]
     goldenCBOR "PolicyAssetsViolation" "golden/PolicyAssetsViolation.cbor" $
       filter (\case PolicyAssetsViolation{} -> True; _ -> False) <$> genGoldenSamples @PolicyViolation
+    goldenCBOR "DepositRejectedByPolicy" "golden/DepositRejectedByPolicy.cbor" $ do
+      headId <- arbitrary
+      depositId <- arbitrary
+      pure [DepositRejectedByPolicy headId 7 depositId (MaxUTxOCountExceeded 5 4) :: ClientMessage Tx]
     goldenCBOR "TxPrunedByPolicy" "golden/TxPrunedByPolicy.cbor" $ do
       headId <- arbitrary
       transactionId <- arbitrary

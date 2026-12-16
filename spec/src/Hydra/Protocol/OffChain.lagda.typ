@@ -1167,6 +1167,10 @@ versionDiscipline-reachable inv base       = inv
 versionDiscipline-reachable inv (step r s) = versionDiscipline-step s (versionDiscipline-reachable inv r)
 ```
 
+#dparagraph[Deposit policy notifications.]
+When policy excludes a deposit from a candidate snapshot, the proposer emits `DepositRejectedByPolicy` with the Head, deposit transaction ID, proposed snapshot number and violation. It continues selection and leaves the deposit tracked and recoverable.
+Consecutive identical deposit rejection notifications are suppressed for the same proposed snapshot. A changed snapshot number or reason is reported again. This runtime notification cache is cleared on restart and discards deposits that are no longer pending; it does not affect protocol decisions.
+
 == Rollbacks and protocol changes <sec:rollbacks>
 #todo[Explain why rollbacks are no problem to increment/decrement]
 #todo[Write about contestation deadline vs. rollbacks]

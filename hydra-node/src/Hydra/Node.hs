@@ -20,6 +20,7 @@ import Control.Tracer.JSON (Tracer, traceWith)
 import Data.Conduit.List (chunksOf)
 import Data.EventSource (EventId, EventSink (..), EventSource (..), getEventId, putEventsToSinks)
 import Data.EventSource.Rotation (EventStore (..))
+import Data.Map.Strict qualified as Map
 import Data.Secret (mkSecret)
 import Data.Text (pack)
 import Hydra.API.ClientInput (ClientInput (..))
@@ -55,14 +56,14 @@ import Hydra.Node.Input
 import Hydra.Node.InputQueue (InputQueue (..), Queued (..), createInputQueue)
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParamMismatch (..), ParameterMismatch (..))
-import Hydra.Node.State (NodeState (..), initNodeState, requireFreshChainObservation)
+import Hydra.Node.State (Deposit (..), NodeState (..), TrackedDeposit (..), initNodeState, requireFreshChainObservation)
 import Hydra.Node.Stats (NodeStats, nodeStats)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
-import Hydra.Tx (HeadId, HeadParameters (..), Party (..), deriveParty)
+import Hydra.Tx (HeadId, HeadParameters (..), Party (..), SnapshotNumber, TxIdType, deriveParty)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
-import Hydra.UserValidationRules (PolicyContext, UserValidation)
+import Hydra.UserValidationRules (PolicyContext, PolicyViolation, UserValidation)
 
 -- * Environment Handling
 
@@ -612,20 +613,22 @@ waitDelay = 0.1
 
 -- | Monadic interface around 'Hydra.Logic.update'.
 processNextInput ::
-  IsChainState tx =>
+  (IsChainState tx, MonadSTM m) =>
   HydraNode tx m ->
   Input tx ->
   UTCTime ->
   STM m (Outcome tx)
-processNextInput HydraNode{nodeStateHandler, ledger, env, userValidation} e now =
-  modifyNodeState $ \s cached ->
+processNextInput HydraNode{nodeStateHandler, ledger, env, userValidation} e now = do
+  outcome <- modifyNodeState $ \s cached ->
     let context = HeadLogic.prepareLocalPolicyContext userValidation s cached
         config = (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = HeadLogic.withLocalPolicyContext userValidation context}
         outcome = HeadLogic.updateWithConfig config env now s e
         (next, nextContext) = HeadLogic.aggregateStateWithPolicy userValidation s context outcome
      in (outcome, next, nextContext)
+  current <- queryNodeState
+  filterDepositPolicyNotifications current outcome
  where
-  NodeStateHandler{modifyNodeState} = nodeStateHandler
+  NodeStateHandler{modifyNodeState, queryNodeState, filterDepositPolicyNotifications} = nodeStateHandler
 
 processStateChanges :: (MonadSTM m, MonadTime m) => HydraNode tx m -> [StateChanged tx] -> m ()
 processStateChanges node stateChanges = do
@@ -696,16 +699,54 @@ processEffects node tracer inputId effects = do
 
 -- ** Manage state
 
+type DepositPolicyNotifications tx = Map (HeadId, TxIdType tx) (SnapshotNumber, PolicyViolation)
+
+-- | Report a repeated deposit rejection once per snapshot and reason.
+-- Forget deposits that are no longer pending. This notification cache is not persisted.
+filterDepositPolicyEffects ::
+  IsChainState tx =>
+  NodeState tx ->
+  Outcome tx ->
+  DepositPolicyNotifications tx ->
+  (Outcome tx, DepositPolicyNotifications tx)
+filterDepositPolicyEffects node outcome previous = case outcome of
+  Continue{stateChanges, effects} ->
+    let (remembered, keptEffects) = mapAccumL keepNewEffect pendingNotifications effects
+     in (Continue stateChanges $ catMaybes keptEffects, remembered)
+  _ -> (outcome, pendingNotifications)
+ where
+  pendingNotifications = forgetCompletedDeposits previous
+
+  forgetCompletedDeposits = Map.filterWithKey (\deposit _ -> depositIsPending deposit)
+
+  depositIsPending (headId, depositId) = case Map.lookup depositId (deposits node) of
+    Just TrackedDeposit{deposit = Deposit{headId = depositHead}, consumedAt = Nothing} -> headId == depositHead
+    _ -> False
+
+  keepNewEffect remembered effect = case effect of
+    ClientEffect ServerOutput.DepositRejectedByPolicy{headId, rejectedDepositTxId, snapshotNumber, policyViolation} ->
+      keepNewRejection (headId, rejectedDepositTxId) (snapshotNumber, policyViolation) remembered effect
+    _ -> (remembered, Just effect)
+
+  keepNewRejection deposit reason remembered effect
+    | Map.lookup deposit remembered == Just reason = (remembered, Nothing)
+    | otherwise = (rememberRejection deposit reason remembered, Just effect)
+
+  rememberRejection deposit reason
+    | depositIsPending deposit = Map.insert deposit reason
+    | otherwise = id
+
 -- | Handle to access and modify the state in the Hydra Node.
 data NodeStateHandler tx m = NodeStateHandler
   { modifyNodeState :: forall a. (NodeState tx -> Maybe (PolicyContext tx) -> (a, NodeState tx, Maybe (PolicyContext tx))) -> STM m a
   , queryNodeState :: STM m (NodeState tx)
+  , filterDepositPolicyNotifications :: NodeState tx -> Outcome tx -> STM m (Outcome tx)
   , getNextEventId :: STM m EventId
   }
 
 -- | Initialize a new 'NodeStateHandler'.
 createNodeStateHandler ::
-  MonadLabelledSTM m =>
+  (MonadLabelledSTM m, IsChainState tx) =>
   -- | Last seen 'EventId'.
   Maybe EventId ->
   NodeState tx ->
@@ -713,12 +754,15 @@ createNodeStateHandler ::
 createNodeStateHandler lastSeenEventId initialState = do
   nextEventIdV <- newLabelledTVarIO "next-event-id" $ maybe 0 (+ 1) lastSeenEventId
   ns <- newLabelledTVarIO "node-state" (initialState, Nothing)
+  notifications <- newLabelledTVarIO "deposit-policy-notifications" mempty
   pure
     NodeStateHandler
       { modifyNodeState = \f -> stateTVar ns $ \(nodeState, context) ->
           let (result, next, nextContext) = f nodeState context
            in (result, (next, nextContext))
       , queryNodeState = fst <$> readTVar ns
+      , filterDepositPolicyNotifications = \node outcome ->
+          stateTVar notifications $ filterDepositPolicyEffects node outcome
       , getNextEventId = do
           eventId <- readTVar nextEventIdV
           writeTVar nextEventIdV $ eventId + 1

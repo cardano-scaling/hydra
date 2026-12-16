@@ -2012,3 +2012,23 @@ d_protocol'45'event'45'preserves'45'clock_982 ::
   T_ChainClock'7580'_962 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_protocol'45'event'45'preserves'45'clock_982 = erased
+-- Hydra.Protocol.OffChainReference.depositPolicyNoticeRef
+hsDepositPolicyNoticeRef ::
+  MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10 () Integer ->
+  Integer -> Bool -> Bool
+hsDepositPolicyNoticeRef = coe d_depositPolicyNoticeRef_984
+d_depositPolicyNoticeRef_984 ::
+  Maybe Integer -> Integer -> Bool -> Bool
+d_depositPolicyNoticeRef_984 v0 v1 v2
+  = case coe v0 of
+      MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 v3
+        -> coe
+             d_not_54
+             (coe d__'38''38'__34 (coe eqInt (coe v3) (coe v1)) (coe v2))
+      MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
+        -> coe MAlonzo.Code.Agda.Builtin.Bool.C_true_10
+      _ -> MAlonzo.RTE.mazUnreachableError
+-- Hydra.Protocol.OffChainReference.first-deposit-rejection-is-visible
+d_first'45'deposit'45'rejection'45'is'45'visible_996 ::
+  Integer -> Bool -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_first'45'deposit'45'rejection'45'is'45'visible_996 = erased

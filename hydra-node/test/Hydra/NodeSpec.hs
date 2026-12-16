@@ -20,6 +20,7 @@ import Hydra.API.ClientInput (ClientInput (..))
 import Hydra.API.Server (Server (..), mkTimedServerOutputFromStateEvent, updateSeenSnapshot)
 import Hydra.API.ServerOutput (ClientMessage (..), ServerOutput (..), TimedServerOutput (..))
 import Hydra.API.ServerOutput qualified as ServerOutput
+import Hydra.Agda.OffChainReference qualified as Agda
 import Hydra.Cardano.Api (SigningKey)
 import Hydra.Chain (Chain (..), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..))
 import Hydra.Chain.ChainState (ChainSlot (..), IsChainState (..))
@@ -46,18 +47,19 @@ import Hydra.Node (
   stepHydraNode,
   withNetworkOutbox,
  )
-import Hydra.Node qualified as Node (DraftHydraNode (userValidation), processNextInput)
+import Hydra.Node qualified as Node (DraftHydraNode (userValidation), filterDepositPolicyEffects, processNextInput)
 import Hydra.Node.Environment as Environment
 import Hydra.Node.HeadLogic qualified as Head
 import Hydra.Node.InputQueue (InputQueue (..), Queued (queuedItem))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParameterMismatch (..))
-import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits, syncedStatus)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits, syncedStatus, trackedFromPending)
 import Hydra.Node.Stats qualified as Stats
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultUnsyncedPeriod)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod (..))
 import Hydra.Tx.Crypto (HydraKey, sign)
+import Hydra.Tx.DepositPeriod (DepositPeriod (..))
 import Hydra.Tx.HeadId (HeadId (..))
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Party (Party, deriveParty)
@@ -108,6 +110,52 @@ spec = parallel $ do
           [Head.TxInvalid testHeadId mempty tx (PolicyValidationError violation)]
           []
       atomically (queryNodeState $ nodeStateHandler node) `shouldReturn` openNode
+
+    it "reports a rejected deposit once across repeated ticks and keeps it recoverable" $ do
+      draft <- hydrate nullTracer testEnvironment{depositActivation = DepositPeriod 0, depositPeriod = DepositPeriod 0} simpleLedger 0 (mockEventStore []) []
+      let violation = MaxUTxOCountExceeded 2 1
+          validation =
+            UserValidation
+              { validateTransaction = const $ Right ()
+              , validateDeposit = const $ Left violation
+              , utxoValidation = utxoValidationWith $ \_ _ -> Right ()
+              }
+          now = addUTCTime 1000 initialChainTime
+          deposit = Deposit testHeadId (utxoRefs [7]) initialChainTime (addUTCTime 3600 initialChainTime) Active
+          openNode = recordDeposit 0 7 deposit $ inOpenState [alice, bob, carol]
+      node <- notConnect draft{Node.userValidation = Just validation}
+      atomically $ modifyNodeState (nodeStateHandler node) $ \_ _ -> ((), openNode, Nothing)
+      firstAttempt <- atomically $ Node.processNextInput node (ChainInput $ Tick now 1) now
+      repeatedAttempt <- atomically $ Node.processNextInput node (ChainInput $ Tick now 2) now
+      firstAttempt `shouldBe` Head.Continue [TickObserved 1 now] [Head.ClientEffect $ DepositRejectedByPolicy testHeadId 1 7 violation]
+      repeatedAttempt `shouldBe` Head.Continue [TickObserved 2 now] []
+      retained <- atomically $ queryNodeState $ nodeStateHandler node
+      Map.lookup 7 (pendingDeposits retained) `shouldBe` Just deposit
+      let afterDeadline = addUTCTime 3601 initialChainTime
+      void $ atomically $ Node.processNextInput node (ChainInput $ Tick afterDeadline 3601) afterDeadline
+      recovered <- atomically $ Node.processNextInput node (ClientInput $ Recover 7) afterDeadline
+      recovered `hasEffectSatisfying` \case Head.OnChainEffect RecoverTx{} -> True; _ -> False
+
+  describe "deposit policy notifications" $ do
+    it "agrees with the reference for first, repeated and changed rejections" $
+      forM_ [(previous, current, sameReason) | previous <- [Nothing, Just 0, Just 1], current <- [0, 1], sameReason <- [False, True]] $ \(previous, current, sameReason) -> do
+        let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active}
+            reason = MaxUTxOCountExceeded 2 1
+            oldReason = if sameReason then reason else MaxUTxOCountExceeded 3 1
+            cache = maybe mempty (\number -> Map.singleton (testHeadId, 7) (fromInteger number, oldReason)) previous
+            notification = Head.ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId (fromInteger current) 7 reason
+            (outcome, _) = Node.filterDepositPolicyEffects withDeposit (Head.Continue [] [notification]) cache
+            expected = if Agda.depositPolicyNoticeRef previous current sameReason then [notification] else []
+        outcome `shouldBe` Head.Continue [] expected
+
+    it "forgets a deposit removed by recovery or rollback and reports it if observed again" $ do
+      let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active}
+          notification = Head.ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)
+          emitted = Head.Continue [] [notification]
+          (_, cached) = Node.filterDepositPolicyEffects withDeposit emitted mempty
+          (_, cleared) = Node.filterDepositPolicyEffects withDeposit{deposits = mempty} (Head.Continue [] []) cached
+      cleared `shouldBe` mempty
+      fst (Node.filterDepositPolicyEffects withDeposit emitted cleared) `shouldBe` emitted
 
   describe "live broadcast monitoring" $ do
     it "reports a change of stall cause even while continuously stalled" $ failAfter 8 $ do

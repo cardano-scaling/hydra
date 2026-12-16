@@ -425,6 +425,18 @@ renderClientMessage now msg raw = case msg of
       , fld "Policy violation" (show policyViolation)
       ]
       raw
+  DepositRejectedByPolicy{headId, snapshotNumber, rejectedDepositTxId, policyViolation} ->
+    mk
+      Error
+      now
+      "Deposit rejected by policy"
+      [ fld "Head ID" (prettyHeadId headId)
+      , fld "Snapshot" (show snapshotNumber)
+      , fld "Deposit transaction ID" (prettyTxId rejectedDepositTxId)
+      , fld "Policy violation" (show policyViolation)
+      , "The deposit remains pending and can be recovered after its deadline."
+      ]
+      raw
   TxPrunedByPolicy{headId, snapshotNumber, prunedTransactionId, policyViolation} ->
     mk
       Error

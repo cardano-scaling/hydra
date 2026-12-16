@@ -1066,3 +1066,16 @@ protocol-event-preserves-clock : ∀ previous →
 protocol-event-preserves-clock _ = refl
 
 {-# COMPILE GHC chainClockRef as hsChainClockRef #-}
+
+-- Deposit rejection is a client notification, not a change to deposit eligibility.
+-- For one tracked deposit, notify when there is no previous report or when the
+-- snapshot number or policy reason changes. Reason equality is supplied by the caller.
+depositPolicyNoticeRef : Maybe Nat → Nat → Bool → Bool
+depositPolicyNoticeRef nothing _ _ = true
+depositPolicyNoticeRef (just previous) current sameReason = not ((previous == current) && sameReason)
+
+first-deposit-rejection-is-visible : ∀ current sameReason →
+  depositPolicyNoticeRef nothing current sameReason ≡ true
+first-deposit-rejection-is-visible _ _ = refl
+
+{-# COMPILE GHC depositPolicyNoticeRef as hsDepositPolicyNoticeRef #-}

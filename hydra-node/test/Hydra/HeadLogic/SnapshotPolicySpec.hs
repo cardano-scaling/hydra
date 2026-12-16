@@ -12,13 +12,13 @@ import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Error (LogicError (RequireFailed), RequirementFailure (ReqSnPolicyViolation))
 import Hydra.HeadLogic.Input (Input (ClientInput, NetworkInput))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
-import Hydra.HeadLogic.Outcome (Effect (ClientEffect, NetworkEffect), Outcome (Continue, Error, Wait))
+import Hydra.HeadLogic.Outcome (Effect (ClientEffect, NetworkEffect), Outcome (Continue, Error, Wait), StateChanged (SnapshotRequestDecided))
 import Hydra.HeadLogic.Rules.Coordinated qualified as Staging
 import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Rules.Network.ReqSn qualified as ReqSn
 import Hydra.HeadLogic.Rules.SnapshotPolicy qualified as Policy
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
-import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId, requestTxs)
+import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), HeadState (Open), OpenState (..), SeenSnapshot (SeenSnapshot))
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated
 import Hydra.HeadLogic.Trace qualified as Trace
@@ -87,11 +87,15 @@ spec = describe "snapshot user policy" $ do
           split = SimpleTx 10 (utxoRef 1) (utxoRef 3 <> utxoRef 4)
           merge = SimpleTx 11 (utxoRef 3 <> utxoRef 4) (utxoRef 5)
           pending = Map.singleton 7 $ depositFixture $ utxoRef 6
-          request =
-            expectResult (config $ Just $ countPolicy 3) $
-              nextSnapshotRequest cardanoSnapshotLimits 0 previous (Seq.fromList [split, merge]) pending Nothing NoDecommit Nothing
-      fmap requestTxs request `shouldBe` Just [split, merge]
-      fmap requestDepositTxId request `shouldBe` Just Nothing
+          outcome = Interpreter.runProgram (config $ Just $ countPolicy 3) $ do
+            request <- nextSnapshotRequest cardanoSnapshotLimits 0 previous (Seq.fromList [split, merge]) pending Nothing NoDecommit Nothing
+            traverse_ Staging.broadcastSnapshot request
+      outcome
+        `shouldBe` Continue
+          []
+          [ ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 4 3)
+          , NetworkEffect $ ReqSn 0 1 [10, 11] Nothing Nothing
+          ]
 
     it "broadcasts dependent client transactions before their inputs arrive and accepts them after retry" $ do
       let run = runInput (countPolicy 1)
@@ -186,10 +190,28 @@ spec = describe "snapshot user policy" $ do
     it "skips a disallowed deposit and proposes the next allowed candidate" $ do
       let validation = allowAll{validateDeposit = \depositId -> if depositId == 7 then Left violation else Right ()}
           pending = Map.fromList [(7, depositFixture (utxoRef 3)), (8, depositFixture (utxoRef 4))]
-          request =
-            expectResult (config $ Just validation) $
-              nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty pending Nothing NoDecommit Nothing
-      (request >>= requestDepositTxId) `shouldBe` Just 8
+          outcome = Interpreter.runProgram (config $ Just validation) $ do
+            request <- nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty pending Nothing NoDecommit Nothing
+            traverse_ (Staging.sendSnapshot $ Coordinated.start open) request
+      outcome
+        `shouldBe` Continue
+          [SnapshotRequestDecided 1]
+          [ ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 violation
+          , NetworkEffect $ ReqSn 0 1 [] Nothing (Just 8)
+          ]
+
+    it "reports a deposit rejected by the candidate UTxO policy" $ do
+      let pending = Map.singleton 7 $ depositFixture $ utxoRef 3
+          outcome =
+            Interpreter.runProgram (config $ Just $ countPolicy 1) $
+              void $
+                nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty pending Nothing NoDecommit Nothing
+      outcome `shouldBe` Continue [] [ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)]
+      let smallerHead = Scenario.initialSnapshot{utxo = mempty}
+          retried =
+            expectResult (config $ Just $ countPolicy 1) $
+              nextSnapshotRequest cardanoSnapshotLimits 0 smallerHead mempty pending Nothing NoDecommit Nothing
+      (retried >>= requestDepositTxId) `shouldBe` Just 7
 
     it "carries an authorised deposit even when new deposit admission is disabled" $ do
       let deposited = utxoRef 3

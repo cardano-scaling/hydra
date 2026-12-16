@@ -55,6 +55,7 @@ import Hydra.Tx.Crypto (MultiSignature)
 import Hydra.Tx.IsTx (txId, utxoFromTx)
 import Hydra.Tx.Party (Party)
 import Hydra.Tx.Snapshot (Snapshot (Snapshot, utxo, utxoToCommit))
+import Hydra.UserValidation (PolicyViolation (MaxUTxOCountExceeded))
 import Network.Simple.WSS qualified as WSS
 import Network.Socket (Socket, close)
 import Network.TLS (ClientHooks (onServerCertificate), ClientParams (clientHooks), defaultParamsClient)
@@ -552,14 +553,18 @@ spec =
       -- rejected command would silently never reach it.
       it "never filters client messages" $
         showLogsOnFailure "ServerSpec" $ \tracer -> failAfter 20 $ do
-          let message :: ClientMessage SimpleTx
-              message = RejectedInputBecauseUnsynced{clientInput = Init, drift = 1}
+          let messages :: [ClientMessage SimpleTx]
+              messages =
+                [ RejectedInputBecauseUnsynced{clientInput = Init, drift = 1}
+                , DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)
+                ]
           withFreeServerSocket $ \sock port ->
             withTestAPIServerWithFilter sock port alice (mockSource []) rejectEverything tracer $ \(_, server) ->
               withClient port "/?address=addr_test1vp" $ \con -> do
                 waitMatch 20 con $ guard . matchGreetings
-                sendMessage server message
-                waitMatch 20 con $ guard . (== toJSON message)
+                forM_ messages $ \message -> do
+                  sendMessage server message
+                  waitMatch 20 con $ guard . (== toJSON message)
 
     describe "connection query string" $ do
       let configFor = mkServerOutputConfig . queryParamsOf

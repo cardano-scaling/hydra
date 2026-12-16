@@ -87,6 +87,7 @@ channels:
           - $ref: "api.yaml#/components/messages/RejectRecoverBeforeDeadline"
           - $ref: "api.yaml#/components/messages/SnapshotRequestRejectedByPolicy"
           - $ref: "api.yaml#/components/messages/TxPrunedByPolicy"
+          - $ref: "api.yaml#/components/messages/DepositRejectedByPolicy"
           - $ref: "api.yaml#/components/messages/PostTxOnChainFailed"
           - $ref: "api.yaml#/components/messages/PeerConnected"
           - $ref: "api.yaml#/components/messages/PeerDisconnected"
@@ -769,6 +770,13 @@ components:
       payload:
         $ref: "api.yaml#/components/schemas/RejectedInputBecauseBroadcastStalled"
 
+    DepositRejectedByPolicy:
+      title: DepositRejectedByPolicy
+      description: |
+        The snapshot proposer skips a deposit because its policy rejects the deposit ID or candidate UTxO. The deposit remains pending and recoverable, and may become eligible as the Head UTxO changes. Consecutive identical rejections for the same deposit and proposed snapshot number produce one notification per running node.
+      payload:
+        $ref: "api.yaml#/components/schemas/DepositRejectedByPolicy"
+
     TxPrunedByPolicy:
       title: TxPrunedByPolicy
       description: |
@@ -1015,6 +1023,7 @@ components:
         - $ref: "api.yaml#/components/schemas/RejectRecoverBeforeDeadline"
         - $ref: "api.yaml#/components/schemas/SnapshotRequestRejectedByPolicy"
         - $ref: "api.yaml#/components/schemas/TxPrunedByPolicy"
+        - $ref: "api.yaml#/components/schemas/DepositRejectedByPolicy"
 
     Greetings:
       type: object
@@ -1674,6 +1683,22 @@ components:
         transactionId:
           $ref: "api.yaml#/components/schemas/TxId"
         depositTxId:
+          $ref: "api.yaml#/components/schemas/TxId"
+        policyViolation:
+          $ref: "api.yaml#/components/schemas/PolicyViolation"
+
+    DepositRejectedByPolicy:
+      type: object
+      additionalProperties: false
+      required: [tag, headId, snapshotNumber, rejectedDepositTxId, policyViolation]
+      properties:
+        tag:
+          enum: [DepositRejectedByPolicy]
+        headId:
+          $ref: "api.yaml#/components/schemas/HeadId"
+        snapshotNumber:
+          $ref: "api.yaml#/components/schemas/SnapshotNumber"
+        rejectedDepositTxId:
           $ref: "api.yaml#/components/schemas/TxId"
         policyViolation:
           $ref: "api.yaml#/components/schemas/PolicyViolation"

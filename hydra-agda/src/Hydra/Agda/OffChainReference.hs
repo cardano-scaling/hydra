@@ -11,6 +11,7 @@
 module Hydra.Agda.OffChainReference (
   HsChainClock (..),
   chainClockRef,
+  depositPolicyNoticeRef,
   effectiveDepositStatusRef,
   accumulatorCapacityRef,
   snapshotCapacityRef,
@@ -380,3 +381,7 @@ effectiveDepositStatusRef = M.hsEffectiveDepositStatusRef
 -- | Replace a complete observed slot/time pair, or retain the previous pair.
 chainClockRef :: HsChainClock -> Maybe HsChainClock -> HsChainClock
 chainClockRef = M.hsChainClockRef
+
+-- | Report a deposit rejection when its snapshot or reason differs from the last report.
+depositPolicyNoticeRef :: Maybe Integer -> Integer -> Bool -> Bool
+depositPolicyNoticeRef = M.hsDepositPolicyNoticeRef

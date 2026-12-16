@@ -75,6 +75,14 @@ data ClientMessage tx
       , prunedTransactionId :: TxIdType tx
       , policyViolation :: PolicyViolation
       }
+  | -- | Policy prevents this deposit from joining the proposed snapshot.
+    -- The deposit remains pending and can become eligible later or be recovered.
+    DepositRejectedByPolicy
+      { headId :: HeadId
+      , snapshotNumber :: SnapshotNumber
+      , rejectedDepositTxId :: TxIdType tx
+      , policyViolation :: PolicyViolation
+      }
   | RejectRecoverBeforeDeadline {recoverTxId :: TxIdType tx, depositDeadline :: UTCTime}
   deriving stock (Eq, Show, Generic)
 
@@ -108,5 +116,6 @@ decodeClientMessageBody = \case
   "SideLoadSnapshotRejected" -> SideLoadSnapshotRejected <$> fromCBOR <*> fromCBOR
   "SnapshotRequestRejectedByPolicy" -> SnapshotRequestRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
   "TxPrunedByPolicy" -> TxPrunedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "DepositRejectedByPolicy" -> DepositRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
   "RejectRecoverBeforeDeadline" -> RejectRecoverBeforeDeadline <$> fromCBOR <*> fromCBOR
   tag -> fail $ show tag <> " is not a proper CBOR-encoded ClientMessage"

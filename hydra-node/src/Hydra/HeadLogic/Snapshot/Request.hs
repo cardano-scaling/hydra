@@ -390,13 +390,24 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
   selectDepositRequest ((depositId, deposited) : rest) = do
     admitted <- DepositAdmission.validate limits depositId requestedUTxO deposited
     case admitted of
-      Left _ -> selectDepositRequest rest
+      Left (DepositAdmission.PolicyRejected violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
+      Left DepositAdmission.CapacityExceeded{} -> selectDepositRequest rest
       Right (ValidatedDeposit checkedId checkedOutputs) -> do
         let request = makeRequest (fst ordinaryRequest) Nothing (Just (checkedId, checkedOutputs))
         result <- Policy.validate request
         case result of
-          Left _ -> selectDepositRequest rest
+          Left (Policy.Failure _ violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
           Right _ -> pure $ Just (request, True)
+
+  reportRejectedDeposit depositId violation =
+    emit $
+      ClientEffect $
+        ServerOutput.DepositRejectedByPolicy
+          { headId = previous.headId
+          , snapshotNumber = previous.number + 1
+          , rejectedDepositTxId = depositId
+          , policyViolation = violation
+          }
   utxo = settledUTxO version previous
   candidates = toList (Seq.take maxTxsPerSnapshot localTxs)
   hasPending = not (null candidates)

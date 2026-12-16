@@ -71,6 +71,12 @@ spec = do
           observed = Agda.ChainClock 95 995
       Agda.chainClockRef previous Nothing `shouldBe` previous
       Agda.chainClockRef previous (Just observed) `shouldBe` observed
+  describe "depositPolicyNoticeRef" $ do
+    it "reports first and changed rejections but suppresses an unchanged retry" $ do
+      Agda.depositPolicyNoticeRef Nothing 1 True `shouldBe` True
+      Agda.depositPolicyNoticeRef (Just 1) 1 True `shouldBe` False
+      Agda.depositPolicyNoticeRef (Just 1) 2 True `shouldBe` True
+      Agda.depositPolicyNoticeRef (Just 1) 1 False `shouldBe` True
   describe "incremental workflow outcomes" $ do
     it "gives a selected commit priority over a pending decommit and ledger failure" $ do
       reqDecOutcomeRef True True False False 1 False 2 1 0 `shouldBe` ReqDecWaitCommit

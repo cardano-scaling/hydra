@@ -90,6 +90,14 @@ already authorised by a confirmed snapshot continues through settlement even whe
 new deposit admission is restricted. If the leader rejects a proposed snapshot,
 it emits `SnapshotRequestRejectedByPolicy` with the policy violation.
 
+When snapshot selection skips a deposit because of policy, the proposing node
+emits `DepositRejectedByPolicy` through the live API and records it in its log.
+The message includes `headId`, `rejectedDepositTxId`, `snapshotNumber` and the structured
+`policyViolation`. The deposit remains pending and recoverable; a changing Head
+UTxO can make it eligible later. Consecutive attempts with the same deposit, snapshot
+number and reason produce one notification per running node. A new reason or
+snapshot number is reported again. Notifications are not replayed after restart.
+
 A new deposit must also satisfy policy at every intermediate transaction state.
 If it does not, the node tries another deposit or proposes the ordinary
 transactions without a deposit. After accepting a snapshot, the node removes
