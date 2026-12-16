@@ -19,7 +19,7 @@ import Hydra.Cardano.Api (
 import Hydra.Chain (maximumNumberOfParties)
 import Hydra.Network (Host (Host))
 import Hydra.NetworkVersions (hydraNodeVersion, parseNetworkTxIds, publishedScriptsNetworks)
-import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
+import Hydra.Node.RunConfig (parseRunConfig)
 import Hydra.Options (
   BlockfrostOptions (..),
   CardanoChainConfig (..),
@@ -43,8 +43,8 @@ import Hydra.Options (
   parseHydraCommandFromArgs,
   renderFailure,
   toArgs,
-  validateRunOptions,
  )
+import Hydra.Tx.ContestationPeriod (ContestationPeriod (UnsafeContestationPeriod))
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.Hydra.Options ()
 import Test.QuickCheck (Property, chooseEnum, counterexample, forAll, property, vectorOf, (===))
@@ -71,29 +71,30 @@ spec = parallel $
             Left err -> error err
             Right txIds -> txIds
         testTxId = fromString (replicate 64 '0') :: TxId
+        runnableOptions = defaultRunOptions{chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId]}}
 
-    it ("validateRunOptions: using more than " <> show maximumNumberOfParties <> " parties should error out") $ do
+    it ("parseRunConfig: using more than " <> show maximumNumberOfParties <> " parties should error out") $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (+ 2) (+ 1)
           chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], cardanoVerificationKeys = cardanoKeys}
-      validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
+      parseRunConfig (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left MaximumNumberOfPartiesExceeded
-    it "validateRunOptions: loaded cardano keys needs to match with the hydra keys length" $ do
+    it "parseRunConfig: loaded cardano keys needs to match with the hydra keys length" $ do
       let (cardanoKeys, hydraKeys) = genCardanoAndHydraKeys (subtract 2) (subtract 1)
           chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], cardanoVerificationKeys = cardanoKeys}
-      validateRunOptions (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
+      parseRunConfig (defaultRunOptions{hydraVerificationKeys = hydraKeys, chainConfig = chainCfg})
         `shouldBe` Left CardanoAndHydraKeysMismatch
 
-    it "validateRunOptions: missing hydra scripts transaction ids should error out" $ do
+    it "parseRunConfig: missing hydra scripts transaction ids should error out" $ do
       let chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = []}
-      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+      parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
         `shouldBe` Left MissingHydraScriptsTxId
 
-    it "validateRunOptions: accepts custom hydra scripts transaction ids" $ do
+    it "parseRunConfig: accepts custom hydra scripts transaction ids" $ do
       let chainCfg = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId]}
-      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
-        `shouldBe` Right ()
+      parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
+        `shouldSatisfy` isRight
 
-    it "validateRunOptions: accepts published scripts on their matching network" $
+    it "parseRunConfig: accepts published scripts on their matching network" $
       forM_ publishedScriptsNetworks $ \(network, networkId) -> do
         let chainCfg =
               Cardano
@@ -101,38 +102,38 @@ spec = parallel $
                   { hydraScriptsTxId = networkTxIds network
                   , chainBackendOptions = Direct defaultDirectOptions{networkId = networkId}
                   }
-        validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
-          `shouldBe` Right ()
+        parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
+          `shouldSatisfy` isRight
 
-    it "validateRunOptions: rejects published scripts on a different network" $
+    it "parseRunConfig: rejects published scripts on a different network" $
       forM_ publishedScriptsNetworks $ \(network, matchingNetworkId) -> do
         let networkId = case matchingNetworkId of
               Mainnet -> Testnet (NetworkMagic 1)
-              _ -> Mainnet
+              Testnet{} -> Mainnet
             chainCfg =
               Cardano
                 defaultCardanoChainConfig
                   { hydraScriptsTxId = networkTxIds network
                   , chainBackendOptions = Direct defaultDirectOptions{networkId = networkId}
                   }
-        validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+        parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
           `shouldBe` Left NetworkMismatch
 
-    it "validateRunOptions: rejects reversed published scripts on a different network" $
+    it "parseRunConfig: rejects reversed published scripts on a different network" $
       forM_ publishedScriptsNetworks $ \(network, matchingNetworkId) -> do
         let networkId = case matchingNetworkId of
               Mainnet -> Testnet (NetworkMagic 1)
-              _ -> Mainnet
+              Testnet{} -> Mainnet
             chainCfg =
               Cardano
                 defaultCardanoChainConfig
                   { hydraScriptsTxId = reverse (networkTxIds network)
                   , chainBackendOptions = Direct defaultDirectOptions{networkId = networkId}
                   }
-        validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
+        parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
           `shouldBe` Left NetworkMismatch
 
-    it "validateRunOptions: keeps offline mode independent of hydra scripts" $ do
+    it "parseRunConfig: keeps offline mode independent of hydra scripts" $ do
       let chainCfg =
             Offline
               OfflineChainConfig
@@ -140,8 +141,26 @@ spec = parallel $
                 , initialUTxOFile = "utxo.json"
                 , ledgerGenesisFile = Nothing
                 }
-      validateRunOptions (defaultRunOptions{chainConfig = chainCfg})
-        `shouldBe` Right ()
+      parseRunConfig (defaultRunOptions{chainConfig = chainCfg})
+        `shouldSatisfy` isRight
+
+    describe "operational configuration admission" $ do
+      it "requires both TLS credential paths" $ do
+        parseRunConfig runnableOptions{tlsCertPath = Just "cert.pem"} `shouldBe` Left InvalidTLSCredentials
+        parseRunConfig runnableOptions{tlsKeyPath = Just "key.pem"} `shouldBe` Left InvalidTLSCredentials
+        parseRunConfig runnableOptions{tlsCertPath = Just "cert.pem", tlsKeyPath = Just "key.pem"} `shouldSatisfy` isRight
+      it "rejects repeated peer key files without changing their pairing" $ do
+        let cfg = defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], cardanoVerificationKeys = ["a.cardano", "b.cardano"]}
+        parseRunConfig runnableOptions{hydraVerificationKeys = ["a.hydra", "a.hydra"], chainConfig = Cardano cfg} `shouldBe` Left DuplicatePeerKeys
+      it "rejects a decoded zero operational contestation period" $
+        parseRunConfig runnableOptions{chainConfig = Cardano defaultCardanoChainConfig{hydraScriptsTxId = [testTxId], contestationPeriod = UnsafeContestationPeriod 0}} `shouldSatisfy` isLeft
+      it "rejects negative API timeouts" $
+        parseRunConfig runnableOptions{apiTransactionTimeout = -1} `shouldSatisfy` isLeft
+      it "preserves zero as an immediate API timeout" $
+        parseRunConfig runnableOptions{apiTransactionTimeout = 0} `shouldSatisfy` isRight
+      it "renders and parses the genesis starting point" $ do
+        let options = runnableOptions{chainConfig = Cardano defaultCardanoChainConfig{startChainFrom = Just ChainPointAtGenesis}}
+        toArgs options `shouldParse` Run options
 
     it "parses with default values" $
       [] `shouldParse` Run defaultRunOptions
@@ -311,7 +330,7 @@ spec = parallel $
                     Cardano
                       defaultCardanoChainConfig
                         { contestationPeriod = cp
-                        , unsyncedPeriod = defaultUnsyncedPeriodFor cp
+                        , unsyncedPeriod = Nothing
                         }
                 }
       shouldNotParse ["--contestation-period", "3"]
@@ -475,7 +494,7 @@ spec = parallel $
       -- The URL may still come from a config file, so parsing accepts it and
       -- validation of the merged options rejects it.
       case parseHydraCommandFromArgs ["--blockfrost", "blockfrost-project.txt"] of
-        Success (Run opts) -> validateRunOptions opts `shouldBe` Left BlockfrostUrlMissing
+        Success (Run opts) -> parseRunConfig opts `shouldBe` Left BlockfrostUrlMissing
         other -> failure $ "Unexpected parse result " <> show other
       shouldNotParse ["--blockfrost", "blockfrost-project.txt", "--blockfrost-url", ""]
 

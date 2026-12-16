@@ -7,26 +7,26 @@ import Hydra.Prelude
 import Test.Hydra.Prelude hiding (HydraTestnet (..))
 
 import Control.Tracer.JSON (Verbosity (..))
-import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..))
+import Hydra.Cardano.Api (NetworkId (..), NetworkMagic (..), serialiseToRawBytesHexText)
 import Hydra.Config (isSelfAddress, loadConfig, resolvePaths)
 import Hydra.Network (Host (..))
+import Hydra.Node.RunConfig (TLSCredentials (..), parseRunConfig, peerKeyFiles, tlsCredentials)
 import Hydra.Options (
   BlockfrostOptions (..),
   CardanoChainConfig (..),
   ChainBackendOptions (..),
   ChainConfig (..),
-  Command (..),
   DirectOptions (..),
   InvalidOptions (..),
   LedgerConfig (..),
   OfflineChainConfig (..),
+  ParserResult (..),
   RunOptions (..),
+  applyRunOptionsOverrides,
   defaultCardanoChainConfig,
   defaultDirectOptions,
   defaultRunOptions,
-  mergeRunOptions,
-  parseHydraCommandFromArgsWith,
-  validateRunOptions,
+  parseRunOptionsOverrides,
  )
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hClose, hPutStr)
@@ -352,24 +352,72 @@ spec = do
       isSelfAddress (h "0.0.0.0" 5001) (Just (h "node.example.com" 5001)) (h "127.0.0.1" 5001)
         `shouldBe` False
 
-  describe "RunOptions Semigroup (config file <> CLI overrides)" $ do
+  describe "configuration overrides" $ do
+    it "keeps offline files when overriding only the head seed" $ do
+      let yaml =
+            "chain:\n  mode: offline\n  offline-head-seed: \""
+              <> replicate 64 '0'
+              <> "\"\n  initial-utxo: initial.json\n  ledger-genesis: genesis.json\n"
+          replacementSeed = replicate 64 '1'
+      withYaml yaml $ \path dir -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--offline-head-seed", replacementSeed]
+        case chainConfig merged of
+          Offline cfg -> do
+            toString (serialiseToRawBytesHexText cfg.offlineHeadSeed) `shouldBe` replacementSeed
+            cfg.initialUTxOFile `shouldBe` dir </> "initial.json"
+            cfg.ledgerGenesisFile `shouldBe` Just (dir </> "genesis.json")
+          Cardano{} -> failure "expected offline configuration"
+
+    it "combines TLS credentials across YAML and CLI after resolving paths" $
+      withYaml "tls-cert: server.pem\n" $ \path dir -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--tls-key", "cli-key.pem", "--hydra-scripts-tx-id", replicate 64 '0']
+        config <- either (fail . show) pure $ parseRunConfig merged
+        tlsCredentials config `shouldBe` Just (TLSCredentials (dir </> "server.pem") "cli-key.pem")
+
+    it "retains signing peer pairs when CLI keys append to YAML keys" $
+      withYaml "peers:\n  - address: peer1:5001\n    hydra-verification-key: h1.vk\n    cardano-verification-key: c1.vk\n" $ \path dir -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--hydra-verification-key", "h2.vk", "--cardano-verification-key", "c2.vk", "--hydra-scripts-tx-id", replicate 64 '0']
+        config <- either (fail . show) pure $ parseRunConfig merged
+        peerKeyFiles config `shouldBe` [(dir </> "h1.vk", dir </> "c1.vk"), ("h2.vk", "c2.vk")]
+
+    it "rejects mixed chain and backend flags"
+      $ forM_
+        [ ["--offline-head-seed", "0001", "--contestation-period", "200s"]
+        , ["--blockfrost", "project.txt", "--node-socket", "node.socket"]
+        , ["--blockfrost-url", "https://example.org", "--node-socket", "node.socket"]
+        , ["--blockfrost-url", "https://example.org", "--mainnet"]
+        ]
+      $ \args -> case parseRunOptionsOverrides args of
+        Success patch -> applyRunOptionsOverrides defaultRunOptions patch `shouldSatisfy` isLeft
+        Failure{} -> pure ()
+        CompletionInvoked{} -> expectationFailure "Unexpected shell completion while parsing chain flags"
+
     it "CLI flag overrides YAML value" $ do
       withYaml "node-id: from-yaml\n" $ \path _dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--node-id", "from-cli"]
-        nodeId (base <> cli) `shouldBe` "from-cli"
+        merged <- overrideOptions base ["--node-id", "from-cli"]
+        nodeId merged `shouldBe` "from-cli"
 
     it "YAML value wins when CLI leaves field at default" $ do
       withYaml "node-id: from-yaml\n" $ \path _dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions []
-        nodeId (base <> cli) `shouldBe` "from-yaml"
+        merged <- overrideOptions base []
+        nodeId merged `shouldBe` "from-yaml"
 
     it "CLI monitoring-host overrides YAML value" $ do
       withYaml "monitoring-host: \"0.0.0.0\"\n" $ \path _dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--monitoring-host", "127.0.0.2"]
-        (show (monitoringHost (base <> cli)) :: String) `shouldBe` "127.0.0.2"
+        merged <- overrideOptions base ["--monitoring-host", "127.0.0.2"]
+        (show (monitoringHost merged) :: String) `shouldBe` "127.0.0.2"
+
+    it "an explicit default monitoring-host overrides YAML" $
+      withYaml "monitoring-host: \"0.0.0.0\"\n" $ \path _dir -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--monitoring-host", "127.0.0.1"]
+        monitoringHost merged `shouldBe` defaultRunOptions.monitoringHost
 
     it "CLI hydra-scripts-tx-id merges into YAML chain config" $ do
       let yaml =
@@ -379,8 +427,7 @@ spec = do
       withYaml yaml $ \path dir -> do
         base <- loadConfig path
         let txId = replicate 64 '0'
-        cli <- parseRunOptions ["--hydra-scripts-tx-id", txId]
-        let merged = base <> cli
+        merged <- overrideOptions base ["--hydra-scripts-tx-id", txId]
         case chainConfig merged of
           Cardano cfg -> do
             cardanoSigningKey cfg `shouldBe` dir </> "yaml.sk"
@@ -408,7 +455,7 @@ spec = do
     it "loads a blockfrost backend without base-url, which validation rejects" $
       withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n" $ \path _dir -> do
         cfg <- loadConfig path
-        validateRunOptions cfg `shouldBe` Left BlockfrostUrlMissing
+        parseRunConfig cfg `shouldBe` Left BlockfrostUrlMissing
 
     it "rejects an empty base-url" $
       withYaml "chain:\n  mode: cardano\n  cardano-signing-key: cardano.sk\n  backend:\n    mode: blockfrost\n    base-url: \"\"\n" $ \path _dir ->
@@ -434,8 +481,8 @@ spec = do
     it "preserves the YAML base URL when overriding only the project path" $
       withYaml yaml $ \path _dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--blockfrost", "replacement-key.txt"]
-        case chainConfig (base <> cli) of
+        merged <- overrideOptions base ["--blockfrost", "replacement-key.txt"]
+        case chainConfig merged of
           Cardano cfg ->
             cfg.chainBackendOptions
               `shouldBe` Blockfrost BlockfrostOptions{projectPath = "replacement-key.txt", baseUrl = "https://example.org"}
@@ -444,8 +491,8 @@ spec = do
     it "preserves the YAML project path when overriding only the base URL" $
       withYaml yaml $ \path dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org"]
-        case chainConfig (base <> cli) of
+        merged <- overrideOptions base ["--blockfrost-url", "https://new.example.org"]
+        case chainConfig merged of
           Cardano cfg ->
             cfg.chainBackendOptions
               `shouldBe` Blockfrost BlockfrostOptions{projectPath = dir </> "key.txt", baseUrl = "https://new.example.org"}
@@ -454,9 +501,8 @@ spec = do
     it "takes the base URL from the CLI when the YAML has none" $
       withYaml yamlWithoutUrl $ \path dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--blockfrost-url", "https://new.example.org", "--hydra-scripts-tx-id", replicate 64 '0']
-        let merged = base <> cli
-        validateRunOptions merged `shouldBe` Right ()
+        merged <- overrideOptions base ["--blockfrost-url", "https://new.example.org", "--hydra-scripts-tx-id", replicate 64 '0']
+        parseRunConfig merged `shouldSatisfy` isRight
         case chainConfig merged of
           Cardano cfg ->
             cfg.chainBackendOptions
@@ -466,7 +512,7 @@ spec = do
     it "keeps the YAML backend when the CLI has no backend flags" $
       withYaml yaml $ \path dir -> do
         base <- loadConfig path
-        merged <- mergeArgs base ["--node-id", "from-cli"]
+        merged <- overrideOptions base ["--node-id", "from-cli"]
         case chainConfig merged of
           Cardano cfg ->
             cfg.chainBackendOptions
@@ -481,7 +527,7 @@ spec = do
         it ("takes explicit direct flags equal to the defaults over the YAML backend: " <> show args) $
           withYaml yaml $ \path _dir -> do
             base <- loadConfig path
-            merged <- mergeArgs base args
+            merged <- overrideOptions base args
             case chainConfig merged of
               Cardano cfg ->
                 cfg.chainBackendOptions `shouldBe` Direct defaultDirectOptions
@@ -490,10 +536,32 @@ spec = do
     it "rejects the merged options when neither sets a base URL" $
       withYaml yamlWithoutUrl $ \path _dir -> do
         base <- loadConfig path
-        cli <- parseRunOptions ["--blockfrost", "replacement-key.txt"]
-        validateRunOptions (base <> cli) `shouldBe` Left BlockfrostUrlMissing
+        merged <- overrideOptions base ["--blockfrost", "replacement-key.txt"]
+        parseRunConfig merged `shouldBe` Left BlockfrostUrlMissing
 
-  describe "configuration bounds" $
+  describe "explicit configuration values" $ do
+    it "lets an explicit CLI default override YAML" $
+      withYaml "api-port: 4999\n" $ \path _ -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--api-port", "4001"]
+        merged.apiPort `shouldBe` 4001
+
+    it "retains an explicitly configured derived unsynced period" $
+      withYaml "chain:\n  contestation-period: 100\n  unsynced-period: 50\n" $ \path _ -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--contestation-period", "200s"]
+        case merged.chainConfig of
+          Cardano cfg -> cfg.unsyncedPeriod `shouldBe` Just 50
+          Offline{} -> failure "expected Cardano config"
+
+    it "keeps an absent unsynced period available for derivation after merging" $
+      withYaml "chain:\n  contestation-period: 100\n" $ \path _ -> do
+        base <- loadConfig path
+        merged <- overrideOptions base ["--contestation-period", "200s"]
+        case merged.chainConfig of
+          Cardano cfg -> cfg.unsyncedPeriod `shouldBe` Nothing
+          Offline{} -> failure "expected Cardano config"
+
     forM_ ["api-port: -1", "api-port: 65536", "monitoring-port: 65536", "persistence-rotate-after: 0"] $ \config ->
       it ("rejects " <> config) $
         withYaml (config <> "\n") $
@@ -501,15 +569,14 @@ spec = do
 
   describe "demo configs (demo/configs/*.yaml)" $ do
     -- Guard against the committed demo configs drifting away from the
-    -- validation rules enforced by loadConfig + validateRunOptions.
+    -- validation rules enforced by loadConfig + parseRunConfig.
     forM_ ["alice.yaml", "bob.yaml", "carol.yaml", "alice-mirror.yaml"] $ \name ->
       it ("loads and validates " <> name) $ do
         opts <- loadConfig ("../demo/configs/" <> name)
         -- The demo scripts are published when the devnet is seeded, so the
         -- static YAML files are completed by this CLI flag at runtime.
-        cli <- parseRunOptions ["--hydra-scripts-tx-id", replicate 64 '0']
-        let merged = opts <> cli
-        validateRunOptions merged `shouldBe` Right ()
+        merged <- overrideOptions opts ["--hydra-scripts-tx-id", replicate 64 '0']
+        parseRunConfig merged `shouldSatisfy` isRight
         -- Self entry (if any) is filtered out, leaving exactly 3 peers:
         -- the two other signers plus (depending on which config) either
         -- the mirror or the primary alice.
@@ -521,19 +588,6 @@ spec = do
             length (cardanoVerificationKeys cfg) `shouldBe` 2
           other -> expectationFailure $ "Expected Cardano chain, got: " <> show other
 
--- | Parse args as 'RunOptions', or fail the test.
-parseRunOptions :: [String] -> IO RunOptions
-parseRunOptions args = do
-  cmd <- parseHydraCommandFromArgsWith args
-  case cmd of
-    Run opts -> pure opts
-    other -> expectationFailure ("Expected Run, got: " <> show other) >> error "Fail test"
-
--- | Parse args as 'RunOptions' and merge them over a config file's options as
--- the node does.
-mergeArgs :: RunOptions -> [String] -> IO RunOptions
-mergeArgs base args = mergeRunOptions args base <$> parseRunOptions args
-
 -- | Write YAML content to a temporary file and run the action with its path
 -- and the directory containing it (for constructing expected resolved paths).
 withYaml :: String -> (FilePath -> FilePath -> IO a) -> IO a
@@ -542,3 +596,9 @@ withYaml content action =
     hPutStr h content
     hClose h
     action path (takeDirectory path)
+
+overrideOptions :: RunOptions -> [String] -> IO RunOptions
+overrideOptions base args = case parseRunOptionsOverrides args of
+  Success patch -> either fail pure $ applyRunOptionsOverrides base patch
+  Failure{} -> fail $ "Could not parse overrides: " <> show args
+  CompletionInvoked{} -> fail "Unexpected shell completion while parsing overrides"
