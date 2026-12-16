@@ -10,6 +10,14 @@ changes.
 
 ## [UNRELEASED]
 
+- Reject malformed transaction, snapshot and deposit inputs before processing.
+
+- Enforce snapshot capacity limits and check SafeClose against the selected snapshot.
+
+- Fix CLI/YAML overrides, preserve configured paths and reject invalid startup settings.
+
+- Parse transfer amounts in the TUI exactly, without floating-point rounding.
+
 - **BREAKING** The Blockfrost chain backend can use any service that implements
   the Blockfrost API, hosted or self-hosted, through the new `--blockfrost-url`
   option (`base-url` under `chain.backend` in a configuration file). The base
