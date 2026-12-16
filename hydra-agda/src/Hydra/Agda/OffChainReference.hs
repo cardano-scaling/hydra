@@ -261,8 +261,8 @@ pendingIncrementPhaseRef = M.hsPendingIncrementPhaseRef
 reqDecOutcomeRef :: Bool -> Bool -> Bool -> Bool -> Integer -> Bool -> Integer -> Integer -> Integer -> HsReqDecOutcome
 reqDecOutcomeRef = M.hsReqDecOutcomeRef
 
--- | Registration and finalized-increment guards, in their execution order.
-recoverOutcomeRef :: Bool -> Bool -> HsRecoverOutcome
+-- | Registration, finalized-increment ownership, and strictly passed deadline.
+recoverOutcomeRef :: Bool -> Bool -> Bool -> HsRecoverOutcome
 recoverOutcomeRef = M.hsRecoverOutcomeRef
 
 -- | Bounded input admission. Kind: client=0, network=1, chain=2. Result:

@@ -517,16 +517,17 @@ reqDecOutcomeRef false false true false _ _ _ _ _ = decEmptyOutputsᶜ
 reqDecOutcomeRef false false true true _ inFlight m sn party =
   if not inFlight && leaderRef m sn party then decRequestedᶜ else decRecordedᶜ
 
--- Recover checks registration before the finalized-increment guard. Deposit
--- status is not an admission guard here; the chain enforces the deadline.
+-- Recover checks registration, finalized-increment ownership, then whether
+-- chain time is strictly past the deposit deadline. Deposit status is irrelevant.
 data RecoverOutcomeᶜ : Set where
-  recoveryMissingᶜ recoveryBlockedᶜ recoveryPostedᶜ : RecoverOutcomeᶜ
-{-# FOREIGN GHC data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryPosted deriving (Eq, Show) #-}
-{-# COMPILE GHC RecoverOutcomeᶜ = data HsRecoverOutcome (RecoveryMissing | RecoveryBlocked | RecoveryPosted) #-}
-recoverOutcomeRef : Bool → Bool → RecoverOutcomeᶜ
-recoverOutcomeRef false _ = recoveryMissingᶜ
-recoverOutcomeRef true true = recoveryBlockedᶜ
-recoverOutcomeRef true false = recoveryPostedᶜ
+  recoveryMissingᶜ recoveryBlockedᶜ recoveryTooEarlyᶜ recoveryPostedᶜ : RecoverOutcomeᶜ
+{-# FOREIGN GHC data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted deriving (Eq, Show) #-}
+{-# COMPILE GHC RecoverOutcomeᶜ = data HsRecoverOutcome (RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted) #-}
+recoverOutcomeRef : Bool → Bool → Bool → RecoverOutcomeᶜ
+recoverOutcomeRef false _ _ = recoveryMissingᶜ
+recoverOutcomeRef true true _ = recoveryBlockedᶜ
+recoverOutcomeRef true false false = recoveryTooEarlyᶜ
+recoverOutcomeRef true false true = recoveryPostedᶜ
 
 {-# COMPILE GHC reqDecOutcomeRef as hsReqDecOutcomeRef #-}
 {-# COMPILE GHC recoverOutcomeRef as hsRecoverOutcomeRef #-}

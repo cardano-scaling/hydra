@@ -69,7 +69,7 @@ handleClientInput ::
   -- | Input to be processed.
   Input tx ->
   Program tx ()
-handleClientInput env ChainPointTime{currentSlot} pendingDeposits st ev = case (st, ev) of
+handleClientInput env chainTime@ChainPointTime{currentSlot} pendingDeposits st ev = case (st, ev) of
   (Idle _, ClientInput Init) ->
     onIdleClientInit env
   (Finalized{}, ClientInput Init) ->
@@ -97,7 +97,7 @@ handleClientInput env ChainPointTime{currentSlot} pendingDeposits st ev = case (
     onPartialFanoutClientPartialFanout partialFanoutState utxoToFanout
   -- Node-level
   (_, ClientInput Recover{recoverTxId}) -> do
-    handleRecover currentSlot pendingDeposits (openFinalizedDeposit st) recoverTxId
+    handleRecover chainTime pendingDeposits (openFinalizedDeposit st) recoverTxId
   -- General
   (_, ClientInput{clientInput}) ->
     emit . ClientEffect $ ServerOutput.CommandFailed clientInput st

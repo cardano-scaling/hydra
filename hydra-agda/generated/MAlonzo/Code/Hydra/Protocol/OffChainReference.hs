@@ -59,7 +59,7 @@ data HsReqDecOutcome = ReqDecWaitCommit | ReqDecInvalidCommit
    | ReqDecWaitExisting | ReqDecInvalidExisting | ReqDecWaitLedger
    | ReqDecInvalidLedger | ReqDecEmptyOutputs | ReqDecRecorded
    | ReqDecRequested deriving (Eq, Show)
-data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryPosted deriving (Eq, Show)
+data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted deriving (Eq, Show)
 data HsCommitPhase = NoCommit | CommitSelected | AwaitingCommitSettlement deriving (Eq, Show)
 -- Hydra.Protocol.OffChainReference.DepositStatusᶜ
 d_DepositStatus'7580'_6 = ()
@@ -1118,35 +1118,42 @@ d_RecoverOutcome'7580'_456 = ()
 type T_RecoverOutcome'7580'_456 = HsRecoverOutcome
 pattern C_recoveryMissing'7580'_458 = RecoveryMissing
 pattern C_recoveryBlocked'7580'_460 = RecoveryBlocked
-pattern C_recoveryPosted'7580'_462 = RecoveryPosted
+pattern C_recoveryTooEarly'7580'_462 = RecoveryTooEarly
+pattern C_recoveryPosted'7580'_464 = RecoveryPosted
 check_recoveryMissing'7580'_458 :: T_RecoverOutcome'7580'_456
 check_recoveryMissing'7580'_458 = RecoveryMissing
 check_recoveryBlocked'7580'_460 :: T_RecoverOutcome'7580'_456
 check_recoveryBlocked'7580'_460 = RecoveryBlocked
-check_recoveryPosted'7580'_462 :: T_RecoverOutcome'7580'_456
-check_recoveryPosted'7580'_462 = RecoveryPosted
+check_recoveryTooEarly'7580'_462 :: T_RecoverOutcome'7580'_456
+check_recoveryTooEarly'7580'_462 = RecoveryTooEarly
+check_recoveryPosted'7580'_464 :: T_RecoverOutcome'7580'_456
+check_recoveryPosted'7580'_464 = RecoveryPosted
 cover_RecoverOutcome'7580'_456 :: HsRecoverOutcome -> ()
 cover_RecoverOutcome'7580'_456 x
   = case x of
       RecoveryMissing -> ()
       RecoveryBlocked -> ()
+      RecoveryTooEarly -> ()
       RecoveryPosted -> ()
 -- Hydra.Protocol.OffChainReference.recoverOutcomeRef
-hsRecoverOutcomeRef :: Bool -> Bool -> T_RecoverOutcome'7580'_456
-hsRecoverOutcomeRef = coe d_recoverOutcomeRef_464
-d_recoverOutcomeRef_464 ::
-  Bool -> Bool -> T_RecoverOutcome'7580'_456
-d_recoverOutcomeRef_464 v0 v1
+hsRecoverOutcomeRef ::
+  Bool -> Bool -> Bool -> T_RecoverOutcome'7580'_456
+hsRecoverOutcomeRef = coe d_recoverOutcomeRef_466
+d_recoverOutcomeRef_466 ::
+  Bool -> Bool -> Bool -> T_RecoverOutcome'7580'_456
+d_recoverOutcomeRef_466 v0 v1 v2
   = if coe v0
       then if coe v1
              then coe C_recoveryBlocked'7580'_460
-             else coe C_recoveryPosted'7580'_462
+             else (if coe v2
+                     then coe C_recoveryPosted'7580'_464
+                     else coe C_recoveryTooEarly'7580'_462)
       else coe C_recoveryMissing'7580'_458
 -- Hydra.Protocol.OffChainReference.inputAdmissionRef
 hsInputAdmissionRef :: Integer -> Bool -> Bool -> Integer
-hsInputAdmissionRef = coe d_inputAdmissionRef_466
-d_inputAdmissionRef_466 :: Integer -> Bool -> Bool -> Integer
-d_inputAdmissionRef_466 v0 v1 v2
+hsInputAdmissionRef = coe d_inputAdmissionRef_468
+d_inputAdmissionRef_468 :: Integer -> Bool -> Bool -> Integer
+d_inputAdmissionRef_468 v0 v1 v2
   = let v3 = 0 :: Integer in
     coe
       (case coe v0 of
@@ -1161,9 +1168,9 @@ d_inputAdmissionRef_466 v0 v1 v2
          _ -> coe v3)
 -- Hydra.Protocol.OffChainReference.clientDecommitRef
 hsClientDecommitRef :: Bool -> Bool -> Bool -> Integer
-hsClientDecommitRef = coe d_clientDecommitRef_468
-d_clientDecommitRef_468 :: Bool -> Bool -> Bool -> Integer
-d_clientDecommitRef_468 v0 v1 v2
+hsClientDecommitRef = coe d_clientDecommitRef_470
+d_clientDecommitRef_470 :: Bool -> Bool -> Bool -> Integer
+d_clientDecommitRef_470 v0 v1 v2
   = if coe v0
       then coe (0 :: Integer)
       else (if coe v1
@@ -1172,10 +1179,10 @@ d_clientDecommitRef_468 v0 v1 v2
 -- Hydra.Protocol.OffChainReference.adoptSettlementRef
 hsAdoptSettlementRef ::
   Integer -> Integer -> Integer -> Integer -> Bool -> Bool -> Bool
-hsAdoptSettlementRef = coe d_adoptSettlementRef_470
-d_adoptSettlementRef_470 ::
+hsAdoptSettlementRef = coe d_adoptSettlementRef_472
+d_adoptSettlementRef_472 ::
   Integer -> Integer -> Integer -> Integer -> Bool -> Bool -> Bool
-d_adoptSettlementRef_470 v0 v1 v2 v3 v4 v5
+d_adoptSettlementRef_472 v0 v1 v2 v3 v4 v5
   = coe
       d__'38''38'__34 (coe eqInt (coe v0) (coe v1))
       (coe
@@ -1184,15 +1191,15 @@ d_adoptSettlementRef_470 v0 v1 v2 v3 v4 v5
          (coe d__'38''38'__34 (coe v4) (coe v5)))
 -- Hydra.Protocol.OffChainReference.repostFinalizedRef
 hsRepostFinalizedRef :: Bool -> Integer -> Integer -> Bool
-hsRepostFinalizedRef = coe d_repostFinalizedRef_484
-d_repostFinalizedRef_484 :: Bool -> Integer -> Integer -> Bool
-d_repostFinalizedRef_484 v0 v1 v2
+hsRepostFinalizedRef = coe d_repostFinalizedRef_486
+d_repostFinalizedRef_486 :: Bool -> Integer -> Integer -> Bool
+d_repostFinalizedRef_486 v0 v1 v2
   = coe d__'124''124'__50 (coe v0) (coe ltInt (coe v1) (coe v2))
 -- Hydra.Protocol.OffChainReference.fanoutContinuationRef
 hsFanoutContinuationRef :: Bool -> Integer -> Integer
-hsFanoutContinuationRef = coe d_fanoutContinuationRef_492
-d_fanoutContinuationRef_492 :: Bool -> Integer -> Integer
-d_fanoutContinuationRef_492 v0 v1
+hsFanoutContinuationRef = coe d_fanoutContinuationRef_494
+d_fanoutContinuationRef_494 :: Bool -> Integer -> Integer
+d_fanoutContinuationRef_494 v0 v1
   = if coe v0
       then coe (0 :: Integer)
       else (let v2 = 0 :: Integer in
@@ -1205,25 +1212,25 @@ d_fanoutContinuationRef_492 v0 v1
 hsReservationHeldRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsReservationHeldRef = coe d_reservationHeldRef_494
-d_reservationHeldRef_494 :: [Integer] -> [Integer] -> Bool
-d_reservationHeldRef_494 v0 v1
+hsReservationHeldRef = coe d_reservationHeldRef_496
+d_reservationHeldRef_496 :: [Integer] -> [Integer] -> Bool
+d_reservationHeldRef_496 v0 v1
   = case coe v0 of
       [] -> coe MAlonzo.Code.Agda.Builtin.Bool.C_true_10
       (:) v2 v3
         -> coe
              d__'38''38'__34
              (coe d_not_54 (coe d_elem'7495'_56 (coe v2) (coe v1)))
-             (coe d_reservationHeldRef_494 (coe v3) (coe v1))
+             (coe d_reservationHeldRef_496 (coe v3) (coe v1))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.decommitReadyRef
 hsDecommitReadyRef ::
   Bool ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsDecommitReadyRef = coe d_decommitReadyRef_504
-d_decommitReadyRef_504 :: Bool -> [Integer] -> [Integer] -> Bool
-d_decommitReadyRef_504 v0 v1 v2
+hsDecommitReadyRef = coe d_decommitReadyRef_506
+d_decommitReadyRef_506 :: Bool -> [Integer] -> [Integer] -> Bool
+d_decommitReadyRef_506 v0 v1 v2
   = if coe v0
       then coe v0
       else (case coe v1 of
@@ -1231,21 +1238,21 @@ d_decommitReadyRef_504 v0 v1 v2
               (:) v3 v4
                 -> coe
                      d__'38''38'__34 (coe d_elem'7495'_56 (coe v3) (coe v2))
-                     (coe d_decommitReadyRef_504 (coe v0) (coe v4) (coe v2))
+                     (coe d_decommitReadyRef_506 (coe v0) (coe v4) (coe v2))
               _ -> MAlonzo.RTE.mazUnreachableError)
 -- Hydra.Protocol.OffChainReference.settlementVersionRef
 hsSettlementVersionRef :: Integer -> Integer -> Integer
-hsSettlementVersionRef = coe d_settlementVersionRef_518
-d_settlementVersionRef_518 :: Integer -> Integer -> Integer
-d_settlementVersionRef_518 v0 v1
+hsSettlementVersionRef = coe d_settlementVersionRef_520
+d_settlementVersionRef_520 :: Integer -> Integer -> Integer
+d_settlementVersionRef_520 v0 v1
   = coe
       du_if_then_else__16 (coe ltInt (coe v0) (coe v1)) (coe v1) (coe v0)
 -- Hydra.Protocol.OffChainReference.settlementReservationRef
 hsSettlementReservationRef :: Bool -> Integer -> Integer -> Bool
-hsSettlementReservationRef = coe d_settlementReservationRef_524
-d_settlementReservationRef_524 ::
+hsSettlementReservationRef = coe d_settlementReservationRef_526
+d_settlementReservationRef_526 ::
   Bool -> Integer -> Integer -> Bool
-d_settlementReservationRef_524 v0 v1 v2
+d_settlementReservationRef_526 v0 v1 v2
   = coe
       d__'38''38'__34 (coe v0)
       (coe d_not_54 (coe ltInt (coe v1) (coe v2)))
@@ -1254,92 +1261,92 @@ hsReserveRebaseRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer
-hsReserveRebaseRef = coe d_reserveRebaseRef_532
-d_reserveRebaseRef_532 :: [Integer] -> [Integer] -> [Integer]
-d_reserveRebaseRef_532 v0 v1
+hsReserveRebaseRef = coe d_reserveRebaseRef_534
+d_reserveRebaseRef_534 :: [Integer] -> [Integer] -> [Integer]
+d_reserveRebaseRef_534 v0 v1
   = case coe v1 of
       [] -> coe v1
       (:) v2 v3
         -> coe
              du_if_then_else__16 (coe d_elem'7495'_56 (coe v2) (coe v0))
-             (coe d_reserveRebaseRef_532 (coe v0) (coe v3))
+             (coe d_reserveRebaseRef_534 (coe v0) (coe v3))
              (coe
                 MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v2)
-                (coe d_reserveRebaseRef_532 (coe v0) (coe v3)))
+                (coe d_reserveRebaseRef_534 (coe v0) (coe v3)))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.newDecommitReadyRef
 hsNewDecommitReadyRef ::
   Bool ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsNewDecommitReadyRef = coe d_newDecommitReadyRef_542
-d_newDecommitReadyRef_542 :: Bool -> [Integer] -> [Integer] -> Bool
-d_newDecommitReadyRef_542 v0 v1 v2
+hsNewDecommitReadyRef = coe d_newDecommitReadyRef_544
+d_newDecommitReadyRef_544 :: Bool -> [Integer] -> [Integer] -> Bool
+d_newDecommitReadyRef_544 v0 v1 v2
   = coe
       d__'38''38'__34 (coe d_not_54 (coe v0))
       (coe
-         d_decommitReadyRef_504
+         d_decommitReadyRef_506
          (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8) (coe v1) (coe v2))
 -- Hydra.Protocol.OffChainReference.accumulatorCapacityRef
 hsAccumulatorCapacityRef :: Integer
-hsAccumulatorCapacityRef = coe d_accumulatorCapacityRef_550
-d_accumulatorCapacityRef_550 :: Integer
-d_accumulatorCapacityRef_550 = coe (32767 :: Integer)
+hsAccumulatorCapacityRef = coe d_accumulatorCapacityRef_552
+d_accumulatorCapacityRef_552 :: Integer
+d_accumulatorCapacityRef_552 = coe (32767 :: Integer)
 -- Hydra.Protocol.OffChainReference.snapshotCapacityRef
 hsSnapshotCapacityRef :: Integer -> Integer -> Bool
-hsSnapshotCapacityRef = coe d_snapshotCapacityRef_552
-d_snapshotCapacityRef_552 :: Integer -> Integer -> Bool
-d_snapshotCapacityRef_552 v0 v1
+hsSnapshotCapacityRef = coe d_snapshotCapacityRef_554
+d_snapshotCapacityRef_554 :: Integer -> Integer -> Bool
+d_snapshotCapacityRef_554 v0 v1
   = coe
       d__'38''38'__34
       (coe
          ltInt (coe v0)
          (coe
-            addInt (coe (1 :: Integer)) (coe d_accumulatorCapacityRef_550)))
+            addInt (coe (1 :: Integer)) (coe d_accumulatorCapacityRef_552)))
       (coe
          ltInt (coe v1)
          (coe
-            addInt (coe (1 :: Integer)) (coe d_accumulatorCapacityRef_550)))
+            addInt (coe (1 :: Integer)) (coe d_accumulatorCapacityRef_552)))
 -- Hydra.Protocol.OffChainReference.decommitCapacityRef
 hsDecommitCapacityRef :: Integer -> Integer -> Integer -> Bool
-hsDecommitCapacityRef = coe d_decommitCapacityRef_558
-d_decommitCapacityRef_558 :: Integer -> Integer -> Integer -> Bool
-d_decommitCapacityRef_558 v0 v1 v2
+hsDecommitCapacityRef = coe d_decommitCapacityRef_560
+d_decommitCapacityRef_560 :: Integer -> Integer -> Integer -> Bool
+d_decommitCapacityRef_560 v0 v1 v2
   = coe
       d__'38''38'__34 (coe ltInt (coe (0 :: Integer)) (coe v0))
-      (coe d_snapshotCapacityRef_552 (coe v1) (coe v2))
+      (coe d_snapshotCapacityRef_554 (coe v1) (coe v2))
 -- Hydra.Protocol.OffChainReference.pendingTxFitsRef
 hsPendingTxFitsRef :: Bool -> Bool -> Integer -> Integer -> Bool
-hsPendingTxFitsRef = coe d_pendingTxFitsRef_566
-d_pendingTxFitsRef_566 ::
+hsPendingTxFitsRef = coe d_pendingTxFitsRef_568
+d_pendingTxFitsRef_568 ::
   Bool -> Bool -> Integer -> Integer -> Bool
-d_pendingTxFitsRef_566 v0 v1 v2 v3
+d_pendingTxFitsRef_568 v0 v1 v2 v3
   = coe
       d__'38''38'__34 (coe v0)
       (coe
          d__'38''38'__34 (coe v1)
-         (coe d_snapshotCapacityRef_552 (coe v2) (coe v3)))
+         (coe d_snapshotCapacityRef_554 (coe v2) (coe v3)))
 -- Hydra.Protocol.OffChainReference.capacityUnique
-d_capacityUnique_576 :: [Integer] -> [Integer]
-d_capacityUnique_576 v0
+d_capacityUnique_578 :: [Integer] -> [Integer]
+d_capacityUnique_578 v0
   = case coe v0 of
       [] -> coe v0
       (:) v1 v2
         -> coe
              du_if_then_else__16 (coe d_elem'7495'_56 (coe v1) (coe v2))
-             (coe d_capacityUnique_576 (coe v2))
+             (coe d_capacityUnique_578 (coe v2))
              (coe
                 MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v1)
-                (coe d_capacityUnique_576 (coe v2)))
+                (coe d_capacityUnique_578 (coe v2)))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.capacityUnion
-d_capacityUnion_582 :: [Integer] -> [Integer] -> [Integer]
-d_capacityUnion_582 v0 v1
+d_capacityUnion_584 :: [Integer] -> [Integer] -> [Integer]
+d_capacityUnion_584 v0 v1
   = case coe v0 of
-      [] -> coe d_capacityUnique_576 (coe v1)
+      [] -> coe d_capacityUnique_578 (coe v1)
       (:) v2 v3
         -> coe
-             d_capacityUnion_582 (coe v3)
+             d_capacityUnion_584 (coe v3)
              (coe
                 du_if_then_else__16 (coe d_elem'7495'_56 (coe v2) (coe v1))
                 (coe v1)
@@ -1347,13 +1354,13 @@ d_capacityUnion_582 v0 v1
                    MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v2) (coe v1)))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.capacityLength
-d_capacityLength_592 :: [Integer] -> Integer
-d_capacityLength_592 v0
+d_capacityLength_594 :: [Integer] -> Integer
+d_capacityLength_594 v0
   = case coe v0 of
       [] -> coe (0 :: Integer)
       (:) v1 v2
         -> coe
-             addInt (coe (1 :: Integer)) (coe d_capacityLength_592 (coe v2))
+             addInt (coe (1 :: Integer)) (coe d_capacityLength_594 (coe v2))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.capacityFitsRef
 hsCapacityFitsRef ::
@@ -1361,28 +1368,28 @@ hsCapacityFitsRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsCapacityFitsRef = coe d_capacityFitsRef_596
-d_capacityFitsRef_596 ::
+hsCapacityFitsRef = coe d_capacityFitsRef_598
+d_capacityFitsRef_598 ::
   Integer -> [Integer] -> [Integer] -> [Integer] -> Bool
-d_capacityFitsRef_596 v0 v1 v2 v3
+d_capacityFitsRef_598 v0 v1 v2 v3
   = coe
       d__'38''38'__34
       (coe
          ltInt
          (coe
-            d_capacityLength_592 (coe d_capacityUnion_582 (coe v1) (coe v3)))
+            d_capacityLength_594 (coe d_capacityUnion_584 (coe v1) (coe v3)))
          (coe addInt (coe (1 :: Integer)) (coe v0)))
       (coe
          ltInt
          (coe
-            d_capacityLength_592 (coe d_capacityUnion_582 (coe v1) (coe v2)))
+            d_capacityLength_594 (coe d_capacityUnion_584 (coe v1) (coe v2)))
          (coe addInt (coe (1 :: Integer)) (coe v0)))
 -- Hydra.Protocol.OffChainReference.capacityApply
-d_capacityApply_606 ::
+d_capacityApply_608 ::
   [Integer] -> [Integer] -> [Integer] -> [Integer]
-d_capacityApply_606 v0 v1 v2
+d_capacityApply_608 v0 v1 v2
   = coe
-      d_capacityUnion_582 (coe d_reserveRebaseRef_532 (coe v1) (coe v0))
+      d_capacityUnion_584 (coe d_reserveRebaseRef_534 (coe v1) (coe v0))
       (coe v2)
 -- Hydra.Protocol.OffChainReference.capacityPrefixRef
 hsCapacityPrefixRef ::
@@ -1394,18 +1401,18 @@ hsCapacityPrefixRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () (MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer) ->
   Integer
-hsCapacityPrefixRef = coe d_capacityPrefixRef_614
-d_capacityPrefixRef_614 ::
+hsCapacityPrefixRef = coe d_capacityPrefixRef_616
+d_capacityPrefixRef_616 ::
   Integer ->
   [Integer] -> [Integer] -> [[Integer]] -> [[Integer]] -> Integer
-d_capacityPrefixRef_614 v0 v1 v2
-  = coe d_go_626 (coe v0) (coe v1) (coe v2) (coe v1)
+d_capacityPrefixRef_616 v0 v1 v2
+  = coe d_go_628 (coe v0) (coe v1) (coe v2) (coe v1)
 -- Hydra.Protocol.OffChainReference._.go
-d_go_626 ::
+d_go_628 ::
   Integer ->
   [Integer] ->
   [Integer] -> [Integer] -> [[Integer]] -> [[Integer]] -> Integer
-d_go_626 v0 v1 v2 v3 v4 v5
+d_go_628 v0 v1 v2 v3 v4 v5
   = let v6 = 0 :: Integer in
     coe
       (case coe v4 of
@@ -1417,17 +1424,17 @@ d_go_626 v0 v1 v2 v3 v4 v5
                        (coe
                           d__'38''38'__34
                           (coe
-                             d_reservationHeldRef_494 (coe v9)
-                             (coe d_capacityUnion_582 (coe v1) (coe v2)))
+                             d_reservationHeldRef_496 (coe v9)
+                             (coe d_capacityUnion_584 (coe v1) (coe v2)))
                           (coe
-                             d_capacityFitsRef_596 (coe v0)
-                             (coe d_capacityApply_606 (coe v3) (coe v7) (coe v9)) (coe v2)
+                             d_capacityFitsRef_598 (coe v0)
+                             (coe d_capacityApply_608 (coe v3) (coe v7) (coe v9)) (coe v2)
                              (coe MAlonzo.Code.Agda.Builtin.List.C_'91''93'_16)))
                        (coe
                           addInt (coe (1 :: Integer))
                           (coe
-                             d_go_626 (coe v0) (coe v1) (coe v2)
-                             (coe d_capacityApply_606 (coe v3) (coe v7) (coe v9)) (coe v8)
+                             d_go_628 (coe v0) (coe v1) (coe v2)
+                             (coe d_capacityApply_608 (coe v3) (coe v7) (coe v9)) (coe v8)
                              (coe v10)))
                        (coe (0 :: Integer))
                 _ -> coe v6
@@ -1443,28 +1450,28 @@ hsCapacityPruneRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () (MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer) ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer
-hsCapacityPruneRef = coe d_capacityPruneRef_638
-d_capacityPruneRef_638 ::
+hsCapacityPruneRef = coe d_capacityPruneRef_640
+d_capacityPruneRef_640 ::
   Integer ->
   [Integer] ->
   [Integer] -> [Integer] -> [[Integer]] -> [[Integer]] -> [Integer]
-d_capacityPruneRef_638 v0 v1 v2 v3
+d_capacityPruneRef_640 v0 v1 v2 v3
   = coe
-      du_go_652 (coe v0) (coe v2) (coe v3) (coe (1 :: Integer)) (coe v1)
+      du_go_654 (coe v0) (coe v2) (coe v3) (coe (1 :: Integer)) (coe v1)
 -- Hydra.Protocol.OffChainReference._.go
-d_go_652 ::
+d_go_654 ::
   Integer ->
   [Integer] ->
   [Integer] ->
   [Integer] ->
   Integer -> [Integer] -> [[Integer]] -> [[Integer]] -> [Integer]
-d_go_652 v0 ~v1 v2 v3 v4 v5 v6 v7 = du_go_652 v0 v2 v3 v4 v5 v6 v7
-du_go_652 ::
+d_go_654 v0 ~v1 v2 v3 v4 v5 v6 v7 = du_go_654 v0 v2 v3 v4 v5 v6 v7
+du_go_654 ::
   Integer ->
   [Integer] ->
   [Integer] ->
   Integer -> [Integer] -> [[Integer]] -> [[Integer]] -> [Integer]
-du_go_652 v0 v1 v2 v3 v4 v5 v6
+du_go_654 v0 v1 v2 v3 v4 v5 v6
   = let v7 = coe MAlonzo.Code.Agda.Builtin.List.C_'91''93'_16 in
     coe
       (case coe v5 of
@@ -1476,75 +1483,75 @@ du_go_652 v0 v1 v2 v3 v4 v5 v6
                        (coe
                           d__'38''38'__34
                           (coe
-                             d_decommitReadyRef_504
+                             d_decommitReadyRef_506
                              (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8) (coe v8) (coe v4))
                           (coe
                              d__'38''38'__34
                              (coe
-                                d_reservationHeldRef_494 (coe v10)
-                                (coe d_capacityUnion_582 (coe v4) (coe v1)))
+                                d_reservationHeldRef_496 (coe v10)
+                                (coe d_capacityUnion_584 (coe v4) (coe v1)))
                              (coe
-                                d_capacityFitsRef_596 (coe v0)
-                                (coe d_capacityApply_606 (coe v4) (coe v8) (coe v10)) (coe v1)
+                                d_capacityFitsRef_598 (coe v0)
+                                (coe d_capacityApply_608 (coe v4) (coe v8) (coe v10)) (coe v1)
                                 (coe v2))))
                        (coe
                           MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v3)
                           (coe
-                             du_go_652 (coe v0) (coe v1) (coe v2)
+                             du_go_654 (coe v0) (coe v1) (coe v2)
                              (coe addInt (coe (1 :: Integer)) (coe v3))
-                             (coe d_capacityApply_606 (coe v4) (coe v8) (coe v10)) (coe v9)
+                             (coe d_capacityApply_608 (coe v4) (coe v8) (coe v10)) (coe v9)
                              (coe v11)))
                        (coe
-                          du_go_652 (coe v0) (coe v1) (coe v2)
+                          du_go_654 (coe v0) (coe v1) (coe v2)
                           (coe addInt (coe (1 :: Integer)) (coe v3)) (coe v4) (coe v9)
                           (coe v11))
                 _ -> coe v7
          _ -> coe v7)
 -- Hydra.Protocol.OffChainReference.DecommitPhaseᶜ
-d_DecommitPhase'7580'_666 = ()
-data T_DecommitPhase'7580'_666
-  = C_noDecommit'7580'_668 | C_pendingDecommit'7580'_670 |
-    C_awaitingDecommitSettlement'7580'_672
+d_DecommitPhase'7580'_668 = ()
+data T_DecommitPhase'7580'_668
+  = C_noDecommit'7580'_670 | C_pendingDecommit'7580'_672 |
+    C_awaitingDecommitSettlement'7580'_674
 -- Hydra.Protocol.OffChainReference.DecommitTransitionᶜ
-d_DecommitTransition'7580'_674 a0 a1 = ()
-data T_DecommitTransition'7580'_674
-  = C_unchanged'7496'_678 | C_recordPending'7496'_680 |
-    C_invalidate'7496'_682 | C_confirm'7496'_684 | C_adopt'7496'_686 |
-    C_settle'7496'_688
+d_DecommitTransition'7580'_676 a0 a1 = ()
+data T_DecommitTransition'7580'_676
+  = C_unchanged'7496'_680 | C_recordPending'7496'_682 |
+    C_invalidate'7496'_684 | C_confirm'7496'_686 | C_adopt'7496'_688 |
+    C_settle'7496'_690
 -- Hydra.Protocol.OffChainReference.ImpossibleDecommitTransition
-d_ImpossibleDecommitTransition_690 = ()
-data T_ImpossibleDecommitTransition_690
+d_ImpossibleDecommitTransition_692 = ()
+data T_ImpossibleDecommitTransition_692
 -- Hydra.Protocol.OffChainReference.cannotReplaceAuthorisedDecommit
-d_cannotReplaceAuthorisedDecommit_692 ::
-  T_DecommitTransition'7580'_674 ->
-  T_ImpossibleDecommitTransition_690
-d_cannotReplaceAuthorisedDecommit_692 = erased
+d_cannotReplaceAuthorisedDecommit_694 ::
+  T_DecommitTransition'7580'_676 ->
+  T_ImpossibleDecommitTransition_692
+d_cannotReplaceAuthorisedDecommit_694 = erased
 -- Hydra.Protocol.OffChainReference.retainReservationRef
 hsRetainReservationRef ::
   Bool ->
   Bool ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsRetainReservationRef = coe d_retainReservationRef_694
-d_retainReservationRef_694 ::
+hsRetainReservationRef = coe d_retainReservationRef_696
+d_retainReservationRef_696 ::
   Bool -> Bool -> [Integer] -> [Integer] -> Bool
-d_retainReservationRef_694 v0 v1 v2 v3
+d_retainReservationRef_696 v0 v1 v2 v3
   = coe
       d__'124''124'__50 (coe v0)
       (coe
          d__'38''38'__34 (coe d_not_54 (coe v1))
          (coe
-            d_decommitReadyRef_504
+            d_decommitReadyRef_506
             (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8) (coe v2) (coe v3)))
 -- Hydra.Protocol.OffChainReference.decommitAdmissionRef
 hsDecommitAdmissionRef :: Bool -> Bool -> Bool
-hsDecommitAdmissionRef = coe d_decommitAdmissionRef_704
-d_decommitAdmissionRef_704 :: Bool -> Bool -> Bool
-d_decommitAdmissionRef_704 v0 v1
+hsDecommitAdmissionRef = coe d_decommitAdmissionRef_706
+d_decommitAdmissionRef_706 :: Bool -> Bool -> Bool
+d_decommitAdmissionRef_706 v0 v1
   = coe d_not_54 (coe d__'124''124'__50 (coe v0) (coe v1))
 -- Hydra.Protocol.OffChainReference.sameParties
-d_sameParties_710 :: [Integer] -> [Integer] -> Bool
-d_sameParties_710 v0 v1
+d_sameParties_712 :: [Integer] -> [Integer] -> Bool
+d_sameParties_712 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
@@ -1557,7 +1564,7 @@ d_sameParties_710 v0 v1
                 (:) v5 v6
                   -> coe
                        d__'38''38'__34 (coe eqInt (coe v3) (coe v5))
-                       (coe d_sameParties_710 (coe v4) (coe v6))
+                       (coe d_sameParties_712 (coe v4) (coe v6))
                 _ -> coe v2
          _ -> MAlonzo.RTE.mazUnreachableError)
 -- Hydra.Protocol.OffChainReference.verificationContextRef
@@ -1566,23 +1573,23 @@ hsVerificationContextRef ::
   Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsVerificationContextRef = coe d_verificationContextRef_720
-d_verificationContextRef_720 ::
+hsVerificationContextRef = coe d_verificationContextRef_722
+d_verificationContextRef_722 ::
   Integer -> Integer -> [Integer] -> [Integer] -> Bool
-d_verificationContextRef_720 v0 v1 v2 v3
+d_verificationContextRef_722 v0 v1 v2 v3
   = coe
       d__'38''38'__34 (coe eqInt (coe v0) (coe v1))
-      (coe d_sameParties_710 (coe v2) (coe v3))
+      (coe d_sameParties_712 (coe v2) (coe v3))
 -- Hydra.Protocol.OffChainReference.sameDecommitOutputs
-d_sameDecommitOutputs_730 :: [Integer] -> [Integer] -> Bool
-d_sameDecommitOutputs_730 v0 v1
+d_sameDecommitOutputs_732 :: [Integer] -> [Integer] -> Bool
+d_sameDecommitOutputs_732 v0 v1
   = let v2
           = d__'38''38'__34
               (coe
-                 d_decommitReadyRef_504
+                 d_decommitReadyRef_506
                  (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8) (coe v0) (coe v1))
               (coe
-                 d_decommitReadyRef_504
+                 d_decommitReadyRef_506
                  (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8) (coe v1)
                  (coe v0)) in
     coe
@@ -1590,18 +1597,18 @@ d_sameDecommitOutputs_730 v0 v1
          [] -> coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8
          _ -> coe v2)
 -- Hydra.Protocol.OffChainReference.findDecommitPayload
-d_findDecommitPayload_736 ::
+d_findDecommitPayload_738 ::
   Integer -> [Integer] -> [[Integer]] -> Maybe Integer
-d_findDecommitPayload_736 v0 v1 v2
+d_findDecommitPayload_738 v0 v1 v2
   = case coe v2 of
       [] -> coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
       (:) v3 v4
         -> coe
              du_if_then_else__16
-             (coe d_sameDecommitOutputs_730 (coe v1) (coe v3))
+             (coe d_sameDecommitOutputs_732 (coe v1) (coe v3))
              (coe MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe v0))
              (coe
-                d_findDecommitPayload_736
+                d_findDecommitPayload_738
                 (coe addInt (coe (1 :: Integer)) (coe v0)) (coe v1) (coe v4))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.carriedDecommitPayloadRef
@@ -1612,93 +1619,93 @@ hsCarriedDecommitPayloadRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () (MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer) ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10 () Integer
-hsCarriedDecommitPayloadRef = coe d_carriedDecommitPayloadRef_750
-d_carriedDecommitPayloadRef_750 ::
+hsCarriedDecommitPayloadRef = coe d_carriedDecommitPayloadRef_752
+d_carriedDecommitPayloadRef_752 ::
   Bool -> [Integer] -> [Integer] -> [[Integer]] -> Maybe Integer
-d_carriedDecommitPayloadRef_750 v0 v1 v2 v3
+d_carriedDecommitPayloadRef_752 v0 v1 v2 v3
   = if coe v0
       then coe
              du_if_then_else__16
-             (coe d_sameDecommitOutputs_730 (coe v1) (coe v2))
+             (coe d_sameDecommitOutputs_732 (coe v1) (coe v2))
              (coe
                 MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe (0 :: Integer)))
              (coe
-                d_findDecommitPayload_736 (coe (1 :: Integer)) (coe v1) (coe v3))
+                d_findDecommitPayload_738 (coe (1 :: Integer)) (coe v1) (coe v3))
       else coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
 -- Hydra.Protocol.OffChainReference.carriedDecommitRequestRef
 hsCarriedDecommitRequestRef :: Bool -> Bool -> Bool -> Bool
-hsCarriedDecommitRequestRef = coe d_carriedDecommitRequestRef_758
-d_carriedDecommitRequestRef_758 :: Bool -> Bool -> Bool -> Bool
-d_carriedDecommitRequestRef_758 v0 v1 v2
+hsCarriedDecommitRequestRef = coe d_carriedDecommitRequestRef_760
+d_carriedDecommitRequestRef_760 :: Bool -> Bool -> Bool -> Bool
+d_carriedDecommitRequestRef_760 v0 v1 v2
   = coe
       d__'124''124'__50
       (coe d_not_54 (coe d__'38''38'__34 (coe v0) (coe v1))) (coe v2)
 -- Hydra.Protocol.OffChainReference.reqSn-before-reqDec-retains-payload
-d_reqSn'45'before'45'reqDec'45'retains'45'payload_766 ::
+d_reqSn'45'before'45'reqDec'45'retains'45'payload_768 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_reqSn'45'before'45'reqDec'45'retains'45'payload_766 = erased
+d_reqSn'45'before'45'reqDec'45'retains'45'payload_768 = erased
 -- Hydra.Protocol.OffChainReference.settlement-does-not-revive-payload
-d_settlement'45'does'45'not'45'revive'45'payload_774 ::
+d_settlement'45'does'45'not'45'revive'45'payload_776 ::
   [Integer] ->
   [Integer] ->
   [[Integer]] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'does'45'not'45'revive'45'payload_774 = erased
+d_settlement'45'does'45'not'45'revive'45'payload_776 = erased
 -- Hydra.Protocol.OffChainReference.missing-carried-payload-blocks-request
-d_missing'45'carried'45'payload'45'blocks'45'request_776 ::
+d_missing'45'carried'45'payload'45'blocks'45'request_778 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_missing'45'carried'45'payload'45'blocks'45'request_776 = erased
+d_missing'45'carried'45'payload'45'blocks'45'request_778 = erased
 -- Hydra.Protocol.OffChainReference.reqTx-wait-retains-receipt
-d_reqTx'45'wait'45'retains'45'receipt_778 ::
+d_reqTx'45'wait'45'retains'45'receipt_780 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_reqTx'45'wait'45'retains'45'receipt_778 = erased
+d_reqTx'45'wait'45'retains'45'receipt_780 = erased
 -- Hydra.Protocol.OffChainReference.invalid-final-ack-discards-staged-signature
-d_invalid'45'final'45'ack'45'discards'45'staged'45'signature_780 ::
+d_invalid'45'final'45'ack'45'discards'45'staged'45'signature_782 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_invalid'45'final'45'ack'45'discards'45'staged'45'signature_780
+d_invalid'45'final'45'ack'45'discards'45'staged'45'signature_782
   = erased
 -- Hydra.Protocol.OffChainReference.client-decommit-checks-ledger-before-empty-outputs
-d_client'45'decommit'45'checks'45'ledger'45'before'45'empty'45'outputs_782 ::
+d_client'45'decommit'45'checks'45'ledger'45'before'45'empty'45'outputs_784 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_client'45'decommit'45'checks'45'ledger'45'before'45'empty'45'outputs_782
+d_client'45'decommit'45'checks'45'ledger'45'before'45'empty'45'outputs_784
   = erased
 -- Hydra.Protocol.OffChainReference.reqDec-ledger-failure-waits-with-budget
-d_reqDec'45'ledger'45'failure'45'waits'45'with'45'budget_784 ::
+d_reqDec'45'ledger'45'failure'45'waits'45'with'45'budget_786 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_reqDec'45'ledger'45'failure'45'waits'45'with'45'budget_784
+d_reqDec'45'ledger'45'failure'45'waits'45'with'45'budget_786
   = erased
 -- Hydra.Protocol.OffChainReference.settlement-invalid-signatures-prevent-adoption
-d_settlement'45'invalid'45'signatures'45'prevent'45'adoption_786 ::
+d_settlement'45'invalid'45'signatures'45'prevent'45'adoption_788 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'invalid'45'signatures'45'prevent'45'adoption_786
+d_settlement'45'invalid'45'signatures'45'prevent'45'adoption_788
   = erased
 -- Hydra.Protocol.OffChainReference.settlement-still-advances-version
-d_settlement'45'still'45'advances'45'version_788 ::
+d_settlement'45'still'45'advances'45'version_790 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'still'45'advances'45'version_788 = erased
+d_settlement'45'still'45'advances'45'version_790 = erased
 -- Hydra.Protocol.OffChainReference.SnapshotOwnerPhaseᶜ
-d_SnapshotOwnerPhase'7580'_790 = ()
-data T_SnapshotOwnerPhase'7580'_790
-  = C_availableOwner'7580'_792 | C_requestedOwner'7580'_794 |
-    C_collectingOwner'7580'_796
+d_SnapshotOwnerPhase'7580'_792 = ()
+data T_SnapshotOwnerPhase'7580'_792
+  = C_availableOwner'7580'_794 | C_requestedOwner'7580'_796 |
+    C_collectingOwner'7580'_798
 -- Hydra.Protocol.OffChainReference.SnapshotOwnerTransitionᶜ
-d_SnapshotOwnerTransition'7580'_798 a0 a1 = ()
-data T_SnapshotOwnerTransition'7580'_798
-  = C_unchanged'738'_802 | C_request'738'_804 | C_receive'738'_806 |
-    C_accept'738'_808 | C_resetRequest'738'_810 |
-    C_finishCandidate'738'_812
+d_SnapshotOwnerTransition'7580'_800 a0 a1 = ()
+data T_SnapshotOwnerTransition'7580'_800
+  = C_unchanged'738'_804 | C_request'738'_806 | C_receive'738'_808 |
+    C_accept'738'_810 | C_resetRequest'738'_812 |
+    C_finishCandidate'738'_814
 -- Hydra.Protocol.OffChainReference.ImpossibleSnapshotTransition
-d_ImpossibleSnapshotTransition_814 = ()
-data T_ImpossibleSnapshotTransition_814
+d_ImpossibleSnapshotTransition_816 = ()
+data T_ImpossibleSnapshotTransition_816
 -- Hydra.Protocol.OffChainReference.cannotRestartCollecting
-d_cannotRestartCollecting_816 ::
-  T_SnapshotOwnerTransition'7580'_798 ->
-  T_ImpossibleSnapshotTransition_814
-d_cannotRestartCollecting_816 = erased
+d_cannotRestartCollecting_818 ::
+  T_SnapshotOwnerTransition'7580'_800 ->
+  T_ImpossibleSnapshotTransition_816
+d_cannotRestartCollecting_818 = erased
 -- Hydra.Protocol.OffChainReference.liveSnapshotEdgeRef
 hsLiveSnapshotEdgeRef :: Integer -> Integer -> Bool
-hsLiveSnapshotEdgeRef = coe d_liveSnapshotEdgeRef_818
-d_liveSnapshotEdgeRef_818 :: Integer -> Integer -> Bool
-d_liveSnapshotEdgeRef_818 v0 v1
+hsLiveSnapshotEdgeRef = coe d_liveSnapshotEdgeRef_820
+d_liveSnapshotEdgeRef_820 :: Integer -> Integer -> Bool
+d_liveSnapshotEdgeRef_820 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
@@ -1719,8 +1726,8 @@ d_liveSnapshotEdgeRef_818 v0 v1
                 _ -> coe v2
          _ -> coe v2)
 -- Hydra.Protocol.OffChainReference.candidateIdentityRef
-d_candidateIdentityRef_820 :: [Integer] -> [Integer] -> Bool
-d_candidateIdentityRef_820 v0 v1
+d_candidateIdentityRef_822 :: [Integer] -> [Integer] -> Bool
+d_candidateIdentityRef_822 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
@@ -1780,159 +1787,159 @@ hsCandidateConfirmationRef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer -> Bool
-hsCandidateConfirmationRef = coe d_candidateConfirmationRef_838
-d_candidateConfirmationRef_838 ::
+hsCandidateConfirmationRef = coe d_candidateConfirmationRef_840
+d_candidateConfirmationRef_840 ::
   Bool -> [Integer] -> [Integer] -> [Integer] -> [Integer] -> Bool
-d_candidateConfirmationRef_838 v0 v1 v2 v3 v4
+d_candidateConfirmationRef_840 v0 v1 v2 v3 v4
   = coe
       d__'38''38'__34 (coe v0)
       (coe
-         d__'38''38'__34 (coe d_candidateIdentityRef_820 (coe v1) (coe v2))
-         (coe d_sameParties_710 (coe v3) (coe v4)))
+         d__'38''38'__34 (coe d_candidateIdentityRef_822 (coe v1) (coe v2))
+         (coe d_sameParties_712 (coe v3) (coe v4)))
 -- Hydra.Protocol.OffChainReference.no-owner-no-confirmation
-d_no'45'owner'45'no'45'confirmation_858 ::
+d_no'45'owner'45'no'45'confirmation_860 ::
   [Integer] ->
   [Integer] ->
   [Integer] ->
   [Integer] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_no'45'owner'45'no'45'confirmation_858 = erased
+d_no'45'owner'45'no'45'confirmation_860 = erased
 -- Hydra.Protocol.OffChainReference.another-round-is-not-this-candidate
-d_another'45'round'45'is'45'not'45'this'45'candidate_860 ::
+d_another'45'round'45'is'45'not'45'this'45'candidate_862 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_another'45'round'45'is'45'not'45'this'45'candidate_860 = erased
+d_another'45'round'45'is'45'not'45'this'45'candidate_862 = erased
 -- Hydra.Protocol.OffChainReference.same-owned-candidate-confirms
-d_same'45'owned'45'candidate'45'confirms_862 ::
+d_same'45'owned'45'candidate'45'confirms_864 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_same'45'owned'45'candidate'45'confirms_862 = erased
+d_same'45'owned'45'candidate'45'confirms_864 = erased
 -- Hydra.Protocol.OffChainReference.CommitPhaseᶜ
-d_CommitPhase'7580'_864 = ()
-type T_CommitPhase'7580'_864 = HsCommitPhase
-pattern C_noCommit'7580'_866 = NoCommit
-pattern C_selectedCommit'7580'_868 = CommitSelected
-pattern C_awaitingCommitSettlement'7580'_870 = AwaitingCommitSettlement
-check_noCommit'7580'_866 :: T_CommitPhase'7580'_864
-check_noCommit'7580'_866 = NoCommit
-check_selectedCommit'7580'_868 :: T_CommitPhase'7580'_864
-check_selectedCommit'7580'_868 = CommitSelected
-check_awaitingCommitSettlement'7580'_870 :: T_CommitPhase'7580'_864
-check_awaitingCommitSettlement'7580'_870 = AwaitingCommitSettlement
-cover_CommitPhase'7580'_864 :: HsCommitPhase -> ()
-cover_CommitPhase'7580'_864 x
+d_CommitPhase'7580'_866 = ()
+type T_CommitPhase'7580'_866 = HsCommitPhase
+pattern C_noCommit'7580'_868 = NoCommit
+pattern C_selectedCommit'7580'_870 = CommitSelected
+pattern C_awaitingCommitSettlement'7580'_872 = AwaitingCommitSettlement
+check_noCommit'7580'_868 :: T_CommitPhase'7580'_866
+check_noCommit'7580'_868 = NoCommit
+check_selectedCommit'7580'_870 :: T_CommitPhase'7580'_866
+check_selectedCommit'7580'_870 = CommitSelected
+check_awaitingCommitSettlement'7580'_872 :: T_CommitPhase'7580'_866
+check_awaitingCommitSettlement'7580'_872 = AwaitingCommitSettlement
+cover_CommitPhase'7580'_866 :: HsCommitPhase -> ()
+cover_CommitPhase'7580'_866 x
   = case x of
       NoCommit -> ()
       CommitSelected -> ()
       AwaitingCommitSettlement -> ()
 -- Hydra.Protocol.OffChainReference.commitPhaseRef
 hsCommitPhaseRef ::
-  Bool -> Integer -> Integer -> Bool -> T_CommitPhase'7580'_864
-hsCommitPhaseRef = coe d_commitPhaseRef_872
-d_commitPhaseRef_872 ::
-  Bool -> Integer -> Integer -> Bool -> T_CommitPhase'7580'_864
-d_commitPhaseRef_872 v0 v1 v2 v3
+  Bool -> Integer -> Integer -> Bool -> T_CommitPhase'7580'_866
+hsCommitPhaseRef = coe d_commitPhaseRef_874
+d_commitPhaseRef_874 ::
+  Bool -> Integer -> Integer -> Bool -> T_CommitPhase'7580'_866
+d_commitPhaseRef_874 v0 v1 v2 v3
   = coe
       du_if_then_else__16
       (coe d__'38''38'__34 (coe eqInt (coe v1) (coe v2)) (coe v3))
-      (coe C_awaitingCommitSettlement'7580'_870)
+      (coe C_awaitingCommitSettlement'7580'_872)
       (coe
-         du_if_then_else__16 (coe v0) (coe C_selectedCommit'7580'_868)
-         (coe C_noCommit'7580'_866))
+         du_if_then_else__16 (coe v0) (coe C_selectedCommit'7580'_870)
+         (coe C_noCommit'7580'_868))
 -- Hydra.Protocol.OffChainReference.adoption-without-selection-awaits
-d_adoption'45'without'45'selection'45'awaits_882 ::
+d_adoption'45'without'45'selection'45'awaits_884 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_adoption'45'without'45'selection'45'awaits_882 = erased
+d_adoption'45'without'45'selection'45'awaits_884 = erased
 -- Hydra.Protocol.OffChainReference.settlement-before-confirmation-retires
-d_settlement'45'before'45'confirmation'45'retires_884 ::
+d_settlement'45'before'45'confirmation'45'retires_886 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'before'45'confirmation'45'retires_884 = erased
+d_settlement'45'before'45'confirmation'45'retires_886 = erased
 -- Hydra.Protocol.OffChainReference.retirement-preserves-selection
-d_retirement'45'preserves'45'selection_886 ::
+d_retirement'45'preserves'45'selection_888 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_retirement'45'preserves'45'selection_886 = erased
+d_retirement'45'preserves'45'selection_888 = erased
 -- Hydra.Protocol.OffChainReference.consumed-expiry-stays-consumed
-d_consumed'45'expiry'45'stays'45'consumed_888 ::
+d_consumed'45'expiry'45'stays'45'consumed_890 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_consumed'45'expiry'45'stays'45'consumed_888 = erased
+d_consumed'45'expiry'45'stays'45'consumed_890 = erased
 -- Hydra.Protocol.OffChainReference.rollback-restores-expired
-d_rollback'45'restores'45'expired_890 ::
+d_rollback'45'restores'45'expired_892 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_rollback'45'restores'45'expired_890 = erased
+d_rollback'45'restores'45'expired_892 = erased
 -- Hydra.Protocol.OffChainReference.contest-preserves-closed
-d_contest'45'preserves'45'closed_892 ::
+d_contest'45'preserves'45'closed_894 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_contest'45'preserves'45'closed_892 = erased
+d_contest'45'preserves'45'closed_894 = erased
 -- Hydra.Protocol.OffChainReference.closed-does-not-reopen
-d_closed'45'does'45'not'45'reopen_894 ::
+d_closed'45'does'45'not'45'reopen_896 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_closed'45'does'45'not'45'reopen_894 = erased
+d_closed'45'does'45'not'45'reopen_896 = erased
 -- Hydra.Protocol.OffChainReference.partial-does-not-reopen
-d_partial'45'does'45'not'45'reopen_896 ::
+d_partial'45'does'45'not'45'reopen_898 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_partial'45'does'45'not'45'reopen_896 = erased
+d_partial'45'does'45'not'45'reopen_898 = erased
 -- Hydra.Protocol.OffChainReference.pending-remains-closed
-d_pending'45'remains'45'closed_898 ::
+d_pending'45'remains'45'closed_900 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_pending'45'remains'45'closed_898 = erased
+d_pending'45'remains'45'closed_900 = erased
 -- Hydra.Protocol.OffChainReference.cancellation-preserves-closed
-d_cancellation'45'preserves'45'closed_900 ::
+d_cancellation'45'preserves'45'closed_902 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_cancellation'45'preserves'45'closed_900 = erased
+d_cancellation'45'preserves'45'closed_902 = erased
 -- Hydra.Protocol.OffChainReference.partial-cannot-cancel
-d_partial'45'cannot'45'cancel_902 ::
+d_partial'45'cannot'45'cancel_904 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_partial'45'cannot'45'cancel_902 = erased
+d_partial'45'cannot'45'cancel_904 = erased
 -- Hydra.Protocol.OffChainReference.observer-enters-partial
-d_observer'45'enters'45'partial_904 ::
+d_observer'45'enters'45'partial_906 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_observer'45'enters'45'partial_904 = erased
+d_observer'45'enters'45'partial_906 = erased
 -- Hydra.Protocol.OffChainReference.full-fanout-finalizes
-d_full'45'fanout'45'finalizes_906 ::
+d_full'45'fanout'45'finalizes_908 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_full'45'fanout'45'finalizes_906 = erased
+d_full'45'fanout'45'finalizes_908 = erased
 -- Hydra.Protocol.OffChainReference.partial-fanout-finalizes
-d_partial'45'fanout'45'finalizes_908 ::
+d_partial'45'fanout'45'finalizes_910 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_partial'45'fanout'45'finalizes_908 = erased
+d_partial'45'fanout'45'finalizes_910 = erased
 -- Hydra.Protocol.OffChainReference.finalized-is-terminal
-d_finalized'45'is'45'terminal_912 ::
+d_finalized'45'is'45'terminal_914 ::
   T_LifecycleEvent'7580'_332 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_finalized'45'is'45'terminal_912 = erased
+d_finalized'45'is'45'terminal_914 = erased
 -- Hydra.Protocol.OffChainReference.reqDec-empty-outputs-do-not-wait
-d_reqDec'45'empty'45'outputs'45'do'45'not'45'wait_916 ::
+d_reqDec'45'empty'45'outputs'45'do'45'not'45'wait_918 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_reqDec'45'empty'45'outputs'45'do'45'not'45'wait_916 = erased
+d_reqDec'45'empty'45'outputs'45'do'45'not'45'wait_918 = erased
 -- Hydra.Protocol.OffChainReference.reqDec-expired-ledger-failure-is-invalid
-d_reqDec'45'expired'45'ledger'45'failure'45'is'45'invalid_918 ::
+d_reqDec'45'expired'45'ledger'45'failure'45'is'45'invalid_920 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_reqDec'45'expired'45'ledger'45'failure'45'is'45'invalid_918
+d_reqDec'45'expired'45'ledger'45'failure'45'is'45'invalid_920
   = erased
 -- Hydra.Protocol.OffChainReference.effectiveDepositStatusRef
 hsEffectiveDepositStatusRef ::
   T_DepositStatus'7580'_6 ->
   T_DepositStatus'7580'_6 -> T_DepositStatus'7580'_6
-hsEffectiveDepositStatusRef = coe d_effectiveDepositStatusRef_920
-d_effectiveDepositStatusRef_920 ::
+hsEffectiveDepositStatusRef = coe d_effectiveDepositStatusRef_922
+d_effectiveDepositStatusRef_922 ::
   T_DepositStatus'7580'_6 ->
   T_DepositStatus'7580'_6 -> T_DepositStatus'7580'_6
-d_effectiveDepositStatusRef_920 v0 v1
+d_effectiveDepositStatusRef_922 v0 v1
   = case coe v1 of
       C_inactive'7580'_8 -> coe v0
       C_active'7580'_10 -> coe v1
       C_expired'7580'_12 -> coe v1
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Hydra.Protocol.OffChainReference.tick-does-not-erase-retained-activation
-d_tick'45'does'45'not'45'erase'45'retained'45'activation_924 ::
+d_tick'45'does'45'not'45'erase'45'retained'45'activation_926 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_tick'45'does'45'not'45'erase'45'retained'45'activation_924
+d_tick'45'does'45'not'45'erase'45'retained'45'activation_926
   = erased
 -- Hydra.Protocol.OffChainReference.tick-does-not-erase-retained-expiry
-d_tick'45'does'45'not'45'erase'45'retained'45'expiry_926 ::
+d_tick'45'does'45'not'45'erase'45'retained'45'expiry_928 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_tick'45'does'45'not'45'erase'45'retained'45'expiry_926 = erased
+d_tick'45'does'45'not'45'erase'45'retained'45'expiry_928 = erased
 -- Hydra.Protocol.OffChainReference.partial-ack-records-once
-d_partial'45'ack'45'records'45'once_928 ::
+d_partial'45'ack'45'records'45'once_930 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_partial'45'ack'45'records'45'once_928 = erased
+d_partial'45'ack'45'records'45'once_930 = erased
 -- Hydra.Protocol.OffChainReference.settlementUTxORef
 hsSettlementUTxORef ::
   Bool ->
@@ -1941,29 +1948,29 @@ hsSettlementUTxORef ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer
-hsSettlementUTxORef = coe d_settlementUTxORef_930
-d_settlementUTxORef_930 ::
+hsSettlementUTxORef = coe d_settlementUTxORef_932
+d_settlementUTxORef_932 ::
   Bool -> Integer -> Integer -> [Integer] -> [Integer] -> [Integer]
-d_settlementUTxORef_930 v0 v1 v2 v3 v4
+d_settlementUTxORef_932 v0 v1 v2 v3 v4
   = coe
       du_if_then_else__16
       (coe d__'38''38'__34 (coe v0) (coe ltInt (coe v1) (coe v2)))
       (coe v4) (coe v3)
 -- Hydra.Protocol.OffChainReference.settlement-releases-unspent-reservation
-d_settlement'45'releases'45'unspent'45'reservation_942 ::
+d_settlement'45'releases'45'unspent'45'reservation_944 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'releases'45'unspent'45'reservation_942 = erased
+d_settlement'45'releases'45'unspent'45'reservation_944 = erased
 -- Hydra.Protocol.OffChainReference.settlement-without-reservation-preserves-ledger
-d_settlement'45'without'45'reservation'45'preserves'45'ledger_952 ::
+d_settlement'45'without'45'reservation'45'preserves'45'ledger_954 ::
   Integer ->
   Integer ->
   [Integer] ->
   [Integer] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_settlement'45'without'45'reservation'45'preserves'45'ledger_952
+d_settlement'45'without'45'reservation'45'preserves'45'ledger_954
   = erased
 -- Hydra.Protocol.OffChainReference.repeated-settlement-preserves-new-reservation
-d_repeated'45'settlement'45'preserves'45'new'45'reservation_958 ::
+d_repeated'45'settlement'45'preserves'45'new'45'reservation_960 ::
   [Integer] ->
   [Integer] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_repeated'45'settlement'45'preserves'45'new'45'reservation_958
+d_repeated'45'settlement'45'preserves'45'new'45'reservation_960
   = erased

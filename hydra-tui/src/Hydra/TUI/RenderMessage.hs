@@ -437,6 +437,15 @@ renderClientMessage now msg raw = case msg of
       , "Removed from local proposals after rebasing; other transactions can continue."
       ]
       raw
+  RejectRecoverBeforeDeadline{recoverTxId, depositDeadline} ->
+    mk
+      Error
+      now
+      "Recovery rejected: deposit deadline has not passed"
+      [ fld "Deposit transaction ID" (prettyTxId recoverTxId)
+      , fld "Deposit deadline" (show depositDeadline)
+      ]
+      raw
   SideLoadSnapshotRejected{clientInput, requirementFailure} ->
     mk
       Error

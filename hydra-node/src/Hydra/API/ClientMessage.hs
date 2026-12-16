@@ -75,6 +75,7 @@ data ClientMessage tx
       , prunedTransactionId :: TxIdType tx
       , policyViolation :: PolicyViolation
       }
+  | RejectRecoverBeforeDeadline {recoverTxId :: TxIdType tx, depositDeadline :: UTCTime}
   deriving stock (Eq, Show, Generic)
 
 instance IsChainState tx => ToJSON (ClientMessage tx) where
@@ -107,4 +108,5 @@ decodeClientMessageBody = \case
   "SideLoadSnapshotRejected" -> SideLoadSnapshotRejected <$> fromCBOR <*> fromCBOR
   "SnapshotRequestRejectedByPolicy" -> SnapshotRequestRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
   "TxPrunedByPolicy" -> TxPrunedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "RejectRecoverBeforeDeadline" -> RejectRecoverBeforeDeadline <$> fromCBOR <*> fromCBOR
   tag -> fail $ show tag <> " is not a proper CBOR-encoded ClientMessage"

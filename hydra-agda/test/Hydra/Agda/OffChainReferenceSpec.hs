@@ -70,10 +70,13 @@ spec = do
       reqDecOutcomeRef True True False False 1 False 2 1 0 `shouldBe` ReqDecWaitCommit
       reqDecOutcomeRef False False True False 1 False 2 1 0 `shouldBe` ReqDecEmptyOutputs
       reqDecOutcomeRef False False True True 1 False 2 1 0 `shouldBe` ReqDecRequested
-    it "checks deposit registration before finalized ownership" $ do
-      recoverOutcomeRef False True `shouldBe` RecoveryMissing
-      recoverOutcomeRef True True `shouldBe` RecoveryBlocked
-      recoverOutcomeRef True False `shouldBe` RecoveryPosted
+    it "checks registration and finalized ownership before the deadline" $ do
+      forM_ [False, True] $ \deadlinePassed -> do
+        forM_ [False, True] $ \blocked ->
+          recoverOutcomeRef False blocked deadlinePassed `shouldBe` RecoveryMissing
+        recoverOutcomeRef True True deadlinePassed `shouldBe` RecoveryBlocked
+      recoverOutcomeRef True False False `shouldBe` RecoveryTooEarly
+      recoverOutcomeRef True False True `shouldBe` RecoveryPosted
   -- created deadline T_deposit T_activate t
   describe "depositStatusRef" $ do
     let status = depositStatusRef 1_000 100_000

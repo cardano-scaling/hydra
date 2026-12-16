@@ -527,6 +527,9 @@ handleRecoverCommitUtxo putClientInput apiTransactionTimeout responseChannel rec
                 pure $ respondApi respEnc status200 ("OK" :: Text)
               Right (CommandFailed{clientInput = Recover{}}) ->
                 pure $ respondApi respEnc status400 ("Recover failed" :: Text)
+              Right failure@RejectRecoverBeforeDeadline{recoverTxId = rejectedTxId}
+                | rejectedTxId == recoverTxId ->
+                    pure $ respondApi respEnc status400 failure
               Right (RejectedInputBecauseUnsynced{clientInput = Recover{}, drift}) ->
                 pure $ respondApi respEnc status503 ("Recover failed because node is out of sync with chain, drift: " <> show drift :: Text)
               _ -> wait

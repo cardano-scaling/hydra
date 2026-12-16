@@ -1193,6 +1193,7 @@ blockchain sees a _rollback_ followed by rollforwards.
 - Retain the latest increment/decrement certificate and observation slot; repost only when rollback is strictly before that slot.
 - Re-observing an erased deposit retries its retained increment. Repeated settlement is idempotent.
 - A retained finalized deposit cannot be claimed or recovered again while Open.
+- Recovery requires the current chain time to be strictly after the recorded deposit deadline, regardless of the local deposit status. Earlier requests notify the client with the deposit ID and deadline without posting a transaction.
 - Limits: no undo of Init, Close, Contest or fanout; no reconciliation of arbitrary settlement histories or divergent fanout progress.
 - Expiry can prevent reposting. Recovery can require external intervention; closing requires the on-chain Head still to be Open.
 - Checkpoint recovery restores complete saved node state and replays later events; chain rollback does not.

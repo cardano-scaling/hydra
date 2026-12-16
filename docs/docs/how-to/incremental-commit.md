@@ -80,6 +80,10 @@ Choose the deposit to recover and wait until its deadline has passed. Replace
 curl --fail-with-body -X DELETE http://localhost:4001/commits/DEPOSIT_TX_ID
 ```
 
+Before the node's chain time is strictly after the deadline, this request returns
+HTTP 400 with `RejectRecoverBeforeDeadline`, `recoverTxId`, and `depositDeadline`.
+No recovery transaction is posted. Wait until the deadline has passed and retry.
+
 Wait for `CommitRecovered`, then query the recorded output addresses on L1.
 Recovery reproduces those outputs, which may differ from the original inputs
 when a blueprint changes them. The transaction must recover one deposit at a

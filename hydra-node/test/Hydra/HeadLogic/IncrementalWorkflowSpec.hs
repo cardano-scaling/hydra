@@ -4,8 +4,9 @@
 module Hydra.HeadLogic.IncrementalWorkflowSpec (spec) where
 
 import Data.Map.Strict qualified as Map
-import Hydra.API.ServerOutput (DecommitInvalidReason (..))
+import Hydra.API.ServerOutput (ClientMessage (RejectRecoverBeforeDeadline), DecommitInvalidReason (..))
 import Hydra.Agda.OffChainReference qualified as Agda
+import Hydra.Chain (PostChainTx (RecoverTx))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Rules.Client.Recover qualified as Recover
 import Hydra.HeadLogic.Rules.Network.ReqDec qualified as ReqDec
@@ -22,7 +23,7 @@ import Hydra.Node.HeadLogic (
     localUTxO,
     seenSnapshot
   ),
-  Effect (NetworkEffect, OnChainEffect),
+  Effect (ClientEffect, NetworkEffect, OnChainEffect),
   LogicError (RequireFailed),
   OpenState (coordinatedHeadState),
   Outcome (Continue, Error, Wait),
@@ -40,7 +41,7 @@ import Hydra.Node.HeadLogic (
   ruleEnvironment,
  )
 import Hydra.Node.HeadLogic.Configuration qualified as Configuration
-import Hydra.Node.State (Deposit (..), DepositStatus (..), NodeState (..), initialChainTime)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), initialChainTime)
 import Hydra.Prelude
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (aggregateInOrder, sign)
@@ -129,16 +130,24 @@ spec = do
           )
       length [() | Trace.LedgerApplied{} <- observations] `shouldBe` if commit || existing then 0 else 1
 
-  it "Recover preserves missing/blocked/post outcomes across status and slot" $
-    forM_ [(registered, blocked, status, slot) | registered <- [False, True], blocked <- [False, True], status <- [Inactive, Active, Expired], slot <- [0, 100]] $ \(registered, blocked, status, slot) -> do
-      let pending = if registered then Map.singleton 7 (deposit status) else mempty
-          finalized = if blocked then Just 7 else Nothing
-          result = Interpreter.runProgram (testInterpreterConfig simpleLedger) $ Recover.handleRecover slot pending finalized 7
-      projectRecover result `shouldBe` Agda.recoverOutcomeRef registered blocked
+  forM_ [("before", -1, False), ("at", 0, False), ("after", 1, True)] $ \(boundary, offset, deadlinePassed) ->
+    it ("Recover preserves guard priority across status and slot " <> boundary <> " the deadline") $
+      forM_ [(registered, blocked, status, slot) | registered <- [False, True], blocked <- [False, True], status <- [Inactive, Active, Expired], slot <- [0, 100]] $ \(registered, blocked, status, slot) -> do
+        let pending = if registered then Map.singleton 7 (deposit status) else mempty
+            finalized = if blocked then Just 7 else Nothing
+            chainTime = ChainPointTime{currentSlot = slot, currentChainTime = addUTCTime offset depositDeadline, drift = 0}
+            result = Interpreter.runProgram (testInterpreterConfig simpleLedger) $ Recover.handleRecover chainTime pending finalized 7
+        projectRecover result `shouldBe` Agda.recoverOutcomeRef registered blocked deadlinePassed
+        when (registered && not blocked) $
+          result
+            `shouldBe` if deadlinePassed
+              then Continue [] [OnChainEffect $ RecoverTx testHeadId 7 slot (utxoRef 99)]
+              else Continue [] [ClientEffect $ RejectRecoverBeforeDeadline 7 depositDeadline]
  where
   env = Scenario.environment 0
   deposit :: DepositStatus -> Deposit SimpleTx
-  deposit = Deposit testHeadId (utxoRef 99) initialChainTime (addUTCTime 3600 initialChainTime)
+  deposit = Deposit testHeadId (utxoRef 99) initialChainTime depositDeadline
+  depositDeadline = addUTCTime 3600 initialChainTime
 
 controlledFailure :: ValidationError
 controlledFailure = ValidationError "controlled decommit rejection"
@@ -162,5 +171,6 @@ projectRecover :: Outcome SimpleTx -> Agda.HsRecoverOutcome
 projectRecover = \case
   Error (RequireFailed NoMatchingDeposit) -> Agda.RecoveryMissing
   Error (RequireFailed RecoverBlockedByFinalizedCommit{}) -> Agda.RecoveryBlocked
+  Continue [] [ClientEffect RejectRecoverBeforeDeadline{}] -> Agda.RecoveryTooEarly
   Continue [] [OnChainEffect{}] -> Agda.RecoveryPosted
   other -> error $ "outside bounded Recover model: " <> show other

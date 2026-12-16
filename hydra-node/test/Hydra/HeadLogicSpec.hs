@@ -1411,7 +1411,8 @@ spec =
             _ -> False
 
         it "allows ClientInput Recover in Idle state for deposit surviving from previous head" $ do
-          now <- getCurrentTime
+          let base = inSync (Idle IdleState{chainState = 0})
+          now <- nowFromSlot base.chainPointTime.currentSlot
           let depositTxId' = 1
               deposit =
                 Deposit
@@ -1423,9 +1424,12 @@ spec =
                   }
               -- Deposits from a previous head are never cleared on fanout, so they
               -- remain in pendingDeposits when the node transitions to Idle.
-              s0 = (inSync (Idle IdleState{chainState = 0})){deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
-          now' <- nowFromSlot s0.chainPointTime.currentSlot
-          update aliceEnv ledger now' s0 (ClientInput (Recover depositTxId'))
+              s0 = base{deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
+              recoveryTime = addUTCTime 3601 now
+          s1 <- runHeadLogic aliceEnv ledger s0 $ do
+            step $ ChainInput Tick{chainTime = recoveryTime, chainPoint = base.chainPointTime.currentSlot + 3601}
+            getState
+          update aliceEnv ledger recoveryTime s1 (ClientInput (Recover depositTxId'))
             `hasEffectSatisfying` \case
               OnChainEffect{postChainTx = RecoverTx{headId, recoverTxId}} -> headId == testHeadId && recoverTxId == depositTxId'
               _ -> False
@@ -3730,9 +3734,10 @@ spec =
           -- recoverable via the node.
           s1 <- runHeadLogic soloAliceEnv ledger s0 $ do
             step (rollbackTo 1 now)
+            step $ ChainInput Tick{chainTime = addUTCTime 601 now, chainPoint = 602}
             getState
           Map.member depositTxId' s1.pendingDeposits `shouldBe` True
-          let outcome = update soloAliceEnv ledger now s1 (ClientInput (Recover depositTxId'))
+          let outcome = update soloAliceEnv ledger (addUTCTime 601 now) s1 (ClientInput (Recover depositTxId'))
           outcome `hasEffectSatisfying` \case
             OnChainEffect{postChainTx = RecoverTx{recoverTxId}} -> recoverTxId == depositTxId'
             _ -> False
@@ -3966,10 +3971,11 @@ spec =
           s1 <- runHeadLogic soloAliceEnv ledger s0 $ do
             step (rollbackTo 2 now)
             step $ observeTxAtSlot 4 OnCloseTx{headId = testHeadId, snapshotNumber = 1, contestationDeadline = addUTCTime 60 now, signatures = mempty}
+            step $ ChainInput Tick{chainTime = addUTCTime 601 now, chainPoint = 603}
             getState
           -- The deposit resurfaced and the head is now closed
           Map.member depositTxId' s1.pendingDeposits `shouldBe` True
-          let outcome = update soloAliceEnv ledger now s1 (ClientInput (Recover depositTxId'))
+          let outcome = update soloAliceEnv ledger (addUTCTime 601 now) s1 (ClientInput (Recover depositTxId'))
           outcome `hasEffectSatisfying` \case
             OnChainEffect{postChainTx = RecoverTx{recoverTxId}} -> recoverTxId == depositTxId'
             _ -> False

@@ -188,6 +188,13 @@ spec = parallel $ do
         Right v -> expectationFailure $ "unexpectedly decoded: " <> show v
 
   describe "API types" $ do
+    it "roundtrips early recovery notifications through the API envelope" $ do
+      let depositTxId = generateWith arbitrary 42
+          deadline = generateWith arbitrary 43
+          message = ApiClientMessage (RejectRecoverBeforeDeadline depositTxId deadline) :: ApiMessage Tx
+      decodeFull' (serialize' message) `shouldBe` Right message
+      Aeson.eitherDecode (Aeson.encode message) `shouldBe` Right message
+
     it "roundtrips policy notifications through the API envelope" $ do
       let headId = generateWith arbitrary 42
           transactionId = generateWith arbitrary 43
