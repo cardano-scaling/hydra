@@ -170,7 +170,7 @@ outcomeBroadcasts pm = case ctx pm of
   broadcasts :: Effect tx -> [Message tx]
   broadcasts = \case
     NetworkEffect message -> [message]
-    NetworkRetransmission messages -> messages
+    NetworkRetransmission _ messages -> messages
     _ -> []
 
   draftText :: Text

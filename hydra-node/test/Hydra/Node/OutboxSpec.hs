@@ -10,6 +10,7 @@ import Test.Hydra.Prelude
 import Control.Concurrent.Class.MonadSTM (check, modifyTVar', newTVarIO, putTMVar, readTVarIO, takeTMVar)
 import Hydra.Network (StallReason (..))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
+import Hydra.Tx.Snapshot (SnapshotNumber)
 import Test.Util (shouldRunInSim)
 
 bounds :: StallBounds
@@ -53,6 +54,22 @@ spec = do
         nextRetry <- atomically pendingActions
         pure (inFlight, withOrdinary, nextRetry)
     (inFlight, withOrdinary, nextRetry) `shouldBe` (1, 2, 1)
+
+  it "retries a snapshot only after it stalls, and less often each time" $ do
+    let offerEverySecond :: [(SnapshotNumber, Natural)] -> IO [Int]
+        offerEverySecond offers = shouldRunInSim $ do
+          sent <- newTVarIO []
+          Outbox{submitStalledRetry, drainOutbox} <- newOutbox bounds "outbox-spec"
+          forM_ (zip [0 ..] offers) $ \(elapsed, (number, signatures)) -> do
+            submitStalledRetry number signatures . atomically $ modifyTVar' sent (<> [elapsed])
+            drainOutbox
+            threadDelay 1
+          readTVarIO sent
+    -- A snapshot that never moves backs off: 10s, then 20s, then 40s.
+    offerEverySecond (replicate 80 (1, 1)) `shouldReturn` [10, 30, 70]
+    -- A new signature or a new snapshot starts the wait over.
+    offerEverySecond (replicate 9 (1, 0) <> replicate 9 (1, 1) <> replicate 9 (2, 1)) `shouldReturn` []
+    offerEverySecond (replicate 31 (1, 0) <> replicate 11 (1, 1)) `shouldReturn` [10, 30, 41]
 
   it "reports no stall while nothing is pending" $ do
     stalled <- shouldRunInSim $ do

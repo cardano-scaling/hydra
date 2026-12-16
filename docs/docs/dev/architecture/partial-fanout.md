@@ -296,8 +296,10 @@ logs, echoes or signature-checks the snapshot.
 
 After processing a snapshot request, the node retains bodies for its remaining
 optimistic transactions and any request-carried decommit needed for confirmation.
-A leader periodically replays a pending
-snapshot's `ReqSn` header and `ReqTx` payloads using the existing network protocol.
+When a pending snapshot collects no new signature for a while, its leader replays
+the `ReqSn` header and `ReqTx` payloads using the existing network protocol. The
+wait grows after every retry and starts over when the snapshot makes progress, so
+a snapshot that is slow but healthy is not replayed on every chain tick.
 Followers pin requested payloads until validation, including across a restart.
 At most one retry batch can be queued or in flight, so a disconnected peer cannot
 make retry batches accumulate. Ordinary traffic does not starve retries.

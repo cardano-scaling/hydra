@@ -23,6 +23,7 @@ import Hydra.Chain (Chain (..), ChainEvent (..), OnChainTx (..), PostChainTx (..
 import Hydra.Chain.ChainState (ChainSlot (..), IsChainState (..))
 import Hydra.HeadLogic (Effect (..), Input (..), StateChanged (..), TTL)
 import Hydra.HeadLogic qualified as Head
+import Hydra.HeadLogic.Outcome (RetryPolicy (..))
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.HeadLogicSpec (inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
@@ -588,13 +589,13 @@ spec = parallel $ do
       (node, getNetworkEvents) <- testHydraNode nullTracer aliceSk [bob, carol] cperiod [] >>= recordNetwork
       let messages = [ReqSn 0 1 [1] Nothing Nothing, ReqTx (aValidTx 1)]
       processEffects node nullTracer 0 [NetworkEffect $ ReqTx (aValidTx 2)]
-      replicateM_ 10 $ processEffects node nullTracer 0 [NetworkRetransmission messages]
+      replicateM_ 10 $ processEffects node nullTracer 0 [NetworkRetransmission RetryNow messages]
       atomically (pendingActions $ networkOutbox node) `shouldReturn` 2
       processEffects node nullTracer 0 [NetworkEffect $ ReqTx (aValidTx 3)]
       atomically (pendingActions $ networkOutbox node) `shouldReturn` 3
       drainOutbox (networkOutbox node)
       getNetworkEvents `shouldReturn` [ReqTx (aValidTx 2)] <> messages <> [ReqTx (aValidTx 3)]
-      processEffects node nullTracer 0 [NetworkRetransmission messages]
+      processEffects node nullTracer 0 [NetworkRetransmission RetryNow messages]
       atomically (pendingActions $ networkOutbox node) `shouldReturn` 1
       drainOutbox (networkOutbox node)
       getNetworkEvents `shouldReturn` [ReqTx (aValidTx 2)] <> messages <> [ReqTx (aValidTx 3)] <> messages
