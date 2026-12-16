@@ -983,6 +983,13 @@ ackSn-confirm-allSigned (ackSn-confirm allSigned _ _ _) = allSigned
 
 === Closing the head
 
+The API also offers `SafeClose`: the core selects the current confirmed
+snapshot and checks that its UTxO, including any pending deposit or decommit,
+contains only ADA. Success retains that same snapshot in the close transaction;
+failure emits `CommandFailed` without posting a transaction. This decision is
+atomic with snapshot selection, so a queued command cannot rely on a check of
+an earlier snapshot. `selectCloseSnapshotRef` models this selection.
+
 #dparagraph[$hpClose$.]#h(1em) In order to close a head, a client issues the
 $hpClose$ input which uses the latest confirmed snapshot $macron(mc(S))$ to
 construct the accumulator commitment $eta'$ for the closing UTxO state

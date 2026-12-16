@@ -163,7 +163,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
             . simpleCors
             $ websocketsOr
               defaultConnectionOptions
-              (wsApp env party tracer chain historyTimedOutputs callback nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
+              (wsApp env party tracer historyTimedOutputs callback nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
               ( httpApp
                   tracer
                   (renderConfig runOptions)

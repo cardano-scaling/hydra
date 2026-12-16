@@ -20,6 +20,7 @@ module Hydra.Agda.OffChainReference (
   settlementVersionRef,
   settlementReservationRef,
   settlementUTxORef,
+  selectCloseSnapshotRef,
   reservationHeldRef,
   retainReservationRef,
   decommitAdmissionRef,
@@ -373,3 +374,6 @@ carriedDecommitRequestRef = M.hsCarriedDecommitRequestRef
 -- | The effective status after applying this tick's activation/expiry events.
 effectiveDepositStatusRef :: HsDepositStatus -> HsDepositStatus -> HsDepositStatus
 effectiveDepositStatusRef = M.hsEffectiveDepositStatusRef
+
+selectCloseSnapshotRef :: Bool -> Bool -> Integer -> Maybe Integer
+selectCloseSnapshotRef = M.hsSelectCloseSnapshotRef
