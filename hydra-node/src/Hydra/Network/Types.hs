@@ -18,17 +18,20 @@ readPort :: MonadFail m => String -> m PortNumber
 readPort s =
   case readMaybe s of
     Nothing -> fail "cannot read port"
-    Just n
-      | n >= minPort && n <= maxPort -> pure $ fromInteger n
-      | otherwise ->
-          fail $
-            "readPort: "
-              <> show n
-              <> " not within valid port range: ("
-              <> show minPort
-              <> ", "
-              <> show maxPort
-              <> ")"
+    Just n -> parsePort n
+
+parsePort :: MonadFail m => Integer -> m PortNumber
+parsePort n
+  | n >= minPort && n <= maxPort = pure $ fromInteger n
+  | otherwise =
+      fail $
+        "readPort: "
+          <> show n
+          <> " not within valid port range: ("
+          <> show minPort
+          <> ", "
+          <> show maxPort
+          <> ")"
  where
   maxPort = fromIntegral (maxBound :: Word16)
   minPort = fromIntegral (minBound :: Word16)
@@ -37,7 +40,7 @@ instance ToJSON PortNumber where
   toJSON = toJSON . toInteger
 
 instance FromJSON PortNumber where
-  parseJSON = fmap fromInteger . parseJSON
+  parseJSON value = parseJSON value >>= parsePort
 
 instance ToCBOR PortNumber where
   toCBOR = toCBOR . (fromIntegral :: PortNumber -> Word16)

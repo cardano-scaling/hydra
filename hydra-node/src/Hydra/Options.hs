@@ -6,6 +6,9 @@ module Hydra.Options (
   module Hydra.Options,
   ParserResult (..),
   renderFailure,
+  RotationConfig,
+  mkRotationConfig,
+  rotationInterval,
 ) where
 
 import Hydra.Prelude
@@ -17,6 +20,7 @@ import Data.Aeson.Lens (atKey)
 
 import Control.Tracer.JSON (Verbosity (..))
 import Data.ByteString.Char8 qualified as BSC
+import Data.EventSource.Rotation (RotationConfig, mkRotationConfig, rotationInterval)
 import Data.IP (IP (IPv4), toIPv4)
 import Data.List (nub)
 import Data.Set qualified as Set
@@ -85,7 +89,6 @@ import Options.Applicative (
  )
 import Options.Applicative.Builder (str)
 import Options.Applicative.Help (vsep)
-import Test.QuickCheck (Positive (..))
 
 data Command
   = Run RunOptions
@@ -222,7 +225,7 @@ data RunOptions = RunOptions
   , hydraSigningKey :: FilePath
   , hydraVerificationKeys :: [FilePath]
   , persistenceDir :: FilePath
-  , persistenceRotateAfter :: Maybe (Positive Natural)
+  , persistenceRotateAfter :: Maybe RotationConfig
   , chainConfig :: ChainConfig
   , ledgerConfig :: LedgerConfig
   , whichEtcd :: WhichEtcd
@@ -230,13 +233,6 @@ data RunOptions = RunOptions
   }
   deriving stock (Eq, Show, Generic)
   deriving anyclass (ToJSON, FromJSON)
-
--- Orphan instances
-instance ToJSON a => ToJSON (Positive a) where
-  toJSON (Positive a) = toJSON a
-
-instance FromJSON a => FromJSON (Positive a) where
-  parseJSON v = Positive <$> parseJSON v
 
 -- | Default options as they should also be provided by 'runOptionsParser'.
 defaultRunOptions :: RunOptions
@@ -1034,7 +1030,7 @@ persistenceDirParser =
           \Do not edit these files manually!"
     )
 
-persistenceRotateAfterParser :: Parser (Positive Natural)
+persistenceRotateAfterParser :: Parser RotationConfig
 persistenceRotateAfterParser =
   option
     (eitherReader validateRotateAfter)
@@ -1045,11 +1041,11 @@ persistenceRotateAfterParser =
           \Note it must be a positive number."
     )
  where
-  validateRotateAfter :: String -> Either String (Positive Natural)
+  validateRotateAfter :: String -> Either String RotationConfig
   validateRotateAfter arg =
     case readMaybe arg of
-      Just n | n > 0 -> Right (Positive n)
-      _ -> Left "--persistence-rotate-after must be a positive number"
+      Just n -> maybe (Left "--persistence-rotate-after must be positive") Right $ mkRotationConfig n
+      Nothing -> Left "--persistence-rotate-after must be a positive number"
 
 hydraNodeCommand :: ParserInfo Command
 hydraNodeCommand =
@@ -1297,7 +1293,7 @@ toArgs
       <> concatMap toArgPeer peers
       <> maybe [] (\port -> ["--monitoring-port", show port]) monitoringPort
       <> ["--persistence-dir", persistenceDir]
-      <> maybe [] (\rotateAfter -> ["--persistence-rotate-after", showPositive rotateAfter]) persistenceRotateAfter
+      <> maybe [] (\rotateAfter -> ["--persistence-rotate-after", show (rotationInterval rotateAfter)]) persistenceRotateAfter
       <> argsChainConfig chainConfig
       <> argsLedgerConfig
       <> ["--api-transaction-timeout", show apiTransactionTimeout]
@@ -1371,9 +1367,6 @@ toArgs
     CardanoLedgerConfig
       { cardanoLedgerProtocolParametersFile
       } = ledgerConfig
-
-    showPositive :: Show a => Positive a -> String
-    showPositive (Positive x) = show x
 
 toArgNodeSocket :: SocketPath -> [String]
 toArgNodeSocket nodeSocket = ["--node-socket", unFile nodeSocket]

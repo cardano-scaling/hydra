@@ -48,7 +48,7 @@ import Hydra.Cluster.Fixture (
  )
 import Hydra.Cluster.Util (activationDelayFor, chainConfigFor', createAndSaveSigningKey, keysFor)
 import Hydra.Network (Host (..))
-import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, persistenceRotateAfter)
+import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, mkRotationConfig, persistenceRotateAfter)
 import Hydra.TUI (runWithVty)
 import Hydra.TUI.Drawing.Utils (renderTime)
 import Hydra.TUI.Handlers (handleHydraEventsActiveLink)
@@ -70,7 +70,6 @@ import System.Environment (setEnv, unsetEnv)
 import System.FilePath ((</>))
 import System.IO.Unsafe (unsafePerformIO)
 import System.Posix (OpenMode (WriteOnly), defaultFileFlags, openFd, stdInput)
-import Test.QuickCheck (Positive (..))
 
 tuiContestationPeriod :: ContestationPeriod
 tuiContestationPeriod = 10
@@ -479,7 +478,8 @@ setupRotatedStateTUI action = do
         seedFromFaucet_ backendOpts aliceCardanoVk 100_000_000 (contramap FromFaucet tracer)
         nodePorts <- allocateHydraNodePortsFor [nodeId]
         options <- prepareHydraNode chainConfig tmpDir nodeId aliceSk [] nodePorts id
-        let options' = options{persistenceRotateAfter = Just (Positive 1)}
+        rotation <- mkRotationConfig 1
+        let options' = options{persistenceRotateAfter = Just rotation}
         withTUIRotatedTest (contramap FromHydra tracer) tmpDir nodeId blockTime backend externalKeyFilePath options' action
 
 data TUIRotatedTest = TUIRotatedTest
