@@ -414,6 +414,18 @@ spec = do
           === [ (getTxId (getTxBody tx), InvalidContestationPeriodInDatum "contestation period is not a positive whole number of seconds: -1000ms")
               ]
 
+    it "reports the actual rollback clock when the last protocol state is older" $ do
+      (ctx, _, _) <- generate genSequenceOfObservableBlocks
+      TestBlock oldHeader _ <- generate $ genBlockAt 80 []
+      TestBlock rollbackHeader _ <- generate $ genBlockAt 95 []
+      let oldState = ChainStateAt{spendableUTxO = mempty, recordedAt = Just $ getChainPoint oldHeader}
+          point = getChainPoint rollbackHeader
+          timeHandle = mkTimeHandle 105 Fixture.systemStart eraHistoryWithoutHorizon
+      expectedTime <- either (fail . toString) pure $ slotToUTCTime timeHandle 95
+      (handler, getEvents) <- recordEventsHandler ctx oldState (const $ pure timeHandle)
+      onRollBackward handler point
+      getEvents `shouldReturn` [Rollback expectedTime point oldState]
+
     prop "rollbacks state onRollBackward" . monadicIO $ do
       (chainContext, chainStateAt, blocks) <- pickBlind genSequenceOfObservableBlocks
       rollbackPoint <- pick $ genRollbackPoint blocks

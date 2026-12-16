@@ -52,7 +52,7 @@ import Hydra.Node.HeadLogic qualified as Head
 import Hydra.Node.InputQueue (InputQueue (..), Queued (queuedItem))
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParameterMismatch (..))
-import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), consumeDeposit, depositRetentionHorizon, initNodeState, initialChainTime, pendingDeposits, recordDeposit, rollbackDeposits, syncedStatus)
 import Hydra.Node.Stats qualified as Stats
 import Hydra.Node.UnsyncedPeriod (defaultUnsyncedPeriodFor)
 import Hydra.Options (defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultUnsyncedPeriod)
@@ -359,6 +359,27 @@ spec = parallel $ do
           _ -> False
 
     around setupHydrate $ do
+      it "waits for a fresh clock after restoring an old rollback clock" $ \testHydrate -> do
+        now <- getCurrentTime
+        let synced = Head.aggregateNodeState (initNodeState 0) $ Head.NodeSynced 105 (addUTCTime 10 now) 0
+            mismatched = synced{chainPointTime = ChainPointTime 80 (addUTCTime 10 now) 0}
+            histories =
+              [ [Head.NodeSynced 105 (addUTCTime 10 now) 0, Head.ChainRolledBack 80]
+              , [Checkpoint mismatched]
+              ]
+        forM_ histories $ \changes -> do
+          let events = zipWith (\i change -> StateEvent i change now) [0 ..] changes
+          node@HydraNode{nodeStateHandler = NodeStateHandler{queryNodeState}} <-
+            testHydrate (mockEventStore events) [] >>= notConnect
+          restored <- atomically queryNodeState
+          syncedStatus restored `shouldBe` CatchingUp
+          void $ primeWith [ChainInput Tick{chainPoint = 95, chainTime = now}] node
+          stepHydraNode now node
+          fresh <- atomically queryNodeState
+          syncedStatus fresh `shouldBe` InSync
+          currentSlot (chainPointTime fresh) `shouldBe` 95
+          currentChainTime (chainPointTime fresh) `shouldBe` now
+
       it "reads the event source only once when there are no replay sinks" $ \testHydrate -> do
         sourceReads <- newIORef (0 :: Int)
         let store =
@@ -487,6 +508,7 @@ spec = parallel $ do
           (node, getServerOutputs) <-
             testHydrate eventStore [recordingSink]
               >>= notConnect
+              >>= primeWithTime
               >>= primeWith [receiveMessage ReqTx{transaction = aValidTx 1}]
               >>= recordServerOutputs
           runToCompletion node

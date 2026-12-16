@@ -84,6 +84,10 @@ Before the node's chain time is strictly after the deadline, this request return
 HTTP 400 with `RejectRecoverBeforeDeadline`, `recoverTxId`, and `depositDeadline`.
 No recovery transaction is posted. Wait until the deadline has passed and retry.
 
+After restarting, the node waits for a fresh chain observation before accepting
+recovery requests. A rollback updates the observed slot and its time together,
+so recovery uses the deadline at the current chain position.
+
 Wait for `CommitRecovered`, then query the recorded output addresses on L1.
 Recovery reproduces those outputs, which may differ from the original inputs
 when a blueprint changes them. The transaction must recover one deposit at a

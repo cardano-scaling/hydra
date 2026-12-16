@@ -48,7 +48,7 @@ import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.Network (IP, PortNumber, StallReason)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
 import Hydra.Node.Environment (Environment)
-import Hydra.Node.State (Deposit (..), NodeState (..), initNodeState, pendingDeposits)
+import Hydra.Node.State (Deposit (..), NodeState (..), initNodeState, pendingDeposits, requireFreshChainObservation)
 import Hydra.Options (RunOptions)
 import Hydra.Tx (IsTx (..), Party, Snapshot, txId, utxoFromTx)
 import Network.HTTP.Types (status500)
@@ -145,6 +145,10 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                   update commitInfoP stateChanged
                   update networkInfoP stateChanged
             )
+    -- Show the same startup sync status as the node processing commands.
+    atomically $ do
+      restored <- getLatest nodeStateP
+      update nodeStateP $ StateChanged.Checkpoint $ requireFreshChainObservation restored
     (notifyServerRunning, waitForServerRunning) <- setupServerNotification
 
     let serverSettings =

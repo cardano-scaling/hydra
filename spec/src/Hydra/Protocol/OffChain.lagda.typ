@@ -1187,6 +1187,8 @@ updated to this "new reality". Practically, this means that an observer of the
 blockchain sees a _rollback_ followed by rollforwards.
 
 - Rollback restores the chain observer's history and rewinds deposit recording/consumption slots.
+- The observed clock slot and time advance together. Rollback records the actual rollback point and its corresponding time, which can be newer than the restored protocol state. Protocol-state observations alone do not change either clock field.
+- After restart, the node requires a fresh timed chain observation before it accepts synchronized client work. Replaying persisted events preserves complete clock observations.
 - Erased deposits are removed; erased consumption restores a pending deposit with its stored eligibility. Re-observed deposits start Inactive.
 - $Tactivate$ delays deposit acceptance; $Tdeposit$ leaves time to settle before recovery.
 - Signed L2 snapshots, signatures, versions and lifecycle phases do not roll back.

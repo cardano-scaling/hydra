@@ -55,7 +55,7 @@ import Hydra.Node.Input
 import Hydra.Node.InputQueue (InputQueue (..), Queued (..), createInputQueue)
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParamMismatch (..), ParameterMismatch (..))
-import Hydra.Node.State (NodeState (..), initNodeState)
+import Hydra.Node.State (NodeState (..), initNodeState, requireFreshChainObservation)
 import Hydra.Node.Stats (NodeStats, nodeStats)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
@@ -235,7 +235,7 @@ hydrate ::
   m (DraftHydraNode tx m)
 hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} eventSinks = do
   traceWith tracer LoadingState
-  (lastEventId, (nodeState, chainStateHistory)) <-
+  (lastEventId, (restoredNodeState, chainStateHistory)) <-
     runConduitRes $
       sourceEvents eventSource
         .| getZipSink
@@ -243,6 +243,7 @@ hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} e
               <$> ZipSink (foldMapC (Last . pure . getEventId))
               <*> ZipSink recoverNodeStateC
           )
+  let nodeState = requireFreshChainObservation restoredNodeState
   traceWith tracer $ LoadedChainState{lastKnownChainPoint = lastKnown chainStateHistory}
   traceWith tracer $ LoadedState{lastEventId, nodeState}
   -- Check whether the loaded state matches our configuration (env)

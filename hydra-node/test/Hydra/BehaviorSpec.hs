@@ -1679,7 +1679,7 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
     -- Yield rollback events
     ns <- readTVarIO nodes
     chainTime <- getCurrentTime
-    forM_ ns $ \n -> handleChainEvent n Rollback{chainTime, rolledBackChainState}
+    forM_ ns $ \n -> handleChainEvent n Rollback{chainTime, chainPoint = chainStatePoint rolledBackChainState, rolledBackChainState}
     -- Re-play the observation events
     forM_ toReplay $ \ev ->
       recordAndYieldEvent nodes history ev

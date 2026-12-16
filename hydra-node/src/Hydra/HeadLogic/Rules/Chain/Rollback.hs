@@ -145,12 +145,14 @@ handleRollback ::
   PendingDeposits tx ->
   HeadState tx ->
   ChainStateType tx ->
+  ChainPointType tx ->
   UTCTime ->
   SyncedStatus ->
   Program tx ()
-handleRollback env now pendingDeposits st rolledBackChainState chainTime syncStatus = do
+handleRollback env now pendingDeposits st rolledBackChainState chainPoint chainTime syncStatus = do
   change ChainRolledBack{chainState = rolledBackChainState}
-  handleOutOfSync env now (chainStatePoint rolledBackChainState) chainTime syncStatus
+  change TickObserved{chainPoint, chainTime}
+  handleOutOfSync env now chainPoint chainTime syncStatus
   case st of
     Open OpenState{coordinatedHeadState = CoordinatedHeadState{..}, ..} -> do
       maybeRepostIncrementTx headSeed headId parameters (depositsForHead headId pendingDeposits) confirmedSnapshot finalizedCommit slot

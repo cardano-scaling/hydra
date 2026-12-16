@@ -98,8 +98,8 @@ handleChainInput ::
 handleChainInput env now pendingDeposits st ev syncStatus = case (st, ev) of
   (_, ChainInput Tick{chainTime, chainPoint}) ->
     handleTick env now pendingDeposits st chainTime chainPoint syncStatus
-  (_, ChainInput Rollback{rolledBackChainState, chainTime}) ->
-    handleRollback env now pendingDeposits st rolledBackChainState chainTime syncStatus
+  (_, ChainInput Rollback{rolledBackChainState, chainPoint, chainTime}) ->
+    handleRollback env now pendingDeposits st rolledBackChainState chainPoint chainTime syncStatus
   (_, ChainInput Observation{observedTx = OnInitTx{headId, headSeed, headParameters, participants}, newChainState})
     | canOpenHead st headId ->
         onIdleChainInitTx env newChainState headId headSeed headParameters participants

@@ -1044,3 +1044,25 @@ repeated-settlement-preserves-new-reservation _ _ = refl
 -- The API retains state owners across events. MachineSpec checks every prefix
 -- against reconstruction and CBOR recovery, including the phase projections
 -- above. Retention changes neither event order nor checkpoint restoration.
+
+-- A clock observation supplies its slot and corresponding time together.
+-- Slot-to-time conversion is a chain-backend premise. Protocol-state events
+-- alone do not advance this clock, including HeadOpened and ChainRolledBack.
+data ChainClockᶜ : Set where
+  chainClockᶜ : Nat → Nat → ChainClockᶜ
+{-# FOREIGN GHC data HsChainClock = ChainClock Integer Integer deriving (Eq, Show) #-}
+{-# COMPILE GHC ChainClockᶜ = data HsChainClock (ChainClock) #-}
+
+chainClockRef : ChainClockᶜ → Maybe ChainClockᶜ → ChainClockᶜ
+chainClockRef previous nothing = previous
+chainClockRef _ (just observed) = observed
+
+clock-observation-replaces-both : ∀ previous slot time →
+  chainClockRef previous (just (chainClockᶜ slot time)) ≡ chainClockᶜ slot time
+clock-observation-replaces-both _ _ _ = refl
+
+protocol-event-preserves-clock : ∀ previous →
+  chainClockRef previous nothing ≡ previous
+protocol-event-preserves-clock _ = refl
+
+{-# COMPILE GHC chainClockRef as hsChainClockRef #-}

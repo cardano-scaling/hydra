@@ -10,6 +10,18 @@ changes.
 
 ## [UNRELEASED]
 
+- Add optional user policies for transactions, deposits and Head UTxO, configured
+  with `--policy`. See [user policy configuration](docs/docs/configuration.md#user-policy-file)
+  for supported rules and setup.
+
+- Return HTTP 400 with `RejectRecoverBeforeDeadline` for `DELETE /commits/:txid`
+  when the node's chain time is at or before the deposit deadline, without posting
+  a recovery transaction.
+
+- Keep the observed chain slot and time consistent after a rollback, so deposit
+  recovery uses the deadline at the current chain position. After restart, wait
+  for a fresh chain observation before accepting commands that require synchronization.
+
 - **BREAKING** The Blockfrost chain backend can use any service that implements
   the Blockfrost API, hosted or self-hosted, through the new `--blockfrost-url`
   option (`base-url` under `chain.backend` in a configuration file). The base

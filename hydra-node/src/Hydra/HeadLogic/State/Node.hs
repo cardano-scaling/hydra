@@ -8,7 +8,7 @@ import Crem.StateMachine (
   StateMachineT (..),
   run,
  )
-import Hydra.Chain.ChainState (IsChainState (chainPointSlot), chainStateSlot)
+import Hydra.Chain.ChainState (IsChainState (chainPointSlot))
 import Hydra.HeadLogic.Outcome (StateChanged (..), eventHeadId)
 import Hydra.HeadLogic.State (
   FinalizedState (chainState),
@@ -83,12 +83,8 @@ updateChainObservation :: IsChainState tx => NodeState tx -> StateChanged tx -> 
 updateChainObservation node = \case
   HeadPolicyBound{headId, policyFingerprint} ->
     node{headPolicies = Just (headId, policyFingerprint)}
-  HeadOpened{chainState} ->
-    node{chainPointTime = observed{currentSlot = chainStateSlot chainState}}
   TickObserved{chainPoint, chainTime} ->
     node{chainPointTime = observed{currentSlot = chainPointSlot chainPoint, currentChainTime = chainTime}}
-  ChainRolledBack{chainState} ->
-    node{chainPointTime = observed{currentSlot = chainStateSlot chainState}}
   NodeSynced{chainSlot, chainTime, drift} ->
     NodeInSync node.headState node.deposits node.headPolicies (ChainPointTime chainSlot chainTime drift)
   NodeUnsynced{chainSlot, chainTime, drift} ->

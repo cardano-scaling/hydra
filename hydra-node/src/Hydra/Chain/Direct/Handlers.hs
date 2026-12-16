@@ -526,7 +526,7 @@ chainSyncHandler tracer callback getTimeHandle ctx localChainState =
         throwIO TimeConversionException{slotNo, reason}
       Right utcTime -> do
         rolledBackChainState <- atomically $ rollback (chainSlotFromPoint point)
-        callback Rollback{rolledBackChainState, chainTime = utcTime}
+        callback Rollback{rolledBackChainState, chainPoint = point, chainTime = utcTime}
 
   onRollForward :: BlockHeader -> [Tx] -> m ()
   onRollForward header receivedTxs = do

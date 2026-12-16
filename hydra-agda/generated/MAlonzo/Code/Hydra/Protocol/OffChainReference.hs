@@ -61,6 +61,7 @@ data HsReqDecOutcome = ReqDecWaitCommit | ReqDecInvalidCommit
    | ReqDecRequested deriving (Eq, Show)
 data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted deriving (Eq, Show)
 data HsCommitPhase = NoCommit | CommitSelected | AwaitingCommitSettlement deriving (Eq, Show)
+data HsChainClock = ChainClock Integer Integer deriving (Eq, Show)
 -- Hydra.Protocol.OffChainReference.DepositStatusᶜ
 d_DepositStatus'7580'_6 = ()
 type T_DepositStatus'7580'_6 = HsDepositStatus
@@ -1974,3 +1975,40 @@ d_repeated'45'settlement'45'preserves'45'new'45'reservation_960 ::
   [Integer] -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_repeated'45'settlement'45'preserves'45'new'45'reservation_960
   = erased
+-- Hydra.Protocol.OffChainReference.ChainClockᶜ
+d_ChainClock'7580'_962 = ()
+type T_ChainClock'7580'_962 = HsChainClock
+pattern C_chainClock'7580'_964 a0 a1 = ChainClock a0 a1
+check_chainClock'7580'_964 ::
+  Integer -> Integer -> T_ChainClock'7580'_962
+check_chainClock'7580'_964 = ChainClock
+cover_ChainClock'7580'_962 :: HsChainClock -> ()
+cover_ChainClock'7580'_962 x
+  = case x of
+      ChainClock _ _ -> ()
+-- Hydra.Protocol.OffChainReference.chainClockRef
+hsChainClockRef ::
+  T_ChainClock'7580'_962 ->
+  MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
+    () T_ChainClock'7580'_962 ->
+  T_ChainClock'7580'_962
+hsChainClockRef = coe d_chainClockRef_966
+d_chainClockRef_966 ::
+  T_ChainClock'7580'_962 ->
+  Maybe T_ChainClock'7580'_962 -> T_ChainClock'7580'_962
+d_chainClockRef_966 v0 v1
+  = case coe v1 of
+      MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 v2 -> coe v2
+      MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18 -> coe v0
+      _ -> MAlonzo.RTE.mazUnreachableError
+-- Hydra.Protocol.OffChainReference.clock-observation-replaces-both
+d_clock'45'observation'45'replaces'45'both_978 ::
+  T_ChainClock'7580'_962 ->
+  Integer ->
+  Integer -> MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_clock'45'observation'45'replaces'45'both_978 = erased
+-- Hydra.Protocol.OffChainReference.protocol-event-preserves-clock
+d_protocol'45'event'45'preserves'45'clock_982 ::
+  T_ChainClock'7580'_962 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_protocol'45'event'45'preserves'45'clock_982 = erased

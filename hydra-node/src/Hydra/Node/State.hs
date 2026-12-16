@@ -207,6 +207,14 @@ initNodeState chainState =
     , chainPointTime = initialChainPointTime chainState
     }
 
+-- | Mark restored state as catching up until a fresh chain observation arrives.
+-- The saved sync status only describes the previous run.
+requireFreshChainObservation :: NodeState tx -> NodeState tx
+requireFreshChainObservation = \case
+  NodeInSync{headState, deposits, headPolicies, chainPointTime} ->
+    NodeCatchingUp{headState, deposits, headPolicies, chainPointTime}
+  catchingUp@NodeCatchingUp{} -> catchingUp
+
 initialChainPointTime :: IsChainState tx => ChainStateType tx -> ChainPointTime
 initialChainPointTime chainState =
   ChainPointTime

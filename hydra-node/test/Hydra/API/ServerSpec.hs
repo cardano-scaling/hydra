@@ -339,6 +339,25 @@ spec =
               guard $ v ^? key "headStatus" == Just (Aeson.String "FanoutPossible")
               guard $ v ^? key "snapshotUtxo" == Just (toJSON $ utxo' <> fromMaybe mempty utxoToCommit')
 
+    it "greets as catching up until a fresh clock arrives after restart" $
+      showLogsOnFailure "ServerSpec" $ \tracer ->
+        withFreeServerSocket $ \sock port -> do
+          now <- getCurrentTime
+          events :: [StateEvent SimpleTx] <- generate $ mapM genStateEvent [Outcome.NodeSynced 105 (addUTCTime 10 now) 0, Outcome.ChainRolledBack 80]
+          withTestAPIServer sock port alice (mockSource events) tracer $ \(EventSink{putEvent}, _) -> do
+            withClient port "/?history=no" $ \conn -> do
+              status <- waitMatch 5 conn $ \v -> do
+                guard $ matchGreetings v
+                v ^? key "chainSyncedStatus"
+              status `shouldBe` Aeson.String "CatchingUp"
+            timed <- generate $ genStateEvent $ Outcome.TickObserved 95 now
+            synced <- generate $ genStateEvent $ Outcome.NodeSynced 95 now 0
+            mapM_ putEvent [timed, synced]
+            withClient port "/?history=no" $ \conn -> do
+              greeting <- waitMatch 5 conn $ \v -> v <$ guard (matchGreetings v)
+              greeting ^? key "chainSyncedStatus" `shouldBe` Just (Aeson.String "InSync")
+              greeting ^? key "currentSlot" `shouldBe` Just (toJSON (95 :: Natural))
+
     it "greets with correct head status and snapshot utxo after restart" $
       showLogsOnFailure "ServerSpec" $ \tracer ->
         withFreeServerSocket $ \sock port -> do

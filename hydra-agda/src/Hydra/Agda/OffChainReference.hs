@@ -9,6 +9,8 @@
 -- As there, every 'Integer' stands for an Agda ℕ and callers must pass non-negative values; see that
 -- module's header for what a negative one does.
 module Hydra.Agda.OffChainReference (
+  HsChainClock (..),
+  chainClockRef,
   effectiveDepositStatusRef,
   accumulatorCapacityRef,
   snapshotCapacityRef,
@@ -96,6 +98,7 @@ module Hydra.Agda.OffChainReference (
 ) where
 
 import MAlonzo.Code.Hydra.Protocol.OffChainReference (
+  HsChainClock (..),
   HsCommitPhase (..),
   HsCoordinationEvent (..),
   HsCoordinationPhase (..),
@@ -373,3 +376,7 @@ carriedDecommitRequestRef = M.hsCarriedDecommitRequestRef
 -- | The effective status after applying this tick's activation/expiry events.
 effectiveDepositStatusRef :: HsDepositStatus -> HsDepositStatus -> HsDepositStatus
 effectiveDepositStatusRef = M.hsEffectiveDepositStatusRef
+
+-- | Replace a complete observed slot/time pair, or retain the previous pair.
+chainClockRef :: HsChainClock -> Maybe HsChainClock -> HsChainClock
+chainClockRef = M.hsChainClockRef

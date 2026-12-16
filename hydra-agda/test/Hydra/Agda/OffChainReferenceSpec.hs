@@ -65,6 +65,12 @@ spec = do
     it "preserves Finalized for every retained event" $
       forM_ [minBound .. maxBound] $ \event ->
         Agda.lifecyclePhaseRef Agda.FinalizedHead event `shouldBe` Agda.FinalizedHead
+  describe "chain clock observations" $ do
+    it "retains the clock without an observation and replaces both fields with one" $ do
+      let previous = Agda.ChainClock 105 1005
+          observed = Agda.ChainClock 95 995
+      Agda.chainClockRef previous Nothing `shouldBe` previous
+      Agda.chainClockRef previous (Just observed) `shouldBe` observed
   describe "incremental workflow outcomes" $ do
     it "gives a selected commit priority over a pending decommit and ledger failure" $ do
       reqDecOutcomeRef True True False False 1 False 2 1 0 `shouldBe` ReqDecWaitCommit

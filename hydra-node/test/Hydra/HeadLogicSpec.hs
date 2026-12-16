@@ -3132,7 +3132,7 @@ spec =
           -- Step 5: Chain rollback (erases the IncrementTx observation, but not
           -- the deposit observed at slot 1 — otherwise the deposit would stop
           -- being tracked and the recover observation below could not exist)
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 1, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 1, chainPoint = 1, chainTime = now}
           s5 <- runHeadLogic aliceEnv' ledger s4 $ do
             step rollbackInput
             getState
@@ -3305,7 +3305,7 @@ spec =
             other -> expectationFailure $ "Expected Open state, got: " <> show other
 
           -- Chain rollback should re-post the IncrementTx
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now}
           let rollbackOutcome = update aliceEnv' ledger now s4 rollbackInput
 
           rollbackOutcome `hasEffectSatisfying` \case
@@ -3386,7 +3386,7 @@ spec =
             other -> expectationFailure $ "Expected Open state, got: " <> show other
 
           -- Step 4: Chain rollback should re-post the DecrementTx
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now}
           let rollbackOutcome = update aliceEnv' ledger now s3 rollbackInput
 
           rollbackOutcome `hasEffectSatisfying` \case
@@ -3483,7 +3483,7 @@ spec =
 
             rollbackTo :: ChainSlot -> UTCTime -> Input SimpleTx
             rollbackTo slot now =
-              ChainInput Rollback{rolledBackChainState = SimpleChainState slot, chainTime = now}
+              ChainInput Rollback{rolledBackChainState = SimpleChainState slot, chainPoint = slot, chainTime = now}
 
         it "re-posts IncrementTx when a rollback erases a finalized increment (#2741)" $ do
           now <- getCurrentTime
@@ -4574,7 +4574,7 @@ spec =
         let remaining = Set.fromList [SimpleTxOut 1, SimpleTxOut 2]
             st = inFanoutProgressDistributed threeParties remaining mempty (DistributingSelection remaining)
         now <- nowFromSlot st.chainPointTime.currentSlot
-        let outcome = update bobEnv ledger now st (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now})
+        let outcome = update bobEnv ledger now st (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now})
         outcome `hasEffectSatisfying` \case
           OnChainEffect{postChainTx = FanoutTx{}} -> True
           _ -> False
@@ -4654,7 +4654,7 @@ spec =
           outcome `hasNoEffectSatisfying` \case
             OnChainEffect{} -> True
             _ -> False
-          update bobEnv ledger now after (ChainInput $ Rollback now (SimpleChainState 0))
+          update bobEnv ledger now after (ChainInput $ Rollback now 0 (SimpleChainState 0))
             `hasNoEffectSatisfying` \case
               OnChainEffect{} -> True
               _ -> False
@@ -4918,7 +4918,7 @@ spec =
           other -> failure $ "Expected FanoutProgress, got: " <> show other
         -- Roll back the partial fanout observation; the node must re-post a fanout
         -- step to resume rather than stall.
-        let rolledBack = update bobEnv ledger now st2 (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now})
+        let rolledBack = update bobEnv ledger now st2 (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now})
         rolledBack `hasEffectSatisfying` \case
           OnChainEffect{postChainTx = FanoutTx{}} -> True
           OnChainEffect{postChainTx = FinalPartialFanoutTx{}} -> True
