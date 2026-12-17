@@ -39,6 +39,13 @@ use Blockfrost. Transaction construction and observation live in `hydra-tx`;
 the node coordinates chain access and its fuel wallet. See
 [chain configuration](../../configuration.md).
 
+Hydra currently requires Conway on layer 1 and uses Conway ledger rules
+inside each head. When querying a local Cardano node, the client reads the
+era and the requested protocol parameters or UTxO at the same chain point.
+It keeps Conway and Dijkstra results in their original era. Operations that
+require Conway reject Dijkstra results. Running a head across the Dijkstra
+hard fork is still unsupported.
+
 #### Wallet
 
 The Hydra node maintains an internal wallet using the Cardano signing key provided to the `hydra-node`. This wallet is used to handle the payment of transaction fees and to sign transactions.
