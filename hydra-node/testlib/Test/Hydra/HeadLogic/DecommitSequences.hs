@@ -134,7 +134,7 @@ runSchedule schedule = do
   observation slot candidate =
     Head.ChainInput $ Observation (OnDecrementTx candidate.headId 1 (utxoRef 10) 1 (if schedule.observationCarriesCertificate then signatures candidate else mempty)) (SimpleChainState slot)
   rollback :: Int -> Head.Input SimpleTx
-  rollback slot = Head.ChainInput $ Chain.Rollback{Chain.rolledBackChainState = SimpleChainState $ fromIntegral slot, Chain.chainTime = initialChainTime}
+  rollback slot = Head.ChainInput $ Chain.Rollback{Chain.rolledBackChainState = SimpleChainState $ fromIntegral slot, Chain.chainPoint = fromIntegral slot, Chain.chainTime = initialChainTime}
 
 -- The checker does not call production ownership predicates or derive expected
 -- state by executing the same machine a second time.

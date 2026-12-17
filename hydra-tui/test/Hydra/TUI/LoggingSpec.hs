@@ -9,7 +9,7 @@ import Test.Hydra.Prelude
 
 import Data.Time (UTCTime (..), fromGregorian)
 import Hydra.API.ClientInput (ClientInput (Init))
-import Hydra.API.ServerOutput (ApiMessage (..), ClientMessage (RejectedInputBecauseUnsynced), Greetings (..), NetworkInfo (..), ServerOutput (..), TimedServerOutput (..))
+import Hydra.API.ServerOutput (ApiMessage (..), ClientMessage (DepositRejectedByPolicy, InitRejectedByPolicy, RejectedInputBecauseUnsynced), Greetings (..), NetworkInfo (..), ServerOutput (..), TimedServerOutput (..))
 import Hydra.Cardano.Api (Tx)
 import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Fixture (aliceSk)
@@ -18,10 +18,19 @@ import Hydra.TUI.Logging (updateLog)
 import Hydra.TUI.Logging.Types (LogMessage (..), LogState (..), Severity (..), emptyLogState)
 import Hydra.TUI.Model qualified as Model
 import Hydra.Tx (HeadId (..), deriveParty)
+import Hydra.UserValidation (PolicyViolation (MaxUTxOCountExceeded))
 import Test.QuickCheck (property)
 
 spec :: Spec
 spec = parallel $ do
+  it "renders Init policy rejection as a live error" $ do
+    let notification :: HydraEvent Tx
+        notification = Update $ ApiClientMessage $ InitRejectedByPolicy Nothing [deriveParty aliceSk] []
+        (changed, logs) = updateLog True now notification emptyLogState
+    changed `shouldBe` True
+    map message (logMessages logs) `shouldBe` ["Init rejected: policies have not agreed"]
+    map severity (logMessages logs) `shouldBe` [Error]
+
   it "suppresses historical status notifications" $
     forM_ replayNoise $ \output -> do
       let (changed, logs) = updateLog False now (event output) emptyLogState
@@ -71,6 +80,16 @@ spec = parallel $ do
     Model.visibleLogMessages (Model.Connected Model.emptyConnection) replayed `shouldBe` []
     map message (Model.visibleLogMessages (connected headA) replayed) `shouldBe` ["Head is open"]
     map message (logMessages replayed) `shouldBe` ["Head is open"]
+
+  it "shows the deposit policy rejection and keeps recovery visible" $ do
+    let depositId = generateWith arbitrary 42
+        notification = Update $ ApiClientMessage $ DepositRejectedByPolicy headA 1 depositId (MaxUTxOCountExceeded 2 1)
+        (changed, logs) = updateLog True now notification emptyLogState
+    changed `shouldBe` True
+    map message (logMessages logs) `shouldBe` ["Deposit rejected by policy"]
+    map severity (logMessages logs) `shouldBe` [Error]
+    toString (foldMap detail $ logMessages logs) `shouldContain` "MaxUTxOCountExceeded"
+    toString (foldMap detail $ logMessages logs) `shouldContain` "recovered after its deadline"
 
   it "keeps command errors visible before a Head opens" $ do
     let (_, logs) = updateLog True now (Update $ ApiClientMessage $ RejectedInputBecauseUnsynced Init 5) emptyLogState

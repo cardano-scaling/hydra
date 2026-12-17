@@ -48,6 +48,7 @@ instance Arbitrary RunOptions where
     ledgerConfig <- arbitrary
     whichEtcd <- arbitrary
     apiTransactionTimeout <- arbitrary
+    policy <- oneof [pure Nothing, Just <$> genFilePath "yaml"]
     let monitoringHost = apiHost
     pure $
       RunOptions
@@ -70,6 +71,7 @@ instance Arbitrary RunOptions where
         , ledgerConfig
         , whichEtcd
         , apiTransactionTimeout
+        , policy
         }
 
   shrink = genericShrink

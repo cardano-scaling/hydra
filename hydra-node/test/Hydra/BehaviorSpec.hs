@@ -43,6 +43,7 @@ import Hydra.Ledger (Ledger)
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
 import Hydra.Network (Network (..))
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Policy (newPolicyAgreement)
 import Hydra.Node (
   DraftHydraNode (..),
   HydraNode (..),
@@ -1596,7 +1597,8 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
               mockNetwork = networkCallback draftNode nodes
               mockServer :: Server tx m
               mockServer = Server{sendMessage = const $ pure ()}
-          node <- connect mockChain mockNetwork mockServer draftNode
+          agreement <- newPolicyAgreement alice [] Nothing
+          node <- connect mockChain mockNetwork agreement mockServer draftNode
           atomically $ modifyTVar nodes (node :)
           pure node
       , tickThread
@@ -1679,7 +1681,7 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
     -- Yield rollback events
     ns <- readTVarIO nodes
     chainTime <- getCurrentTime
-    forM_ ns $ \n -> handleChainEvent n Rollback{chainTime, rolledBackChainState}
+    forM_ ns $ \n -> handleChainEvent n Rollback{chainTime, chainPoint = chainStatePoint rolledBackChainState, rolledBackChainState}
     -- Re-play the observation events
     forM_ toReplay $ \ev ->
       recordAndYieldEvent nodes history ev
@@ -1931,6 +1933,7 @@ createHydraNodeWithEventStore EventStore{eventSource, eventSink} events tracer l
         { tracer
         , env
         , ledger
+        , userValidation = Nothing
         , nodeStateHandler
         , inputQueue
         , eventSource
@@ -1957,6 +1960,7 @@ createHydraNodeWithEventStore EventStore{eventSource, eventSink} events tracer l
       , unsyncedPeriod = defaultUnsyncedPeriodFor cp
       , participants
       , configuredPeers = ""
+      , configuredPolicy = Nothing
       }
   party = deriveParty signingKey
 

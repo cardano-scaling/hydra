@@ -29,6 +29,128 @@ A few things to keep in mind:
 - **List fields** (`peers`, `hydra-verification-keys`, `cardano-verification-keys`): CLI and YAML values are **unioned**, not overridden. There is no way to "clear" the YAML list from the CLI — if you need full CLI control over a list, omit it from the config file.
 - **Chain backend**: the node uses the backend from `chain.backend` in the file unless the command line passes a backend flag (`--node-socket`, `--testnet-magic`, `--mainnet`, `--blockfrost` or `--blockfrost-url`), even one whose value equals the default. A flag for the other backend replaces the file's backend, and that backend's other options take their defaults. A flag for the same backend replaces only its own value.
 
+#### User policy file
+
+Specify a policy file with `--policy`:
+
+```shell
+hydra-node --policy policies/head.yaml
+```
+
+The equivalent node configuration entry is `policy: policies/head.yaml`.
+The CLI option takes precedence over the YAML entry. Relative paths supplied
+on the command line are relative to the working directory; paths in the node
+configuration are relative to that configuration file's directory.
+
+The policy file uses YAML with settings under a top-level `head-policy` object.
+The option is unset by default, and the configured path is included in `GET /config`.
+The node reads the file once at startup and rejects unreadable or invalid files.
+Restart the node to load a changed file.
+
+For example, this policy permits ADA-only outputs, forbids L2 minting and burning,
+and limits the Head to 100 spendable outputs:
+
+```yaml
+head-policy:
+  allowed-assets: []
+  l2-minting: forbidden
+  max-utxo-count: 100
+  max-output-value-assets: 0
+  max-datum-bytes: 256
+  allowed-script-addresses: []
+```
+
+Omitted fields impose no restriction. An empty `allowed-assets` list permits only
+ADA; otherwise it lists allowed policy IDs, including every asset name under each
+policy. `l2-minting: forbidden` applies to both ordinary transactions and decommits.
+`deposits` accepts a list of allowed deposit transaction IDs: `[]` rejects new
+deposits, while `null` or an omitted field permits all IDs. Rejected deposits remain
+tracked and recoverable.
+
+`max-output-value-assets` limits distinct non-ADA assets across the complete Head
+UTxO, counting each policy ID and asset name once. The complete UTxO includes active
+outputs, the incoming deposit selected for the snapshot, and outgoing decommit
+outputs awaiting settlement. Outgoing outputs are excluded from `max-utxo-count`
+but remain subject to asset, datum and script-address rules. Other pending deposits
+do not count until selected.
+
+`max-datum-bytes` limits serialized inline or supplemental datum bytes per output;
+a datum hash has no datum bytes to check. `allowed-script-addresses` restricts script
+payment addresses and leaves key addresses unrestricted. These optional rules do
+not replace the ledger's checks or the hard accumulator capacity limit.
+
+Policy validation is optional. Without `--policy`, a node runs ordinary ledger
+validation without additional policy rules or a policy cache. The `configuredPolicy`
+field in the API's `Greetings` environment identifies a loaded policy by its
+fingerprint.
+
+Before admitting `Init`, nodes check fresh signed configuration announcements from
+every participant. All participants must either have no policy or configure the
+same policy. If one participant enables a policy, every participant must configure
+the same policy; a node without a policy also rejects Init in a mixed setup.
+This configuration check does not enable policy validation on nodes without a policy.
+
+Nodes watch for changes in etcd and reply as soon as they receive a new request.
+Earlier agreement cannot authorize a new request. The check finishes as soon as
+everyone agrees or a participant reports a mismatch. A mismatch or a missing
+reply after 2 seconds produces `InitRejectedByPolicy`,
+including the participants and policy fingerprints involved. No rejected Init is
+retained or retried automatically. Correct the policy, restart the affected node,
+and send Init again. Policy files are loaded at startup.
+
+This check gates local Init submission only. Startup, chain processing and other
+API connections remain available. The requesting WebSocket connection processes
+its next command after the bounded check finishes. Closing, contesting, fanning
+out and recovering funds do not require policy agreement. An Init submitted by
+an older or external node is still observed; agreement is not enforced by the
+on-chain validator, and declarations cannot prevent a peer from changing
+configuration after acknowledging.
+
+Configured-policy announcements retain their existing encoding and `policy/`
+namespace. Older policy-enabled peers may acknowledge too slowly for the 2-second
+check. Older nodes without a policy do not announce their configuration, so they
+cannot satisfy this check or enforce the mixed-configuration rule themselves.
+
+Nodes check the complete snapshot against their configured policy before proposing
+or signing it, including ordinary transactions, deposits and decommits. A deposit
+already authorised by a confirmed snapshot continues through settlement even when
+new deposit admission is restricted. If the leader rejects a proposed snapshot,
+it emits `SnapshotRequestRejectedByPolicy` with the policy violation.
+
+When snapshot selection skips a deposit because of policy, the proposing node
+emits `DepositRejectedByPolicy` through the live API and records it in its log.
+The message includes `headId`, `rejectedDepositTxId`, `snapshotNumber` and the structured
+`policyViolation`. The deposit remains pending and recoverable; a changing Head
+UTxO can make it eligible later. Consecutive attempts with the same deposit, snapshot
+number and reason produce one notification per running node. A new reason or
+snapshot number is reported again. Notifications are not replayed after restart.
+
+A new deposit must also satisfy policy at every intermediate transaction state.
+If it does not, the node tries another deposit or proposes the ordinary
+transactions without a deposit. After accepting a snapshot, the node removes
+pending transactions that no longer satisfy policy from its local proposal queue
+and emits `TxPrunedByPolicy` for each one. Their payloads remain available to
+resolve later snapshot requests.
+
+Transactions submitted before their inputs arrive are broadcast after checking
+transaction-only policy rules. The node checks their resulting UTxO through the
+normal transaction retry path, once their dependencies are available.
+
+A Head opened with a policy records its fingerprint. Restarting that Head requires
+the same policy until fanout completes, including while it is closed or partially
+fanned out. Completion clears the binding while retaining the finalized Head's
+identity. Earlier persisted state without a binding loads as unbound; restarting
+it with a policy does not create a binding retroactively.
+
+The node retains an in-memory policy summary between transactions. It updates the
+summary for accepted local transactions and rebuilds it after snapshots, settlement
+or state replacement. This cache is derived from the ledger state, is not persisted,
+and does not replace ledger validation. No cache is built without a policy.
+
+When a submitted transaction violates a configured policy, `POST /transaction`
+returns HTTP 400 with a `SubmitTxPolicyInvalid` response containing the structured
+`policyViolation`. Ledger failures retain the `SubmitTxInvalid` response.
+
 #### Peer list with co-located keys
 
 The YAML format lets you list each peer's addresses and verification keys together in one block. You can include your own node in the list — the node drops any entry whose address matches its own `listen`/`advertise` address, so a single peer block can be shared across all participants.

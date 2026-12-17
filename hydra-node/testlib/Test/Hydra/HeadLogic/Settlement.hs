@@ -79,7 +79,7 @@ settlementSequence confirmBeforeRollback rollbackSlot recipients = do
   settled <- chainAll "observe increment" (increment 3) confirmed
   spent <- foldlM (\run recipient -> step "spend deposit" recipient (NetworkInput 2 $ ReceivedMessage alice $ ReqTx spend) run) settled [0 .. 2]
   beforeRollback <- if confirmBeforeRollback then drain 40 spent else Right spent
-  rolled <- chainAll "rollback" (ChainInput $ Rollback{rolledBackChainState = SimpleChainState $ fromIntegral rollbackSlot, chainTime = now}) beforeRollback
+  rolled <- chainAll "rollback" (ChainInput $ Rollback{rolledBackChainState = SimpleChainState $ fromIntegral rollbackSlot, chainPoint = fromIntegral rollbackSlot, chainTime = now}) beforeRollback
   preserveL2 beforeRollback rolled
   let rollbackSteps = take 3 rolled.steps
   forM_ rollbackSteps $ \entry -> do

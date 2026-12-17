@@ -68,7 +68,7 @@ spec :: Spec
 spec = describe "bounded Agda input decisions" $ do
   it "checks size before sync admission, and admits chain inputs while catching up" $
     forM_ [(kind, safe, synced) | kind <- [0, 1, 2], safe <- [False, True], synced <- [False, True]] $ \(kind, safe, synced) -> do
-      let node = if synced then initial else NodeCatchingUp initial.headState initial.deposits initial.chainPointTime
+      let node = if synced then initial else NodeCatchingUp initial.headState initial.deposits initial.headPolicies initial.chainPointTime
           input = case kind of
             0 -> ClientInput $ if safe then Close else SideLoadSnapshot $ ConfirmedSnapshot oversized (aggregate [])
             1 -> NetworkInput 1 $ ReceivedMessage alice $ ReqTx Scenario.transactionOne

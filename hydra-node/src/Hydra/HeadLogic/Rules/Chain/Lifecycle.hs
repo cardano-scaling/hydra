@@ -18,6 +18,7 @@ import Hydra.HeadLogic.Rules.Coordinated qualified as Staging (
 import Hydra.HeadLogic.Rules.Environment (
   RuleEnvironment (
     RuleEnvironment,
+    configuredPolicy,
     contestationPeriod,
     depositPeriod,
     otherParties,
@@ -116,7 +117,7 @@ onIdleChainInitTx env newChainState headId headSeed headParameters participants
       && party `member` initializedParties
       && configuredContestationPeriod == contestationPeriod
       && configuredDepositPeriod == depositPeriod
-      && Set.fromList configuredParticipants == Set.fromList participants =
+      && Set.fromList configuredParticipants == Set.fromList participants = do
       change
         HeadOpened
           { parameters = headParameters
@@ -125,6 +126,8 @@ onIdleChainInitTx env newChainState headId headSeed headParameters participants
           , headSeed
           , parties
           }
+      for_ env.configuredPolicy $ \policyFingerprint ->
+        change HeadPolicyBound{headId, policyFingerprint}
   | otherwise =
       change
         IgnoredHeadInitializing

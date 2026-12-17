@@ -87,6 +87,7 @@ library
     Hydra.HeadLogic.Interpreter
     Hydra.HeadLogic.Limits
     Hydra.HeadLogic.Outcome
+    Hydra.HeadLogic.Policy
     Hydra.HeadLogic.Program
     Hydra.HeadLogic.Retry
     Hydra.HeadLogic.Rules.Chain
@@ -104,6 +105,7 @@ library
     Hydra.HeadLogic.Rules.Client.SideLoad
     Hydra.HeadLogic.Rules.Coordinated
     Hydra.HeadLogic.Rules.Decommit
+    Hydra.HeadLogic.Rules.Deposit
     Hydra.HeadLogic.Rules.Environment
     Hydra.HeadLogic.Rules.Fanout
     Hydra.HeadLogic.Rules.Input
@@ -112,6 +114,7 @@ library
     Hydra.HeadLogic.Rules.Network.ReqDec
     Hydra.HeadLogic.Rules.Network.ReqSn
     Hydra.HeadLogic.Rules.Network.ReqTx
+    Hydra.HeadLogic.Rules.SnapshotPolicy
     Hydra.HeadLogic.Rules.Transactions
     Hydra.HeadLogic.Snapshot.Cached
     Hydra.HeadLogic.Snapshot.Capacity
@@ -144,6 +147,7 @@ library
     Hydra.Network.Etcd
     Hydra.Network.EtcdBinary
     Hydra.Network.Message
+    Hydra.Network.Policy
     Hydra.Network.Types
     Hydra.NetworkVersions
     Hydra.Node
@@ -163,6 +167,9 @@ library
     Hydra.Node.UnsyncedPeriod
     Hydra.Node.Util
     Hydra.Options
+    Hydra.UserValidation
+    Hydra.UserValidation.IncrementalValidation
+    Hydra.UserValidationRules
     Hydra.Utils
 
   other-modules:
@@ -311,6 +318,7 @@ library testlib
     Test.Hydra.Network
     Test.Hydra.Network.Authenticate
     Test.Hydra.Network.Message
+    Test.Hydra.Network.Policy
     Test.Hydra.Node.ApiTransactionTimeout
     Test.Hydra.Node.Environment
     Test.Hydra.Node.Fixture
@@ -506,6 +514,7 @@ test-suite tests
     Hydra.HeadLogic.RulesSpec
     Hydra.HeadLogic.SnapshotDecommitSpec
     Hydra.HeadLogic.SnapshotOwnerSpec
+    Hydra.HeadLogic.SnapshotPolicySpec
     Hydra.HeadLogic.SnapshotProgramSpec
     Hydra.HeadLogic.WorkflowSpec
     Hydra.HeadLogicSnapshotSpec
@@ -524,6 +533,7 @@ test-suite tests
     Hydra.ModelSpec
     Hydra.Network.AuthenticateSpec
     Hydra.Network.EtcdBinarySpec
+    Hydra.Network.PolicySpec
     Hydra.NetworkSpec
     Hydra.NetworkVersionsSpec
     Hydra.Node.InputQueueSpec
@@ -536,6 +546,7 @@ test-suite tests
     Hydra.OptionsSpec
     Hydra.PartySpec
     Hydra.PersistentQueueSpec
+    Hydra.UserValidationRulesSpec
     Hydra.UtilsSpec
     Paths_hydra_node
     Test.Util
@@ -625,5 +636,6 @@ test-suite tests
     , wai
     , warp
     , websockets
+    , yaml
 
   ghc-options:    -threaded -rtsopts

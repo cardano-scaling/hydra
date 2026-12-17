@@ -39,6 +39,7 @@ import Hydra.HeadLogic.ReplaySpec qualified
 import Hydra.HeadLogic.RulesSpec qualified
 import Hydra.HeadLogic.SnapshotDecommitSpec qualified
 import Hydra.HeadLogic.SnapshotOwnerSpec qualified
+import Hydra.HeadLogic.SnapshotPolicySpec qualified
 import Hydra.HeadLogic.SnapshotProgramSpec qualified
 import Hydra.HeadLogic.WorkflowSpec qualified
 import Hydra.HeadLogicSnapshotSpec qualified
@@ -54,6 +55,7 @@ import Hydra.Model.MockChainSpec qualified
 import Hydra.ModelSpec qualified
 import Hydra.Network.AuthenticateSpec qualified
 import Hydra.Network.EtcdBinarySpec qualified
+import Hydra.Network.PolicySpec qualified
 import Hydra.NetworkSpec qualified
 import Hydra.NetworkVersionsSpec qualified
 import Hydra.Node.InputQueueSpec qualified
@@ -66,6 +68,7 @@ import Hydra.OffChainLeaderSpec qualified
 import Hydra.OptionsSpec qualified
 import Hydra.PartySpec qualified
 import Hydra.PersistentQueueSpec qualified
+import Hydra.UserValidationRulesSpec qualified
 import Hydra.UtilsSpec qualified
 import Test.Hydra.TastyMain (defaultMainHydra, testSpec, testSpecs)
 import Test.Tasty (DependencyType (AllFinish), after, dependentTestGroup)
@@ -110,6 +113,7 @@ main =
     , testSpec "HeadLogic.IncrementalWorkflow" Hydra.HeadLogic.IncrementalWorkflowSpec.spec
     , testSpec "HeadLogic.Rules" Hydra.HeadLogic.RulesSpec.spec
     , testSpec "HeadLogic.InputWorkflow" Hydra.HeadLogic.InputWorkflowSpec.spec
+    , testSpec "HeadLogic.SnapshotPolicy" Hydra.HeadLogic.SnapshotPolicySpec.spec
     , testSpec "HeadLogic.SnapshotProgram" Hydra.HeadLogic.SnapshotProgramSpec.spec
     , testSpec "HeadLogic.SnapshotDecommit" Hydra.HeadLogic.SnapshotDecommitSpec.spec
     , testSpec "HeadLogic.SnapshotOwner" Hydra.HeadLogic.SnapshotOwnerSpec.spec
@@ -126,6 +130,7 @@ main =
     , testSpec "Model" Hydra.ModelSpec.spec
     , testSpec "Network.Authenticate" Hydra.Network.AuthenticateSpec.spec
     , testSpec "Network.EtcdBinary" Hydra.Network.EtcdBinarySpec.spec
+    , testSpec "Network.Policy" Hydra.Network.PolicySpec.spec
     , testSpec "Network" Hydra.NetworkSpec.spec
     , -- Runs last: these tests spawn etcd clusters and are the slowest here.
       --
@@ -152,5 +157,6 @@ main =
     , testSpec "Options" Hydra.OptionsSpec.spec
     , testSpec "Party" Hydra.PartySpec.spec
     , testSpec "PersistentQueue" Hydra.PersistentQueueSpec.spec
+    , testSpec "UserValidationRules" Hydra.UserValidationRulesSpec.spec
     , testSpec "Utils" Hydra.UtilsSpec.spec
     ]

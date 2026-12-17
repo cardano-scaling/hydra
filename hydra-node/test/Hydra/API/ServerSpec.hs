@@ -55,6 +55,7 @@ import Hydra.Tx.Crypto (MultiSignature)
 import Hydra.Tx.IsTx (txId, utxoFromTx)
 import Hydra.Tx.Party (Party)
 import Hydra.Tx.Snapshot (Snapshot (Snapshot, utxo, utxoToCommit))
+import Hydra.UserValidation (PolicyViolation (MaxUTxOCountExceeded))
 import Network.Simple.WSS qualified as WSS
 import Network.Socket (Socket, close)
 import Network.TLS (ClientHooks (onServerCertificate), ClientParams (clientHooks), defaultParamsClient)
@@ -339,6 +340,25 @@ spec =
               guard $ v ^? key "headStatus" == Just (Aeson.String "FanoutPossible")
               guard $ v ^? key "snapshotUtxo" == Just (toJSON $ utxo' <> fromMaybe mempty utxoToCommit')
 
+    it "greets as catching up until a fresh clock arrives after restart" $
+      showLogsOnFailure "ServerSpec" $ \tracer ->
+        withFreeServerSocket $ \sock port -> do
+          now <- getCurrentTime
+          events :: [StateEvent SimpleTx] <- generate $ mapM genStateEvent [Outcome.NodeSynced 105 (addUTCTime 10 now) 0, Outcome.ChainRolledBack 80]
+          withTestAPIServer sock port alice (mockSource events) tracer $ \(EventSink{putEvent}, _) -> do
+            withClient port "/?history=no" $ \conn -> do
+              status <- waitMatch 5 conn $ \v -> do
+                guard $ matchGreetings v
+                v ^? key "chainSyncedStatus"
+              status `shouldBe` Aeson.String "CatchingUp"
+            timed <- generate $ genStateEvent $ Outcome.TickObserved 95 now
+            synced <- generate $ genStateEvent $ Outcome.NodeSynced 95 now 0
+            mapM_ putEvent [timed, synced]
+            withClient port "/?history=no" $ \conn -> do
+              greeting <- waitMatch 5 conn $ \v -> v <$ guard (matchGreetings v)
+              greeting ^? key "chainSyncedStatus" `shouldBe` Just (Aeson.String "InSync")
+              greeting ^? key "currentSlot" `shouldBe` Just (toJSON (95 :: Natural))
+
     it "greets with correct head status and snapshot utxo after restart" $
       showLogsOnFailure "ServerSpec" $ \tracer ->
         withFreeServerSocket $ \sock port -> do
@@ -533,14 +553,19 @@ spec =
       -- rejected command would silently never reach it.
       it "never filters client messages" $
         showLogsOnFailure "ServerSpec" $ \tracer -> failAfter 20 $ do
-          let message :: ClientMessage SimpleTx
-              message = RejectedInputBecauseUnsynced{clientInput = Init, drift = 1}
+          let messages :: [ClientMessage SimpleTx]
+              messages =
+                [ RejectedInputBecauseUnsynced{clientInput = Init, drift = 1}
+                , InitRejectedByPolicy Nothing [alice] []
+                , DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)
+                ]
           withFreeServerSocket $ \sock port ->
             withTestAPIServerWithFilter sock port alice (mockSource []) rejectEverything tracer $ \(_, server) ->
               withClient port "/?address=addr_test1vp" $ \con -> do
                 waitMatch 20 con $ guard . matchGreetings
-                sendMessage server message
-                waitMatch 20 con $ guard . (== toJSON message)
+                forM_ messages $ \message -> do
+                  sendMessage server message
+                  waitMatch 20 con $ guard . (== toJSON message)
 
     describe "connection query string" $ do
       let configFor = mkServerOutputConfig . queryParamsOf
@@ -595,7 +620,7 @@ spec =
                     , listenSocket = Just sock
                     }
                 initialChainState = 0
-            withAPIServer @SimpleTx config defaultRunOptions testEnvironment alice (mockSource []) tracer initialChainState dummyChainHandle defaultPParams allowEverythingServerOutputFilter (pure Nothing) noop $ \_ -> do
+            withAPIServer @SimpleTx config defaultRunOptions testEnvironment alice (mockSource []) tracer initialChainState dummyChainHandle defaultPParams allowEverythingServerOutputFilter (pure Nothing) (const noop) $ \_ -> do
               let clientParams = defaultParamsClient "127.0.0.1" ""
                   allowAnyParams =
                     clientParams{clientHooks = (clientHooks clientParams){onServerCertificate = \_ _ _ _ -> pure []}}
@@ -739,6 +764,7 @@ spec =
 surfacedOutputs :: [(String, Maybe Text)]
 surfacedOutputs =
   [ ("HeadOpened", Just "HeadIsOpen")
+  , ("HeadPolicyBound", Nothing)
   , ("HeadClosed", Just "HeadIsClosed")
   , ("HeadContested", Just "HeadIsContested")
   , ("HeadIsReadyToFanout", Just "ReadyToFanout")
@@ -971,7 +997,7 @@ withTestAPIServerStalledWhen ::
   ((EventSink (StateEvent SimpleTx) IO, Server SimpleTx IO) -> IO ()) ->
   IO ()
 withTestAPIServerStalledWhen sock queryBroadcastStall port actor eventSource tracer =
-  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams allowEverythingServerOutputFilter queryBroadcastStall noop
+  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams allowEverythingServerOutputFilter queryBroadcastStall (const noop)
  where
   config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket = Just sock}
 
@@ -1013,7 +1039,7 @@ withTestAPIServer' ::
   ((EventSink (StateEvent SimpleTx) IO, Server SimpleTx IO) -> IO ()) ->
   IO ()
 withTestAPIServer' listenSocket port actor eventSource outputFilter tracer =
-  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams outputFilter (pure Nothing)
+  withAPIServer @SimpleTx config defaultRunOptions testEnvironment actor eventSource tracer 0 dummyChainHandle defaultPParams outputFilter (pure Nothing) . const
  where
   config = APIServerConfig{host = "127.0.0.1", port, tlsCertPath = Nothing, tlsKeyPath = Nothing, apiTransactionTimeout = 1000000, listenSocket}
 

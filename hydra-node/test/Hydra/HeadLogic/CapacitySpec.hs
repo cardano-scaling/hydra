@@ -8,7 +8,7 @@ import Hydra.HeadLogic.Program (change)
 import Hydra.HeadLogic.Rules.Input qualified as Input
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (local)
-import Test.Hydra.HeadLogic.Interpreter (evaluateResult, testInterpreterConfig)
+import Test.Hydra.HeadLogic.Interpreter (evaluateResult, expectResult, testInterpreterConfig)
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
 
 import Data.Map.Strict qualified as Map
@@ -25,14 +25,14 @@ import Hydra.HeadLogic.Rules.Coordinated (sendSnapshot)
 import Hydra.HeadLogic.Rules.Environment (RuleEnvironment (snapshotLimits))
 import Hydra.HeadLogic.Rules.Transactions (applyTransactionsProgram, pruneTransactions)
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
-import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (CarryDecommit, NoDecommit), SettlingCommit (ContinueCommit), nextSnapshotRequest, requestDepositTxId, requestMessage, requestTxs)
+import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (CarryDecommit, NoDecommit), SettlingCommit (ContinueCommit), depositCandidates, nextActiveDepositId, nextSnapshotRequest, requestDepositTxId, requestMessage, requestTxs, selectNextDeposit)
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), HeadState (Open), OpenState (..), SeenSnapshot (RequestedSnapshot), mkSeenSnapshot)
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated
 import Hydra.Ledger.Simple (SimpleTx (..), SimpleTxOut (..), simpleLedger)
 import Hydra.Network.Message (Message (AckSn, ReqDec, ReqSn, ReqTx), NetworkEvent (ReceivedMessage))
 import Hydra.Node.HeadLogic (aggregateState, update)
 import Hydra.Node.HeadLogic.Configuration qualified as Configuration
-import Hydra.Node.State (Deposit (..), DepositStatus (Active), NodeState (headState), PendingDeposits, initialChainTime)
+import Hydra.Node.State (Deposit (..), DepositStatus (Active, Expired, Inactive), NodeState (headState), PendingDeposits, initialChainTime)
 import Hydra.Tx (HeadId (UnsafeHeadId), applyTxTo, txId)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..), maxAccumulatorSize)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (..))
@@ -43,6 +43,45 @@ import Test.Hydra.Tx.Fixture (alice, testHeadId)
 
 spec :: Spec
 spec = describe "snapshot capacity" $ do
+  describe "deposit candidates" $ do
+    let deposit age status outputs =
+          Deposit testHeadId outputs (addUTCTime age initialChainTime) (addUTCTime 100 initialChainTime) status :: Deposit SimpleTx
+
+    it "tries the selected deposit once before older active deposits" $ do
+      let pending = Map.fromList [(1, deposit 20 Active $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2), (3, deposit 10 Active $ utxoRef 3)]
+      depositCandidates (const True) pending (Just 1) Nothing
+        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2), (3, utxoRef 3)]
+      selectNextDeposit (const True) pending (Just 1) Nothing `shouldBe` Just 1
+      nextActiveDepositId (const True) pending `shouldBe` Just 2
+
+    it "keeps an unexpired selected deposit even when inactive, including during a pending decommit" $ do
+      let pending = Map.fromList [(1, deposit 20 Inactive $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2)]
+          decommit = Just $ SimpleTx 99 mempty mempty
+      depositCandidates (const True) pending (Just 1) Nothing
+        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2)]
+      depositCandidates (const True) pending (Just 1) decommit `shouldBe` [(1, utxoRef 1)]
+      depositCandidates (const True) pending Nothing decommit `shouldBe` []
+
+    it "skips expired, inactive, empty and unabsorbable alternatives" $ do
+      let pending =
+            Map.fromList
+              [ (1, deposit 0 Expired $ utxoRef 1)
+              , (2, deposit 1 Inactive $ utxoRef 2)
+              , (3, deposit 2 Active mempty)
+              , (4, deposit 3 Active $ utxoRef 4)
+              , (5, deposit 4 Active $ utxoRef 5)
+              ]
+          fits outputs = outputs /= utxoRef 4
+      forM_ [Just 1, Just 3, Just 4, Just 99, Nothing] $ \selected ->
+        depositCandidates fits pending selected Nothing `shouldBe` [(5, utxoRef 5)]
+      depositCandidates fits pending (Just 4) (Just $ SimpleTx 99 mempty mempty) `shouldBe` []
+
+    it "breaks equal creation times by deposit ID and handles an empty registry" $ do
+      let pending = Map.fromList [(3, deposit 0 Active $ utxoRef 3), (1, deposit 0 Active $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2)]
+      depositCandidates (const True) pending Nothing Nothing
+        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2), (3, utxoRef 3)]
+      depositCandidates @SimpleTx (const True) mempty Nothing Nothing `shouldBe` []
+
   it "confirms the independent merge after pruning" $ do
     Capacity.capacityRegression `shouldSatisfy` isRight
 
@@ -68,7 +107,7 @@ spec = describe "snapshot capacity" $ do
           settling = if null commit then Nothing else Just $ ContinueCommit (9, deposit)
           spentInputs = map (identifiers . (.txInputs)) txs
           outputs = map (identifiers . (.txOutputs)) txs
-          request = nextSnapshotRequest limits 0 base (Seq.fromList txs) mempty Nothing NoDecommit settling
+          request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest limits 0 base (Seq.fromList txs) mempty Nothing NoDecommit settling
           pruning = do
             kept <- pruneTransactions limits 0 (Just held) Nothing active (Seq.fromList txs)
             change $ SnapshotRequested base kept Nothing
@@ -129,7 +168,7 @@ spec = describe "snapshot capacity" $ do
         merge = SimpleTx 2 (refs [2, 3]) (utxoRef 6)
         deposit :: Set SimpleTxOut -> PendingDeposits SimpleTx
         deposit u = Map.singleton 9 $ Deposit testHeadId u initialChainTime (addUTCTime 100 initialChainTime) Active
-        select pending txs = nextSnapshotRequest cardanoSnapshotLimits 0 base (Seq.fromList txs) pending Nothing NoDecommit Nothing
+        select pending txs = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 base (Seq.fromList txs) pending Nothing NoDecommit Nothing
     fmap requestDepositTxId (select (deposit $ utxoRef 8) [merge]) `shouldBe` Just (Just 9)
     fmap requestDepositTxId (select (deposit $ refs [8, 9]) [merge]) `shouldBe` Just Nothing
     fmap requestTxs (select (deposit $ refs [8, 9]) [merge]) `shouldBe` Just [merge]
@@ -139,7 +178,7 @@ spec = describe "snapshot capacity" $ do
     let base = Scenario.initialSnapshot{utxo = padding 3 <> refs [1, 2], utxoToDecommit = Just $ utxoRef 9}
         decommit = SimpleTx 3 (utxoRef 8) (utxoRef 9)
         split = SimpleTx 1 (utxoRef 1) (refs [4, 5])
-    fmap requestTxs (nextSnapshotRequest cardanoSnapshotLimits 0 base (Seq.singleton split) mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` Just []
+    fmap requestTxs (expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 base (Seq.singleton split) mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` Just []
 
   it "keeps competing optimistic transactions for a delayed valid snapshot at TTL zero" $ do
     let active = padding 3 <> refs [1, 2]
@@ -161,7 +200,7 @@ spec = describe "snapshot capacity" $ do
     after.localTxs `shouldBe` mempty
 
   it "rejects a stale or in-flight proposal without recording or broadcasting it" $ do
-    request <- maybe (fail "no proposal") pure $ nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty mempty Nothing NoDecommit Nothing
+    request <- maybe (fail "no proposal") pure $ expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty mempty Nothing NoDecommit Nothing
     let open = Scenario.openState Scenario.initialNode
         current = open.coordinatedHeadState
         run before = Interpreter.runProgram (testInterpreterConfig simpleLedger) $ sendSnapshot (Coordinated.start before) request

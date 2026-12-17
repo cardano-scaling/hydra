@@ -9,6 +9,10 @@
 -- As there, every 'Integer' stands for an Agda ℕ and callers must pass non-negative values; see that
 -- module's header for what a negative one does.
 module Hydra.Agda.OffChainReference (
+  HsChainClock (..),
+  chainClockRef,
+  depositPolicyNoticeRef,
+  initPolicyReadyRef,
   effectiveDepositStatusRef,
   accumulatorCapacityRef,
   snapshotCapacityRef,
@@ -96,6 +100,7 @@ module Hydra.Agda.OffChainReference (
 ) where
 
 import MAlonzo.Code.Hydra.Protocol.OffChainReference (
+  HsChainClock (..),
   HsCommitPhase (..),
   HsCoordinationEvent (..),
   HsCoordinationPhase (..),
@@ -261,8 +266,8 @@ pendingIncrementPhaseRef = M.hsPendingIncrementPhaseRef
 reqDecOutcomeRef :: Bool -> Bool -> Bool -> Bool -> Integer -> Bool -> Integer -> Integer -> Integer -> HsReqDecOutcome
 reqDecOutcomeRef = M.hsReqDecOutcomeRef
 
--- | Registration and finalized-increment guards, in their execution order.
-recoverOutcomeRef :: Bool -> Bool -> HsRecoverOutcome
+-- | Registration, finalized-increment ownership, and strictly passed deadline.
+recoverOutcomeRef :: Bool -> Bool -> Bool -> HsRecoverOutcome
 recoverOutcomeRef = M.hsRecoverOutcomeRef
 
 -- | Bounded input admission. Kind: client=0, network=1, chain=2. Result:
@@ -373,3 +378,15 @@ carriedDecommitRequestRef = M.hsCarriedDecommitRequestRef
 -- | The effective status after applying this tick's activation/expiry events.
 effectiveDepositStatusRef :: HsDepositStatus -> HsDepositStatus -> HsDepositStatus
 effectiveDepositStatusRef = M.hsEffectiveDepositStatusRef
+
+-- | Replace a complete observed slot/time pair, or retain the previous pair.
+chainClockRef :: HsChainClock -> Maybe HsChainClock -> HsChainClock
+chainClockRef = M.hsChainClockRef
+
+-- | Report a deposit rejection when its snapshot or reason differs from the last report.
+depositPolicyNoticeRef :: Maybe Integer -> Integer -> Bool -> Bool
+depositPolicyNoticeRef = M.hsDepositPolicyNoticeRef
+
+-- | Whether the node is synced, can start a Head, and has matching policy settings.
+initPolicyReadyRef :: Bool -> Bool -> Bool -> Bool
+initPolicyReadyRef = M.hsInitPolicyReadyRef

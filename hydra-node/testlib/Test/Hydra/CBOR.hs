@@ -68,9 +68,9 @@ genGoldenSample = (: []) <$> resize 5 arbitrary
 -- This catches codec changes that would break decoding of already persisted
 -- data (e.g. hydra.db events) — including symmetric encoder+decoder drift
 -- (say, reordering the fields on both sides) that roundtrip properties
--- cannot see. If this fails, the change breaks existing databases. Regenerate
--- the golden file only with a migration or a documented breaking release that
--- requires fresh persistence.
+-- cannot see. A failure means the serialized format changed. For database
+-- types, preserve decoding or provide a migration. For other types, regenerate
+-- only the affected golden file and document the compatibility break.
 goldenCBOR ::
   forall a.
   (ToCBOR a, FromCBOR a) =>

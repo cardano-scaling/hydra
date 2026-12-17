@@ -1,0 +1,10 @@
+{
+    "samples": [
+        {
+            "headId": "00010100010100000000000100000100",
+            "policyFingerprint": "376d6fa8580bd6d1cccc372e22187b9e5881c13713d49fa7cb54c4e767aef599",
+            "tag": "HeadPolicyBound"
+        }
+    ],
+    "seed": -718050943
+}

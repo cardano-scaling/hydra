@@ -13,7 +13,7 @@ import Data.Secret (Secret, mkSecret)
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Rules.Transactions (applyTransactionsProgram)
 import Hydra.Prelude
-import Test.Hydra.HeadLogic.Interpreter (evaluateResult, testInterpreterConfig)
+import Test.Hydra.HeadLogic.Interpreter (evaluateResult, expectResult, testInterpreterConfig)
 import Test.Hydra.Prelude (
   Arbitrary (arbitrary, shrink),
   Gen,
@@ -44,7 +44,7 @@ import Data.Map.Strict (notMember)
 import Data.Map.Strict qualified as Map
 import Data.Sequence qualified as Seq
 import Data.Set qualified as Set
-import Hydra.API.ClientInput (ClientInput (Close, Decommit, Fanout, PartialFanout, Recover, SideLoadSnapshot))
+import Hydra.API.ClientInput (ClientInput (Close, Decommit, Fanout, NewTx, PartialFanout, Recover, SideLoadSnapshot))
 import Hydra.API.ServerOutput (ClientMessage (..), DecommitInvalidReason (..))
 import Hydra.Cardano.Api (ChainPoint (..), SlotNo (..), Tx, TxIn (..), TxIx (..), forceUTxO, fromLedgerTx, getTxBody, getTxWitnesses, makeSignedTransaction, mkTxIn, mkVkAddress, toLedgerTx, txOutValue, unSlotNo, pattern TxValidityUpperBound)
 import Hydra.Cardano.Api.Gen (genTxIn)
@@ -58,6 +58,7 @@ import Hydra.Chain.ChainState (ChainSlot (..), IsChainState)
 import Hydra.Chain.Direct.State (ChainStateAt (..), HasKnownUTxO (getKnownUTxO), HydraContext (..))
 import Hydra.Chain.Direct.State qualified as Direct
 import Hydra.Chain.Direct.TimeHandle (TimeHandle, mkTimeHandle, slotToUTCTime)
+import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Snapshot.Request (DecommitStatus (..))
 import Hydra.HeadLogic.State (IdleState (..), SeenSnapshot (..), getHeadParameters, mkSeenSnapshot)
 import Hydra.Ledger (Ledger (..), ValidationError (..))
@@ -71,6 +72,7 @@ import Hydra.Network.Message (Message (..), NetworkEvent (..))
 import Hydra.Node (mkNetworkInput)
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (ClosedState (..), CoordinatedHeadState (..), Effect (..), FanoutMode (..), HeadState (..), Input (..), LogicError (..), OnChainFanoutDatum (..), OpenState (..), Outcome (..), PartialFanoutState (..), RequirementFailure (..), SettlingCommit (..), SideLoadRequirementFailure (..), SnapshotRequest, StateChanged (..), TTL, WaitReason (..), absorbable, aggregateState, cause, chainedSnapshotRequest, existingDeposit, maxTxsPerSnapshot, namesNoneOf, newState, nextSnapshotRequest, noop, requestDecommitTx, requestDepositTxId, requestTxs, settlingCommitAt, update)
+import Hydra.Node.HeadLogic qualified as HeadLogic
 import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (Active, Expired, Inactive), NodeState (..), SyncedStatus (..), initNodeState, initialChainTime, trackedFromPending)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), unsyncedPeriodToNominalDiffTime)
 import Hydra.Options (defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod, defaultUnsyncedPeriod)
@@ -92,6 +94,7 @@ import Hydra.Tx.Increment (IncrementObservation (..), observeIncrementTx)
 import Hydra.Tx.IsTx (IsTx (..))
 import Hydra.Tx.Party (Party (..), deriveParty)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (..), Snapshot (..), SnapshotNumber, SnapshotVersion, getSnapshot)
+import Hydra.UserValidationRules (PolicyContext (..), PolicyViolation (..), UTxOValidation (..), UserValidation (..), preparePolicyContext)
 import Test.Gen.Cardano.Api.Typed (genBlockHeaderHash)
 import Test.Hydra.API.ClientInput ()
 import Test.Hydra.Chain ()
@@ -99,6 +102,7 @@ import Test.Hydra.Chain.Direct.State (ctxParticipants, genDecrementTxWithSnapsho
 import Test.Hydra.Chain.Direct.TimeHandle (safeZone)
 import Test.Hydra.HeadLogic.Input ()
 import Test.Hydra.HeadLogic.State ()
+import Test.Hydra.Ledger (utxoValidationWith)
 import Test.Hydra.Ledger.Cardano (genFixedSizeSequenceOfSimplePaymentTransactions, mkRangedTx)
 import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithHorizonAt, evaluateTx)
 import Test.Hydra.Ledger.Cardano.Fixtures qualified as LedgerFixture
@@ -130,6 +134,7 @@ spec =
             , unsyncedPeriod = defaultUnsyncedPeriod
             , participants = deriveOnChainId <$> threeParties
             , configuredPeers = ""
+            , configuredPolicy = Nothing
             }
         aliceEnv =
           Environment
@@ -142,6 +147,7 @@ spec =
             , unsyncedPeriod = defaultUnsyncedPeriod
             , participants = deriveOnChainId <$> threeParties
             , configuredPeers = ""
+            , configuredPolicy = Nothing
             }
 
     describe "Coordinated Head Protocol" $ do
@@ -182,6 +188,112 @@ spec =
         update bobEnv ledger now s0 reqTx
           `assertWait` WaitOnNotApplicableTx (ValidationError "cannot apply transaction")
 
+      describe "runtime user policy context" $ do
+        let allowAll :: UserValidation SimpleTx
+            allowAll = UserValidation (const $ Right ()) (const $ Right ()) (utxoValidationWith $ \_ _ -> Right ())
+            limitOutputs limit =
+              allowAll
+                { utxoValidation = utxoValidationWith $ \utxo _ ->
+                    let count = fromIntegral $ Set.size utxo
+                     in if count <= limit then Right () else Left $ MaxUTxOCountExceeded count limit
+                }
+            withValidation :: UserValidation SimpleTx -> Maybe (UserValidation SimpleTx)
+            withValidation = Just
+            policyUpdate env validation = HeadLogic.updateWithConfig (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = validation} env
+
+        prop "advances the runtime policy view consistently with source events" $ \chs candidate probeTx ->
+          let validation = limitOutputs 3
+              validationHandle = withValidation validation
+              initial = inOpenState' threeParties chs
+              cached = HeadLogic.prepareLocalPolicyContext validationHandle initial Nothing
+              (next, advanced) = HeadLogic.aggregateStateWithPolicy validationHandle initial cached $ newState TransactionAppliedToLocalUTxO{headId = testHeadId, tx = candidate}
+              recovered = HeadLogic.prepareLocalPolicyContext validationHandle next Nothing
+              results :: PolicyContext SimpleTx -> (Either PolicyViolation (), Either PolicyViolation ())
+              results policyContext = (policyContext.policyResult, (policyContext.applyPolicyTx probeTx).policyResult)
+           in fmap results advanced === fmap results recovered
+
+        it "keeps runtime policy context equivalent to recovered state across local and snapshot changes" $ do
+          let validation = limitOutputs 3
+              validationHandle = withValidation validation
+              seed = utxoRefs [1, 2]
+              grow = SimpleTx 10 (utxoRef 1) (utxoRefs [3, 4])
+              decommit = SimpleTx 11 (utxoRef 2) (utxoRef 5)
+              recreate = SimpleTx 12 (utxoRef 3) (utxoRef 2)
+              snapshot = (testSnapshot 1 0 [] (utxoRef 6) :: Snapshot SimpleTx){utxoToCommit = Just $ utxoRef 7, utxoToDecommit = Just $ utxoRef 8}
+              initial = inOpenState' threeParties coordinatedHeadState{localUTxO = seed}
+              outcomes =
+                [ newState TransactionReceived{tx = grow}
+                , newState TransactionAppliedToLocalUTxO{headId = testHeadId, tx = grow}
+                , newState DecommitRecorded{headId = testHeadId, decommitTx = decommit}
+                , newState TransactionAppliedToLocalUTxO{headId = testHeadId, tx = recreate}
+                , newState SnapshotRequested{requestedSnapshot = snapshot, newLocalTxs = Seq.singleton $ SimpleTx 13 (utxoRef 6) (utxoRefs [9, 10]), newCurrentDepositTxId = Just 14}
+                , newState SnapshotConfirmed{headId = testHeadId, snapshot = Nothing, signatures = mempty}
+                , newState $ Checkpoint initial
+                ]
+              contexts = scanl (\(st, cached) outcome -> HeadLogic.aggregateStateWithPolicy validationHandle st cached outcome) (initial, HeadLogic.prepareLocalPolicyContext validationHandle initial Nothing) outcomes
+              replayed = scanl aggregateState initial outcomes
+          map fst contexts `shouldBe` replayed
+          forM_ contexts $ \(st, cached) -> do
+            let recovered = HeadLogic.prepareLocalPolicyContext validationHandle st Nothing
+                probe :: PolicyContext SimpleTx -> (Either PolicyViolation (), [Either PolicyViolation ()])
+                probe policyContext = (policyContext.policyResult, [(policyContext.applyPolicyTx candidate).policyResult | candidate <- [grow, decommit, recreate]])
+            fmap probe cached `shouldBe` fmap probe recovered
+            forM_ [grow, decommit, recreate] $ \candidate -> do
+              now <- nowFromSlot st.chainPointTime.currentSlot
+              policyUpdate aliceEnv (HeadLogic.withLocalPolicyContext validationHandle cached) now st (ClientInput $ NewTx candidate)
+                `shouldBe` policyUpdate aliceEnv (withValidation validation) now st (ClientInput $ NewTx candidate)
+          isNothing (HeadLogic.prepareLocalPolicyContext Nothing initial Nothing) `shouldBe` True
+
+        it "reuses the local policy context when admitting transactions with pending deposits" $ do
+          forM_ [Active, Expired] $ \status ->
+            forM_ [False, True] $ \snapshotInFlight -> do
+              let seed = utxoRefs [1, 2]
+                  snapshot = testSnapshot 1 0 [] seed
+                  chs =
+                    coordinatedHeadState
+                      { localUTxO = seed
+                      , confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] seed) mempty
+                      , seenSnapshot = if snapshotInFlight then mkSeenSnapshot snapshot mempty else NoSeenSnapshot
+                      }
+                  initial = inOpenState' threeParties chs
+                  -- A supplied cache must suffice for admission; constructing any
+                  -- Head UTxO summary here makes this regression fail. The
+                  -- deposit's own outputs are checked separately.
+                  validation =
+                    allowAll
+                      { utxoValidation =
+                          UTxOValidation
+                            { preparePolicyUTxO = \utxo outgoing ->
+                                if utxo == utxoRef 100 && outgoing == mempty
+                                  then preparePolicyContext allowAll utxo outgoing
+                                  else Prelude.error "unexpected Head policy summary rebuild during admission"
+                            , localPolicyContext = Nothing
+                            }
+                      }
+                  validationHandle = withValidation validation
+                  cached = Just $ preparePolicyContext allowAll seed mempty
+                  env = if snapshotInFlight then aliceEnv else bobEnv
+                  transactions = [SimpleTx 10 (utxoRef 1) (utxoRef 3), SimpleTx 11 (utxoRef 3) (utxoRef 4)]
+              now <- nowFromSlot initial.chainPointTime.currentSlot
+              let deposit = Deposit testHeadId (utxoRef 100) (addUTCTime (-7200) now) (addUTCTime (if status == Expired then -1 else 7200) now) status
+                  st = initial{deposits = trackedFromPending $ Map.singleton 20 deposit}
+                  admit (current, cachedContext) transaction = do
+                    let outcome = policyUpdate env (HeadLogic.withLocalPolicyContext validationHandle cachedContext) now current (receiveMessage $ ReqTx transaction)
+                    outcome `hasStateChangedSatisfying` \case
+                      TransactionAppliedToLocalUTxO{tx = applied} -> applied == transaction
+                      _ -> False
+                    outcome `hasNoEffectSatisfying` \case
+                      NetworkEffect ReqSn{} -> True
+                      _ -> False
+                    pure $ HeadLogic.aggregateStateWithPolicy validationHandle current cachedContext outcome
+              (final, _) <- foldM admit (st, cached) transactions
+              case final.headState of
+                Open OpenState{coordinatedHeadState = finalState} -> do
+                  finalState.localUTxO `shouldBe` utxoRefs [2, 4]
+                  finalState.localTxs `shouldBe` Seq.fromList transactions
+                _ -> failure "expected an open head"
+              final.pendingDeposits `shouldBe` st.pendingDeposits
+
       describe "accumulator capacity" $ do
         let limit = fromIntegral Accumulator.maxAccumulatorSize
             fullUTxO = utxoRefs [1 .. limit]
@@ -192,21 +304,21 @@ spec =
 
         it "requests transactions only up to the capacity limit" $ do
           let u0 = utxoRefs [1 .. limit - 1]
-          (requestTxs <$> nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit Nothing) `shouldBe` Just [split]
-          (requestTxs <$> nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton split) mempty Nothing NoDecommit Nothing) `shouldBe` Just []
+          (requestTxs <$> expectResult (testInterpreterConfig simpleLedger) (nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit Nothing)) `shouldBe` Just [split]
+          (requestTxs <$> expectResult (testInterpreterConfig simpleLedger) (nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton split) mempty Nothing NoDecommit Nothing)) `shouldBe` Just []
 
         it "reserves outputs owed by pending commits and decommits" $ do
           now <- getCurrentTime
           let u0 = utxoRefs [1 .. limit - 1]
               deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active}
               requests =
-                [ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))
-                , chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing (ReadyToDecommit $ SimpleTx 3 mempty deposit.deposited) Nothing
+                [ expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))
+                , expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing (ReadyToDecommit $ SimpleTx 3 mempty deposit.deposited) Nothing
                 ]
           forM_ requests $ \request -> do
             isJust request `shouldBe` True
             fmap requestTxs request `shouldBe` Just []
-          isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))) `shouldBe` True
+          isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))) `shouldBe` True
 
         it "prunes transactions blocked by a settling commit so an independent merge can proceed" $ do
           now <- getCurrentTime
@@ -227,7 +339,7 @@ spec =
             headState pruned `shouldSatisfy` \case
               Open OpenState{coordinatedHeadState = CoordinatedHeadState{localTxs}} -> localTxs == Seq.singleton independentMerge
               _ -> False
-            fmap requestTxs (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton independentMerge) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit)))
+            fmap requestTxs (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton independentMerge) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit)))
               `shouldBe` Just [independentMerge]
 
         it "keeps competing optimistic transactions available for a delayed valid snapshot" $ do
@@ -280,16 +392,16 @@ spec =
           now <- getCurrentTime
           forM_ [(1, Just 7), (3, Nothing)] $ \(count, expectedDeposit) -> do
             let deposit = Deposit{headId = testHeadId, deposited = utxoRefs [limit + 10 .. limit + 9 + count], created = now, deadline = addUTCTime 3600 now, status = Active}
-                request = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton merge) (Map.singleton 7 deposit) (Just 7) NoDecommit Nothing
+                request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton merge) (Map.singleton 7 deposit) (Just 7) NoDecommit Nothing
             fmap requestDepositTxId request `shouldBe` Just expectedDeposit
             fmap requestTxs request `shouldBe` Just [merge]
 
         it "cuts and prunes an overflowing prefix even if a later merge fits" $ do
           let laterMerge = SimpleTx 2 (utxoRefs [2, 3]) (utxoRef (limit + 3))
               txs = Seq.fromList [split, laterMerge]
-              request = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing
+              request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing
           fmap requestTxs request `shouldBe` Just []
-          isJust (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing) `shouldBe` True
+          isJust (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) txs mempty Nothing NoDecommit Nothing) `shouldBe` True
           -- The empty snapshot prunes the overflowing tx while retaining the
           -- independent merge, including pending state from before upgrade.
           let st = inOpenState' threeParties coordinatedHeadState{localUTxO = foldl' (flip applyTxTo) fullUTxO txs, localTxs = txs, allTxs = Map.fromList [(txId tx, tx) | tx <- toList txs], confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] fullUTxO) mempty}
@@ -1299,7 +1411,8 @@ spec =
             _ -> False
 
         it "allows ClientInput Recover in Idle state for deposit surviving from previous head" $ do
-          now <- getCurrentTime
+          let base = inSync (Idle IdleState{chainState = 0})
+          now <- nowFromSlot base.chainPointTime.currentSlot
           let depositTxId' = 1
               deposit =
                 Deposit
@@ -1311,9 +1424,12 @@ spec =
                   }
               -- Deposits from a previous head are never cleared on fanout, so they
               -- remain in pendingDeposits when the node transitions to Idle.
-              s0 = (inSync (Idle IdleState{chainState = 0})){deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
-          now' <- nowFromSlot s0.chainPointTime.currentSlot
-          update aliceEnv ledger now' s0 (ClientInput (Recover depositTxId'))
+              s0 = base{deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
+              recoveryTime = addUTCTime 3601 now
+          s1 <- runHeadLogic aliceEnv ledger s0 $ do
+            step $ ChainInput Tick{chainTime = recoveryTime, chainPoint = base.chainPointTime.currentSlot + 3601}
+            getState
+          update aliceEnv ledger recoveryTime s1 (ClientInput (Recover depositTxId'))
             `hasEffectSatisfying` \case
               OnChainEffect{postChainTx = RecoverTx{headId, recoverTxId}} -> headId == testHeadId && recoverTxId == depositTxId'
               _ -> False
@@ -1755,16 +1871,16 @@ spec =
                 summary :: SnapshotRequest SimpleTx -> ([Integer], Maybe Integer, Maybe Integer)
                 summary r = (txId <$> requestTxs r, txId <$> requestDecommitTx r, requestDepositTxId r)
             -- A carried decommit does not start another round. A newly ready one does.
-            isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (ReadyToDecommit decommit) Nothing) `shouldBe` Just ([], Just 5, Nothing)
+            isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (CarryDecommit decommit) Nothing) `shouldBe` True
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty mempty Nothing (ReadyToDecommit decommit) Nothing)) `shouldBe` Just ([], Just 5, Nothing)
             -- A fresh deposit alone: chained.
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit Nothing) `shouldBe` Just ([], Nothing, Just 7)
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit Nothing)) `shouldBe` Just ([], Nothing, Just 7)
             -- Only the settling commit: not chained. With txs: cut before the colliding one.
-            isNothing (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit settling) `shouldBe` True
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [fine, naming, SimpleTx 3 (utxoRef 9) (utxoRef 3)]) fresh Nothing NoDecommit settling)
+            isNothing (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) mempty fresh Nothing NoDecommit settling) `shouldBe` True
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [fine, naming, SimpleTx 3 (utxoRef 9) (utxoRef 3)]) fresh Nothing NoDecommit settling))
               `shouldBe` Just ([txId fine], Nothing, Just 7)
             -- A pending tx re-creating a held output: chained, even empty, to prune it.
-            (summary <$> chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [recreating]) mempty Nothing NoDecommit Nothing) `shouldBe` Just ([], Nothing, Nothing)
+            (summary <$> expectResult (testInterpreterConfig simpleLedger) (chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.fromList [recreating]) mempty Nothing NoDecommit Nothing)) `shouldBe` Just ([], Nothing, Nothing)
 
         it "never requests a commit and a decommit in the same snapshot" $ do
           -- An in-flight commit wins: its deposit expires on-chain while a
@@ -1783,8 +1899,8 @@ spec =
                     , status = Active
                     }
               decommitTx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
-              withDeposit = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits (Just depositTxId) (ReadyToDecommit decommitTx) Nothing
-              withoutDeposit = nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits Nothing (ReadyToDecommit decommitTx) Nothing
+              withDeposit = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits (Just depositTxId) (ReadyToDecommit decommitTx) Nothing
+              withoutDeposit = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits Nothing (ReadyToDecommit decommitTx) Nothing
           ((\r -> (requestDecommitTx r, requestDepositTxId r)) <$> withDeposit) `shouldBe` Just (Nothing, Just depositTxId)
           ((\r -> (requestDecommitTx r, requestDepositTxId r)) <$> withoutDeposit) `shouldBe` Just (Just decommitTx, Nothing)
 
@@ -3016,7 +3132,7 @@ spec =
           -- Step 5: Chain rollback (erases the IncrementTx observation, but not
           -- the deposit observed at slot 1 — otherwise the deposit would stop
           -- being tracked and the recover observation below could not exist)
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 1, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 1, chainPoint = 1, chainTime = now}
           s5 <- runHeadLogic aliceEnv' ledger s4 $ do
             step rollbackInput
             getState
@@ -3189,7 +3305,7 @@ spec =
             other -> expectationFailure $ "Expected Open state, got: " <> show other
 
           -- Chain rollback should re-post the IncrementTx
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now}
           let rollbackOutcome = update aliceEnv' ledger now s4 rollbackInput
 
           rollbackOutcome `hasEffectSatisfying` \case
@@ -3270,7 +3386,7 @@ spec =
             other -> expectationFailure $ "Expected Open state, got: " <> show other
 
           -- Step 4: Chain rollback should re-post the DecrementTx
-          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now}
+          let rollbackInput = ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now}
           let rollbackOutcome = update aliceEnv' ledger now s3 rollbackInput
 
           rollbackOutcome `hasEffectSatisfying` \case
@@ -3367,7 +3483,7 @@ spec =
 
             rollbackTo :: ChainSlot -> UTCTime -> Input SimpleTx
             rollbackTo slot now =
-              ChainInput Rollback{rolledBackChainState = SimpleChainState slot, chainTime = now}
+              ChainInput Rollback{rolledBackChainState = SimpleChainState slot, chainPoint = slot, chainTime = now}
 
         it "re-posts IncrementTx when a rollback erases a finalized increment (#2741)" $ do
           now <- getCurrentTime
@@ -3618,9 +3734,10 @@ spec =
           -- recoverable via the node.
           s1 <- runHeadLogic soloAliceEnv ledger s0 $ do
             step (rollbackTo 1 now)
+            step $ ChainInput Tick{chainTime = addUTCTime 601 now, chainPoint = 602}
             getState
           Map.member depositTxId' s1.pendingDeposits `shouldBe` True
-          let outcome = update soloAliceEnv ledger now s1 (ClientInput (Recover depositTxId'))
+          let outcome = update soloAliceEnv ledger (addUTCTime 601 now) s1 (ClientInput (Recover depositTxId'))
           outcome `hasEffectSatisfying` \case
             OnChainEffect{postChainTx = RecoverTx{recoverTxId}} -> recoverTxId == depositTxId'
             _ -> False
@@ -3854,10 +3971,11 @@ spec =
           s1 <- runHeadLogic soloAliceEnv ledger s0 $ do
             step (rollbackTo 2 now)
             step $ observeTxAtSlot 4 OnCloseTx{headId = testHeadId, snapshotNumber = 1, contestationDeadline = addUTCTime 60 now, signatures = mempty}
+            step $ ChainInput Tick{chainTime = addUTCTime 601 now, chainPoint = 603}
             getState
           -- The deposit resurfaced and the head is now closed
           Map.member depositTxId' s1.pendingDeposits `shouldBe` True
-          let outcome = update soloAliceEnv ledger now s1 (ClientInput (Recover depositTxId'))
+          let outcome = update soloAliceEnv ledger (addUTCTime 601 now) s1 (ClientInput (Recover depositTxId'))
           outcome `hasEffectSatisfying` \case
             OnChainEffect{postChainTx = RecoverTx{recoverTxId}} -> recoverTxId == depositTxId'
             _ -> False
@@ -4456,7 +4574,7 @@ spec =
         let remaining = Set.fromList [SimpleTxOut 1, SimpleTxOut 2]
             st = inFanoutProgressDistributed threeParties remaining mempty (DistributingSelection remaining)
         now <- nowFromSlot st.chainPointTime.currentSlot
-        let outcome = update bobEnv ledger now st (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now})
+        let outcome = update bobEnv ledger now st (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now})
         outcome `hasEffectSatisfying` \case
           OnChainEffect{postChainTx = FanoutTx{}} -> True
           _ -> False
@@ -4536,7 +4654,7 @@ spec =
           outcome `hasNoEffectSatisfying` \case
             OnChainEffect{} -> True
             _ -> False
-          update bobEnv ledger now after (ChainInput $ Rollback now (SimpleChainState 0))
+          update bobEnv ledger now after (ChainInput $ Rollback now 0 (SimpleChainState 0))
             `hasNoEffectSatisfying` \case
               OnChainEffect{} -> True
               _ -> False
@@ -4800,7 +4918,7 @@ spec =
           other -> failure $ "Expected FanoutProgress, got: " <> show other
         -- Roll back the partial fanout observation; the node must re-post a fanout
         -- step to resume rather than stall.
-        let rolledBack = update bobEnv ledger now st2 (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainTime = now})
+        let rolledBack = update bobEnv ledger now st2 (ChainInput Rollback{rolledBackChainState = SimpleChainState 0, chainPoint = 0, chainTime = now})
         rolledBack `hasEffectSatisfying` \case
           OnChainEffect{postChainTx = FanoutTx{}} -> True
           OnChainEffect{postChainTx = FinalPartialFanoutTx{}} -> True
@@ -5310,6 +5428,7 @@ spec =
               , unsyncedPeriod = defaultUnsyncedPeriod
               , participants = ctxParticipants hydraContext
               , configuredPeers = ""
+              , configuredPolicy = Nothing
               }
            where
             party = deriveParty signingKey
@@ -5888,6 +6007,7 @@ spec =
                         , headSeed = testHeadSeed
                         }
                 , deposits = mempty
+                , headPolicies = Nothing
                 , chainPointTime =
                     ChainPointTime
                       { currentSlot = ChainSlot . fromIntegral . unSlotNo $ slotNo + 1
@@ -5937,6 +6057,7 @@ spec =
                       , headSeed = testHeadSeed
                       }
               , deposits = mempty
+              , headPolicies = Nothing
               , chainPointTime =
                   ChainPointTime
                     { currentSlot = ChainSlot 1
@@ -6508,10 +6629,10 @@ mkTimeHandleAt slotNo now =
   eraHistory = eraHistoryWithHorizonAt horizonSlot
 
 catchingUp :: IsTx tx => HeadState tx -> NodeState tx
-catchingUp headState = NodeCatchingUp{headState, deposits = mempty, chainPointTime = zeroChainPointTime}
+catchingUp headState = NodeCatchingUp{headState, deposits = mempty, headPolicies = Nothing, chainPointTime = zeroChainPointTime}
 
 inSync :: IsTx tx => HeadState tx -> NodeState tx
-inSync headState = NodeInSync{headState, deposits = mempty, chainPointTime = zeroChainPointTime}
+inSync headState = NodeInSync{headState, deposits = mempty, headPolicies = Nothing, chainPointTime = zeroChainPointTime}
 
 zeroChainPointTime :: ChainPointTime
 zeroChainPointTime =

@@ -1,8 +1,10 @@
+{-# LANGUAGE OverloadedRecordDot #-}
+
 module Hydra.HeadLogic.Rules.Client.Recover (handleRecover) where
 
 import Data.Map.Strict qualified as Map (lookup)
+import Hydra.API.ClientMessage (ClientMessage (RejectRecoverBeforeDeadline))
 import Hydra.Chain (PostChainTx (..))
-import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.HeadLogic.Error (
   LogicError (..),
   RequirementFailure (..),
@@ -14,20 +16,20 @@ import Hydra.HeadLogic.Program (
   reject,
   traceB,
  )
-import Hydra.Node.State (Deposit (..), PendingDeposits)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), PendingDeposits)
 import Hydra.Prelude hiding (State, state)
 import Hydra.Tx (IsTx, TxIdType)
 
--- | Request a recovery unless a retained finalized increment claims the
--- deposit.
+-- | Request a recovery after the deadline unless a retained finalized
+-- increment claims the deposit.
 handleRecover ::
   IsTx tx =>
-  ChainSlot ->
+  ChainPointTime ->
   PendingDeposits tx ->
   Maybe (TxIdType tx) ->
   TxIdType tx ->
   Program tx ()
-handleRecover currentSlot pendingDeposits finalizedDeposit recoverTxId = do
+handleRecover chainTime pendingDeposits finalizedDeposit recoverTxId = do
   let found = Map.lookup recoverTxId pendingDeposits
 
   void $ traceB "deposit is registered" (isJust found)
@@ -46,15 +48,23 @@ handleRecover currentSlot pendingDeposits finalizedDeposit recoverTxId = do
 
       pure deposit
 
-  let Deposit{headId, deposited} = deposit
+  let Deposit{headId, deposited, deadline = depositDeadline} = deposit
 
-  emit
-    OnChainEffect
-      { postChainTx =
-          RecoverTx
-            { headId
-            , recoverTxId
-            , deadline = currentSlot
-            , recoverUTxO = deposited
-            }
-      }
+  deadlineNotReached <-
+    traceB
+      "deposit deadline is not yet reached"
+      (chainTime.currentChainTime <= depositDeadline)
+
+  if deadlineNotReached
+    then emit $ ClientEffect $ RejectRecoverBeforeDeadline recoverTxId depositDeadline
+    else
+      emit
+        OnChainEffect
+          { postChainTx =
+              RecoverTx
+                { headId
+                , recoverTxId
+                , deadline = chainTime.currentSlot
+                , recoverUTxO = deposited
+                }
+          }

@@ -64,12 +64,13 @@ import Hydra.HeadLogic (
   Input (..),
   OpenState (..),
  )
-import Hydra.Ledger (Ledger (..), ValidationError (..))
+import Hydra.Ledger (Ledger (..), ValidationError (..), renderValidationError)
 import Hydra.Ledger.Cardano (adjustUTxO, fromChainSlot)
 import Hydra.Ledger.Cardano.Evaluate (renderEvaluationReport)
 import Hydra.Model.Payment (CardanoSigningKey (..))
 import Hydra.Network (Network (..))
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Policy (newPolicyAgreement)
 import Hydra.Node (DraftHydraNode (..), HydraNode (..), NodeStateHandler (..), connect, mkNetworkInput)
 import Hydra.Node.Environment (Environment (Environment, depositPeriod, participants, party))
 import Hydra.Node.InputQueue (InputQueue (..))
@@ -190,7 +191,7 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
                   Nothing -> globalUTxO
                   Just (_, _, blockUTxO) -> blockUTxO
             case applyTransactions slot utxo [tx] of
-              Left (_tx, ValidationError{reason}) ->
+              Left (_tx, validationError) ->
                 -- A transaction that does not apply is rejected at submission,
                 -- as a real cardano-node would: the posting node observes a
                 -- 'PostTxError' (see 'processEffect') and the head continues.
@@ -203,7 +204,7 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
                           [ "MockChain: Invalid tx submitted"
                           , "Slot: " <> show slot
                           , "Tx: " <> toText (renderTxWithUTxO utxo tx)
-                          , "Error: \n\n" <> reason
+                          , "Error: \n\n" <> renderValidationError validationError
                           ]
                     , failingTx = tx
                     }
@@ -218,7 +219,8 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
             getTimeHandle
             seedInput
             localChainState
-    node <- connect mockChain (createMockNetwork draftNode networkHistory nodes) mockServer draftNode
+    agreement <- newPolicyAgreement (party env) [] Nothing
+    node <- connect mockChain (createMockNetwork draftNode networkHistory nodes) agreement mockServer draftNode
     let node' = (node :: HydraNode Tx m){env = updateEnvironment env}
     -- Advance this party's consumer offset as a message reaches the node, so a
     -- later reconnect resumes from exactly here (see the network-log replay).
@@ -530,6 +532,7 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
           , tx `notElem` txs'
           , let reason = case applyTransactions newSlot utxo [tx] of
                   Left (_, ValidationError{reason = r}) -> toText r
+                  Left (_, validationError) -> renderValidationError validationError
                   Right _ -> "conflicts with an earlier transaction in the same block"
           ]
     writeTVar chain (newSlot, position, blocks :|> (header, txs', utxo'), utxo')

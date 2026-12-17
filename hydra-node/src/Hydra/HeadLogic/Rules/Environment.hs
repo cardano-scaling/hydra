@@ -11,6 +11,7 @@ import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.OnChainId (OnChainId)
 import Hydra.Tx.Party (Party)
+import Hydra.UserValidation (PolicyFingerprint)
 
 data RuleEnvironment = RuleEnvironment
   { snapshotLimits :: SnapshotLimits
@@ -21,6 +22,7 @@ data RuleEnvironment = RuleEnvironment
   , depositPeriod :: DepositPeriod
   , depositActivation :: DepositPeriod
   , unsyncedPeriod :: UnsyncedPeriod
+  , configuredPolicy :: Maybe PolicyFingerprint
   , configuredPeers :: Text
   }
 

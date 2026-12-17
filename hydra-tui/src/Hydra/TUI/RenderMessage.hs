@@ -364,7 +364,7 @@ renderServerOutput time output raw = case output of
       raw
 
 -- ---------------------------------------------------------------------------
--- ClientMessage (4 constructors)
+-- Client messages
 -- ---------------------------------------------------------------------------
 
 renderClientMessage :: UTCTime -> ClientMessage Tx -> Text -> RenderedMessage
@@ -411,6 +411,62 @@ renderClientMessage now msg raw = case msg of
       [ fld "Command" (show clientInput)
       , fld "Sync drift" (show drift)
       , "Wait for the node to catch up with the chain before retrying."
+      ]
+      raw
+  InitRejectedByPolicy{ourPolicy, missingParties, mismatchedPolicies} ->
+    mk
+      Error
+      now
+      "Init rejected: policies have not agreed"
+      [ fld "Our policy" (maybe "No policy" show ourPolicy)
+      , fld "Missing participants" (show missingParties)
+      , fld "Different policies" (show mismatchedPolicies)
+      , "Correct the policies, restart the affected nodes, and send Init again."
+      ]
+      raw
+  SnapshotRequestRejectedByPolicy{headId, snapshotNumber, transactionId, depositTxId, policyViolation} ->
+    mk
+      Error
+      now
+      "Snapshot request rejected by policy"
+      [ fld "Head ID" (prettyHeadId headId)
+      , fld "Snapshot" (show snapshotNumber)
+      , fld "Transaction ID" (maybe "None" prettyTxId transactionId)
+      , fld "Deposit transaction ID" (maybe "None" prettyTxId depositTxId)
+      , fld "Policy violation" (show policyViolation)
+      ]
+      raw
+  DepositRejectedByPolicy{headId, snapshotNumber, rejectedDepositTxId, policyViolation} ->
+    mk
+      Error
+      now
+      "Deposit rejected by policy"
+      [ fld "Head ID" (prettyHeadId headId)
+      , fld "Snapshot" (show snapshotNumber)
+      , fld "Deposit transaction ID" (prettyTxId rejectedDepositTxId)
+      , fld "Policy violation" (show policyViolation)
+      , "The deposit remains pending and can be recovered after its deadline."
+      ]
+      raw
+  TxPrunedByPolicy{headId, snapshotNumber, prunedTransactionId, policyViolation} ->
+    mk
+      Error
+      now
+      "Transaction pruned by policy"
+      [ fld "Head ID" (prettyHeadId headId)
+      , fld "Snapshot" (show snapshotNumber)
+      , fld "Transaction ID" (prettyTxId prunedTransactionId)
+      , fld "Policy violation" (show policyViolation)
+      , "Removed from local proposals after rebasing; other transactions can continue."
+      ]
+      raw
+  RejectRecoverBeforeDeadline{recoverTxId, depositDeadline} ->
+    mk
+      Error
+      now
+      "Recovery rejected: deposit deadline has not passed"
+      [ fld "Deposit transaction ID" (prettyTxId recoverTxId)
+      , fld "Deposit deadline" (show depositDeadline)
       ]
       raw
   SideLoadSnapshotRejected{clientInput, requirementFailure} ->

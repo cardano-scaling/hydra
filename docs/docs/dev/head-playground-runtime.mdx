@@ -22,6 +22,9 @@ production source directories. Protocol interfaces live in shared modules,
 separate from Cardano and network integration. Internal libraries preserve the
 source packages' language settings, including strict node fields and lazy
 accumulator caches. No Haskell is generated or extracted from text.
+The policy capability types are shared through `Hydra.UserValidation`; policy file
+parsing and peer agreement stay in the node integration. The playground runs
+without a configured user policy.
 The portable platform uses symbolic identity-bound signatures and
 content commitments. The snapshot signing fields, capacity checks, ledger
 validation and accumulator delta arithmetic remain shared source. CBOR

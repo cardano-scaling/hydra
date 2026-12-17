@@ -10,6 +10,7 @@ import Hydra.API.ClientInput qualified as Client
 import Hydra.API.ServerOutput qualified as Server
 import Hydra.Agda.OffChainReference qualified as Agda
 import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostChainTx (FinalPartialFanoutTx))
+import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.HeadLogic.Error (LogicError (AssertionFailed))
 import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Program (reject)
@@ -19,12 +20,13 @@ import Hydra.HeadLogic.Rules.Network.AckSn qualified as AckSn
 import Hydra.HeadLogic.State (HeadState (FanoutProgress), OnChainFanoutDatum (DatumFanoutProgress), PartialFanoutState (distributedOutputs, fanoutDatum, remainingOutputs))
 import Hydra.HeadLogic.Trace (TraceStep (..))
 import Hydra.HeadLogic.Workflow qualified as Workflow
-import Hydra.HeadLogicSpec (withAccumulators)
+import Hydra.HeadLogicSpec (inIdleState, withAccumulators)
 import Hydra.Ledger.Simple (SimpleTx (..), simpleLedger)
 import Hydra.Network.Message (Message (ReqSn))
-import Hydra.Node.Environment (Environment (depositActivation, depositPeriod))
+import Hydra.Node.Environment (Environment (depositActivation, depositPeriod, unsyncedPeriod))
 import Hydra.Node.HeadLogic (CoordinatedHeadState (..), Effect (..), Input (..), OpenState (..), Outcome (..), StateChanged (..), aggregateState, mkSeenSnapshot, ruleEnvironment)
-import Hydra.Node.State (Deposit (..), DepositStatus (..), NodeState (..), initialChainTime, trackedFromPending)
+import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (..), NodeState (..), SyncedStatus (..), initialChainTime, syncedStatus, trackedFromPending)
+import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Prelude hiding (label, state, trace)
 import Hydra.Tx.Crypto (aggregate, sign)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
@@ -38,6 +40,67 @@ import Test.Hydra.Tx.Fixture (alice, aliceSk, bob, bobSk, carol, carolSk)
 
 spec :: Spec
 spec = describe "operation workflow boundaries" $ do
+  it "keeps recovery clock coherent across a shallow rollback without another tick" $ do
+    let at = flip addUTCTime initialChainTime
+        runNow = runAt env{unsyncedPeriod = UnsyncedPeriod 60} (at 105)
+        deposit = Deposit open.headId (utxoRef 7) initialChainTime (at 100) Expired
+        before = Scenario.initialNode{deposits = trackedFromPending $ Map.singleton 7 deposit}
+        ticked = aggregateState before $ fst $ runNow before $ ChainInput $ Tick (at 105) 105
+        (rolledBack, _) = runNow ticked $ ChainInput $ Rollback (at 95) 95 95
+        after = aggregateState ticked rolledBack
+    syncedStatus after `shouldBe` InSync
+    fst (runNow after $ ClientInput $ Client.Recover 7)
+      `shouldBe` Continue [] [ClientEffect $ Server.RejectRecoverBeforeDeadline 7 (at 100)]
+    after.chainPointTime.currentSlot `shouldBe` 95
+    after.chainPointTime.currentChainTime `shouldBe` at 95
+    changes <- case rolledBack of
+      Continue events [] -> pure events
+      other -> fail $ "expected rollback events without effects, got " <> show other
+    replayed <- either (fail . show) pure $ decodeFull' $ serialize' changes
+    aggregateState ticked (Continue replayed []) `shouldBe` after
+    restored <- either (fail . show) pure $ decodeFull' $ serialize' after
+    fst (runNow restored $ ClientInput $ Client.Recover 7)
+      `shouldBe` Continue [] [ClientEffect $ Server.RejectRecoverBeforeDeadline 7 (at 100)]
+
+  it "keeps the observed clock pair when opening at a newer protocol state" $ do
+    let ticked = aggregateState inIdleState $ Continue [TickObserved 100 (addUTCTime 100 initialChainTime)] []
+        opened = aggregateState ticked $ Continue [HeadOpened open.parameters 105 open.headId open.headSeed Scenario.scenarioParties] []
+    opened.chainPointTime `shouldBe` ticked.chainPointTime
+
+  it "uses the actual rollback clock when the restored protocol state is older" $ do
+    let at = flip addUTCTime initialChainTime
+        runNow = runAt env{unsyncedPeriod = UnsyncedPeriod 60} (at 105)
+        before = aggregateState Scenario.initialNode $ Continue [TickObserved 105 (at 105)] []
+        (outcome, _) = runNow before $ ChainInput $ Rollback (at 95) 95 80
+        after = aggregateState before outcome
+    syncedStatus after `shouldBe` InSync
+    after.chainPointTime.currentSlot `shouldBe` 95
+    after.chainPointTime.currentChainTime `shouldBe` at 95
+    outcome `shouldBe` Continue [ChainRolledBack 80, TickObserved 95 (at 95)] []
+
+  it "keeps complete clock observations through event prefixes and replay" $
+    forM_ [(previous, observed) | previous <- [0, 100], observed <- [0, 95, 105]] $ \(previous, observed) -> do
+      let at = flip addUTCTime initialChainTime
+          old = Agda.ChainClock previous (previous + 1000)
+          new = Agda.ChainClock observed (observed + 1000)
+          before = aggregateState inIdleState $ Continue [TickObserved (fromInteger previous) (at $ fromInteger previous + 1000)] []
+          events =
+            [ (HeadOpened open.parameters (fromInteger observed) open.headId open.headSeed Scenario.scenarioParties, Nothing)
+            , (ChainRolledBack $ fromInteger observed, Nothing)
+            , (TickObserved (fromInteger observed) (at $ fromInteger observed + 1000), Just new)
+            , (NodeUnsynced (fromInteger previous) (at $ fromInteger previous + 1000) 60, Just old)
+            , (NodeSynced (fromInteger observed) (at $ fromInteger observed + 1000) 0, Just new)
+            ]
+          expected = scanl Agda.chainClockRef old (snd <$> events)
+          actual = scanl (\node event -> aggregateState node $ Continue [event] []) before (fst <$> events)
+          project :: NodeState SimpleTx -> Agda.HsChainClock
+          project node = case node.chainPointTime.currentSlot of
+            ChainSlot slot -> Agda.ChainClock (toInteger slot) (round $ node.chainPointTime.currentChainTime `diffUTCTime` initialChainTime)
+      project <$> actual `shouldBe` expected
+      replayed <- either (fail . show) pure $ decodeFull' $ serialize' (fst <$> events)
+      let restored = scanl (\node event -> aggregateState node $ Continue [event] []) before replayed
+      restored `shouldBe` actual
+
   it "records fanout intent before posting and rejects an empty selection without intent" $ do
     forM_ ["fanout-request", "fanout-selection"] $ \name -> do
       (_, trace) <- fixture name
@@ -66,7 +129,7 @@ spec = describe "operation workflow boundaries" $ do
     restored <- either (fail . show) pure $ decodeFull' $ serialize' selected
     -- Rollback retains the protocol phase; this checks the selected transaction
     -- kind without claiming to reconcile fanout against a divergent chain.
-    case fst $ run restored $ ChainInput $ Rollback initialChainTime 0 of
+    case fst $ run restored $ ChainInput $ Rollback initialChainTime 0 0 of
       Continue _ effects -> [tx | OnChainEffect tx <- effects] `shouldBe` [transaction]
       other -> fail $ "expected fanout re-post, got " <> show other
 
@@ -142,7 +205,10 @@ fixture name = do
   either (fail . toString) pure $ Inputs.checkInput (Scenario.environment 0) initialChainTime before input
 
 run :: NodeState SimpleTx -> Input SimpleTx -> (Outcome SimpleTx, [TraceStep])
-run before input = Interpreter.traceProgram (testInterpreterConfig simpleLedger) $ Workflow.run $ Input.workflow Input.Args{env = ruleEnvironment $ Scenario.environment 0, now = initialChainTime, nodeState = before, input = input}
+run = runAt (Scenario.environment 0) initialChainTime
+
+runAt :: Environment -> UTCTime -> NodeState SimpleTx -> Input SimpleTx -> (Outcome SimpleTx, [TraceStep])
+runAt env now before input = Interpreter.traceProgram (testInterpreterConfig simpleLedger) $ Workflow.run $ Input.workflow Input.Args{env = ruleEnvironment env, now, nodeState = before, input}
 
 signals :: [TraceStep] -> [TraceStep]
 signals = filter $ \case Changed{} -> True; Emitted{} -> True; PrimitiveCalled{} -> True; _ -> False
