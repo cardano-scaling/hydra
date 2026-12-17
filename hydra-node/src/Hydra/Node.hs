@@ -626,7 +626,7 @@ processEffects node tracer inputId effects = do
       -- execution, not that it completed.
       NetworkEffect msg -> submit networkOutbox $ broadcast hn msg
       NetworkRetransmission policy messages ->
-        let batch = traverse_ (broadcast hn) messages
+        let batch = broadcast hn <$> messages
          in case policy of
               RetryNow -> submitRetry networkOutbox batch
               RetryWhenStalled number signatures -> submitStalledRetry networkOutbox number signatures batch

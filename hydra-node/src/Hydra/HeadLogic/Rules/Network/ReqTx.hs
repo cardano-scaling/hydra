@@ -81,7 +81,7 @@ import Hydra.Node.State (
   PendingDeposits,
  )
 import Hydra.Prelude hiding (State, state)
-import Hydra.Tx (UTxOType, txId, utxoFromTx)
+import Hydra.Tx (UTxOType, txId, txInputsAvailable, utxoFromTx)
 import Hydra.Tx.Snapshot (Snapshot (..), getSnapshot)
 
 data Stage
@@ -139,9 +139,11 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
   step :: State tx from -> Transition tx ReqTxTopology (State tx) from ()
   step = \case
     DuplicateCheck
-      | txId transaction `elem` (txId <$> previous.confirmed) ->
+      | inputsSpent
+      , txId transaction `elem` (txId <$> previous.confirmed) ->
           continue (const Done) $ traceB "transaction is already confirmed" True
-      | SeenSnapshot{cachedSnapshot} <- seenSnapshot
+      | inputsSpent
+      , SeenSnapshot{cachedSnapshot} <- seenSnapshot
       , txId transaction `elem` (txId <$> (Cached.snapshot cachedSnapshot).confirmed) ->
           continue (const Done) $ traceB "transaction belongs to the retained candidate" True
       | SeenSnapshot (Cached.snapshot -> snapshot) _ <- seenSnapshot
@@ -151,9 +153,6 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
           continue (const Done) $ traceB "transaction is retained by the candidate decommit" True
       | Map.member (txId transaction) allTxs && any ((== txId transaction) . txId) localTxs ->
           continue (const Done) $ traceB "transaction is already applied locally" True
-      | AwaitingSnapshotTransactions{transactionIds} <- seenSnapshot
-      , txId transaction `elem` transactionIds ->
-          continue (const Done) $ void $ Staging.stage (Coordinated.start openState) $ Coordinated.receiveTransaction transaction
       | otherwise -> continue OutputCheck $ do
           void $ traceB "transaction is already applied locally" False
           Staging.stage (Coordinated.start openState) $ Coordinated.receiveTransaction transaction
@@ -188,6 +187,10 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
         then suspend $ WaitOnNotApplicableTx err
         else void $ Staging.stage runtime $ Coordinated.markTransactionInvalid localUTxO transaction err
     Done -> finish Done ()
+
+  -- A snapshot's transactions have their inputs spent in the local UTxO. Checking
+  -- this first saves searching whole snapshots for each new transaction.
+  inputsSpent = not $ txInputsAvailable transaction localUTxO
 
   namedByDepositsInPlay :: UTxOType tx
   namedByDepositsInPlay =

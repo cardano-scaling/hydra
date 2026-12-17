@@ -46,10 +46,12 @@ data StallBounds = StallBounds
 data Outbox m = Outbox
   { submit :: m () -> m ()
   -- ^ Append an action. Never blocks.
-  , submitRetry :: m () -> m ()
-  -- ^ Append at most one retry action at a time. Ordinary work does not
-  -- prevent a retry from being queued, so a busy producer cannot starve it.
-  , submitStalledRetry :: SnapshotNumber -> Natural -> m () -> m ()
+  , submitRetry :: [m ()] -> m ()
+  -- ^ Append a batch of retry actions, unless the previous batch is not
+  -- completed yet. Ordinary work does not prevent a batch from being queued, so
+  -- a busy producer cannot starve it. The actions are counted one by one, so a
+  -- long batch shows progress and is not mistaken for a slow consumer.
+  , submitStalledRetry :: SnapshotNumber -> Natural -> [m ()] -> m ()
   -- ^ Like 'submitRetry', but only once the snapshot has kept the same number
   -- of signatures for 'retryDelay'. The wait doubles after every retry, up to
   -- 'maxRetryDelay', and starts over when the snapshot makes progress. Safe to
@@ -142,12 +144,13 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
           | otherwise -> writeTVar window (busy, completed)
         writeTVar progressAt completedAt
 
-    enqueueRetry submittedAt action = do
+    enqueueRetry submittedAt actions = whenNotNull actions $ \batch -> do
       writeTVar retryPending True
       n <- readTVar count
       when (n == 0) $ modifyTVar' progressAt (max submittedAt)
-      writeTVar count (n + 1)
-      writeTQueue queue (action >> atomically (writeTVar retryPending False))
+      writeTVar count (n + fromIntegral (length batch))
+      mapM_ (writeTQueue queue) (init batch)
+      writeTQueue queue (last batch >> atomically (writeTVar retryPending False))
   pure
     Outbox
       { submit = \action -> do
@@ -160,12 +163,12 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
             when (n == 0) $ modifyTVar' progressAt (max submittedAt)
             writeTVar count (n + 1)
             writeTQueue queue action
-      , submitRetry = \action -> do
+      , submitRetry = \actions -> do
           submittedAt <- getMonotonicTime
           atomically $ do
             alreadyPending <- readTVar retryPending
-            unless alreadyPending $ enqueueRetry submittedAt action
-      , submitStalledRetry = \number signatures action -> do
+            unless alreadyPending $ enqueueRetry submittedAt actions
+      , submitStalledRetry = \number signatures actions -> do
           offeredAt <- getMonotonicTime
           let progress = (number, signatures)
               schedule wait = writeTVar retrySchedule $ Just (progress, addTime wait offeredAt, wait)
@@ -176,7 +179,7 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
                     alreadyPending <- readTVar retryPending
                     when (offeredAt >= dueAt && not alreadyPending) $ do
                       schedule $ min maxRetryDelay (2 * wait)
-                      enqueueRetry offeredAt action
+                      enqueueRetry offeredAt actions
               _ -> schedule retryDelay
       , outboxStalled = do
           -- NOTE: our own clock, deliberately. Callers may be working off

@@ -590,13 +590,13 @@ spec = parallel $ do
       let messages = [ReqSn 0 1 [1] Nothing Nothing, ReqTx (aValidTx 1)]
       processEffects node nullTracer 0 [NetworkEffect $ ReqTx (aValidTx 2)]
       replicateM_ 10 $ processEffects node nullTracer 0 [NetworkRetransmission RetryNow messages]
-      atomically (pendingActions $ networkOutbox node) `shouldReturn` 2
-      processEffects node nullTracer 0 [NetworkEffect $ ReqTx (aValidTx 3)]
       atomically (pendingActions $ networkOutbox node) `shouldReturn` 3
+      processEffects node nullTracer 0 [NetworkEffect $ ReqTx (aValidTx 3)]
+      atomically (pendingActions $ networkOutbox node) `shouldReturn` 4
       drainOutbox (networkOutbox node)
       getNetworkEvents `shouldReturn` [ReqTx (aValidTx 2)] <> messages <> [ReqTx (aValidTx 3)]
       processEffects node nullTracer 0 [NetworkRetransmission RetryNow messages]
-      atomically (pendingActions $ networkOutbox node) `shouldReturn` 1
+      atomically (pendingActions $ networkOutbox node) `shouldReturn` 2
       drainOutbox (networkOutbox node)
       getNetworkEvents `shouldReturn` [ReqTx (aValidTx 2)] <> messages <> [ReqTx (aValidTx 3)] <> messages
 

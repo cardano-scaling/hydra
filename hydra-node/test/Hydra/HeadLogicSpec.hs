@@ -380,8 +380,9 @@ spec =
             _ -> False
           (recovered, signed) <- runHeadLogic bobEnv ledger awaiting $ do
             forM_ [header, ReqTx parentTx, ReqTx childTx] $ \msg -> step (receiveMessage msg)
+            -- The replayed bodies are applied locally, so a late copy is ignored.
             expiredChild <- step (expired childTx)
-            liftIO $ expiredChild `shouldBe` Continue [TransactionReceived childTx] []
+            liftIO $ expiredChild `shouldBe` noop
             signed <- step (receiveMessage header)
             recovered <- getState
             pure (recovered, signed)
@@ -392,6 +393,40 @@ spec =
             update bobEnv ledger now recovered input
               `shouldBe` Error (RequireFailed $ ReqSnNumberInvalid 1 1)
           update bobEnv ledger now recovered (receiveMessage $ ReqTx childTx) `shouldBe` noop
+
+        it "applies a requested transaction that arrives after its snapshot request" $ do
+          let parentTx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
+              childTx = SimpleTx 2 (utxoRef 2) (utxoRef 3)
+              initial = inOpenState' threeParties coordinatedHeadState{localUTxO = utxoRef 1, confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty}
+              applied :: SimpleTx -> Outcome SimpleTx -> IO ()
+              applied tx outcome =
+                outcome `hasStateChangedSatisfying` \case
+                  TransactionAppliedToLocalUTxO{tx = appliedTx} -> appliedTx == tx
+                  _ -> False
+          (parent, child) <- runHeadLogic bobEnv ledger initial $ do
+            -- Another body is still missing, so the request keeps waiting.
+            step (receiveMessage $ ReqSn 0 1 [txId parentTx, 99] Nothing Nothing)
+            parent <- step (receiveMessage $ ReqTx parentTx)
+            child <- step (NetworkInput 0 $ ReceivedMessage{sender = alice, msg = ReqTx childTx})
+            pure (parent, child)
+          applied parentTx parent
+          applied childTx child
+
+        it "keeps an inapplicable requested transaction when its retries expire" $ do
+          let conflicting = SimpleTx 1 (utxoRef 1) (utxoRef 2)
+              requested = SimpleTx 2 (utxoRef 1) (utxoRef 3)
+              initial = inOpenState' threeParties coordinatedHeadState{localUTxO = utxoRef 1, confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty}
+              header = ReqSn 0 1 [txId requested] Nothing Nothing
+          (late, signed) <- runHeadLogic bobEnv ledger initial $ do
+            step (receiveMessage $ ReqTx conflicting)
+            step (receiveMessage header)
+            late <- step (NetworkInput 0 $ ReceivedMessage{sender = alice, msg = ReqTx requested})
+            signed <- step (receiveMessage header)
+            pure (late, signed)
+          late `shouldBe` Continue [TransactionReceived requested] []
+          signed `hasEffectSatisfying` \case
+            NetworkEffect AckSn{} -> True
+            _ -> False
 
       it "accepts a ReqSn with more transactions than maxTxsPerSnapshot" $ do
         -- The cap only limits what a leader puts into a ReqSn; followers must

@@ -41,19 +41,35 @@ spec = do
       started <- newLabelledEmptyTMVarIO "retry-started"
       release <- newLabelledEmptyTMVarIO "retry-release"
       Outbox{submit, submitRetry, pendingActions, runOutbox} <- newOutbox bounds "outbox-spec"
-      submitRetry $ atomically (putTMVar started ()) >> atomically (takeTMVar release)
+      submitRetry [atomically (putTMVar started ()), atomically (takeTMVar release)]
       withAsyncLabelled ("outbox-spec-run", runOutbox) $ \_ -> do
         atomically $ takeTMVar started
-        replicateM_ 100 $ submitRetry (pure ())
+        -- Still the same batch: only its last action is left.
+        atomically $ pendingActions >>= check . (== 1)
+        replicateM_ 100 $ submitRetry [pure ()]
         inFlight <- atomically pendingActions
         submit (pure ())
         withOrdinary <- atomically pendingActions
         atomically $ putTMVar release ()
         atomically $ pendingActions >>= check . (== 0)
-        submitRetry (pure ())
+        submitRetry [pure ()]
         nextRetry <- atomically pendingActions
         pure (inFlight, withOrdinary, nextRetry)
     (inFlight, withOrdinary, nextRetry) `shouldBe` (1, 2, 1)
+
+  it "does not mistake a long retry batch for a slow consumer" $ do
+    stalled <- shouldRunInSim $ do
+      Outbox{submit, submitRetry, outboxStalled, runOutbox} <- newOutbox bounds{maxPending = 10000} "outbox-spec"
+      submitRetry $ replicate 1500 (threadDelay 0.001)
+      withAsyncLabelled ("outbox-spec-run", runOutbox) $ \_ -> do
+        threadDelay 1
+        replicateM_ 20 $ submit (threadDelay 0.001)
+        duringBatch <- outboxStalled
+        -- The batch is done and the ordinary work behind it is not.
+        threadDelay 0.5005
+        afterBatch <- outboxStalled
+        pure (duringBatch, afterBatch)
+    stalled `shouldBe` (Nothing, Nothing)
 
   it "retries a snapshot only after it stalls, and less often each time" $ do
     let offerEverySecond :: [(SnapshotNumber, Natural)] -> IO [Int]
@@ -61,7 +77,7 @@ spec = do
           sent <- newTVarIO []
           Outbox{submitStalledRetry, drainOutbox} <- newOutbox bounds "outbox-spec"
           forM_ (zip [0 ..] offers) $ \(elapsed, (number, signatures)) -> do
-            submitStalledRetry number signatures . atomically $ modifyTVar' sent (<> [elapsed])
+            submitStalledRetry number signatures [atomically $ modifyTVar' sent (<> [elapsed])]
             drainOutbox
             threadDelay 1
           readTVarIO sent

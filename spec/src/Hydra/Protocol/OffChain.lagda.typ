@@ -511,8 +511,8 @@ created after each transaction.\
 #dparagraph[$hpRT$.]
 
 - Ignore transaction IDs in the latest confirmed snapshot or retained candidate, and IDs already present in both the local sequence and registry.
-- A requested missing body is recorded without optimistic application; persist the request identifiers and retain these bodies across retry expiry.
 - Otherwise apply $tx$ to the local ledger $hatmL$; wait if inapplicable, then mark invalid when retries expire.
+- A body that a pending snapshot request is missing is not marked invalid: persist the request identifiers and retain these bodies across retry expiry.
 - After application, the next leader requests a snapshot when no round is in flight ($hats = macron(mc(S)).s$).
 
 #dparagraph[Bounded reqTx execution model.]
