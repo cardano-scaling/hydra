@@ -7,7 +7,7 @@ import Cardano.Crypto.Hash (Blake2b_256, hashToStringAsHex, hashWithSerialiser)
 import Cardano.Crypto.Util (SignableRepresentation (..))
 import Codec.CBOR.Decoding (TokenType (TypeNull), decodeNull, peekTokenType)
 import Codec.CBOR.Encoding (Encoding, encodeNull)
-import Control.Concurrent.Class.MonadSTM (check, modifyTVar', readTVarIO, writeTVar)
+import Control.Concurrent.Class.MonadSTM (check, modifyTVar', orElse, readTVarIO, writeTVar)
 import Control.Tracer (Tracer, traceWith)
 import Data.Map.Strict qualified as Map
 import Data.Secret (Secret)
@@ -53,7 +53,8 @@ instance SignableRepresentation PolicyAnnouncement where
 
 data PolicyStore m = PolicyStore
   { publish :: Signed PolicyAnnouncement -> m ()
-  , load :: m [Signed PolicyAnnouncement]
+  , load :: m ([Signed PolicyAnnouncement], STM m ())
+  -- ^ Read the latest declarations and wait for the next change in STM.
   }
 
 data PolicyLog
@@ -93,15 +94,19 @@ refreshAgreement PolicyAgreement{expectedParties, configuredPolicy, agreementRou
   modifyTVar' agreementRound (+ 1)
   writeTVar agreementStatus $ initialAgreement expectedParties configuredPolicy
 
+-- | Allow one local etcd reconnect interval and time for the signed exchange.
+policyAgreementTimeout :: DiffTime
+policyAgreementTimeout = 2
+
 -- | Ask participants to confirm their settings for this Init.
--- Wait up to 15 seconds, stopping sooner if a peer disagrees.
+-- Finish as soon as all peers agree or one disagrees.
 -- The caller rejects failed checks instead of saving Init for later.
 checkPolicyAgreement :: (MonadAsync m, MonadDelay m) => PolicyAgreement m -> m PolicyLog
 checkPolicyAgreement agreement@PolicyAgreement{agreementStatus} = do
   atomically $ refreshAgreement agreement
   either id id
     <$> raceLabelled
-      ("policy-check-timeout", threadDelay 15 >> readTVarIO agreementStatus)
+      ("policy-check-timeout", threadDelay policyAgreementTimeout >> readTVarIO agreementStatus)
       ( "policy-check"
       , atomically $ do
           status <- readTVar agreementStatus
@@ -136,7 +141,7 @@ policyFingerprint =
 -- Publish a new request when Init asks for a check. Keep answering peers
 -- even when this node has no Init request.
 runPolicyAgreement ::
-  (MonadAsync m, MonadDelay m) =>
+  MonadSTM m =>
   Tracer m PolicyLog ->
   Secret (SigningKey HydraKey) ->
   Text ->
@@ -146,7 +151,7 @@ runPolicyAgreement ::
 runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, configuredPolicy, agreementRound, agreementStatus} PolicyStore{publish, load} = do
   initial <- readTVarIO agreementStatus
   traceWith tracer initial
-  poll Nothing Map.empty initial
+  monitor Nothing Map.empty initial False
  where
   me = deriveParty signingKey
   challenge roundNumber = session <> ":" <> show roundNumber
@@ -155,11 +160,11 @@ runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, co
     let declaration = PolicyAnnouncement (challenge roundNumber) configuredPolicy acknowledgements
     publish $ Signed declaration (sign signingKey declaration) me
 
-  poll previousRound previousAcknowledgements previousStatus = do
+  monitor previousRound previousAcknowledgements previousStatus canRetry = do
+    (declarations, waitForChange) <- load
     roundNumber <- readTVarIO agreementRound
-    when (previousRound /= Just roundNumber) $ announce roundNumber previousAcknowledgements
-    declarations <- load
-    let peers =
+    let newRound = previousRound /= Just roundNumber
+        peers =
           Map.fromList
             [ (party, declaration)
             | Signed declaration signature party@Party{vkey} <- declarations
@@ -173,7 +178,14 @@ runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, co
         status = case (missing, mismatched) of
           ([], []) -> PolicyAgreementReached configuredPolicy
           _ -> PolicyAgreementPending configuredPolicy missing mismatched
-    when (acknowledgements /= previousAcknowledgements) $ announce roundNumber acknowledgements
+        -- Mirrors share one key. Restore a displaced challenge once so that
+        -- two simultaneous requests cannot keep overwriting each other.
+        pending = not (null missing) && null mismatched
+        retryAvailable = pending && (if newRound then roundNumber > 0 else canRetry)
+        displaced = not newRound && any (isOtherSession roundNumber) declarations
+        retryChallenge = retryAvailable && displaced
+    when (newRound || retryChallenge || acknowledgements /= previousAcknowledgements) $
+      announce roundNumber acknowledgements
     -- Another Init may start while etcd is still responding.
     -- Ignore this result if it belongs to an earlier check.
     accepted <- atomically $ do
@@ -182,8 +194,9 @@ runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, co
         then pure False
         else True <$ writeTVar agreementStatus status
     when (accepted && status /= previousStatus) $ traceWith tracer status
-    void $
-      raceLabelled
-        ("policy-poll-delay", threadDelay 5)
-        ("policy-refresh", atomically $ readTVar agreementRound >>= check . (/= roundNumber))
-    poll (Just roundNumber) acknowledgements (if accepted then status else previousStatus)
+    atomically $
+      waitForChange `orElse` (readTVar agreementRound >>= check . (/= roundNumber))
+    monitor (Just roundNumber) acknowledgements (if accepted then status else previousStatus) (retryAvailable && not displaced)
+
+  isOtherSession roundNumber (Signed PolicyAnnouncement{session = other} _ party) =
+    party == me && other /= challenge roundNumber

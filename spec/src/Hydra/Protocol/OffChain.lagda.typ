@@ -1175,9 +1175,10 @@ Before submitting a client-requested Init, the runtime obtains signed declaratio
 from every configured participant for a fresh challenge. Every declaration must
 acknowledge that challenge and select the same policy, including an explicit
 choice of no policy. Saved agreement from an earlier request is insufficient.
-The API performs a bounded check before admitting Init. A mismatch or timeout
-emits `InitRejectedByPolicy`; the request is discarded, not retained for automatic
-continuation. After correcting configuration and restarting the affected node,
+Participants watch for new declarations and acknowledge challenges on receipt.
+The API admits Init as soon as all replies match. A mismatch or a missing reply
+after 2 seconds causes the API to emit `InitRejectedByPolicy` and discard the
+request. After correcting configuration and restarting the affected node,
 the client sends a new Init. Admission still requires synchronization and an Idle
 or Finalized Head, and the runtime rechecks the latest agreement before posting.
 

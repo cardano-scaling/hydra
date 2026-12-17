@@ -90,8 +90,10 @@ same policy. If one participant enables a policy, every participant must configu
 the same policy; a node without a policy also rejects Init in a mixed setup.
 This configuration check does not enable policy validation on nodes without a policy.
 
-Earlier agreement cannot authorize a new request. The check takes at most 15 seconds;
-a missing participant or a different configuration produces `InitRejectedByPolicy`,
+Nodes watch for changes in etcd and reply as soon as they receive a new request.
+Earlier agreement cannot authorize a new request. The check finishes as soon as
+everyone agrees or a participant reports a mismatch. A mismatch or a missing
+reply after 2 seconds produces `InitRejectedByPolicy`,
 including the participants and policy fingerprints involved. No rejected Init is
 retained or retried automatically. Correct the policy, restart the affected node,
 and send Init again. Policy files are loaded at startup.
@@ -105,7 +107,7 @@ on-chain validator, and declarations cannot prevent a peer from changing
 configuration after acknowledging.
 
 Configured-policy announcements retain their existing encoding and `policy/`
-namespace. Older policy-enabled peers may acknowledge too slowly for the 15-second
+namespace. Older policy-enabled peers may acknowledge too slowly for the 2-second
 check. Older nodes without a policy do not announce their configuration, so they
 cannot satisfy this check or enforce the mixed-configuration rule themselves.
 

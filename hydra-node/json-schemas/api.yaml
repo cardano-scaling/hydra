@@ -526,7 +526,7 @@ components:
     Init:
       title: Init
       description: |
-        Initializes a new Head after every participant freshly acknowledges matching configuration: either all have no policy, or all configure the same policy. Policy validation runs only when configured. A mismatch or a check exceeding 15 seconds returns `InitRejectedByPolicy`; no request is retained. Correct the policies, restart affected nodes and send Init again. After policy validation, an already-open Head produces `CommandFailed`.
+        Initializes a new Head after every participant freshly acknowledges matching configuration: either all have no policy, or all configure the same policy. Policy validation runs only when configured. A mismatch or a check exceeding 2 seconds returns `InitRejectedByPolicy`; no request is retained. Correct the policies, restart affected nodes and send Init again. After policy validation, an already-open Head produces `CommandFailed`.
       payload:
         $ref: "api.yaml#/components/schemas/Init"
 
@@ -774,7 +774,7 @@ components:
     InitRejectedByPolicy:
       title: InitRejectedByPolicy
       description: |
-        Init was refused because fresh agreement from every configured participant was not obtained within 15 seconds or a participant reported a different policy. No Init request is retained or retried. Correct configuration, restart affected nodes and send Init again.
+        Init was refused because fresh agreement from every configured participant was not obtained within 2 seconds or a participant reported a different policy. No Init request is retained or retried. Correct configuration, restart affected nodes and send Init again.
       payload:
         $ref: "api.yaml#/components/schemas/InitRejectedByPolicy"
 

@@ -1081,7 +1081,8 @@ first-deposit-rejection-is-visible _ _ = refl
 {-# COMPILE GHC depositPolicyNoticeRef as hsDepositPolicyNoticeRef #-}
 
 -- A node can submit Init only when it is synced, is Idle or Finalized,
--- and all participants have confirmed matching policy settings.
+-- and all participants have confirmed matching policy settings, including
+-- the absence of a policy. A timeout leaves agreement false.
 -- An Init already on the chain is still processed.
 initPolicyReadyRef : Bool → Bool → Bool → Bool
 initPolicyReadyRef synced initializable agreed = synced && initializable && agreed

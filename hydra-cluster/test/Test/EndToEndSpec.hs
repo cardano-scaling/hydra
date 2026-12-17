@@ -540,7 +540,7 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
             publishHydraScriptsAs (Direct directOpts) Faucet
               >>= canResumeOnMemberAlreadyBootstrapped tracer tmpDir (Direct directOpts)
 
-      it "reports catching up and then in sync after restarting behind the chain" $ \tracer -> do
+      it "reports fresh synchronization after restarting behind the chain" $ \tracer -> do
         withClusterTempDir $ \tmpDir -> do
           withCardanoNodeDevnet (contramap FromCardanoNode tracer) tmpDir $ \_ directOpts ->
             publishHydraScriptsAs (Direct directOpts) Faucet
@@ -582,6 +582,7 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
               (bobCardanoVk, _bobCardanoSk) <- keysFor Bob
               let timing = mkTestTiming blockTime
               aliceChainConfig <- chainConfigFor Alice tmpDir opts hydraScriptsTxId [] timing
+              sharedAliceConfig <- chainConfigFor Alice tmpDir opts hydraScriptsTxId [Bob] timing
               bobChainConfig <- chainConfigFor Bob tmpDir opts hydraScriptsTxId [Alice] timing
               let hydraTracer = contramap FromHydraNode tracer
               nodePorts <- allocateHydraNodePortsFor allNodeIds
@@ -594,10 +595,16 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
                   send n1 $ input "Init" []
                   headIdAliceOnly <- waitMatch 10 n1 $ headIsOpenWith (Set.fromList [alice])
 
-                  -- Bob opens and immediately closes a Head with Alice, iow pulls Alice in
-                  -- "his" Head
+                  -- Alice's solo node does not acknowledge Bob, even without a policy.
                   send n2 $ input "Init" []
-                  headIdAliceAndBob <- waitMatch 10 n2 $ headIsOpenWith (Set.fromList [alice, bob])
+                  waitMatch 6 n2 $ \v -> do
+                    guard $ v ^? key "tag" == Just "InitRejectedByPolicy"
+                    guard $ v ^? key "missingParties" == Just (toJSON [alice])
+
+                  -- Alice runs a separate node for the shared Head.
+                  headIdAliceAndBob <- withHydraNode hydraTracer blockTime sharedAliceConfig tmpDir 3 aliceSk [bobVk] nodePorts $ \_ -> do
+                    send n2 $ input "Init" []
+                    waitMatch 10 n2 $ headIsOpenWith (Set.fromList [alice, bob])
 
                   send n2 $ input "Close" []
                   void $ waitMatch 10 n2 $ \v -> do

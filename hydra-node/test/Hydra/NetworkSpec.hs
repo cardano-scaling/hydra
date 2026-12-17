@@ -44,7 +44,7 @@ import Hydra.Network (
 import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Etcd (EtcdLog (..), LastKnownRevisionException (..), batchValue, catchEtcdError, connParams, getClientPort, getLastKnownRevision, grpcServer, isTransientGrpcError, peerPortToClientPort, putLastKnownRevision, putMessage, queryInitialModRev, retryableEtcdError, withEtcdNetwork, withProcessInterrupt)
 import Hydra.Network.Message (Message (..))
-import Hydra.Network.Policy (PolicyLog (..), newPolicyAgreement, policyFingerprint)
+import Hydra.Network.Policy (PolicyLog (..), checkPolicyAgreement, newPolicyAgreement, policyFingerprint)
 import Hydra.Node.Network (NetworkConfiguration (..))
 import Hydra.Node.Network qualified as NodeNetwork
 import Hydra.UserValidationRules (MintingOnL2Rule (..), UserValidationRules (..))
@@ -268,7 +268,7 @@ etcdSpec =
                 ownFingerprint = policyFingerprint rules
                 fingerprint = Just ownFingerprint
                 peerFingerprint = policyFingerprint . (\minting -> rules{l2MintingRule = minting}) <$> bobMinting
-                expectedPolicyLog = NodeNetwork.PolicyAgreement $ case peerFingerprint of
+                expectedStatus = case peerFingerprint of
                   Nothing -> PolicyAgreementPending (Just ownFingerprint) [] [(bob, Nothing)]
                   Just theirs
                     | theirs == ownFingerprint -> PolicyAgreementReached (Just ownFingerprint)
@@ -284,7 +284,9 @@ etcdSpec =
                   receiveAlice `shouldReturn` Authenticated announcement alice
                   atomically $ do
                     entries <- readTVar alicePolicyLogs
-                    check $ any ((== expectedPolicyLog) . message) entries
+                    check $ any ((== NodeNetwork.PolicyAgreement expectedStatus) . message) entries
+                  -- A fresh challenge must wake the peer even after startup settles.
+                  checkPolicyAgreement aliceAgreement `shouldReturn` expectedStatus
                   atomically $ putTMVar bobReceived ()
               )
               ( "bob-policy-startup"

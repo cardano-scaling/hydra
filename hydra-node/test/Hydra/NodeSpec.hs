@@ -249,7 +249,7 @@ spec = parallel $ do
             cache = maybe mempty (\number -> Map.singleton (testHeadId, 7) (fromInteger number, oldReason)) previous
             notification = Head.ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId (fromInteger current) 7 reason
             (outcome, _) = Node.filterDepositPolicyEffects withDeposit (Head.Continue [] [notification]) cache
-            expected = if Agda.depositPolicyNoticeRef previous current sameReason then [notification] else []
+            expected = [notification | Agda.depositPolicyNoticeRef previous current sameReason]
         outcome `shouldBe` Head.Continue [] expected
 
     it "forgets a deposit removed by recovery or rollback and reports it if observed again" $ do

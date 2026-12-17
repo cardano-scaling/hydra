@@ -5,7 +5,7 @@ import Test.Hydra.Prelude
 
 import Cardano.Binary (decodeFull', serialize')
 import Cardano.Crypto.Util (SignableRepresentation (getSignableRepresentation))
-import Control.Concurrent.Class.MonadSTM (modifyTVar', readTVarIO, retry, writeTVar)
+import Control.Concurrent.Class.MonadSTM (check, modifyTVar', readTVarIO, retry, writeTVar)
 import Control.Tracer (Tracer (..), emit, nullTracer)
 import Data.Aeson.Types (parseEither)
 import Data.Map.Strict qualified as Map
@@ -85,7 +85,7 @@ spec = do
       ]
       $ \(policyCase, alicePolicy, bobPolicy) ->
         it ("checks fresh Init agreement on both nodes with " <> policyCase) $ do
-          statuses <- shouldRunInSim $ timeout 20 $ do
+          statuses <- shouldRunInSim $ timeout 1 $ do
             store <- newStore []
             aliceAgreement <- newPolicyAgreement alice [bob] alicePolicy
             bobAgreement <- newPolicyAgreement bob [alice] bobPolicy
@@ -130,10 +130,10 @@ spec = do
       early `shouldBe` False
       completed `shouldBe` True
 
-    it "polls every five seconds without repeating unchanged status or announcements" $ do
-      (result, logs, pollTimes, announcements) <- shouldRunInSim $ do
+    it "does not poll or repeat unchanged status or announcements" $ do
+      (result, logs, readTimes, announcements) <- shouldRunInSim $ do
         (tracer, readLogs) <- newPolicyTracer
-        polls <- newLabelledTVarIO "policy-poll-times" []
+        readsAt <- newLabelledTVarIO "policy-read-times" []
         writes <- newLabelledTVarIO "policy-publications" (0 :: Int)
         start <- getMonotonicTime
         let store =
@@ -141,14 +141,14 @@ spec = do
                 { publish = const $ atomically $ modifyTVar' writes (+ 1)
                 , load = do
                     now <- getMonotonicTime
-                    atomically $ modifyTVar' polls (<> [diffTime now start])
-                    pure []
+                    atomically $ modifyTVar' readsAt (<> [diffTime now start])
+                    pure ([], retry)
                 }
         result <- timeout 16 $ withPolicyAgreement tracer aliceSk [bob] (Just policy) "alice-new" store $ atomically retry
-        (result,,,) <$> readLogs <*> readTVarIO polls <*> readTVarIO writes
+        (result,,,) <$> readLogs <*> readTVarIO readsAt <*> readTVarIO writes
       result `shouldBe` Nothing
       logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] []]
-      pollTimes `shouldBe` [0, 5, 10, 15]
+      readTimes `shouldBe` [0]
       announcements `shouldBe` 1
 
     it "keeps waiting for a different policy beyond five minutes" $ do
@@ -194,24 +194,24 @@ spec = do
         end <- getMonotonicTime
         (result,diffTime end start,) <$> readLogs
       result `shouldBe` Just ()
-      elapsed `shouldBe` 310
+      elapsed `shouldBe` 306
       logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] [], PolicyAgreementPending (Just policy) [] [(bob, Just otherPolicy)], PolicyAgreementReached (Just policy)]
 
-    it "continues polling after agreement and notices a restarted or mismatched peer" $
+    it "continues watching after agreement and notices a restarted or mismatched peer" $
       forM_ ["mismatched policy", "missing acknowledgement"] $ \(reason :: Text) -> do
         let (declaration, pendingLog) = case reason of
               "mismatched policy" -> (response bobSk bob otherPolicy "alice-new", PolicyAgreementPending (Just policy) [] [(bob, Just otherPolicy)])
               _ -> (response bobSk bob policy "alice-old", PolicyAgreementPending (Just policy) [bob] [])
-        (logs, pollTimes) <- shouldRunInSim $ do
+        (logs, readTimes) <- shouldRunInSim $ do
           (tracer, readLogs) <- newPolicyTracer
           store <- newStore []
-          polls <- newLabelledTVarIO "policy-poll-times" []
+          readsAt <- newLabelledTVarIO "policy-read-times" []
           start <- getMonotonicTime
           let recordingStore =
                 store
                   { load = do
                       now <- getMonotonicTime
-                      atomically $ modifyTVar' polls (<> [diffTime now start])
+                      atomically $ modifyTVar' readsAt (<> [diffTime now start])
                       load store
                   }
           withAsyncLabelled
@@ -224,9 +224,9 @@ spec = do
               threadDelay 65
               publish store $ response bobSk bob policy "alice-new"
               threadDelay 65
-          (,) <$> readLogs <*> readTVarIO polls
+          (,) <$> readLogs <*> readTVarIO readsAt
         logs `shouldBe` [PolicyAgreementPending (Just policy) [bob] [], PolicyAgreementReached (Just policy), pendingLog, PolicyAgreementReached (Just policy)]
-        pollTimes `shouldBe` [0, 5 .. 135]
+        readTimes `shouldBe` [0, 0, 1, 1, 6, 71]
 
     forM_ ["stale session", "unknown party", "forged signature"] $ \reason ->
       it ("does not accept a " <> reason) $ do
@@ -255,8 +255,32 @@ spec = do
         result <- checkPolicyAgreement agreement
         end <- getMonotonicTime
         pure (diffTime end start, result)
-      elapsed `shouldBe` 15
+      elapsed `shouldBe` 2
       result `shouldBe` PolicyAgreementPending (Just policy) [bob] []
+
+    forM_ [("once", True), ("repeatedly", False)] $ \(frequency, peerReplies) ->
+      it ("retries once when a mirror overwrites the Init challenge " <> frequency) $ do
+        (result, attempts) <- shouldRunInSim $ do
+          let bobReply acks =
+                let msg = PolicyAnnouncement "bob:0" Nothing acks
+                 in Signed msg (sign bobSk msg) bob
+              mirror = PolicyAnnouncement "mirror:0" Nothing mempty
+          store <- newStore [bobReply mempty]
+          agreement <- newPolicyAgreement alice [bob] Nothing
+          writes <- newLabelledTVarIO "init-announcements" (0 :: Int)
+          let overwrite signed@Signed{payload = PolicyAnnouncement{session}} = do
+                publish store signed
+                when (session == "alice:1") $ do
+                  atomically $ modifyTVar' writes (+ 1)
+                  attempt <- readTVarIO writes
+                  if attempt == 2 && peerReplies
+                    then publish store $ bobReply $ Map.singleton alice session
+                    else publish store $ Signed mirror (sign aliceSk mirror) alice
+          withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" agreement store{publish = overwrite}) $ \_ -> do
+            status <- checkPolicyAgreement agreement
+            (status,) <$> readTVarIO writes
+        attempts `shouldBe` 2
+        result `shouldBe` if peerReplies then PolicyAgreementReached Nothing else PolicyAgreementPending Nothing [bob] []
 
     it "allows concurrent fresh checks to share newer signed replies" $ do
       results <- shouldRunInSim $ do
@@ -295,13 +319,13 @@ spec = do
                    , PolicyAgreementPending (Just policy) [bob] []
                    ]
 
-    it "does not install a stale load result after Init refreshes the challenge" $ do
+    it "ignores stale agreement when Init refreshes the challenge during publication" $ do
       status <- shouldRunInSim $ do
         agreement <- newPolicyAgreement alice [bob] (Just policy)
         let store =
               PolicyStore
-                { publish = const $ pure ()
-                , load = threadDelay 10 >> pure [response bobSk bob policy "alice-new"]
+                { publish = const $ threadDelay 10
+                , load = pure ([response bobSk bob policy "alice-new"], retry)
                 }
         withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice-new" agreement store) $ \_ -> do
           threadDelay 1
@@ -340,7 +364,7 @@ spec = do
       completed `shouldBe` Just True
 
 withPolicyAgreement ::
-  (MonadAsync m, MonadDelay m, MonadLabelledSTM m) =>
+  (MonadAsync m, MonadLabelledSTM m) =>
   Tracer m PolicyLog ->
   Secret (SigningKey HydraKey) ->
   [Party] ->
@@ -369,7 +393,9 @@ newStore initial = do
   pure
     PolicyStore
       { publish = \declaration@Signed{party} -> atomically $ modifyTVar' entries (Map.insert party declaration)
-      , load = Map.elems <$> readTVarIO entries
+      , load = do
+          snapshot <- readTVarIO entries
+          pure (Map.elems snapshot, readTVar entries >>= check . (/= snapshot))
       }
 
 response :: Secret (SigningKey HydraKey) -> Party -> PolicyFingerprint -> Text -> Signed PolicyAnnouncement
