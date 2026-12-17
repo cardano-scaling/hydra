@@ -17,8 +17,7 @@ module Hydra.HeadLogic.Rules.Network.ReqSn (
 ) where
 
 import Crem.Topology (Topology (Topology))
-import Data.Map.Strict qualified as Map (fromList, keysSet, lookup)
-import Data.Set ((\\))
+import Data.Map.Strict qualified as Map (fromList, lookup)
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic.Cardano (
   advanceCommitments,
@@ -191,10 +190,9 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
     Checked -> continue (uncurry DecommitResolved) resolveDecommit
     DecommitResolved active decommit -> continue (\commit -> DepositResolved active commit decommit) resolveDeposit
     DepositResolved active commit decommit -> continue (TransactionsResolved active commit decommit) $ do
-      let missingTxIds = toList (fromList transactionIds \\ Map.keysSet knownTxs)
-      case missingTxIds of
-        [] -> pure $ mapMaybe (`Map.lookup` knownTxs) transactionIds
-        unseen -> onMissing >> suspend (WaitOnTxs unseen)
+      case partitionEithers [maybeToRight requested (lookupTx requested) | requested <- transactionIds] of
+        ([], txs) -> pure txs
+        (unseen, _) -> onMissing >> suspend (WaitOnTxs $ ordNub unseen)
     TransactionsResolved active commit decommit txs -> continue (\after -> TransactionsApplied after commit decommit txs) $ do
       case (mDepositTxId, commit) of
         (Just depositTxId, Just deposited)
@@ -269,7 +267,10 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
       Left AccumulatorTooLarge{..} -> reject $ RequireFailed ReqSnUTxOSetTooLarge{..}
       Right () -> pure ()
 
-  knownTxs = allTxs <> Map.fromList [(txId tx, tx) | tx <- toList localTxs]
+  -- The registry normally holds every local transaction, so the second map is
+  -- only built when a lookup misses.
+  lookupTx requested = Map.lookup requested allTxs <|> Map.lookup requested localTxsById
+  localTxsById = Map.fromList [(txId tx, tx) | tx <- toList localTxs]
   previous = getSnapshot confirmedSnapshot
   confSn = case confirmedSnapshot of InitialSnapshot{} -> 0; ConfirmedSnapshot{} -> previous.number
   confVersion = previous.version
