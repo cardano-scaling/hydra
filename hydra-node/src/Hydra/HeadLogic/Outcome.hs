@@ -3,7 +3,7 @@
 
 module Hydra.HeadLogic.Outcome where
 
-import Data.Aeson (Value (..), defaultOptions, genericParseJSON)
+import Data.Aeson (Value (..), defaultOptions, genericParseJSON, genericToJSON, object, (.=))
 import Data.Aeson.KeyMap qualified as KeyMap (
   insert,
   lookup,
@@ -51,13 +51,31 @@ data Effect tx
     ClientEffect {clientMessage :: ClientMessage tx}
   | -- | Effect to be handled by a "Hydra.Network", results in a 'Hydra.Network.broadcast'.
     NetworkEffect {message :: Message tx}
+  | -- | Replay existing messages with at most one retry batch outstanding.
+    NetworkRetransmission {policy :: RetryPolicy, messages :: [Message tx]}
   | -- | Effect to be handled by a "Hydra.Chain", results in a 'Hydra.Chain.postTx'.
     OnChainEffect {postChainTx :: PostChainTx tx}
   deriving stock (Generic)
 
 deriving stock instance IsChainState tx => Eq (Effect tx)
 deriving stock instance IsChainState tx => Show (Effect tx)
-deriving anyclass instance IsChainState tx => ToJSON (Effect tx)
+
+-- | A retransmission is logged without its messages. It can carry a whole
+-- snapshot and is offered on every tick, whether or not it is then sent.
+instance IsChainState tx => ToJSON (Effect tx) where
+  toJSON = \case
+    NetworkRetransmission{policy} ->
+      object ["tag" .= ("NetworkRetransmission" :: Text), "policy" .= policy]
+    effect -> genericToJSON defaultOptions effect
+
+-- | When a 'NetworkRetransmission' may be sent.
+data RetryPolicy
+  = -- | As soon as no other retry batch is outstanding.
+    RetryNow
+  | -- | Only once the snapshot collects no further signature for a while.
+    RetryWhenStalled {snapshotNumber :: SnapshotNumber, signatures :: Natural}
+  deriving stock (Eq, Show, Generic)
+  deriving anyclass (ToJSON)
 
 -- | Head state changed event. These events represent all the internal state
 -- changes, get persisted and processed in an event sourcing manner.
@@ -87,6 +105,10 @@ data StateChanged tx
   | TransactionAppliedToLocalUTxO
       { headId :: HeadId
       , tx :: tx
+      }
+  | SnapshotTransactionsRequested
+      { snapshotNumber :: SnapshotNumber
+      , transactionIds :: [TxIdType tx]
       }
   | SnapshotRequestDecided {snapshotNumber :: SnapshotNumber}
   | SnapshotRequested
@@ -287,6 +309,7 @@ eventHeadId = \case
   -- so it must not be used to filter against the current head state.
   IgnoredHeadInitializing{} -> Nothing
   TransactionReceived{} -> Nothing
+  SnapshotTransactionsRequested{} -> Nothing
   SnapshotRequestDecided{} -> Nothing
   SnapshotRequested{} -> Nothing
   PartySignedSnapshot{} -> Nothing
