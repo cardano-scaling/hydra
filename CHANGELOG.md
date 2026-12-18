@@ -27,6 +27,15 @@ changes.
 - Improve `hydra-tui` responsiveness during event replay by filtering historical
   network and sync notifications and avoiding repeated redraws and UTxO queries.
 
+- Fixed `hydra-node` crash-looping when the etcd database reaches its space
+  quota ("database space exceeded"). The node now keeps running and following
+  the chain, so the head can still be closed, contested and fanned out. It
+  reports the network as disconnected, logs `DatabaseSpaceExceeded`, and counts
+  it in the new `hydra_network_events_total{event="database_space_exceeded"}`
+  metric. The node reconnects on its own once an operator compacts,
+  defragments and disarms etcd; see the configuration docs for the steps.
+  [#3014](https://github.com/cardano-scaling/hydra/issues/3014)
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.
