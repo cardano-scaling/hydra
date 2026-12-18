@@ -1,3 +1,4 @@
+{-# LANGUAGE OverloadedLabels #-}
 {-# LANGUAGE OverloadedRecordDot #-}
 
 -- | Test the real networking layer
@@ -24,9 +25,10 @@ import Control.Concurrent.Class.MonadSTM (
   writeTQueue,
  )
 import Control.Exception qualified as Exception
-import Control.Monad.Class.MonadAsync (AsyncCancelled (..), cancel, replicateConcurrently_, wait)
+import Control.Lens ((^.), (^..))
+import Control.Monad.Class.MonadAsync (AsyncCancelled (..), cancel, race_, replicateConcurrently_, wait)
 import Control.Monad.Class.MonadFork (throwTo)
-import Control.Tracer.JSON (Envelope (message), showLogsOnFailure, traceInTVar)
+import Control.Tracer.JSON (Envelope (message), Tracer, showLogsOnFailure, traceInTVar)
 import Data.Aeson (Result (..), fromJSON, object, (.=))
 import Data.Bits (testBit)
 import Data.ByteString qualified as BS
@@ -44,9 +46,12 @@ import Hydra.Network (
 import Hydra.Network.Etcd (EtcdLog (..), LastKnownRevisionException (..), batchValue, catchEtcdError, connParams, getClientPort, getLastKnownRevision, grpcServer, isTransientGrpcError, peerPortToClientPort, putLastKnownRevision, putMessage, queryInitialModRev, retryableEtcdError, withEtcdNetwork, withProcessInterrupt)
 import Hydra.Network.Message (Message (..))
 import Hydra.Node.Network (NetworkConfiguration (..))
-import Network.GRPC.Client (Address (..), Server (..), ServerDisconnected (..), withConnection)
+import Network.GRPC.Client (Address (..), Server (..), ServerDisconnected (..), rpc, withConnection)
+import Network.GRPC.Client.StreamType.IO (nonStreaming)
 import Network.GRPC.Common (GrpcError (..), GrpcException (..))
 import Network.GRPC.Common.Exception (ExactException (..))
+import Network.GRPC.Common.Protobuf (Proto (..), Protobuf, defMessage, (.~))
+import Network.GRPC.Etcd (AlarmRequest'AlarmAction (..), KV, Maintenance)
 import Network.HTTP2.Client (ErrorCode (..), HTTP2Error (..))
 import Network.Socket (
   Family (AF_INET),
@@ -66,7 +71,8 @@ import Network.Socket (
  )
 import Network.Socket qualified as Socket
 import Network.Socket.ByteString (recv, sendAll)
-import System.Directory (removeFile)
+import System.Directory (removeDirectoryRecursive, removeFile)
+import System.Environment (setEnv, unsetEnv)
 import System.FilePath ((</>))
 import System.IO.Error (userError)
 import System.Process.Typed (proc, readProcessStdout_, runProcess_, shell, waitExitCode)
@@ -175,6 +181,19 @@ spec = do
     it "retries transient grpc errors" $
       retryableEtcdError (toException GrpcException{grpcError = GrpcUnavailable, grpcErrorMessage = Just "etcd is electing", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
         `shouldBe` Just "etcd is electing"
+    -- etcd answers every write with RESOURCE_EXHAUSTED once its database hit
+    -- the space quota, and keeps doing so after a restart. Escalating it would
+    -- crash-loop the node.
+    it "retries a full etcd database" $
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Just "broadcastMessages: etcdserver: mvcc: database space exceeded", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Just "broadcastMessages: etcdserver: mvcc: database space exceeded"
+    -- gRPC uses the same code for a message over its size limit, which a retry
+    -- cannot fix.
+    it "escalates other resource exhausted errors" $ do
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Just "grpc: received message larger than max", grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Nothing
+      retryableEtcdError (toException GrpcException{grpcError = GrpcResourceExhausted, grpcErrorMessage = Nothing, grpcErrorDetails = Nothing, grpcErrorMetadata = []})
+        `shouldBe` Nothing
     it "escalates other grpc errors" $
       retryableEtcdError (toException GrpcException{grpcError = GrpcInvalidArgument, grpcErrorMessage = Nothing, grpcErrorDetails = Nothing, grpcErrorMetadata = []})
         `shouldBe` Nothing
@@ -423,6 +442,52 @@ etcdSpec =
             atomically $ do
               entries <- readTVar traces
               check $ any (isBroadcastFailed . message) entries
+
+    it "keeps running when etcd's database is full" $ \tracer -> do
+      -- etcd rejects writes with RESOURCE_EXHAUSTED once its database reaches
+      -- the space quota, and keeps this NOSPACE alarm across restarts. A small
+      -- quota gets there in a few puts.
+      withEnv "ETCD_QUOTA_BACKEND_BYTES" (show (4 * 1024 * 1024 :: Int)) $
+        withTempDir "test-etcd" $ \tmp -> do
+          failAfter 60 $ do
+            PeerConfig2{aliceConfig} <- setup2Peers tmp
+            let singleConfig = aliceConfig{peers = []}
+            let recordTraces = do
+                  traces <- newTVarIO []
+                  -- Wait until at least n traces satisfy p.
+                  let waitForTraces n p = atomically $ do
+                        entries <- readTVar traces
+                        check $ length (filter (p . message) entries) >= n
+                  pure (tracer <> traceInTVar traces "NetworkSpec", waitForTraces)
+                bigMessage = T.replicate (64 * 1024) "a"
+            (runningTracer, waitRunningTrace) <- recordTraces
+            (recordRunning, _, waitRunning) <- newRecordingCallback
+            withEtcdNetwork @Text runningTracer v1 singleConfig recordRunning $ \n -> do
+              race_ (forever $ broadcast n bigMessage) (waitRunningTrace 1 isSpaceExceeded)
+              -- etcd still renews the lease of a running node, so the
+              -- disconnection comes from checking the alarm.
+              waitEq waitRunning 30 NetworkDisconnected
+              waitRunningTrace 1 isDatabaseSpaceExceededLog
+            -- Drop the messages still queued, so they do not fill the database
+            -- again after the recovery below.
+            removeDirectoryRecursive (persistenceDir singleConfig </> "pending-broadcast")
+            -- Restart into the alarm with another protocol version. The network
+            -- is reported as down instead of taking the node down.
+            let v2 = ProtocolVersion 2
+            (restartedTracer, waitRestartedTrace) <- recordTraces
+            (recordRestarted, _, waitRestarted) <- newRecordingCallback
+            withEtcdNetwork @Text restartedTracer v2 singleConfig recordRestarted $ \_ -> do
+              waitRestarted `shouldReturn` NetworkDisconnected
+              -- The version check cannot go through either, but keeps trying.
+              -- Wait for a few retries of both loops.
+              waitRestartedTrace 3 isVersionCheckFailed
+              recoverFromNoSpace tracer singleConfig
+              -- Without a restart, the node reconnects and the version check
+              -- reports the mismatch. Nothing else comes first: the retries
+              -- above report the disconnection only once.
+              next <- replicateM 2 waitRestarted
+              next `shouldContain` [NetworkConnected]
+              next `shouldContain` [VersionMismatch{ourVersion = v2, theirVersion = Just v1}]
 
     it "handles broadcast to majority" $ \tracer -> do
       withTempDir "test-etcd" $ \tmp -> do
@@ -675,6 +740,50 @@ isBroadcastFailed :: EtcdLog -> Bool
 isBroadcastFailed = \case
   BroadcastFailed{} -> True
   _ -> False
+
+isSpaceExceeded :: EtcdLog -> Bool
+isSpaceExceeded = \case
+  BroadcastFailed{reason} -> "database space exceeded" `T.isInfixOf` reason
+  _ -> False
+
+isDatabaseSpaceExceededLog :: EtcdLog -> Bool
+isDatabaseSpaceExceededLog = \case
+  DatabaseSpaceExceeded{} -> True
+  _ -> False
+
+isVersionCheckFailed :: EtcdLog -> Bool
+isVersionCheckFailed = \case
+  VersionCheckFailed{} -> True
+  _ -> False
+
+-- | Recover etcd from a NOSPACE alarm the way the docs tell operators to:
+-- compact, defragment and clear the alarm.
+recoverFromNoSpace :: Tracer IO EtcdLog -> NetworkConfiguration -> IO ()
+recoverFromNoSpace tracer config =
+  withConnection (connParams tracer Nothing) (grpcServer config) $ \conn -> do
+    current <- nonStreaming conn (rpc @(Protobuf KV "range")) $ defMessage & #key .~ "version"
+    void . nonStreaming conn (rpc @(Protobuf KV "compact")) $
+      defMessage
+        & #revision .~ (current ^. #header . #revision)
+        & #physical .~ True
+    void $ nonStreaming conn (rpc @(Protobuf Maintenance "defragment")) defMessage
+    active <- nonStreaming conn (rpc @(Protobuf Maintenance "alarm")) defMessage
+    forM_ (active ^.. #alarms . traverse) $ \alarmMember ->
+      void . nonStreaming conn (rpc @(Protobuf Maintenance "alarm")) $
+        defMessage
+          & #action .~ Proto AlarmRequest'DEACTIVATE
+          & #memberID .~ (alarmMember ^. #memberID)
+          & #alarm .~ (alarmMember ^. #alarm)
+
+-- | Set an environment variable, which etcd reads on start, for the duration
+-- of an action, and restore its previous value afterwards. Only safe because
+-- the etcd tests run one at a time.
+withEnv :: String -> String -> IO a -> IO a
+withEnv name value action =
+  bracket setValue restore (const action)
+ where
+  setValue = lookupEnv name <* setEnv name value
+  restore = maybe (unsetEnv name) (setEnv name)
 
 lo :: IsString s => s
 lo = "127.0.0.1"

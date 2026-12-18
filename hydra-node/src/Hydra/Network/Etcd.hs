@@ -108,6 +108,7 @@ import Network.GRPC.Etcd (
   Compare'CompareTarget (..),
   KV,
   Lease,
+  Maintenance,
   Watch,
  )
 import Network.HTTP2.Client (HTTP2Error)
@@ -360,13 +361,7 @@ checkVersion ::
   NetworkCallback msg IO ->
   IO ()
 checkVersion tracer conn ourVersion NetworkCallback{onConnectivity} = do
-  -- Get or write our version into kv store
-  res <-
-    nonStreaming conn (rpc @(Protobuf KV "txn")) $
-      defMessage
-        & #compare .~ [versionExists]
-        & #success .~ [getVersion]
-        & #failure .~ [putVersion]
+  res <- getOrPutVersion
 
   -- Check version if version was already present
   if res ^. #succeeded
@@ -385,6 +380,23 @@ checkVersion tracer conn ourVersion NetworkCallback{onConnectivity} = do
             onConnectivity VersionMismatch{ourVersion, theirVersion = Just theirVersion}
     else traceWith tracer $ MatchingProtocolVersion{version = ourVersion}
  where
+  -- Get or write our version into kv store. Nobody waits on this check, so it
+  -- must not give up: a minority cluster rejects the txn, and so does a full
+  -- database, because the txn may write.
+  getOrPutVersion =
+    catchEtcdError
+      ( withGrpcContext "checkVersion" $
+          nonStreaming conn (rpc @(Protobuf KV "txn")) $
+            defMessage
+              & #compare .~ [versionExists]
+              & #success .~ [getVersion]
+              & #failure .~ [putVersion]
+      )
+      $ \reason -> do
+        traceWith tracer VersionCheckFailed{reason}
+        threadDelay 1
+        getOrPutVersion
+
   versionKey = "version"
 
   -- exists = create_revision of key 'version' > 0
@@ -753,13 +765,18 @@ pollConnectivity ::
   IO ()
 pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
   seenAliveVar <- newLabelledTVarIO "etcd-seen-alive" []
+  connectedVar <- newLabelledTVarIO "etcd-connected" Nothing
+  noSpaceVar <- newLabelledTVarIO "etcd-no-space" False
   withGrpcContext "pollConnectivity" . forever $
-    catchEtcdError (poll seenAliveVar) (onConnectionLost seenAliveVar)
+    catchEtcdError
+      (poll seenAliveVar connectedVar noSpaceVar)
+      (onConnectionLost seenAliveVar connectedVar noSpaceVar)
  where
-  poll seenAliveVar = do
+  poll seenAliveVar connectedVar noSpaceVar = do
     leaseId <- createLease
     -- If we can create a lease, we are connected
-    onConnectivity NetworkConnected
+    atomically $ writeTVar noSpaceVar False
+    reportConnectivity connectedVar True
     -- Write our alive key using lease
     writeAlive leaseId
     traceWith tracer CreatedLease{leaseId}
@@ -773,20 +790,38 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
         -- The keep alive did not work as no time to live remaining. Get a new lease instead
         traceWith tracer LowLeaseTTL{ttlRemaining}
       else do
-        -- Determine alive peers
-        alive <- getAlive
-        let othersAlive = alive \\ [advertise]
-        seenAlive <- atomically $ swapTVar seenAliveVar othersAlive
-        forM_ (othersAlive \\ seenAlive) $ onConnectivity . PeerConnected
-        forM_ (seenAlive \\ othersAlive) $ onConnectivity . PeerDisconnected
-        threadDelay 1
-        aliveLoop seenAliveVar keepAlive
+        -- A full database makes etcd reject every write, but it still renews
+        -- our lease. Stop renewing it, so that the outer loop asks for a new
+        -- lease, which etcd rejects, and the network is reported as
+        -- disconnected. The old lease expires after its time to live.
+        spaceExceeded <- hasNoSpaceAlarm
+        unless spaceExceeded $ do
+          -- Determine alive peers
+          alive <- getAlive
+          let othersAlive = alive \\ [advertise]
+          seenAlive <- atomically $ swapTVar seenAliveVar othersAlive
+          forM_ (othersAlive \\ seenAlive) $ onConnectivity . PeerConnected
+          forM_ (seenAlive \\ othersAlive) $ onConnectivity . PeerDisconnected
+          threadDelay 1
+          aliveLoop seenAliveVar keepAlive
 
   -- Report the network as down and let the outer loop take a fresh lease.
-  onConnectionLost seenAliveVar _reason = do
-    onConnectivity NetworkDisconnected
+  onConnectionLost seenAliveVar connectedVar noSpaceVar reason = do
+    let noSpace = databaseSpaceExceeded `T.isInfixOf` reason
+    wasNoSpace <- atomically $ swapTVar noSpaceVar noSpace
+    when (noSpace && not wasNoSpace) $
+      traceWith tracer DatabaseSpaceExceeded{reason}
+    reportConnectivity connectedVar False
     atomically $ writeTVar seenAliveVar []
     threadDelay 1
+
+  -- Report only changes: the outer loop retries every second, and each report
+  -- becomes a persisted state event and a message to every API client.
+  reportConnectivity connectedVar connected = do
+    previous <- atomically $ swapTVar connectedVar (Just connected)
+    when (previous /= Just connected) $
+      onConnectivity $
+        if connected then NetworkConnected else NetworkDisconnected
 
   createLease = withGrpcContext "createLease" $ do
     leaseResponse <-
@@ -803,6 +838,25 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
           NoNextElem -> do
             traceWith tracer NoKeepAliveResponse
             pure 0
+
+  -- The alarm check only adds information, so it must not take the node down.
+  -- Errors the outer loop retries go there; any other gRPC error counts as no
+  -- alarm.
+  hasNoSpaceAlarm =
+    catchJust nonRetryableGrpcError queryNoSpaceAlarm $ \reason -> do
+      traceWith tracer AlarmCheckFailed{reason}
+      pure False
+
+  -- The status lists the active alarms of all members, one string each, such
+  -- as "memberID:1234 alarm:NOSPACE". Unlike the alarm request, the member
+  -- answers it locally, without a round through the cluster.
+  queryNoSpaceAlarm = withGrpcContext "status" $ do
+    res <- nonStreaming conn (rpc @(Protobuf Maintenance "status")) defMessage
+    pure $ any ("NOSPACE" `T.isInfixOf`) (res ^. #errors)
+
+  nonRetryableGrpcError e@GrpcException{grpcError, grpcErrorMessage}
+    | isJust (retryableEtcdError $ toException e) = Nothing
+    | otherwise = Just $ fromMaybe (show grpcError) grpcErrorMessage
 
   writeAlive leaseId = withGrpcContext "writeAlive" $ do
     void . nonStreaming conn (rpc @(Protobuf KV "put")) $
@@ -844,6 +898,25 @@ isTransientGrpcError :: GrpcError -> Bool
 isTransientGrpcError =
   (`elem` [GrpcUnavailable, GrpcDeadlineExceeded, GrpcCancelled, GrpcNotFound])
 
+-- | Whether etcd rejected a request because its database reached the space
+-- quota. etcd keeps this NOSPACE alarm across restarts, so escalating would
+-- crash-loop the node. Retrying reports the network as disconnected instead,
+-- and the node keeps following the chain so it can still close, contest and
+-- fan out.
+--
+-- Matched on the message because gRPC uses the same 'GrpcResourceExhausted'
+-- for other errors, such as a message over its size limit. Retrying cannot fix
+-- those, so they still escalate.
+isDatabaseSpaceExceeded :: GrpcError -> Maybe Text -> Bool
+isDatabaseSpaceExceeded grpcError grpcErrorMessage =
+  grpcError == GrpcResourceExhausted
+    && maybe False (databaseSpaceExceeded `T.isInfixOf`) grpcErrorMessage
+
+-- | Part of the message etcd sends with every write it rejects while its
+-- NOSPACE alarm is active.
+databaseSpaceExceeded :: Text
+databaseSpaceExceeded = "database space exceeded"
+
 -- | Handle transient RPC failures without losing cancellation to an exception
 -- raised by RPC cleanup.
 catchEtcdError :: IO a -> (Text -> IO a) -> IO a
@@ -866,7 +939,7 @@ catchEtcdError action =
 retryableEtcdError :: SomeException -> Maybe Text
 retryableEtcdError e
   | Just GrpcException{grpcError, grpcErrorMessage} <- fromException e =
-      if isTransientGrpcError grpcError
+      if isTransientGrpcError grpcError || isDatabaseSpaceExceeded grpcError grpcErrorMessage
         then Just $ fromMaybe (show grpcError) grpcErrorMessage
         else Nothing
   | Just (http2Error :: HTTP2Error) <- fromException e = Just $ show http2Error
@@ -947,6 +1020,14 @@ data EtcdLog
   | WatchMessagesFallbackTo {compactRevision :: Int64}
   | -- | The watch stream failed; it is restarted from the last known revision.
     WatchFailed {reason :: Text}
+  | -- | etcd rejects all writes because its database reached the space quota.
+    -- The network is reported as disconnected until the NOSPACE alarm is
+    -- cleared. Logged once each time the node runs into the alarm.
+    DatabaseSpaceExceeded {reason :: Text}
+  | -- | Getting or writing the protocol version failed; it is retried.
+    VersionCheckFailed {reason :: Text}
+  | -- | Checking etcd's alarms failed; this check counts as no alarm.
+    AlarmCheckFailed {reason :: Text}
   | -- | The etcd transaction wrapping a broadcast 'put' found that our
     -- key's @mod_revision@ had moved past what we last recorded — the
     -- expected outcome when a 'GrpcDeadlineExceeded'-retried put already
