@@ -454,38 +454,40 @@ etcdSpec =
             let singleConfig = aliceConfig{peers = []}
             let recordTraces = do
                   traces <- newTVarIO []
-                  let waitForTrace p = atomically $ do
+                  -- Wait until at least n traces satisfy p.
+                  let waitForTraces n p = atomically $ do
                         entries <- readTVar traces
-                        check $ any (p . message) entries
-                  pure (tracer <> traceInTVar traces "NetworkSpec", waitForTrace)
+                        check $ length (filter (p . message) entries) >= n
+                  pure (tracer <> traceInTVar traces "NetworkSpec", waitForTraces)
                 bigMessage = T.replicate (64 * 1024) "a"
             (runningTracer, waitRunningTrace) <- recordTraces
             (recordRunning, _, waitRunning) <- newRecordingCallback
             withEtcdNetwork @Text runningTracer v1 singleConfig recordRunning $ \n -> do
-              race_ (forever $ broadcast n bigMessage) (waitRunningTrace isSpaceExceeded)
+              race_ (forever $ broadcast n bigMessage) (waitRunningTrace 1 isSpaceExceeded)
               -- etcd still renews the lease of a running node, so the
               -- disconnection comes from checking the alarm.
               waitEq waitRunning 30 NetworkDisconnected
-              waitRunningTrace isDatabaseSpaceExceededLog
+              waitRunningTrace 1 isDatabaseSpaceExceededLog
             -- Drop the messages still queued, so they do not fill the database
             -- again after the recovery below.
             removeDirectoryRecursive (persistenceDir singleConfig </> "pending-broadcast")
             -- Restart into the alarm with another protocol version. The network
-            -- is reported as down, again on each retry, instead of taking the
-            -- node down.
+            -- is reported as down instead of taking the node down.
             let v2 = ProtocolVersion 2
             (restartedTracer, waitRestartedTrace) <- recordTraces
             (recordRestarted, _, waitRestarted) <- newRecordingCallback
             withEtcdNetwork @Text restartedTracer v2 singleConfig recordRestarted $ \_ -> do
-              waitEq waitRestarted 30 NetworkDisconnected
-              waitEq waitRestarted 30 NetworkDisconnected
+              waitRestarted `shouldReturn` NetworkDisconnected
               -- The version check cannot go through either, but keeps trying.
-              waitRestartedTrace isVersionCheckFailed
+              -- Wait for a few retries of both loops.
+              waitRestartedTrace 3 isVersionCheckFailed
               recoverFromNoSpace tracer singleConfig
               -- Without a restart, the node reconnects and the version check
-              -- reports the mismatch.
-              waitEq waitRestarted 30 VersionMismatch{ourVersion = v2, theirVersion = Just v1}
-              waitRestartedTrace (== NetworkConnectivity{connected = True})
+              -- reports the mismatch. Nothing else comes first: the retries
+              -- above report the disconnection only once.
+              next <- replicateM 2 waitRestarted
+              next `shouldContain` [NetworkConnected]
+              next `shouldContain` [VersionMismatch{ourVersion = v2, theirVersion = Just v1}]
 
     it "handles broadcast to majority" $ \tracer -> do
       withTempDir "test-etcd" $ \tmp -> do

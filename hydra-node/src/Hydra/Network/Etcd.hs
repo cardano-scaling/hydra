@@ -104,7 +104,6 @@ import Network.GRPC.Client.StreamType.IO (biDiStreaming, nonStreaming)
 import Network.GRPC.Common (GrpcError (..), GrpcException (..), HTTP2Settings (..), NextElem (..), def, defaultHTTP2Settings)
 import Network.GRPC.Common.Protobuf (Proto (..), Protobuf, defMessage, (.~))
 import Network.GRPC.Etcd (
-  AlarmType (..),
   Compare'CompareResult (..),
   Compare'CompareTarget (..),
   KV,
@@ -766,13 +765,18 @@ pollConnectivity ::
   IO ()
 pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
   seenAliveVar <- newLabelledTVarIO "etcd-seen-alive" []
+  connectedVar <- newLabelledTVarIO "etcd-connected" Nothing
+  noSpaceVar <- newLabelledTVarIO "etcd-no-space" False
   withGrpcContext "pollConnectivity" . forever $
-    catchEtcdError (poll seenAliveVar) (onConnectionLost seenAliveVar)
+    catchEtcdError
+      (poll seenAliveVar connectedVar noSpaceVar)
+      (onConnectionLost seenAliveVar connectedVar noSpaceVar)
  where
-  poll seenAliveVar = do
+  poll seenAliveVar connectedVar noSpaceVar = do
     leaseId <- createLease
     -- If we can create a lease, we are connected
-    onConnectivity NetworkConnected
+    atomically $ writeTVar noSpaceVar False
+    reportConnectivity connectedVar True
     -- Write our alive key using lease
     writeAlive leaseId
     traceWith tracer CreatedLease{leaseId}
@@ -787,8 +791,9 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
         traceWith tracer LowLeaseTTL{ttlRemaining}
       else do
         -- A full database makes etcd reject every write, but it still renews
-        -- our lease. Give the lease up, so that the next 'createLease' fails
-        -- and the network is reported as disconnected.
+        -- our lease. Stop renewing it, so that the outer loop asks for a new
+        -- lease, which etcd rejects, and the network is reported as
+        -- disconnected. The old lease expires after its time to live.
         spaceExceeded <- hasNoSpaceAlarm
         unless spaceExceeded $ do
           -- Determine alive peers
@@ -801,12 +806,22 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
           aliveLoop seenAliveVar keepAlive
 
   -- Report the network as down and let the outer loop take a fresh lease.
-  onConnectionLost seenAliveVar reason = do
-    when (databaseSpaceExceeded `T.isInfixOf` reason) $
+  onConnectionLost seenAliveVar connectedVar noSpaceVar reason = do
+    let noSpace = databaseSpaceExceeded `T.isInfixOf` reason
+    wasNoSpace <- atomically $ swapTVar noSpaceVar noSpace
+    when (noSpace && not wasNoSpace) $
       traceWith tracer DatabaseSpaceExceeded{reason}
-    onConnectivity NetworkDisconnected
+    reportConnectivity connectedVar False
     atomically $ writeTVar seenAliveVar []
     threadDelay 1
+
+  -- Report only changes: the outer loop retries every second, and each report
+  -- becomes a persisted state event and a message to every API client.
+  reportConnectivity connectedVar connected = do
+    previous <- atomically $ swapTVar connectedVar (Just connected)
+    when (previous /= Just connected) $
+      onConnectivity $
+        if connected then NetworkConnected else NetworkDisconnected
 
   createLease = withGrpcContext "createLease" $ do
     leaseResponse <-
@@ -832,10 +847,12 @@ pollConnectivity tracer conn advertise NetworkCallback{onConnectivity} = do
       traceWith tracer AlarmCheckFailed{reason}
       pure False
 
-  queryNoSpaceAlarm = withGrpcContext "alarm" $ do
-    -- The default request lists the active alarms of all members.
-    res <- nonStreaming conn (rpc @(Protobuf Maintenance "alarm")) defMessage
-    pure $ Proto NOSPACE `elem` (res ^.. #alarms . traverse . #alarm)
+  -- The status lists the active alarms of all members, one string each, such
+  -- as "memberID:1234 alarm:NOSPACE". Unlike the alarm request, the member
+  -- answers it locally, without a round through the cluster.
+  queryNoSpaceAlarm = withGrpcContext "status" $ do
+    res <- nonStreaming conn (rpc @(Protobuf Maintenance "status")) defMessage
+    pure $ any ("NOSPACE" `T.isInfixOf`) (res ^. #errors)
 
   nonRetryableGrpcError e@GrpcException{grpcError, grpcErrorMessage}
     | isJust (retryableEtcdError $ toException e) = Nothing
@@ -1005,7 +1022,7 @@ data EtcdLog
     WatchFailed {reason :: Text}
   | -- | etcd rejects all writes because its database reached the space quota.
     -- The network is reported as disconnected until the NOSPACE alarm is
-    -- cleared.
+    -- cleared. Logged once each time the node runs into the alarm.
     DatabaseSpaceExceeded {reason :: Text}
   | -- | Getting or writing the protocol version failed; it is retried.
     VersionCheckFailed {reason :: Text}
