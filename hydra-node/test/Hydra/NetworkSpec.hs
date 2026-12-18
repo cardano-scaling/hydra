@@ -776,9 +776,14 @@ recoverFromNoSpace tracer config =
           & #alarm .~ (alarmMember ^. #alarm)
 
 -- | Set an environment variable, which etcd reads on start, for the duration
--- of an action. Only safe because the etcd tests run one at a time.
+-- of an action, and restore its previous value afterwards. Only safe because
+-- the etcd tests run one at a time.
 withEnv :: String -> String -> IO a -> IO a
-withEnv name value = bracket_ (setEnv name value) (unsetEnv name)
+withEnv name value action =
+  bracket setValue restore (const action)
+ where
+  setValue = lookupEnv name <* setEnv name value
+  restore = maybe (unsetEnv name) (setEnv name)
 
 lo :: IsString s => s
 lo = "127.0.0.1"
