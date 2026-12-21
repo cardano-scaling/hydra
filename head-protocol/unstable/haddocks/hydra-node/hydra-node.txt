@@ -366,6 +366,7 @@ QueryProtocolParamsEncodingFailureOnEra :: AnyCardanoEra -> Text -> QueryExcepti
 QueryEraNotInCardanoModeFailure :: AnyCardanoEra -> QueryException
 QueryNotShelleyBasedEraException :: AnyCardanoEra -> QueryException
 QueryNotConwayEraOnwardsException :: AnyCardanoEra -> QueryException
+QueryRequiresConwayException :: AnyCardanoEra -> QueryException
 
 -- | Handle interface for abstract querying of a cardano node.
 data CardanoClient
@@ -414,9 +415,16 @@ querySystemStart :: LocalNodeConnectInfo -> QueryPoint -> IO SystemStart
 --   Throws at least <a>QueryException</a> if query fails.
 queryEraHistory :: LocalNodeConnectInfo -> QueryPoint -> IO EraHistory
 
--- | Query the protocol parameters at given point.
---   
---   Throws at least <a>QueryException</a> if query fails.
+-- | Read the L1 era and the result from the same local state acquisition.
+queryL1 :: LocalNodeConnectInfo -> QueryPoint -> (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) -> IO (InAnyShelleyBasedEra f)
+
+-- | Keep Conway callers from interpreting another era's data as Conway.
+requireConway :: InAnyShelleyBasedEra f -> IO (f ConwayEra)
+
+-- | Query protocol parameters in the era of the requested L1 state.
+queryL1ProtocolParameters :: LocalNodeConnectInfo -> QueryPoint -> IO (InAnyShelleyBasedEra LedgerProtocolParameters)
+
+-- | Query protocol parameters for a Conway transaction.
 queryProtocolParameters :: LocalNodeConnectInfo -> QueryPoint -> IO (PParams LedgerEra)
 
 -- | Query <a>GenesisParameters</a> at a given point.
@@ -435,14 +443,13 @@ queryBlockTime :: LocalNodeConnectInfo -> QueryPoint -> IO NominalDiffTime
 --   length and active slot coefficient.
 computeBlockTime :: NominalDiffTime -> Rational -> NominalDiffTime
 
--- | Query UTxO for all given addresses at given point.
---   
---   Throws at least <a>QueryException</a> if query fails.
+-- | Query unspent outputs in the era of the requested L1 state.
+queryL1UTxO :: LocalNodeConnectInfo -> QueryPoint -> QueryUTxOFilter -> IO (InAnyShelleyBasedEra UTxO)
+
+-- | Query Conway outputs for the given addresses.
 queryUTxO :: LocalNodeConnectInfo -> QueryPoint -> [Address ShelleyAddr] -> IO UTxO
 
--- | Query UTxO for given tx inputs at given point.
---   
---   Throws at least <a>QueryException</a> if query fails.
+-- | Query Conway outputs for the given transaction inputs.
 queryUTxOByTxIn :: LocalNodeConnectInfo -> QueryPoint -> [TxIn] -> IO UTxO
 queryForCurrentEraInEonExpr :: Eon eon => (AnyCardanoEra -> IO a) -> (forall era. eon era -> LocalStateQueryExpr b p QueryInMode r IO a) -> LocalStateQueryExpr b p QueryInMode r IO a
 queryForCurrentEraInShelleyBasedEraExpr :: (forall era. ShelleyBasedEra era -> LocalStateQueryExpr b p QueryInMode r IO a) -> LocalStateQueryExpr b p QueryInMode r IO a

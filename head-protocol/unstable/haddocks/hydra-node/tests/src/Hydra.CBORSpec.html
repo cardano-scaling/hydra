@@ -99,30 +99,30 @@
 </span><span id="line-99"></span><span>
 </span><span id="line-100"></span><span class="annot"><span class="hs-comment">-- * ToADTArbitrary instances for per-constructor golden samples</span></span><span>
 </span><span id="line-101"></span><span>
-</span><span id="line-102"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928202"><span id="local-6989586621679928209"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ClientMessage</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-103"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928350"><span id="local-6989586621679928357"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TimedServerOutput</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-104"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928408"><span id="local-6989586621679928415"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">InvalidInput</span></span></span></span><span>
-</span><span id="line-105"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928467"><span id="local-6989586621679928474"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">HeadStatus</span></span></span></span><span>
-</span><span id="line-106"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928543"><span id="local-6989586621679928550"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">FanoutProgressMode</span></span></span></span><span>
-</span><span id="line-107"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928593"><span id="local-6989586621679928600"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkInfo</span></span></span></span><span>
-</span><span id="line-108"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928663"><span id="local-6989586621679928670"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">DecommitInvalidReason</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-109"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928744"><span id="local-6989586621679928751"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ConfirmedSnapshot</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-110"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928806"><span id="local-6989586621679928813"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PostChainTx</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-111"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929020"><span id="local-6989586621679929027"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">OnChainTx</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-112"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929222"><span id="local-6989586621679929229"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PostTxError</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-113"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929550"><span id="local-6989586621679929557"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ChainEvent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-114"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929658"><span id="local-6989586621679929665"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">HeadState</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-115"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929776"><span id="local-6989586621679929783"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">SeenSnapshot</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-116"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929872"><span id="local-6989586621679929879"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">FanoutMode</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-117"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929934"><span id="local-6989586621679929941"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">NodeState</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-118"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930005"><span id="local-6989586621679930012"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">SyncedStatus</span></span></span></span><span>
-</span><span id="line-119"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930055"><span id="local-6989586621679930062"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">StallReason</span></span></span></span><span>
-</span><span id="line-120"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930105"><span id="local-6989586621679930112"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">DepositStatus</span></span></span></span><span>
-</span><span id="line-121"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930163"><span id="local-6989586621679930170"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Deposit</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-122"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930232"><span id="local-6989586621679930239"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Connectivity</span></span></span></span><span>
-</span><span id="line-123"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930368"><span id="local-6989586621679930375"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">WhichEtcd</span></span></span></span><span>
-</span><span id="line-124"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930418"><span id="local-6989586621679930425"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">RequirementFailure</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-125"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930679"><span id="local-6989586621679930686"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">SideLoadRequirementFailure</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-102"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928213"><span id="local-6989586621679928220"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ClientMessage</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-103"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928361"><span id="local-6989586621679928368"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TimedServerOutput</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-104"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928419"><span id="local-6989586621679928426"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">InvalidInput</span></span></span></span><span>
+</span><span id="line-105"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928478"><span id="local-6989586621679928485"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">HeadStatus</span></span></span></span><span>
+</span><span id="line-106"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928554"><span id="local-6989586621679928561"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">FanoutProgressMode</span></span></span></span><span>
+</span><span id="line-107"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928604"><span id="local-6989586621679928611"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkInfo</span></span></span></span><span>
+</span><span id="line-108"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928674"><span id="local-6989586621679928681"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">DecommitInvalidReason</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-109"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928755"><span id="local-6989586621679928762"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ConfirmedSnapshot</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-110"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679928817"><span id="local-6989586621679928824"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PostChainTx</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-111"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929031"><span id="local-6989586621679929038"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">OnChainTx</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-112"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929233"><span id="local-6989586621679929240"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PostTxError</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-113"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929561"><span id="local-6989586621679929568"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">ChainEvent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-114"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929669"><span id="local-6989586621679929676"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">HeadState</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-115"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929787"><span id="local-6989586621679929794"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">SeenSnapshot</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-116"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929883"><span id="local-6989586621679929890"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">FanoutMode</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-117"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679929945"><span id="local-6989586621679929952"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">NodeState</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-118"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930016"><span id="local-6989586621679930023"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">SyncedStatus</span></span></span></span><span>
+</span><span id="line-119"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930066"><span id="local-6989586621679930073"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">StallReason</span></span></span></span><span>
+</span><span id="line-120"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930116"><span id="local-6989586621679930123"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">DepositStatus</span></span></span></span><span>
+</span><span id="line-121"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930174"><span id="local-6989586621679930181"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Deposit</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-122"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930243"><span id="local-6989586621679930250"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Connectivity</span></span></span></span><span>
+</span><span id="line-123"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930379"><span id="local-6989586621679930386"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">WhichEtcd</span></span></span></span><span>
+</span><span id="line-124"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930429"><span id="local-6989586621679930436"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">RequirementFailure</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-125"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930690"><span id="local-6989586621679930697"><span class="annot"><span class="hs-identifier hs-type">ToADTArbitrary</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">SideLoadRequirementFailure</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span></span><span>
 </span><span id="line-126"></span><span>
 </span><span id="line-127"></span><span class="annot"><span class="hs-comment">-- * Test types for the generic codec</span></span><span>
 </span><span id="line-128"></span><span>
@@ -133,7 +133,7 @@
 </span><a href="Hydra.CBORSpec.html#%24sel%3AgenA%3AGenNullary"><span class="hs-identifier hs-var hs-var">genA</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word64"><span class="hs-identifier hs-type">Word64</span></a></span><span class="hs-special">,</span><span> </span><span id="%24sel%3AgenB%3AGenNullary"><span class="annot"><span class="annottext">GenericCBORSum -&gt; [Int]
 </span><a href="Hydra.CBORSpec.html#%24sel%3AgenB%3AGenNullary"><span class="hs-identifier hs-var hs-var">genB</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span class="hs-special">]</span><span class="hs-special">,</span><span> </span><span id="%24sel%3AgenC%3AGenNullary"><span class="annot"><span class="annottext">GenericCBORSum -&gt; Maybe Text
 </span><a href="Hydra.CBORSpec.html#%24sel%3AgenC%3AGenNullary"><span class="hs-identifier hs-var hs-var">genC</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span class="hs-special">}</span><span>
-</span><span id="line-133"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679930853"><span id="local-6989586621679930865"><span class="annot"><span class="annottext">GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
+</span><span id="line-133"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679930864"><span id="local-6989586621679930876"><span class="annot"><span class="annottext">GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
 (GenericCBORSum -&gt; GenericCBORSum -&gt; Bool)
 -&gt; (GenericCBORSum -&gt; GenericCBORSum -&gt; Bool) -&gt; Eq GenericCBORSum
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -141,7 +141,7 @@ $c== :: GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
 == :: GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
 $c/= :: GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
 /= :: GenericCBORSum -&gt; GenericCBORSum -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679930869"><span id="local-6989586621679930884"><span id="local-6989586621679930887"><span class="annot"><span class="annottext">Int -&gt; GenericCBORSum -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679930880"><span id="local-6989586621679930895"><span id="local-6989586621679930898"><span class="annot"><span class="annottext">Int -&gt; GenericCBORSum -&gt; ShowS
 [GenericCBORSum] -&gt; ShowS
 GenericCBORSum -&gt; [Char]
 (Int -&gt; GenericCBORSum -&gt; ShowS)
@@ -156,7 +156,7 @@ $cshow :: GenericCBORSum -&gt; [Char]
 show :: GenericCBORSum -&gt; [Char]
 $cshowList :: [GenericCBORSum] -&gt; ShowS
 showList :: [GenericCBORSum] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679930891"><span id="local-6989586621679930893"><span class="annot"><span class="annottext">(forall x. GenericCBORSum -&gt; Rep GenericCBORSum x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679930902"><span id="local-6989586621679930904"><span class="annot"><span class="annottext">(forall x. GenericCBORSum -&gt; Rep GenericCBORSum x)
 -&gt; (forall x. Rep GenericCBORSum x -&gt; GenericCBORSum)
 -&gt; Generic GenericCBORSum
 forall x. Rep GenericCBORSum x -&gt; GenericCBORSum
@@ -169,20 +169,20 @@ $cto :: forall x. Rep GenericCBORSum x -&gt; GenericCBORSum
 to :: forall x. Rep GenericCBORSum x -&gt; GenericCBORSum
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-134"></span><span>
-</span><span id="line-135"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930900"><span id="local-6989586621679930903"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORSum"><span class="hs-identifier hs-type">GenericCBORSum</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-136"></span><span>  </span><span id="local-6989586621679930938"><span class="annot"><span class="annottext">toCBOR :: GenericCBORSum -&gt; Encoding
-</span><a href="#local-6989586621679930938"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">GenericCBORSum -&gt; Encoding
+</span><span id="line-135"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930911"><span id="local-6989586621679930914"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORSum"><span class="hs-identifier hs-type">GenericCBORSum</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-136"></span><span>  </span><span id="local-6989586621679930949"><span class="annot"><span class="annottext">toCBOR :: GenericCBORSum -&gt; Encoding
+</span><a href="#local-6989586621679930949"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">GenericCBORSum -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-137"></span><span>
-</span><span id="line-138"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930944"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORSum"><span class="hs-identifier hs-type">GenericCBORSum</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-139"></span><span>  </span><span id="local-6989586621679930990"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s GenericCBORSum
-</span><a href="#local-6989586621679930990"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s GenericCBORSum
+</span><span id="line-138"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679930955"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORSum"><span class="hs-identifier hs-type">GenericCBORSum</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-139"></span><span>  </span><span id="local-6989586621679931001"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s GenericCBORSum
+</span><a href="#local-6989586621679931001"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s GenericCBORSum
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
 </span><span id="line-140"></span><span>
 </span><span id="line-141"></span><span class="hs-keyword">newtype</span><span> </span><span id="GenericCBORNewtype"><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-var">GenericCBORNewtype</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="GenericCBORNewtype"><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-var">GenericCBORNewtype</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
-</span><span id="line-142"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679930994"><span id="local-6989586621679930997"><span class="annot"><span class="annottext">GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
+</span><span id="line-142"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679931005"><span id="local-6989586621679931008"><span class="annot"><span class="annottext">GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
 (GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool)
 -&gt; (GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool)
 -&gt; Eq GenericCBORNewtype
@@ -191,7 +191,7 @@ $c== :: GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
 == :: GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
 $c/= :: GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
 /= :: GenericCBORNewtype -&gt; GenericCBORNewtype -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931000"><span id="local-6989586621679931004"><span id="local-6989586621679931007"><span class="annot"><span class="annottext">Int -&gt; GenericCBORNewtype -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931011"><span id="local-6989586621679931015"><span id="local-6989586621679931018"><span class="annot"><span class="annottext">Int -&gt; GenericCBORNewtype -&gt; ShowS
 [GenericCBORNewtype] -&gt; ShowS
 GenericCBORNewtype -&gt; [Char]
 (Int -&gt; GenericCBORNewtype -&gt; ShowS)
@@ -206,7 +206,7 @@ $cshow :: GenericCBORNewtype -&gt; [Char]
 show :: GenericCBORNewtype -&gt; [Char]
 $cshowList :: [GenericCBORNewtype] -&gt; ShowS
 showList :: [GenericCBORNewtype] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931010"><span id="local-6989586621679931012"><span class="annot"><span class="annottext">(forall x. GenericCBORNewtype -&gt; Rep GenericCBORNewtype x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931021"><span id="local-6989586621679931023"><span class="annot"><span class="annottext">(forall x. GenericCBORNewtype -&gt; Rep GenericCBORNewtype x)
 -&gt; (forall x. Rep GenericCBORNewtype x -&gt; GenericCBORNewtype)
 -&gt; Generic GenericCBORNewtype
 forall x. Rep GenericCBORNewtype x -&gt; GenericCBORNewtype
@@ -219,14 +219,14 @@ $cto :: forall x. Rep GenericCBORNewtype x -&gt; GenericCBORNewtype
 to :: forall x. Rep GenericCBORNewtype x -&gt; GenericCBORNewtype
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-143"></span><span>
-</span><span id="line-144"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679931018"><span id="local-6989586621679931021"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-type">GenericCBORNewtype</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-145"></span><span>  </span><span id="local-6989586621679931030"><span class="annot"><span class="annottext">toCBOR :: GenericCBORNewtype -&gt; Encoding
+</span><span id="line-144"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679931029"><span id="local-6989586621679931032"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-type">GenericCBORNewtype</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-145"></span><span>  </span><span id="local-6989586621679931041"><span class="annot"><span class="annottext">toCBOR :: GenericCBORNewtype -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">GenericCBORNewtype -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-146"></span><span>
-</span><span id="line-147"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679931035"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-type">GenericCBORNewtype</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-148"></span><span>  </span><span id="local-6989586621679931045"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s GenericCBORNewtype
+</span><span id="line-147"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621679931046"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.CBORSpec.html#GenericCBORNewtype"><span class="hs-identifier hs-type">GenericCBORNewtype</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-148"></span><span>  </span><span id="local-6989586621679931056"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s GenericCBORNewtype
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s GenericCBORNewtype
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
@@ -469,16 +469,16 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 forall a. ToCBOR a =&gt; a -&gt; ByteString
 </span><span class="hs-identifier hs-var">serialize'</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;Bogus&quot;</span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
-</span><span id="line-183"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-type">Left</span></a></span><span> </span><span id="local-6989586621679931051"><span class="annot"><span class="annottext">DecoderError
-</span><a href="#local-6989586621679931051"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">DecoderError -&gt; [Char]
+</span><span id="line-183"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-type">Left</span></a></span><span> </span><span id="local-6989586621679931062"><span class="annot"><span class="annottext">DecoderError
+</span><a href="#local-6989586621679931062"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">DecoderError -&gt; [Char]
 forall b a. (Show a, IsString b) =&gt; a -&gt; b
 </span><span class="hs-identifier hs-var">show</span></span><span> </span><span class="annot"><span class="annottext">DecoderError
-</span><a href="#local-6989586621679931051"><span class="hs-identifier hs-var">err</span></a></span><span> </span><span class="annot"><span class="annottext">[Char] -&gt; [Char] -&gt; Expectation
+</span><a href="#local-6989586621679931062"><span class="hs-identifier hs-var">err</span></a></span><span> </span><span class="annot"><span class="annottext">[Char] -&gt; [Char] -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; [a] -&gt; [a] -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldContain`</span></span><span> </span><span class="annot"><span class="annottext">[Char]
 </span><span class="hs-string">&quot;is not a proper CBOR-encoded GenericCBORSum&quot;</span></span><span>
-</span><span id="line-184"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-type">Right</span></a></span><span> </span><span id="local-6989586621679931054"><span class="annot"><span class="annottext">GenericCBORSum
-</span><a href="#local-6989586621679931054"><span class="hs-identifier hs-var">v</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">HasCallStack =&gt; [Char] -&gt; Expectation
+</span><span id="line-184"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-type">Right</span></a></span><span> </span><span id="local-6989586621679931065"><span class="annot"><span class="annottext">GenericCBORSum
+</span><a href="#local-6989586621679931065"><span class="hs-identifier hs-var">v</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">HasCallStack =&gt; [Char] -&gt; Expectation
 [Char] -&gt; Expectation
 </span><span class="hs-identifier hs-var">expectationFailure</span></span><span> </span><span class="annot"><span class="annottext">([Char] -&gt; Expectation) -&gt; [Char] -&gt; Expectation
 forall a b. (a -&gt; b) -&gt; a -&gt; b
@@ -488,7 +488,7 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">GenericCBORSum -&gt; [Char]
 forall b a. (Show a, IsString b) =&gt; a -&gt; b
 </span><span class="hs-identifier hs-var">show</span></span><span> </span><span class="annot"><span class="annottext">GenericCBORSum
-</span><a href="#local-6989586621679931054"><span class="hs-identifier hs-var">v</span></a></span><span>
+</span><a href="#local-6989586621679931065"><span class="hs-identifier hs-var">v</span></a></span><span>
 </span><span id="line-185"></span><span>
 </span><span id="line-186"></span><span>  </span><span class="annot"><span class="annottext">[Char] -&gt; Spec -&gt; Spec
 forall a. HasCallStack =&gt; [Char] -&gt; SpecWith a -&gt; SpecWith a
@@ -671,8 +671,8 @@ forall a. HasCallStack =&gt; [Char] -&gt; SpecWith a -&gt; SpecWith a
 </span><span class="hs-string">&quot;Snapshot layouts&quot;</span></span><span> </span><span class="annot"><span class="annottext">(Spec -&gt; Spec) -&gt; Spec -&gt; Spec
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-210"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931066"><span class="annot"><span class="annottext">snapshot :: Snapshot Tx
-</span><a href="#local-6989586621679931066"><span class="hs-identifier hs-var hs-var">snapshot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Gen (Snapshot Tx) -&gt; Int -&gt; Snapshot Tx
+</span><span id="line-210"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931077"><span class="annot"><span class="annottext">snapshot :: Snapshot Tx
+</span><a href="#local-6989586621679931077"><span class="hs-identifier hs-var hs-var">snapshot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Gen (Snapshot Tx) -&gt; Int -&gt; Snapshot Tx
 forall a. Gen a -&gt; Int -&gt; a
 </span><span class="hs-identifier hs-var">generateWith</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int -&gt; Gen (Snapshot Tx) -&gt; Gen (Snapshot Tx)
 forall a. HasCallStack =&gt; Int -&gt; Gen a -&gt; Gen a
@@ -681,29 +681,29 @@ forall a. HasCallStack =&gt; Int -&gt; Gen a -&gt; Gen a
 forall a. Arbitrary a =&gt; Gen a
 </span><span class="hs-identifier hs-var">arbitrary</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">42</span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Snapshot</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span>
-</span><span id="line-211"></span><span>        </span><span class="annot"><span class="hs-identifier hs-type">Snapshot</span></span><span class="hs-special">{</span><span id="local-6989586621679931070"><span class="annot"><span class="annottext">HeadId
+</span><span id="line-211"></span><span>        </span><span class="annot"><span class="hs-identifier hs-type">Snapshot</span></span><span class="hs-special">{</span><span id="local-6989586621679931081"><span class="annot"><span class="annottext">HeadId
 headId :: HeadId
 $sel:headId:Snapshot :: forall tx. Snapshot tx -&gt; HeadId
-</span><a href="#local-6989586621679931070"><span class="hs-identifier hs-var hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931072"><span class="annot"><span class="annottext">SnapshotVersion
+</span><a href="#local-6989586621679931081"><span class="hs-identifier hs-var hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931083"><span class="annot"><span class="annottext">SnapshotVersion
 version :: SnapshotVersion
 $sel:version:Snapshot :: forall tx. Snapshot tx -&gt; SnapshotVersion
-</span><a href="#local-6989586621679931072"><span class="hs-identifier hs-var hs-var">version</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931074"><span class="annot"><span class="annottext">SnapshotNumber
+</span><a href="#local-6989586621679931083"><span class="hs-identifier hs-var hs-var">version</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931085"><span class="annot"><span class="annottext">SnapshotNumber
 number :: SnapshotNumber
 $sel:number:Snapshot :: forall tx. Snapshot tx -&gt; SnapshotNumber
-</span><a href="#local-6989586621679931074"><span class="hs-identifier hs-var hs-var">number</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931076"><span class="annot"><span class="annottext">[Tx]
+</span><a href="#local-6989586621679931085"><span class="hs-identifier hs-var hs-var">number</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931087"><span class="annot"><span class="annottext">[Tx]
 confirmed :: [Tx]
 $sel:confirmed:Snapshot :: forall tx. Snapshot tx -&gt; [tx]
-</span><a href="#local-6989586621679931076"><span class="hs-identifier hs-var hs-var">confirmed</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931078"><span class="annot"><span class="annottext">UTxOType Tx
+</span><a href="#local-6989586621679931087"><span class="hs-identifier hs-var hs-var">confirmed</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931089"><span class="annot"><span class="annottext">UTxOType Tx
 utxo :: UTxOType Tx
 $sel:utxo:Snapshot :: forall tx. Snapshot tx -&gt; UTxOType tx
-</span><a href="#local-6989586621679931078"><span class="hs-identifier hs-var hs-var">utxo</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931080"><span class="annot"><span class="annottext">Maybe (UTxOType Tx)
+</span><a href="#local-6989586621679931089"><span class="hs-identifier hs-var hs-var">utxo</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931091"><span class="annot"><span class="annottext">Maybe (UTxOType Tx)
 utxoToCommit :: Maybe (UTxOType Tx)
 $sel:utxoToCommit:Snapshot :: forall tx. Snapshot tx -&gt; Maybe (UTxOType tx)
-</span><a href="#local-6989586621679931080"><span class="hs-identifier hs-var hs-var">utxoToCommit</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931082"><span class="annot"><span class="annottext">Maybe (UTxOType Tx)
+</span><a href="#local-6989586621679931091"><span class="hs-identifier hs-var hs-var">utxoToCommit</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931093"><span class="annot"><span class="annottext">Maybe (UTxOType Tx)
 utxoToDecommit :: Maybe (UTxOType Tx)
 $sel:utxoToDecommit:Snapshot :: forall tx. Snapshot tx -&gt; Maybe (UTxOType tx)
-</span><a href="#local-6989586621679931082"><span class="hs-identifier hs-var hs-var">utxoToDecommit</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Snapshot Tx
-</span><a href="#local-6989586621679931066"><span class="hs-identifier hs-var">snapshot</span></a></span><span>
+</span><a href="#local-6989586621679931093"><span class="hs-identifier hs-var hs-var">utxoToDecommit</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Snapshot Tx
+</span><a href="#local-6989586621679931077"><span class="hs-identifier hs-var">snapshot</span></a></span><span>
 </span><span id="line-212"></span><span>
 </span><span id="line-213"></span><span>    </span><span class="annot"><span class="annottext">[Char] -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a.
@@ -717,7 +717,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><span id="line-214"></span><span>      </span><span class="annot"><span class="annottext">Snapshot Tx -&gt; ByteString
 forall a. ToCBOR a =&gt; a -&gt; ByteString
 </span><span class="hs-identifier hs-var">serialize'</span></span><span> </span><span class="annot"><span class="annottext">Snapshot Tx
-</span><a href="#local-6989586621679931066"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; (ByteString -&gt; Bool) -&gt; Expectation
+</span><a href="#local-6989586621679931077"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; (ByteString -&gt; Bool) -&gt; Expectation
 forall a. (HasCallStack, Show a) =&gt; a -&gt; (a -&gt; Bool) -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldSatisfy`</span></span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.html#isPrefixOf"><span class="hs-identifier hs-var">BS.isPrefixOf</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Text -&gt; ByteString
@@ -734,8 +734,8 @@ forall a.
 -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-217"></span><span>      </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931103"><span class="annot"><span class="annottext">legacy :: ByteString
-</span><a href="#local-6989586621679931103"><span class="hs-identifier hs-var hs-var">legacy</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-217"></span><span>      </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931114"><span class="annot"><span class="annottext">legacy :: ByteString
+</span><a href="#local-6989586621679931114"><span class="hs-identifier hs-var hs-var">legacy</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-218"></span><span>            </span><span class="annot"><span class="annottext">Encoding -&gt; ByteString
 </span><span class="hs-identifier hs-var">toStrictByteString</span></span><span> </span><span class="annot"><span class="annottext">(Encoding -&gt; ByteString) -&gt; Encoding -&gt; ByteString
 forall a b. (a -&gt; b) -&gt; a -&gt; b
@@ -749,53 +749,53 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">HeadId -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679931070"><span class="hs-identifier hs-var">headId</span></a></span><span>
+</span><a href="#local-6989586621679931081"><span class="hs-identifier hs-var">headId</span></a></span><span>
 </span><span id="line-221"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">SnapshotVersion
-</span><a href="#local-6989586621679931072"><span class="hs-identifier hs-var">version</span></a></span><span>
+</span><a href="#local-6989586621679931083"><span class="hs-identifier hs-var">version</span></a></span><span>
 </span><span id="line-222"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotNumber -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">SnapshotNumber
-</span><a href="#local-6989586621679931074"><span class="hs-identifier hs-var">number</span></a></span><span>
+</span><a href="#local-6989586621679931085"><span class="hs-identifier hs-var">number</span></a></span><span>
 </span><span id="line-223"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[Tx] -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">[Tx]
-</span><a href="#local-6989586621679931076"><span class="hs-identifier hs-var">confirmed</span></a></span><span>
+</span><a href="#local-6989586621679931087"><span class="hs-identifier hs-var">confirmed</span></a></span><span>
 </span><span id="line-224"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679931078"><span class="hs-identifier hs-var">utxo</span></a></span><span>
+</span><a href="#local-6989586621679931089"><span class="hs-identifier hs-var">utxo</span></a></span><span>
 </span><span id="line-225"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679931080"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span>
+</span><a href="#local-6989586621679931091"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span>
 </span><span id="line-226"></span><span>                </span><span class="annot"><span class="annottext">Encoding -&gt; Encoding -&gt; Encoding
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679931082"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span>
+</span><a href="#local-6989586621679931093"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span>
 </span><span id="line-227"></span><span>      </span><span class="annot"><span class="annottext">ByteString -&gt; Either DecoderError (Snapshot Tx)
 forall a. FromCBOR a =&gt; ByteString -&gt; Either DecoderError a
 </span><span class="hs-identifier hs-var">decodeFull'</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679931103"><span class="hs-identifier hs-var">legacy</span></a></span><span> </span><span class="annot"><span class="annottext">Either DecoderError (Snapshot Tx)
+</span><a href="#local-6989586621679931114"><span class="hs-identifier hs-var">legacy</span></a></span><span> </span><span class="annot"><span class="annottext">Either DecoderError (Snapshot Tx)
 -&gt; Either DecoderError (Snapshot Tx) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="annot"><span class="annottext">Snapshot Tx -&gt; Either DecoderError (Snapshot Tx)
 forall a b. b -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot Tx
-</span><a href="#local-6989586621679931066"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">depositTxId</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-type">Nothing</span></a></span><span class="hs-special">}</span><span>
+</span><a href="#local-6989586621679931077"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">depositTxId</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-type">Nothing</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-228"></span><span>
 </span><span id="line-229"></span><span>  </span><span class="annot"><span class="annottext">[Char] -&gt; Spec -&gt; Spec
 forall a. HasCallStack =&gt; [Char] -&gt; SpecWith a -&gt; SpecWith a
@@ -803,8 +803,8 @@ forall a. HasCallStack =&gt; [Char] -&gt; SpecWith a -&gt; SpecWith a
 </span><span class="hs-string">&quot;PartialFanoutState&quot;</span></span><span> </span><span class="annot"><span class="annottext">(Spec -&gt; Spec) -&gt; Spec -&gt; Spec
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-230"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931124"><span class="annot"><span class="annottext">progress :: PartialFanoutState Tx
-</span><a href="#local-6989586621679931124"><span class="hs-identifier hs-var hs-var">progress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-230"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931135"><span class="annot"><span class="annottext">progress :: PartialFanoutState Tx
+</span><a href="#local-6989586621679931135"><span class="hs-identifier hs-var hs-var">progress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-231"></span><span>          </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Gen (PartialFanoutState Tx) -&gt; Int -&gt; PartialFanoutState Tx
 forall a. Gen a -&gt; Int -&gt; a
 </span><span class="hs-identifier hs-var">generateWith</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int -&gt; Gen (PartialFanoutState Tx) -&gt; Gen (PartialFanoutState Tx)
@@ -830,9 +830,9 @@ t a -&gt; (a -&gt; m b) -&gt; m ()
 </span><span class="hs-identifier hs-var">DatumFanoutProgress</span></span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">((([Char], OnChainFanoutDatum) -&gt; Spec) -&gt; Spec)
 -&gt; (([Char], OnChainFanoutDatum) -&gt; Spec) -&gt; Spec
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679931131"><span class="annot"><span class="annottext">[Char]
-</span><a href="#local-6989586621679931131"><span class="hs-identifier hs-var">name</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931132"><span class="annot"><span class="annottext">OnChainFanoutDatum
-</span><a href="#local-6989586621679931132"><span class="hs-identifier hs-var">datum</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679931142"><span class="annot"><span class="annottext">[Char]
+</span><a href="#local-6989586621679931142"><span class="hs-identifier hs-var">name</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679931143"><span class="annot"><span class="annottext">OnChainFanoutDatum
+</span><a href="#local-6989586621679931143"><span class="hs-identifier hs-var">datum</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-237"></span><span>      </span><span class="annot"><span class="annottext">[Char] -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a.
 (HasCallStack, Example a) =&gt;
@@ -841,41 +841,41 @@ forall a.
 </span><span class="hs-string">&quot;roundtrips &quot;</span></span><span> </span><span class="annot"><span class="annottext">[Char] -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[Char]
-</span><a href="#local-6989586621679931131"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">[Char] -&gt; ShowS
+</span><a href="#local-6989586621679931142"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">[Char] -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[Char]
 </span><span class="hs-string">&quot; with no locally matching outputs and retained Closed context&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Expectation -&gt; SpecM (Arg Expectation) ())
 -&gt; Expectation -&gt; SpecM (Arg Expectation) ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-238"></span><span>        </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931133"><span class="annot"><span class="annottext">fanoutState :: PartialFanoutState Tx
-</span><a href="#local-6989586621679931133"><span class="hs-identifier hs-var hs-var">fanoutState</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
-</span><a href="#local-6989586621679931124"><span class="hs-identifier hs-var">progress</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">fanoutDatum</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679931132"><span class="hs-identifier hs-type">datum</span></a></span><span class="hs-special">}</span><span>
+</span><span id="line-238"></span><span>        </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679931144"><span class="annot"><span class="annottext">fanoutState :: PartialFanoutState Tx
+</span><a href="#local-6989586621679931144"><span class="hs-identifier hs-var hs-var">fanoutState</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
+</span><a href="#local-6989586621679931135"><span class="hs-identifier hs-var">progress</span></a></span><span class="hs-special">{</span><span class="annot"><span class="hs-identifier hs-var">fanoutDatum</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="#local-6989586621679931143"><span class="hs-identifier hs-type">datum</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-239"></span><span>        </span><span class="annot"><span class="annottext">ByteString -&gt; Either DecoderError (PartialFanoutState Tx)
 forall a. FromCBOR a =&gt; ByteString -&gt; Either DecoderError a
 </span><span class="hs-identifier hs-var">decodeFull'</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">PartialFanoutState Tx -&gt; ByteString
 forall a. ToCBOR a =&gt; a -&gt; ByteString
 </span><span class="hs-identifier hs-var">serialize'</span></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
-</span><a href="#local-6989586621679931133"><span class="hs-identifier hs-var">fanoutState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Either DecoderError (PartialFanoutState Tx)
+</span><a href="#local-6989586621679931144"><span class="hs-identifier hs-var">fanoutState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Either DecoderError (PartialFanoutState Tx)
 -&gt; Either DecoderError (PartialFanoutState Tx) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
 -&gt; Either DecoderError (PartialFanoutState Tx)
 forall a b. b -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
-</span><a href="#local-6989586621679931133"><span class="hs-identifier hs-var">fanoutState</span></a></span><span>
+</span><a href="#local-6989586621679931144"><span class="hs-identifier hs-var">fanoutState</span></a></span><span>
 </span><span id="line-240"></span><span>        </span><span class="annot"><span class="annottext">Value -&gt; Result (PartialFanoutState Tx)
 forall a. FromJSON a =&gt; Value -&gt; Result a
 </span><span class="hs-identifier hs-var">Aeson.fromJSON</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">PartialFanoutState Tx -&gt; Value
 forall a. ToJSON a =&gt; a -&gt; Value
 </span><span class="hs-identifier hs-var">toJSON</span></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
-</span><a href="#local-6989586621679931133"><span class="hs-identifier hs-var">fanoutState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Result (PartialFanoutState Tx)
+</span><a href="#local-6989586621679931144"><span class="hs-identifier hs-var">fanoutState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Result (PartialFanoutState Tx)
 -&gt; Result (PartialFanoutState Tx) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx -&gt; Result (PartialFanoutState Tx)
 forall a. a -&gt; Result a
 </span><span class="hs-identifier hs-var">Aeson.Success</span></span><span> </span><span class="annot"><span class="annottext">PartialFanoutState Tx
-</span><a href="#local-6989586621679931133"><span class="hs-identifier hs-var">fanoutState</span></a></span><span>
+</span><a href="#local-6989586621679931144"><span class="hs-identifier hs-var">fanoutState</span></a></span><span>
 </span><span id="line-241"></span><span>
 </span><span id="line-242"></span><span>  </span><span class="annot"><span class="annottext">[Char] -&gt; Spec -&gt; Spec
 forall a. HasCallStack =&gt; [Char] -&gt; SpecWith a -&gt; SpecWith a
@@ -1747,8 +1747,8 @@ forall a.
 </span><span id="line-357"></span><span class="annot"><a href="Hydra.CBORSpec.html#genGoldenNetworkIds"><span class="hs-identifier hs-type">genGoldenNetworkIds</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Gen</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span class="hs-special">]</span><span>
 </span><span id="line-358"></span><span id="genGoldenNetworkIds"><span class="annot"><span class="annottext">genGoldenNetworkIds :: Gen [NetworkId]
 </span><a href="Hydra.CBORSpec.html#genGoldenNetworkIds"><span class="hs-identifier hs-var hs-var">genGoldenNetworkIds</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-359"></span><span>  </span><span id="local-6989586621679931142"><span class="annot"><span class="annottext">NetworkMagic
-</span><a href="#local-6989586621679931142"><span class="hs-identifier hs-var">magic</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Gen NetworkMagic
+</span><span id="line-359"></span><span>  </span><span id="local-6989586621679931153"><span class="annot"><span class="annottext">NetworkMagic
+</span><a href="#local-6989586621679931153"><span class="hs-identifier hs-var">magic</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Gen NetworkMagic
 forall a. Arbitrary a =&gt; Gen a
 </span><span class="hs-identifier hs-var">arbitrary</span></span><span>
 </span><span id="line-360"></span><span>  </span><span class="annot"><span class="annottext">[NetworkId] -&gt; Gen [NetworkId]
@@ -1757,14 +1757,14 @@ forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">NetworkId
 </span><span class="hs-identifier hs-var">Hydra.Cardano.Api.Mainnet</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">NetworkMagic -&gt; NetworkId
 </span><span class="hs-identifier hs-var">Testnet</span></span><span> </span><span class="annot"><span class="annottext">NetworkMagic
-</span><a href="#local-6989586621679931142"><span class="hs-identifier hs-var">magic</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679931153"><span class="hs-identifier hs-var">magic</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-361"></span><span>
 </span><span id="line-362"></span><span class="annot"><span class="hs-comment">-- | One sample per 'ChainPoint' constructor.</span></span><span>
 </span><span id="line-363"></span><span class="annot"><a href="Hydra.CBORSpec.html#genGoldenChainPoints"><span class="hs-identifier hs-type">genGoldenChainPoints</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Gen</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">ChainPoint</span></span><span class="hs-special">]</span><span>
 </span><span id="line-364"></span><span id="genGoldenChainPoints"><span class="annot"><span class="annottext">genGoldenChainPoints :: Gen [ChainPoint]
 </span><a href="Hydra.CBORSpec.html#genGoldenChainPoints"><span class="hs-identifier hs-var hs-var">genGoldenChainPoints</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-365"></span><span>  </span><span id="local-6989586621679931146"><span class="annot"><span class="annottext">ChainPoint
-</span><a href="#local-6989586621679931146"><span class="hs-identifier hs-var">point</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Gen ChainPoint
+</span><span id="line-365"></span><span>  </span><span id="local-6989586621679931157"><span class="annot"><span class="annottext">ChainPoint
+</span><a href="#local-6989586621679931157"><span class="hs-identifier hs-var">point</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Gen ChainPoint
 forall a. Arbitrary a =&gt; Gen a
 </span><span class="hs-identifier hs-var">arbitrary</span></span><span> </span><span class="annot"><span class="annottext">Gen ChainPoint -&gt; (ChainPoint -&gt; Bool) -&gt; Gen ChainPoint
 forall a. Gen a -&gt; (a -&gt; Bool) -&gt; Gen a
@@ -1777,7 +1777,7 @@ forall a. a -&gt; Gen a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">ChainPoint
 </span><span class="hs-identifier hs-var">ChainPointAtGenesis</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">ChainPoint
-</span><a href="#local-6989586621679931146"><span class="hs-identifier hs-var">point</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679931157"><span class="hs-identifier hs-var">point</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-367"></span><span>
 </span><span id="line-368"></span><span class="hs-comment">-- | One 'StateEvent' per 'StateChanged' constructor, in declaration order:</span><span>
 </span><span id="line-369"></span><span class="hs-comment">-- 'ToADTArbitrary' enumerates the constructors generically, so coverage of</span><span>
@@ -1787,10 +1787,10 @@ forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><span id="line-373"></span><span class="annot"><a href="Hydra.CBORSpec.html#genGoldenStateEvents"><span class="hs-identifier hs-type">genGoldenStateEvents</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Gen</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">StateEvent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">]</span><span>
 </span><span id="line-374"></span><span id="genGoldenStateEvents"><span class="annot"><span class="annottext">genGoldenStateEvents :: Gen [StateEvent Tx]
 </span><a href="Hydra.CBORSpec.html#genGoldenStateEvents"><span class="hs-identifier hs-var hs-var">genGoldenStateEvents</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-375"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">ADTArbitrary</span></span><span class="hs-special">{</span><span id="local-6989586621679931151"><span class="annot"><span class="annottext">[ConstructorArbitraryPair (StateChanged Tx)]
+</span><span id="line-375"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">ADTArbitrary</span></span><span class="hs-special">{</span><span id="local-6989586621679931162"><span class="annot"><span class="annottext">[ConstructorArbitraryPair (StateChanged Tx)]
 adtCAPs :: [ConstructorArbitraryPair (StateChanged Tx)]
 adtCAPs :: forall a. ADTArbitrary a -&gt; [ConstructorArbitraryPair a]
-</span><a href="#local-6989586621679931151"><span class="hs-identifier hs-var hs-var">adtCAPs</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679931162"><span class="hs-identifier hs-var hs-var">adtCAPs</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int
 -&gt; Gen (ADTArbitrary (StateChanged Tx))
 -&gt; Gen (ADTArbitrary (StateChanged Tx))
 forall a. HasCallStack =&gt; Int -&gt; Gen a -&gt; Gen a
@@ -1818,23 +1818,23 @@ t a -&gt; (a -&gt; m b) -&gt; m (t b)
 forall a b. [a] -&gt; [b] -&gt; [(a, b)]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#zip"><span class="hs-identifier hs-var">zip</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">EventId
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">..</span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">[ConstructorArbitraryPair (StateChanged Tx)]
-</span><a href="#local-6989586621679931151"><span class="hs-identifier hs-var">adtCAPs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(((EventId, ConstructorArbitraryPair (StateChanged Tx))
+</span><a href="#local-6989586621679931162"><span class="hs-identifier hs-var">adtCAPs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(((EventId, ConstructorArbitraryPair (StateChanged Tx))
   -&gt; Gen (StateEvent Tx))
  -&gt; Gen [StateEvent Tx])
 -&gt; ((EventId, ConstructorArbitraryPair (StateChanged Tx))
     -&gt; Gen (StateEvent Tx))
 -&gt; Gen [StateEvent Tx]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679931154"><span class="annot"><span class="annottext">EventId
-</span><a href="#local-6989586621679931154"><span class="hs-identifier hs-var">i</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ConstructorArbitraryPair</span></span><span class="hs-special">{</span><span id="local-6989586621679931156"><span class="annot"><span class="annottext">StateChanged Tx
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679931165"><span class="annot"><span class="annottext">EventId
+</span><a href="#local-6989586621679931165"><span class="hs-identifier hs-var">i</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ConstructorArbitraryPair</span></span><span class="hs-special">{</span><span id="local-6989586621679931167"><span class="annot"><span class="annottext">StateChanged Tx
 capArbitrary :: StateChanged Tx
 capArbitrary :: forall a. ConstructorArbitraryPair a -&gt; a
-</span><a href="#local-6989586621679931156"><span class="hs-identifier hs-var hs-var">capArbitrary</span></a></span></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="#local-6989586621679931167"><span class="hs-identifier hs-var hs-var">capArbitrary</span></a></span></span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-377"></span><span>    </span><span class="annot"><span class="annottext">EventId -&gt; StateChanged Tx -&gt; UTCTime -&gt; StateEvent Tx
 forall tx. EventId -&gt; StateChanged tx -&gt; UTCTime -&gt; StateEvent tx
 </span><span class="hs-identifier hs-var">StateEvent</span></span><span> </span><span class="annot"><span class="annottext">EventId
-</span><a href="#local-6989586621679931154"><span class="hs-identifier hs-var">i</span></a></span><span> </span><span class="annot"><span class="annottext">StateChanged Tx
-</span><a href="#local-6989586621679931156"><span class="hs-identifier hs-var">capArbitrary</span></a></span><span> </span><span class="annot"><span class="annottext">(UTCTime -&gt; StateEvent Tx) -&gt; Gen UTCTime -&gt; Gen (StateEvent Tx)
+</span><a href="#local-6989586621679931165"><span class="hs-identifier hs-var">i</span></a></span><span> </span><span class="annot"><span class="annottext">StateChanged Tx
+</span><a href="#local-6989586621679931167"><span class="hs-identifier hs-var">capArbitrary</span></a></span><span> </span><span class="annot"><span class="annottext">(UTCTime -&gt; StateEvent Tx) -&gt; Gen UTCTime -&gt; Gen (StateEvent Tx)
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Gen UTCTime
 forall a. Arbitrary a =&gt; Gen a
