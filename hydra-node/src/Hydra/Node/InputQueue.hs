@@ -20,6 +20,8 @@ data InputQueue m e = InputQueue
   { enqueue :: e -> m ()
   , tryEnqueue :: e -> m Bool
   -- ^ Admit an advisory input only if there is room, without blocking its producer.
+  , enqueueDetached :: e -> m ()
+  -- ^ Enqueue from a separate thread, so the consumer never blocks on a full queue.
   , queueStats :: m (Natural, Int)
   -- ^ Queued items and parked items, including those awaiting readmission.
   , reenqueue :: DiffTime -> Queued e -> m ()
@@ -66,6 +68,13 @@ createInputQueue = do
           atomically $ do
             full <- isFullTBQueue q
             if full then pure False else True <$ write now item
+      , enqueueDetached = \item -> do
+          atomically $ modifyTVar' numThreads succ
+          void . asyncLabelled "input-queue-enqueue-detached" $ do
+            now <- getMonotonicTime
+            atomically $ do
+              modifyTVar' numThreads pred
+              write now item
       , queueStats = atomically $ do
           queued <- lengthTBQueue q
           held <- readTVar parked

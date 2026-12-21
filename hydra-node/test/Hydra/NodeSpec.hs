@@ -456,6 +456,21 @@ spec = parallel $ do
 
         any isPostTxOnChainFailed outputs `shouldBe` True
 
+    it "reports a failed postTx while the input queue is full" $
+      failAfter 60 $
+        showLogsOnFailure "NodeSpec" $ \tracer -> do
+          let expectedError = FailedToPostTx{failureReason = "unknown failure", failingTx = aValidTx 1}
+          (node, getServerOutputs) <-
+            testHydraNode tracer aliceSk [bob, carol] cperiod [ClientInput Init]
+              >>= recordServerOutputs
+          let InputQueue{tryEnqueue} = inputQueue node
+              fillQueue = whenM (tryEnqueue $ ClientInput Close) fillQueue
+              failingNode = node{oc = mockChain{postTx = \_ -> fillQueue >> throwIO expectedError}}
+          void . withRunningHydraNode failingNode $
+            awaitRecorded getServerOutputs $ \case
+              Right PostTxOnChainFailed{postTxError} -> postTxError == expectedError
+              _ -> False
+
     it "signs snapshot even if it has seen conflicting transactions" $
       failAfter 10 $
         showLogsOnFailure "NodeSpec" $ \tracer -> do

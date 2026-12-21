@@ -642,13 +642,13 @@ processEffects node tracer inputId effects = do
         (postTx postChainTx >> completed True)
           `catch` \(postTxError :: PostTxError tx) -> do
             completed False
-            enqueue . ChainInput $ PostTxError{postChainTx, postTxError, failingTx = Nothing}
+            enqueueDetached . ChainInput $ PostTxError{postChainTx, postTxError, failingTx = Nothing}
     traceWith tracer $ EndEffect party inputId effectId
 
   HydraNode
     { hn
     , oc = Chain{postTx}
-    , inputQueue = InputQueue{enqueue}
+    , inputQueue = InputQueue{enqueueDetached}
     , env = Environment{party}
     , server
     , networkOutbox
