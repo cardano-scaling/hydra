@@ -76,7 +76,7 @@ import Hydra.Chain.ChainState (
 import Hydra.Chain.Direct.State (
   ChainContext (..),
   ChainStateAt (..),
-  ContestTxError,
+  ContestTxError (..),
   IncrementTxError (..),
   PartialFanoutError (..),
   chainSlotFromPoint,
@@ -648,7 +648,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
         Left err -> throwIO (FailedToConstructCloseTx{failureReason = show err} :: PostTxError Tx)
         Right closeTx -> pure closeTx
     ContestTx{headId, headParameters, openVersion, contestingSnapshot} -> do
-      (_, currentTime) <- throwLeft currentPointInTime
+      (currentSlot, currentTime) <- throwLeft currentPointInTime
       let HeadParameters{contestationPeriod} = headParameters
       ClosedThreadOutput{closedContestationDeadline} <-
         throwContestError $ closedThreadOutputOf spendableUTxO headId
@@ -656,6 +656,9 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
           -- A node that observes the close late can be nearer the deadline than the grace time.
           upperBoundTime = min (addUTCTime effectiveDelay currentTime) (posixToUTCTime closedContestationDeadline)
       upperBoundSlot <- throwLeft $ slotFromUTCTime upperBoundTime
+      when (upperBoundSlot <= currentSlot + 1) $
+        throwContestError $
+          Left ContestValidityExpired{currentSlot, upperValiditySlot = upperBoundSlot}
       throwContestError $
         contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
     -- These are handled in mkChain.postTx before reaching this function.

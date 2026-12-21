@@ -557,6 +557,8 @@ data ContestTxError
     -- head value, so the head could never be fanned out. Not contesting leaves
     -- the close, which may well be fanned out.
     StaleSnapshotInContest {snapshotVersion :: SnapshotVersion, openVersion :: SnapshotVersion}
+  | -- | The contestation deadline leaves no future slot to contest in.
+    ContestValidityExpired {currentSlot :: SlotNo, upperValiditySlot :: SlotNo}
   deriving stock (Show)
 
 -- | Construct a contest transaction based on the 'ClosedState' and a confirmed

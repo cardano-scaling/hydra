@@ -239,15 +239,27 @@ spec = do
       [ ("caps the bound at the contestation deadline", 100, 0)
       , ("preserves the normal upper bound for a distant deadline", 250, 50)
       ]
-      $ \(name, secondsLeft, expectedSlotsBeforeDeadline) ->
+      $ \(name, slotsLeft, expectedSlotsBeforeDeadline) ->
         it name $ do
-          (cctx, spendableUTxO, post, deadline) <- generate genContestToPost
-          let deadlineSlot = either (error . show) id $ slotFromUTCTime incrementTimeHandle deadline
-              timeHandle = mkTimeHandle (deadlineSlot - secondsLeft) Fixture.systemStart eraHistoryWithoutHorizon
+          (cctx, spendableUTxO, post, deadlineSlot) <- generateContestToPost
+          let timeHandle = mkTimeHandle (deadlineSlot - slotsLeft) Fixture.systemStart eraHistoryWithoutHorizon
           tx <- atomically $ prepareTxToPost timeHandle cctx spendableUTxO post
           snd (fromLedgerValidityInterval $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL)
             `shouldBe` TxValidityUpperBound (deadlineSlot - expectedSlotsBeforeDeadline)
           shouldEvaluateScripts $ evaluateTx tx (spendableUTxO <> getKnownUTxO cctx)
+
+    forM_
+      [ ("rejects a deadline leaving no future valid slot", subtract 1)
+      , ("rejects a deadline that has passed", (+ 5))
+      ]
+      $ \(name, currentSlotFor) ->
+        it name $ do
+          (cctx, spendableUTxO, post, deadlineSlot) <- generateContestToPost
+          let timeHandle = mkTimeHandle (currentSlotFor deadlineSlot) Fixture.systemStart eraHistoryWithoutHorizon
+          atomically (prepareTxToPost timeHandle cctx spendableUTxO post)
+            `shouldThrow` \(err :: PostTxError Tx) -> case err of
+              FailedToConstructContestTx{failureReason} -> "ContestValidityExpired" `Text.isInfixOf` failureReason
+              _ -> False
 
   describe "chainSyncHandler" $ do
     prop "roll forward results in Tick events" $
@@ -1168,6 +1180,13 @@ genIncrementToPost contestationPeriod deadline = do
         }
     , headId
     )
+
+-- | Like 'genContestToPost', with the deadline as a slot of 'incrementTimeHandle'.
+generateContestToPost :: IO (ChainContext, UTxO, PostChainTx Tx, SlotNo)
+generateContestToPost = do
+  (cctx, spendableUTxO, post, deadline) <- generate genContestToPost
+  deadlineSlot <- either (failure . show) pure $ slotFromUTCTime incrementTimeHandle deadline
+  pure (cctx, spendableUTxO, post, deadlineSlot)
 
 -- | A closed head with a contestation period of 300 seconds and a newer snapshot to contest with.
 genContestToPost :: Gen (ChainContext, UTxO, PostChainTx Tx, UTCTime)
