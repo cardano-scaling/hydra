@@ -3195,6 +3195,21 @@ pollConnectivity :: Tracer IO EtcdLog -> Connection -> Host -> NetworkCallback m
 --   recreate the lease, not crash the node.
 isTransientGrpcError :: GrpcError -> Bool
 
+-- | Whether etcd rejected a request because its database reached the space
+--   quota. etcd keeps this NOSPACE alarm across restarts, so escalating
+--   would crash-loop the node. Retrying reports the network as
+--   disconnected instead, and the node keeps following the chain so it can
+--   still close, contest and fan out.
+--   
+--   Matched on the message because gRPC uses the same
+--   <a>GrpcResourceExhausted</a> for other errors, such as a message over
+--   its size limit. Retrying cannot fix those, so they still escalate.
+isDatabaseSpaceExceeded :: GrpcError -> Maybe Text -> Bool
+
+-- | Part of the message etcd sends with every write it rejects while its
+--   NOSPACE alarm is active.
+databaseSpaceExceeded :: Text
+
 -- | Handle transient RPC failures without losing cancellation to an
 --   exception raised by RPC cleanup.
 catchEtcdError :: IO a -> (Text -> IO a) -> IO a
@@ -3263,6 +3278,20 @@ WatchMessagesFallbackTo :: Int64 -> EtcdLog
 
 -- | The watch stream failed; it is restarted from the last known revision.
 WatchFailed :: Text -> EtcdLog
+[$sel:reason:EtcdLog] :: EtcdLog -> Text
+
+-- | etcd rejects all writes because its database reached the space quota.
+--   The network is reported as disconnected until the NOSPACE alarm is
+--   cleared. Logged once each time the node runs into the alarm.
+DatabaseSpaceExceeded :: Text -> EtcdLog
+[$sel:reason:EtcdLog] :: EtcdLog -> Text
+
+-- | Getting or writing the protocol version failed; it is retried.
+VersionCheckFailed :: Text -> EtcdLog
+[$sel:reason:EtcdLog] :: EtcdLog -> Text
+
+-- | Checking etcd's alarms failed; this check counts as no alarm.
+AlarmCheckFailed :: Text -> EtcdLog
 [$sel:reason:EtcdLog] :: EtcdLog -> Text
 
 -- | The etcd transaction wrapping a broadcast <a>put</a> found that our

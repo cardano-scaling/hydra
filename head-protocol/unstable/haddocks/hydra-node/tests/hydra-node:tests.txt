@@ -685,6 +685,18 @@ etcdSpec :: Spec
 
 -- | The broadcast loop reporting that it could not commit a put.
 isBroadcastFailed :: EtcdLog -> Bool
+isSpaceExceeded :: EtcdLog -> Bool
+isDatabaseSpaceExceededLog :: EtcdLog -> Bool
+isVersionCheckFailed :: EtcdLog -> Bool
+
+-- | Recover etcd from a NOSPACE alarm the way the docs tell operators to:
+--   compact, defragment and clear the alarm.
+recoverFromNoSpace :: Tracer IO EtcdLog -> NetworkConfiguration -> IO ()
+
+-- | Set an environment variable, which etcd reads on start, for the
+--   duration of an action, and restore its previous value afterwards. Only
+--   safe because the etcd tests run one at a time.
+withEnv :: String -> String -> IO a -> IO a
 lo :: IsString s => s
 
 -- | Run a TCP proxy in front of an etcd client port that reproduces
