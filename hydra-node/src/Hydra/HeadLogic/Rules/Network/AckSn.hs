@@ -247,7 +247,7 @@ workflow Args{chainPointTime = ChainPointTime{currentChainTime}, ..} =
       let nextSn = snapshot.number + 1
       when (isLeader headParameters env.party nextSn) $ do
         let current = Coordinated.currentState confirmedRuntime
-            req = chainedRequest env.snapshotLimits $ currentRequestContext env.depositPeriod currentChainTime pendingDeposits current
+        req <- chainedRequest env.snapshotLimits $ currentRequestContext env.depositPeriod currentChainTime pendingDeposits current
         forM_ req $ sendSnapshot confirmedRuntime
     Done -> finish Done ()
 

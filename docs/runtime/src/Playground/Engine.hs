@@ -147,6 +147,7 @@ environment w i =
     , depositPeriod = Period.DepositPeriod 60
     , depositActivation = Period.DepositPeriod 3
     , unsyncedPeriod = defaultUnsyncedPeriodFor 60
+    , configuredPolicy = Nothing
     , configuredPeers = "playground"
     }
 

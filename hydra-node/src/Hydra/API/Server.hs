@@ -48,7 +48,7 @@ import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.Network (IP, PortNumber, StallReason)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
 import Hydra.Node.Environment (Environment)
-import Hydra.Node.State (Deposit (..), NodeState (..), initNodeState, pendingDeposits)
+import Hydra.Node.State (Deposit (..), NodeState (..), initNodeState, pendingDeposits, requireFreshChainObservation)
 import Hydra.Options (RunOptions)
 import Hydra.Tx (IsTx (..), Party, Snapshot, txId, utxoFromTx)
 import Network.HTTP.Types (status500)
@@ -108,12 +108,14 @@ withAPIServer ::
   -- | Why the node's outbound messages are backing up, if they are, see
   -- 'Hydra.API.ServerOutput.NetworkInfo'.
   IO (Maybe StallReason) ->
-  (ClientInput tx -> IO ()) ->
+  (Server tx IO -> ClientInput tx -> IO ()) ->
   ((EventSink (StateEvent tx) IO, Server tx IO) -> IO ()) ->
   IO ()
 withAPIServer config runOptions env party eventSource tracer initialChainState chain pparams serverOutputFilter broadcastStall callback action =
   handle onIOException $ do
     responseChannel <- newBroadcastTChanIO
+    let server = Server{sendMessage = atomically . writeTChan responseChannel . Right}
+        handleInput = callback server
     -- Initialize our read models from stored events
     -- NOTE: we do not keep the stored events around in memory
     -- Retain the typed owners across events; expose their ordinary state view
@@ -145,6 +147,10 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                   update commitInfoP stateChanged
                   update networkInfoP stateChanged
             )
+    -- Show the same startup sync status as the node processing commands.
+    atomically $ do
+      restored <- getLatest nodeStateP
+      update nodeStateP $ StateChanged.Checkpoint $ requireFreshChainObservation restored
     (notifyServerRunning, waitForServerRunning) <- setupServerNotification
 
     let serverSettings =
@@ -163,7 +169,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
             . simpleCors
             $ websocketsOr
               defaultConnectionOptions
-              (wsApp env party tracer chain historyTimedOutputs callback nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
+              (wsApp env party tracer chain historyTimedOutputs handleInput nodeStateP networkInfoP broadcastStall responseChannel serverOutputFilter)
               ( httpApp
                   tracer
                   (renderConfig runOptions)
@@ -178,7 +184,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                   -- deposits), so a bespoke projection would diverge from the
                   -- node state after any rollback.
                   (Map.keys . pendingDeposits <$> atomically (getLatest nodeStateP))
-                  callback
+                  handleInput
                   (apiTransactionTimeout config)
                   responseChannel
               )
@@ -202,7 +208,7 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
                       Just timedOutput -> do
                         atomically $ writeTChan responseChannel (Left timedOutput)
                 )
-            , Server{sendMessage = atomically . writeTChan responseChannel . Right}
+            , server
             )
       )
  where
@@ -305,6 +311,7 @@ mkTimedServerOutputFromStateEvent mSeenSnapshot event =
     StateChanged.NetworkBroadcastResumed -> Just NetworkBroadcastResumed
     StateChanged.PeerConnected{..} -> Just PeerConnected{..}
     StateChanged.PeerDisconnected{..} -> Just PeerDisconnected{..}
+    StateChanged.HeadPolicyBound{} -> Nothing
     StateChanged.TransactionReceived{} -> Nothing
     StateChanged.SnapshotRequested{} -> Nothing
     StateChanged.SnapshotRequestDecided{} -> Nothing

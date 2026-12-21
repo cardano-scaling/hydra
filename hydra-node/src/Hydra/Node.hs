@@ -20,6 +20,7 @@ import Control.Tracer.JSON (Tracer, traceWith)
 import Data.Conduit.List (chunksOf)
 import Data.EventSource (EventId, EventSink (..), EventSource (..), getEventId, putEventsToSinks)
 import Data.EventSource.Rotation (EventStore (..))
+import Data.Map.Strict qualified as Map
 import Data.Secret (mkSecret)
 import Data.Text (pack)
 import Hydra.API.ClientInput (ClientInput (..))
@@ -30,6 +31,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (Chain (..), ChainEvent (..), ChainStateHistory (lastKnown), PostTxError, initHistory, postChainTxName)
 import Hydra.Chain.ChainState (IsChainState (..))
+import Hydra.HeadLogic.Interpreter qualified as Interpreter
 import Hydra.HeadLogic.Outcome (StateChanged (..))
 import Hydra.HeadLogic.Retry (RetryDecision (..), retryDecision)
 import Hydra.HeadLogic.State (getHeadParameters)
@@ -39,6 +41,7 @@ import Hydra.Network (Host (..), Network (..), NetworkCallback (..))
 import Hydra.Network qualified as Network
 import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
+import Hydra.Network.Policy (PolicyAgreement (PolicyAgreement, agreementStatus), PolicyFingerprint, PolicyLog (..), checkPolicyAgreement)
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (
   Effect (..),
@@ -47,26 +50,26 @@ import Hydra.Node.HeadLogic (
   Outcome (..),
   aggregateChainStateHistory,
   aggregateNodeState,
-  aggregateState,
  )
 import Hydra.Node.HeadLogic qualified as HeadLogic
 import Hydra.Node.Input
 import Hydra.Node.InputQueue (InputQueue (..), Queued (..), createInputQueue)
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParamMismatch (..), ParameterMismatch (..))
-import Hydra.Node.State (NodeState (..), initNodeState)
+import Hydra.Node.State (Deposit (..), NodeState (..), TrackedDeposit (..), initNodeState, requireFreshChainObservation)
 import Hydra.Node.Stats (NodeStats, nodeStats)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
-import Hydra.Tx (HeadParameters (..), Party (..), deriveParty)
+import Hydra.Tx (HeadId, HeadParameters (..), Party (..), SnapshotNumber, TxIdType, deriveParty)
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
+import Hydra.UserValidationRules (PolicyContext, PolicyViolation, UserValidation)
 
 -- * Environment Handling
 
 -- | Initialize the 'Environment' from command line options.
-initEnvironment :: RunOptions -> IO Environment
-initEnvironment options = do
+initEnvironment :: RunOptions -> Maybe PolicyFingerprint -> IO Environment
+initEnvironment options configuredPolicy = do
   -- Wrap the raw key as soon as it leaves disk: every in-process holder
   -- after this point sees only a 'Secret'.
   sk <- mkSecret <$> readFileTextEnvelopeThrow hydraSigningKey
@@ -83,6 +86,7 @@ initEnvironment options = do
       , depositActivation
       , unsyncedPeriod
       , configuredPeers
+      , configuredPolicy
       }
  where
   -- XXX: This is mostly a cardano-specific initialization step of loading
@@ -167,6 +171,35 @@ checkHeadState tracer env headState = do
 
   Environment{contestationPeriod = configuredCp, depositPeriod = configuredDp, otherParties, party} = env
 
+data PolicyBindingException
+  = PolicyHeadMismatch HeadId (Maybe HeadId)
+  | HeadPolicyMismatch
+      HeadId
+      PolicyFingerprint
+      (Maybe PolicyFingerprint)
+  deriving stock (Show)
+
+instance Exception PolicyBindingException
+
+checkHeadPolicy :: MonadThrow m => Environment -> NodeState tx -> m ()
+checkHeadPolicy env nodeState =
+  case headPolicies nodeState of
+    Nothing ->
+      pure ()
+    Just (boundHeadId, expectedPolicy) -> do
+      let recoveredHeadId = HeadLogic.headIdOf (headState nodeState)
+
+      unless (recoveredHeadId == Just boundHeadId) $
+        throwIO $
+          PolicyHeadMismatch boundHeadId recoveredHeadId
+
+      unless (configuredPolicy env == Just expectedPolicy) $
+        throwIO $
+          HeadPolicyMismatch
+            boundHeadId
+            expectedPolicy
+            (configuredPolicy env)
+
 -- * Create and run a hydra node
 
 -- | A draft version of the 'HydraNode' that holds state, but is not yet
@@ -176,6 +209,7 @@ data DraftHydraNode tx m = DraftHydraNode
   { tracer :: Tracer m (HydraNodeLog tx)
   , env :: Environment
   , ledger :: Ledger tx
+  , userValidation :: Maybe (UserValidation tx)
   , nodeStateHandler :: NodeStateHandler tx m
   , inputQueue :: InputQueue m (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
@@ -202,7 +236,7 @@ hydrate ::
   m (DraftHydraNode tx m)
 hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} eventSinks = do
   traceWith tracer LoadingState
-  (lastEventId, (nodeState, chainStateHistory)) <-
+  (lastEventId, (restoredNodeState, chainStateHistory)) <-
     runConduitRes $
       sourceEvents eventSource
         .| getZipSink
@@ -210,11 +244,13 @@ hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} e
               <$> ZipSink (foldMapC (Last . pure . getEventId))
               <*> ZipSink recoverNodeStateC
           )
+  let nodeState = requireFreshChainObservation restoredNodeState
   traceWith tracer $ LoadedChainState{lastKnownChainPoint = lastKnown chainStateHistory}
   traceWith tracer $ LoadedState{lastEventId, nodeState}
   -- Check whether the loaded state matches our configuration (env)
   -- XXX: re-stream events just for this?
   checkHeadState tracer env (headState nodeState)
+  checkHeadPolicy env nodeState
   -- (Re-)submit events to sinks; de-duplication is handled by the sinks
   unless (null eventSinks) $ do
     traceWith tracer ReplayingState
@@ -231,6 +267,7 @@ hydrate tracer env ledger initialChainState EventStore{eventSource, eventSink} e
       { tracer
       , env
       , ledger
+      , userValidation = Nothing
       , nodeStateHandler
       , inputQueue
       , eventSource
@@ -254,10 +291,14 @@ wireChainInput node = enqueue . ChainInput
  where
   DraftHydraNode{inputQueue = InputQueue{enqueue}} = node
 
-wireClientInput :: DraftHydraNode tx m -> (ClientInput tx -> m ())
-wireClientInput node = enqueue . ClientInput
- where
-  DraftHydraNode{inputQueue = InputQueue{enqueue}} = node
+wireClientInput :: (MonadAsync m, MonadDelay m) => PolicyAgreement m -> DraftHydraNode tx m -> Server tx m -> ClientInput tx -> m ()
+wireClientInput agreement DraftHydraNode{inputQueue = InputQueue{enqueue}} server = \case
+  Init -> do
+    status <- checkPolicyAgreement agreement
+    case initPolicyRejection status of
+      Just rejection -> sendMessage server rejection
+      Nothing -> enqueue $ ClientInput Init
+  input -> enqueue $ ClientInput input
 
 wireNetworkInput :: DraftHydraNode tx m -> NetworkCallback (Authenticated (Message tx)) m
 wireNetworkInput node =
@@ -276,25 +317,28 @@ connect ::
   Monad m =>
   Chain tx m ->
   Network m (Message tx) ->
+  PolicyAgreement m ->
   Server tx m ->
   DraftHydraNode tx m ->
   m (HydraNode tx m)
-connect chain network server node =
-  pure HydraNode{tracer, env, ledger, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
+connect chain network policyAgreement server node =
+  pure HydraNode{policyAgreement, tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, oc = chain, hn = network, server, networkOutbox}
  where
-  DraftHydraNode{tracer, env, ledger, nodeStateHandler, inputQueue, eventSource, eventSinks, networkOutbox} = node
+  DraftHydraNode{tracer, env, ledger, userValidation, nodeStateHandler, inputQueue, eventSource, eventSinks, networkOutbox} = node
 
 -- | Fully connected hydra node with everything wired in.
 data HydraNode tx m = HydraNode
   { tracer :: Tracer m (HydraNodeLog tx)
   , env :: Environment
   , ledger :: Ledger tx
+  , userValidation :: Maybe (UserValidation tx)
   , nodeStateHandler :: NodeStateHandler tx m
   , inputQueue :: InputQueue m (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
   , eventSinks :: [EventSink (StateEvent tx) m]
   , oc :: Chain tx m
   , hn :: Network m (Message tx)
+  , policyAgreement :: PolicyAgreement m
   , server :: Server tx m
   , networkOutbox :: Outbox m
   -- ^ Hand-off for 'NetworkEffect's, see 'Outbox'.
@@ -476,7 +520,9 @@ stepHydraNode now node = do
   outcome <-
     refuseWhenStalled queuedItem >>= \case
       Just refusal -> pure refusal
-      Nothing -> atomically $ processNextInput node queuedItem now
+      Nothing ->
+        atomically $
+          rejectInitWithoutAgreement node queuedItem >>= maybe (processNextInput node queuedItem now) pure
   traceWith tracer (LogicOutcome party outcome)
   case outcome of
     Continue{stateChanges, effects} -> do
@@ -542,6 +588,29 @@ stepHydraNode now node = do
 
   HydraNode{tracer, inputQueue = InputQueue{dequeue, reenqueue, park, releaseParked}, env, networkOutbox, nodeStateHandler = NodeStateHandler{queryNodeState}} = node
 
+-- | Check agreement again before processing Init, since it may have changed
+-- after the API check. Reject the request instead of saving it for later.
+rejectInitWithoutAgreement :: MonadSTM m => HydraNode tx m -> Input tx -> STM m (Maybe (Outcome tx))
+rejectInitWithoutAgreement HydraNode{policyAgreement = PolicyAgreement{agreementStatus}, nodeStateHandler = NodeStateHandler{queryNodeState}} (ClientInput Init) = do
+  current <- queryNodeState
+  status <- readTVar agreementStatus
+  pure $ case (canInitialize current, initPolicyRejection status) of
+    (True, Just rejection) -> Just Continue{stateChanges = [], effects = [ClientEffect rejection]}
+    _ -> Nothing
+rejectInitWithoutAgreement _ _ = pure Nothing
+
+initPolicyRejection :: PolicyLog -> Maybe (ServerOutput.ClientMessage tx)
+initPolicyRejection = \case
+  PolicyAgreementReached{} -> Nothing
+  PolicyAgreementPending{ourPolicy, missingParties, mismatchedPolicies} ->
+    Just ServerOutput.InitRejectedByPolicy{ourPolicy, missingParties, mismatchedPolicies}
+
+canInitialize :: NodeState tx -> Bool
+canInitialize = \case
+  NodeInSync{headState = Idle{}} -> True
+  NodeInSync{headState = Finalized{}} -> True
+  _ -> False
+
 -- | Client inputs that turn into a broadcast directly, and so are the ones
 -- worth refusing: the protocol's own messages cannot pile up while the
 -- network is down, because 'broadcast' is self-delivering, so our own 'AckSn'
@@ -575,17 +644,22 @@ waitDelay = 0.1
 
 -- | Monadic interface around 'Hydra.Logic.update'.
 processNextInput ::
-  IsChainState tx =>
+  (IsChainState tx, MonadSTM m) =>
   HydraNode tx m ->
   Input tx ->
   UTCTime ->
   STM m (Outcome tx)
-processNextInput HydraNode{nodeStateHandler, ledger, env} e now =
-  modifyNodeState $ \s ->
-    let outcome = HeadLogic.update env ledger now s e
-     in (outcome, aggregateState s outcome)
+processNextInput HydraNode{nodeStateHandler, ledger, env, userValidation} e now = do
+  outcome <- modifyNodeState $ \s cached ->
+    let context = HeadLogic.prepareLocalPolicyContext userValidation s cached
+        config = (HeadLogic.interpreterConfig env ledger){Interpreter.userValidation = HeadLogic.withLocalPolicyContext userValidation context}
+        outcome = HeadLogic.updateWithConfig config env now s e
+        (next, nextContext) = HeadLogic.aggregateStateWithPolicy userValidation s context outcome
+     in (outcome, next, nextContext)
+  current <- queryNodeState
+  filterDepositPolicyNotifications current outcome
  where
-  NodeStateHandler{modifyNodeState} = nodeStateHandler
+  NodeStateHandler{modifyNodeState, queryNodeState, filterDepositPolicyNotifications} = nodeStateHandler
 
 processStateChanges :: (MonadSTM m, MonadTime m) => HydraNode tx m -> [StateChanged tx] -> m ()
 processStateChanges node stateChanges = do
@@ -656,27 +730,70 @@ processEffects node tracer inputId effects = do
 
 -- ** Manage state
 
+type DepositPolicyNotifications tx = Map (HeadId, TxIdType tx) (SnapshotNumber, PolicyViolation)
+
+-- | Report a repeated deposit rejection once per snapshot and reason.
+-- Forget deposits that are no longer pending. This notification cache is not persisted.
+filterDepositPolicyEffects ::
+  IsChainState tx =>
+  NodeState tx ->
+  Outcome tx ->
+  DepositPolicyNotifications tx ->
+  (Outcome tx, DepositPolicyNotifications tx)
+filterDepositPolicyEffects node outcome previous = case outcome of
+  Continue{stateChanges, effects} ->
+    let (remembered, keptEffects) = mapAccumL keepNewEffect pendingNotifications effects
+     in (Continue stateChanges $ catMaybes keptEffects, remembered)
+  _ -> (outcome, pendingNotifications)
+ where
+  pendingNotifications = forgetCompletedDeposits previous
+
+  forgetCompletedDeposits = Map.filterWithKey (\deposit _ -> depositIsPending deposit)
+
+  depositIsPending (headId, depositId) = case Map.lookup depositId (deposits node) of
+    Just TrackedDeposit{deposit = Deposit{headId = depositHead}, consumedAt = Nothing} -> headId == depositHead
+    _ -> False
+
+  keepNewEffect remembered effect = case effect of
+    ClientEffect ServerOutput.DepositRejectedByPolicy{headId, rejectedDepositTxId, snapshotNumber, policyViolation} ->
+      keepNewRejection (headId, rejectedDepositTxId) (snapshotNumber, policyViolation) remembered effect
+    _ -> (remembered, Just effect)
+
+  keepNewRejection deposit reason remembered effect
+    | Map.lookup deposit remembered == Just reason = (remembered, Nothing)
+    | otherwise = (rememberRejection deposit reason remembered, Just effect)
+
+  rememberRejection deposit reason
+    | depositIsPending deposit = Map.insert deposit reason
+    | otherwise = id
+
 -- | Handle to access and modify the state in the Hydra Node.
 data NodeStateHandler tx m = NodeStateHandler
-  { modifyNodeState :: forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a
+  { modifyNodeState :: forall a. (NodeState tx -> Maybe (PolicyContext tx) -> (a, NodeState tx, Maybe (PolicyContext tx))) -> STM m a
   , queryNodeState :: STM m (NodeState tx)
+  , filterDepositPolicyNotifications :: NodeState tx -> Outcome tx -> STM m (Outcome tx)
   , getNextEventId :: STM m EventId
   }
 
 -- | Initialize a new 'NodeStateHandler'.
 createNodeStateHandler ::
-  MonadLabelledSTM m =>
+  (MonadLabelledSTM m, IsChainState tx) =>
   -- | Last seen 'EventId'.
   Maybe EventId ->
   NodeState tx ->
   m (NodeStateHandler tx m)
 createNodeStateHandler lastSeenEventId initialState = do
   nextEventIdV <- newLabelledTVarIO "next-event-id" $ maybe 0 (+ 1) lastSeenEventId
-  ns <- newLabelledTVarIO "node-state" initialState
+  ns <- newLabelledTVarIO "node-state" (initialState, Nothing)
+  notifications <- newLabelledTVarIO "deposit-policy-notifications" mempty
   pure
     NodeStateHandler
-      { modifyNodeState = stateTVar ns
-      , queryNodeState = readTVar ns
+      { modifyNodeState = \f -> stateTVar ns $ \(nodeState, context) ->
+          let (result, next, nextContext) = f nodeState context
+           in (result, (next, nextContext))
+      , queryNodeState = fst <$> readTVar ns
+      , filterDepositPolicyNotifications = \node outcome ->
+          stateTVar notifications $ filterDepositPolicyEffects node outcome
       , getNextEventId = do
           eventId <- readTVar nextEventIdV
           writeTVar nextEventIdV $ eventId + 1

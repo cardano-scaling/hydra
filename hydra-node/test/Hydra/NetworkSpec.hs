@@ -41,9 +41,13 @@ import Hydra.Network (
   ProtocolVersion (..),
   WhichEtcd (..),
  )
+import Hydra.Network.Authenticate (Authenticated (..))
 import Hydra.Network.Etcd (EtcdLog (..), LastKnownRevisionException (..), batchValue, catchEtcdError, connParams, getClientPort, getLastKnownRevision, grpcServer, isTransientGrpcError, peerPortToClientPort, putLastKnownRevision, putMessage, queryInitialModRev, retryableEtcdError, withEtcdNetwork, withProcessInterrupt)
 import Hydra.Network.Message (Message (..))
+import Hydra.Network.Policy (PolicyLog (..), checkPolicyAgreement, newPolicyAgreement, policyFingerprint)
 import Hydra.Node.Network (NetworkConfiguration (..))
+import Hydra.Node.Network qualified as NodeNetwork
+import Hydra.UserValidationRules (MintingOnL2Rule (..), UserValidationRules (..))
 import Network.GRPC.Client (Address (..), Server (..), ServerDisconnected (..), withConnection)
 import Network.GRPC.Common (GrpcError (..), GrpcException (..))
 import Network.GRPC.Common.Exception (ExactException (..))
@@ -250,6 +254,46 @@ etcdSpec :: Spec
 etcdSpec =
   around (showLogsOnFailure "NetworkSpec") $ do
     let v1 = ProtocolVersion 1
+
+    forM_ [("matching", Just AllowMinting), ("different", Just ForbidMinting), ("absent", Nothing)] $ \(policyCase, bobMinting) ->
+      it ("exchanges authenticated messages with " <> policyCase <> " peer policy") $ \_ ->
+        showLogsOnFailure "PolicyStartup" $ \tracer ->
+          failAfter 60 $ withTempDir "test-policy-startup" $ \tmp -> do
+            PeerConfig2{aliceConfig, bobConfig} <- setup2Peers tmp
+            (recordAlice, receiveAlice, _) <- newRecordingCallback
+            (recordBob, receiveBob, _) <- newRecordingCallback
+            bobReceived <- newEmptyTMVarIO
+            alicePolicyLogs <- newTVarIO []
+            let rules = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing
+                ownFingerprint = policyFingerprint rules
+                fingerprint = Just ownFingerprint
+                peerFingerprint = policyFingerprint . (\minting -> rules{l2MintingRule = minting}) <$> bobMinting
+                expectedStatus = case peerFingerprint of
+                  Nothing -> PolicyAgreementPending (Just ownFingerprint) [] [(bob, Nothing)]
+                  Just theirs
+                    | theirs == ownFingerprint -> PolicyAgreementReached (Just ownFingerprint)
+                    | otherwise -> PolicyAgreementPending (Just ownFingerprint) [] [(bob, Just theirs)]
+                aliceTracer = tracer <> traceInTVar alicePolicyLogs "alice-policy"
+                announcement = ReqTx (SimpleTx 1 mempty mempty)
+            aliceAgreement <- newPolicyAgreement alice [bob] fingerprint
+            bobAgreement <- newPolicyAgreement bob [alice] peerFingerprint
+            concurrentlyLabelled_
+              ( "alice-policy-startup"
+              , NodeNetwork.withNetwork aliceTracer aliceConfig{otherParties = [bob]} aliceAgreement recordAlice $ \network -> do
+                  broadcast network announcement
+                  receiveAlice `shouldReturn` Authenticated announcement alice
+                  atomically $ do
+                    entries <- readTVar alicePolicyLogs
+                    check $ any ((== NodeNetwork.PolicyAgreement expectedStatus) . message) entries
+                  -- A fresh challenge must wake the peer even after startup settles.
+                  checkPolicyAgreement aliceAgreement `shouldReturn` expectedStatus
+                  atomically $ putTMVar bobReceived ()
+              )
+              ( "bob-policy-startup"
+              , NodeNetwork.withNetwork tracer bobConfig{otherParties = [alice]} bobAgreement recordBob $ \_ -> do
+                  receiveBob `shouldReturn` Authenticated announcement alice
+                  atomically $ takeTMVar bobReceived
+              )
 
     it "broadcasts to self" $ \tracer -> do
       failAfter 30 $

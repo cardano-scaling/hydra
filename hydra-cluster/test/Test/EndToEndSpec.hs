@@ -88,8 +88,9 @@ import Hydra.Cluster.SecurityScenarios (
 import Hydra.Cluster.Util (chainConfigFor, depositTimeout, keysFor, mkTestTiming, modifyConfig, onChainObservationBudget)
 import Hydra.Ledger.Cardano (mkSimpleTx)
 import Hydra.Options
+import Hydra.Tx (Party)
 import Hydra.Tx.IsTx (txId)
-import HydraNode (allocateHydraNodePortsFor, getSnapshotUTxO, input, output, prepareHydraNode, requestCommitTx, send, waitFor, waitForAllMatch, waitForNodesConnected, waitForNodesSynced, waitMatch, withHydraCluster, withHydraNode, withPreparedHydraNode, withSoloHydraNode, withUnsyncedSoloHydraNode)
+import HydraNode (HydraClient, allocateHydraNodePortsFor, getSnapshotUTxO, input, output, prepareHydraNode, requestCommitTx, send, waitFor, waitForAllMatch, waitForNodesConnected, waitForNodesSynced, waitForSnapshotUTxO, waitMatch, withHydraCluster, withHydraNode, withHydraNodes, withPreparedHydraNode, withSoloHydraNode, withUnsyncedSoloHydraNode)
 import System.Directory (doesDirectoryExist, listDirectory, removeDirectoryRecursive)
 import System.FilePath ((</>))
 import Test.Hydra.Cluster.Utils (chainPointToSlot)
@@ -233,7 +234,122 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
             waitMatch 10 bobNode $ \v -> do
               guard $ v ^? key "tag" == Just "SnapshotConfirmed"
 
+    it "policy monitoring keeps processing transactions regardless of agreement" $ \tracer ->
+      forM_ [False, True] $ \matching ->
+        withClusterTempDir $ \tmpDir -> do
+          (aliceCardanoVk, aliceCardanoSk) <- keysFor Alice
+          (bobCardanoVk, bobCardanoSk) <- keysFor Bob
+          initialUTxO <- generate $ genOneUTxOFor aliceCardanoVk
+          Aeson.encodeFile (tmpDir </> "utxo.json") initialUTxO
+          let offlineConfig =
+                Offline
+                  OfflineChainConfig
+                    { offlineHeadSeed = "policy-monitoring"
+                    , initialUTxOFile = tmpDir </> "utxo.json"
+                    , ledgerGenesisFile = Nothing
+                    }
+              tr = contramap FromHydraNode tracer
+              confirmOnBoth :: [HydraClient] -> HydraClient -> Tx -> IO ()
+              confirmOnBoth nodes sender tx = do
+                send sender $ input "NewTx" ["transaction" .= tx]
+                waitForAllMatch 20 nodes $ \value -> do
+                  guard $ value ^? key "tag" == Just "SnapshotConfirmed"
+                  guard $ value ^? key "snapshot" . key "confirmed" == Just (toJSON [tx])
+          alicePolicyFile <- writeHeadPolicy (tmpDir </> "alice-policy.json") 10
+          bobPolicyFile <- writeHeadPolicy (tmpDir </> "bob-policy.json") (if matching then 10 else 20)
+          nodePorts <- allocateHydraNodePortsFor [1, 2]
+          aliceOptions <- prepareHydraNode offlineConfig tmpDir 1 aliceSk [bobVk] nodePorts id
+          bobOptions <- prepareHydraNode offlineConfig tmpDir 2 bobSk [aliceVk] nodePorts id
+          withHydraNodes
+            [ withPreparedHydraNode tr tmpDir 1 aliceOptions{policy = Just alicePolicyFile}
+            , withPreparedHydraNode tr tmpDir 2 bobOptions{policy = Just bobPolicyFile}
+            ]
+            $ \case
+              nodes@[aliceNode, bobNode] -> do
+                waitForNodesConnected tr 20 $ aliceNode :| [bobNode]
+                forM_ nodes $ \node -> waitForSnapshotUTxO 20 node initialUTxO
+                -- Both policies permit these transfers even when their fingerprints differ.
+                let Just (seedTxIn, seedTxOut) = UTxO.find (isVkTxOut aliceCardanoVk) initialUTxO
+                    Right aliceToBob =
+                      mkSimpleTx
+                        (seedTxIn, seedTxOut)
+                        (mkVkAddress testNetworkId bobCardanoVk, txOutValue seedTxOut)
+                        aliceCardanoSk
+                confirmOnBoth nodes aliceNode aliceToBob
+                let bobTxOut = toCtxUTxOTxOut $ List.head (txOuts' aliceToBob)
+                    Right bobToAlice =
+                      mkSimpleTx
+                        (mkTxIn aliceToBob 0, bobTxOut)
+                        (mkVkAddress testNetworkId aliceCardanoVk, txOutValue bobTxOut)
+                        bobCardanoSk
+                confirmOnBoth nodes bobNode bobToAlice
+              _ -> failure "expected two policy-configured nodes"
+
   describe "Cardano devnet" $ do
+    it "Init rejects policy disagreement and requires retry after peer restart" $ \tracer ->
+      forM_ [False, True] $ \matching ->
+        failAfter 180 $
+          withClusterTempDir $ \tmpDir ->
+            withCardanoNodeDevnet (contramap FromCardanoNode tracer) tmpDir $ \blockTime directOpts -> do
+              let opts = Direct directOpts
+                  timing = mkTestTiming blockTime
+                  hydraTracer = contramap FromHydraNode tracer
+                  observationBudget = max 20 $ onChainObservationBudget blockTime
+              hydraScriptsTxId <- publishHydraScriptsAs opts Faucet
+              refuelIfNeeded tracer opts Alice 100_000_000
+              refuelIfNeeded tracer opts Bob 100_000_000
+              aliceChainConfig <- chainConfigFor Alice tmpDir opts hydraScriptsTxId [Bob] timing
+              bobChainConfig <- chainConfigFor Bob tmpDir opts hydraScriptsTxId [Alice] timing
+              alicePolicyFile <- writeHeadPolicy (tmpDir </> "alice-policy.json") 10
+              bobPolicyFile <- writeHeadPolicy (tmpDir </> "bob-policy.json") (if matching then 10 else 20)
+              nodePorts <- allocateHydraNodePortsFor [1, 2]
+              aliceOptions <- prepareHydraNode aliceChainConfig tmpDir 1 aliceSk [bobVk] nodePorts id
+              bobOptions <- prepareHydraNode bobChainConfig tmpDir 2 bobSk [aliceVk] nodePorts id
+              withPreparedHydraNode hydraTracer tmpDir 1 aliceOptions{policy = Just alicePolicyFile} $ \aliceNode -> do
+                unless matching $
+                  withPreparedHydraNode hydraTracer tmpDir 2 bobOptions{policy = Just bobPolicyFile} $ \bobNode -> do
+                    forM_ [aliceNode, bobNode] $ \node -> waitForNodesSynced observationBudget [node]
+                    forM_ [aliceNode, bobNode] $ \node -> send node $ input "Init" []
+                    forM_ [(aliceNode, bob), (bobNode, alice)] $ \(node, other) ->
+                      waitMatch observationBudget node $ \value -> do
+                        guard $ value ^? key "tag" == Just "InitRejectedByPolicy"
+                        mismatches <- value ^? key "mismatchedPolicies" . _JSON :: Maybe [(Party, Maybe Text)]
+                        guard $ map fst mismatches == [other]
+                    forM_ [aliceNode, bobNode] $ \node ->
+                      timeout 2 (waitMatch observationBudget node $ headIsOpenWith $ Set.fromList [alice, bob]) `shouldReturn` Nothing
+                -- Restarting Bob with matching settings must not retry either rejected Init.
+                void $ writeHeadPolicy bobPolicyFile 10
+                withPreparedHydraNode hydraTracer tmpDir 2 bobOptions{policy = Just bobPolicyFile} $ \bobNode -> do
+                  let nodes = [aliceNode, bobNode]
+                  when matching $ waitForNodesSynced observationBudget [aliceNode]
+                  waitForNodesSynced observationBudget [bobNode]
+                  unless matching $
+                    timeout 12 (waitMatch observationBudget aliceNode $ headIsOpenWith $ Set.fromList [alice, bob]) `shouldReturn` Nothing
+                  send aliceNode $ input "Init" []
+                  headId <- waitForAllMatch observationBudget nodes $ headIsOpenWith (Set.fromList [alice, bob])
+
+                  (walletVk, walletSk) <- generate genKeyPair
+                  deposited <- seedFromFaucet opts walletVk (lovelaceToValue 10_000_000) (contramap FromFaucet tracer)
+                  depositTx <- requestCommitTx aliceNode deposited <&> signTx walletSk
+                  runBackend opts $ submitTransaction depositTx
+                  waitFor hydraTracer (depositTimeout timing) nodes $
+                    output "CommitFinalized" ["headId" .= headId, "depositTxId" .= txId depositTx]
+                  forM_ nodes $ \node -> waitForSnapshotUTxO observationBudget node deposited
+                  runBackend opts (queryUTxOByTxIn $ fst <$> UTxO.toList deposited) `shouldReturn` mempty
+
+                  send bobNode $ input "Close" []
+                  deadline <- waitForAllMatch observationBudget nodes $ \value -> do
+                    guard $ value ^? key "tag" == Just "HeadIsClosed"
+                    guard $ value ^? key "headId" == Just (toJSON headId)
+                    guard $ value ^? key "snapshotNumber" == Just (toJSON (1 :: Int))
+                    value ^? key "contestationDeadline" . _JSON
+                  remainingTime <- diffUTCTime deadline <$> getCurrentTime
+                  waitFor hydraTracer (max 0 remainingTime + observationBudget) nodes $
+                    output "ReadyToFanout" ["headId" .= headId]
+                  send aliceNode $ input "Fanout" []
+                  waitForAllMatch observationBudget nodes $ headIsFinalizedWith headId deposited
+                  failAfter observationBudget $ waitForUTxO opts deposited
+
     describe "single party hydra head" $ do
       it "full head life-cycle" $ \tracer ->
         withClusterTempDir $ \tmpDir ->
@@ -424,7 +540,7 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
             publishHydraScriptsAs (Direct directOpts) Faucet
               >>= canResumeOnMemberAlreadyBootstrapped tracer tmpDir (Direct directOpts)
 
-      it "reports catching up and then in sync after restarting behind the chain" $ \tracer -> do
+      it "reports fresh synchronization after restarting behind the chain" $ \tracer -> do
         withClusterTempDir $ \tmpDir -> do
           withCardanoNodeDevnet (contramap FromCardanoNode tracer) tmpDir $ \_ directOpts ->
             publishHydraScriptsAs (Direct directOpts) Faucet
@@ -466,6 +582,7 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
               (bobCardanoVk, _bobCardanoSk) <- keysFor Bob
               let timing = mkTestTiming blockTime
               aliceChainConfig <- chainConfigFor Alice tmpDir opts hydraScriptsTxId [] timing
+              sharedAliceConfig <- chainConfigFor Alice tmpDir opts hydraScriptsTxId [Bob] timing
               bobChainConfig <- chainConfigFor Bob tmpDir opts hydraScriptsTxId [Alice] timing
               let hydraTracer = contramap FromHydraNode tracer
               nodePorts <- allocateHydraNodePortsFor allNodeIds
@@ -478,10 +595,16 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
                   send n1 $ input "Init" []
                   headIdAliceOnly <- waitMatch 10 n1 $ headIsOpenWith (Set.fromList [alice])
 
-                  -- Bob opens and immediately closes a Head with Alice, iow pulls Alice in
-                  -- "his" Head
+                  -- Alice's solo node does not acknowledge Bob, even without a policy.
                   send n2 $ input "Init" []
-                  headIdAliceAndBob <- waitMatch 10 n2 $ headIsOpenWith (Set.fromList [alice, bob])
+                  waitMatch 6 n2 $ \v -> do
+                    guard $ v ^? key "tag" == Just "InitRejectedByPolicy"
+                    guard $ v ^? key "missingParties" == Just (toJSON [alice])
+
+                  -- Alice runs a separate node for the shared Head.
+                  headIdAliceAndBob <- withHydraNode hydraTracer blockTime sharedAliceConfig tmpDir 3 aliceSk [bobVk] nodePorts $ \_ -> do
+                    send n2 $ input "Init" []
+                    waitMatch 10 n2 $ headIsOpenWith (Set.fromList [alice, bob])
 
                   send n2 $ input "Close" []
                   void $ waitMatch 10 n2 $ \v -> do
@@ -523,6 +646,11 @@ spec = around (showLogsOnFailure "EndToEndSpec") $ do
             logfile <- readFileBS logFilePath
             BS.length logfile `shouldSatisfy` (> 0)
             logfile `shouldSatisfy` BS.isInfixOf "NodeOptions"
+
+writeHeadPolicy :: FilePath -> Int -> IO FilePath
+writeHeadPolicy path limit = do
+  Aeson.encodeFile path $ object ["head-policy" .= object ["max-utxo-count" .= limit]]
+  pure path
 
 timedTx :: FilePath -> Tracer IO EndToEndLog -> ChainBackendOptions -> [TxId] -> IO ()
 timedTx tmpDir tracer opts hydraScriptsTxId = do

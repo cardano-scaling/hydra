@@ -100,6 +100,7 @@ import Hydra.Cardano.Api (
 import Hydra.Cardano.Api qualified as CAPI
 import Hydra.Chain.Backend (ChainBackend (..), buildTransaction, buildTransactionWithPParams, buildTransactionWithPParams')
 import Hydra.Chain.ChainState (ChainSlot (..))
+import Hydra.Chain.Direct.State (chainSlotFromPoint)
 import Hydra.Cluster.Faucet (createOutputAtAddress, seedFromFaucet, seedFromFaucetWithMinting, seedFromFaucet_, seedManyFromFaucet)
 import Hydra.Cluster.Faucet qualified as Faucet
 import Hydra.Cluster.Fixture (Actor (..), actorName, alice, aliceSk, aliceVk, bob, bobSk, bobVk, carol, carolSk, carolVk)
@@ -2082,6 +2083,7 @@ waitsForChainInSync tracer workDir opts hydraScriptsTxId = do
       waitForAllMatch 5 [n1, n2] $ \v -> do
         guard $ v ^? key "tag" == Just "PeerDisconnected"
 
+      offlineSlot <- chainSlotFromPoint <$> runBackend opts queryTip
       -- Wait for some blocks to roll forward
       let unsyncedPeriod = case carolChainConfig of
             Cardano CardanoChainConfig{unsyncedPeriod = up} -> up
@@ -2096,19 +2098,9 @@ waitsForChainInSync tracer workDir opts hydraScriptsTxId = do
 
       -- Carol restarts
       withHydraNodeCatchingUp hydraTracer carolChainConfig workDir 3 carolSk [aliceVk, bobVk] nodePorts $ \n3 -> do
-        -- Carol replays the Close during catch up, emitting NodeUnsynced,
-        -- NodeSynced and HeadIsClosed from the same chain sync, while the
-        -- Greetings is generated when the API client connects. Their order is
-        -- not fixed: on a local devnet the catch-up can finish before the
-        -- test client connects, delivering all three as history ahead of the
-        -- Greetings, whereas on a slow run the Greetings comes first and the
-        -- events arrive live; NodeSynced and HeadIsClosed can also swap, as
-        -- the block holding the close tx can land on either side of the
-        -- drift crossing. Since waitMatch consumes the message stream, a
-        -- single scan collecting them in any order covers all interleavings.
-        -- Only NodeSynced is order-constrained: it must come after
-        -- NodeUnsynced, so the replayed pre-restart NodeSynced does not
-        -- count.
+        -- Carol starts in CatchingUp, so there may be no NodeUnsynced event.
+        -- Only a slot past the offline tip proves that NodeSynced is fresh.
+        -- Greetings, HeadIsClosed and the fresh NodeSynced can arrive in any order.
         let catchUpBudget =
               nodeStartupBudget + unsyncedPeriodToNominalDiffTime unsyncedPeriod + 20 * blockTime
             matchCatchUpProgress seen v = do
@@ -2122,13 +2114,13 @@ waitsForChainInSync tracer workDir opts hydraScriptsTxId = do
                 "HeadIsClosed" -> do
                   guard $ v ^? key "headId" == Just (toJSON headId)
                   pure tag
-                "NodeUnsynced" -> pure tag
                 "NodeSynced" -> do
-                  guard $ "NodeUnsynced" `elem` seen
+                  slot <- v ^? key "chainSlot" . _JSON
+                  guard $ slot > offlineSlot
                   pure tag
                 _ -> Nothing
             collectCatchUpProgress seen
-              | length seen == 4 = pure ()
+              | length seen == 3 = pure ()
               | otherwise = do
                   tag <- waitMatch catchUpBudget n3 (matchCatchUpProgress seen)
                   collectCatchUpProgress (tag : seen)

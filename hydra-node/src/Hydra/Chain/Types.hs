@@ -303,8 +303,11 @@ data ChainEvent tx
       { observedTx :: OnChainTx tx
       , newChainState :: ChainStateType tx
       }
-  | Rollback
+  | -- | Roll back to this observed point and its corresponding time. The
+    -- restored protocol state can have been recorded at an older point.
+    Rollback
       { chainTime :: UTCTime
+      , chainPoint :: ChainPointType tx
       , rolledBackChainState :: ChainStateType tx
       }
   | -- | Indicate time has advanced on the chain. This is deliberately not a

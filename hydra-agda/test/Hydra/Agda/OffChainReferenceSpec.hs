@@ -65,15 +65,30 @@ spec = do
     it "preserves Finalized for every retained event" $
       forM_ [minBound .. maxBound] $ \event ->
         Agda.lifecyclePhaseRef Agda.FinalizedHead event `shouldBe` Agda.FinalizedHead
+  describe "chain clock observations" $ do
+    it "retains the clock without an observation and replaces both fields with one" $ do
+      let previous = Agda.ChainClock 105 1005
+          observed = Agda.ChainClock 95 995
+      Agda.chainClockRef previous Nothing `shouldBe` previous
+      Agda.chainClockRef previous (Just observed) `shouldBe` observed
+  describe "depositPolicyNoticeRef" $ do
+    it "reports first and changed rejections but suppresses an unchanged retry" $ do
+      Agda.depositPolicyNoticeRef Nothing 1 True `shouldBe` True
+      Agda.depositPolicyNoticeRef (Just 1) 1 True `shouldBe` False
+      Agda.depositPolicyNoticeRef (Just 1) 2 True `shouldBe` True
+      Agda.depositPolicyNoticeRef (Just 1) 1 False `shouldBe` True
   describe "incremental workflow outcomes" $ do
     it "gives a selected commit priority over a pending decommit and ledger failure" $ do
       reqDecOutcomeRef True True False False 1 False 2 1 0 `shouldBe` ReqDecWaitCommit
       reqDecOutcomeRef False False True False 1 False 2 1 0 `shouldBe` ReqDecEmptyOutputs
       reqDecOutcomeRef False False True True 1 False 2 1 0 `shouldBe` ReqDecRequested
-    it "checks deposit registration before finalized ownership" $ do
-      recoverOutcomeRef False True `shouldBe` RecoveryMissing
-      recoverOutcomeRef True True `shouldBe` RecoveryBlocked
-      recoverOutcomeRef True False `shouldBe` RecoveryPosted
+    it "checks registration and finalized ownership before the deadline" $ do
+      forM_ [False, True] $ \deadlinePassed -> do
+        forM_ [False, True] $ \blocked ->
+          recoverOutcomeRef False blocked deadlinePassed `shouldBe` RecoveryMissing
+        recoverOutcomeRef True True deadlinePassed `shouldBe` RecoveryBlocked
+      recoverOutcomeRef True False False `shouldBe` RecoveryTooEarly
+      recoverOutcomeRef True False True `shouldBe` RecoveryPosted
   -- created deadline T_deposit T_activate t
   describe "depositStatusRef" $ do
     let status = depositStatusRef 1_000 100_000

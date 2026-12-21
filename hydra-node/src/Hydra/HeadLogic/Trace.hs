@@ -16,6 +16,7 @@ data TraceStep
   | Finished
   | Suspended
   | Rejected
+  | UserValidationLoaded
   deriving stock (Eq, Show)
 
 -- | Labels inspect constructors only; tracing never forces payloads or caches.
@@ -31,6 +32,7 @@ changeLabel = \case
   DecommitApproved{} -> "decommit approved"
   TxInvalid{} -> "tx invalid"
   HeadOpened{} -> "head opened"
+  HeadPolicyBound{} -> "head policy bound"
   IgnoredHeadInitializing{} -> "ignored head initializing"
   LocalStateCleared{} -> "local state cleared"
   DepositRecorded{} -> "deposit recorded"

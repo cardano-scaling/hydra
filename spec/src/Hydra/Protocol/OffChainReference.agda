@@ -241,6 +241,7 @@ record ReqTxOutcomeᶜ : Set where
                    } deriving (Eq, Show) #-}
 {-# COMPILE GHC ReqTxOutcomeᶜ = data HsReqTxOutcome (HsReqTxOutcome) #-}
 
+-- Domain: no configured user policy. Policy admission is outside these equations.
 -- Inputs: ledger applicability, remaining TTL, snapshot in flight, party count minus one,
 -- next snapshot number, and this party's zero-based index. No Error outcome is reachable here:
 -- exhausted TTL records an invalid transaction and completes normally.
@@ -516,16 +517,17 @@ reqDecOutcomeRef false false true false _ _ _ _ _ = decEmptyOutputsᶜ
 reqDecOutcomeRef false false true true _ inFlight m sn party =
   if not inFlight && leaderRef m sn party then decRequestedᶜ else decRecordedᶜ
 
--- Recover checks registration before the finalized-increment guard. Deposit
--- status is not an admission guard here; the chain enforces the deadline.
+-- Recover checks registration, finalized-increment ownership, then whether
+-- chain time is strictly past the deposit deadline. Deposit status is irrelevant.
 data RecoverOutcomeᶜ : Set where
-  recoveryMissingᶜ recoveryBlockedᶜ recoveryPostedᶜ : RecoverOutcomeᶜ
-{-# FOREIGN GHC data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryPosted deriving (Eq, Show) #-}
-{-# COMPILE GHC RecoverOutcomeᶜ = data HsRecoverOutcome (RecoveryMissing | RecoveryBlocked | RecoveryPosted) #-}
-recoverOutcomeRef : Bool → Bool → RecoverOutcomeᶜ
-recoverOutcomeRef false _ = recoveryMissingᶜ
-recoverOutcomeRef true true = recoveryBlockedᶜ
-recoverOutcomeRef true false = recoveryPostedᶜ
+  recoveryMissingᶜ recoveryBlockedᶜ recoveryTooEarlyᶜ recoveryPostedᶜ : RecoverOutcomeᶜ
+{-# FOREIGN GHC data HsRecoverOutcome = RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted deriving (Eq, Show) #-}
+{-# COMPILE GHC RecoverOutcomeᶜ = data HsRecoverOutcome (RecoveryMissing | RecoveryBlocked | RecoveryTooEarly | RecoveryPosted) #-}
+recoverOutcomeRef : Bool → Bool → Bool → RecoverOutcomeᶜ
+recoverOutcomeRef false _ _ = recoveryMissingᶜ
+recoverOutcomeRef true true _ = recoveryBlockedᶜ
+recoverOutcomeRef true false false = recoveryTooEarlyᶜ
+recoverOutcomeRef true false true = recoveryPostedᶜ
 
 {-# COMPILE GHC reqDecOutcomeRef as hsReqDecOutcomeRef #-}
 {-# COMPILE GHC recoverOutcomeRef as hsRecoverOutcomeRef #-}
@@ -1042,3 +1044,56 @@ repeated-settlement-preserves-new-reservation _ _ = refl
 -- The API retains state owners across events. MachineSpec checks every prefix
 -- against reconstruction and CBOR recovery, including the phase projections
 -- above. Retention changes neither event order nor checkpoint restoration.
+
+-- A clock observation supplies its slot and corresponding time together.
+-- Slot-to-time conversion is a chain-backend premise. Protocol-state events
+-- alone do not advance this clock, including HeadOpened and ChainRolledBack.
+data ChainClockᶜ : Set where
+  chainClockᶜ : Nat → Nat → ChainClockᶜ
+{-# FOREIGN GHC data HsChainClock = ChainClock Integer Integer deriving (Eq, Show) #-}
+{-# COMPILE GHC ChainClockᶜ = data HsChainClock (ChainClock) #-}
+
+chainClockRef : ChainClockᶜ → Maybe ChainClockᶜ → ChainClockᶜ
+chainClockRef previous nothing = previous
+chainClockRef _ (just observed) = observed
+
+clock-observation-replaces-both : ∀ previous slot time →
+  chainClockRef previous (just (chainClockᶜ slot time)) ≡ chainClockᶜ slot time
+clock-observation-replaces-both _ _ _ = refl
+
+protocol-event-preserves-clock : ∀ previous →
+  chainClockRef previous nothing ≡ previous
+protocol-event-preserves-clock _ = refl
+
+{-# COMPILE GHC chainClockRef as hsChainClockRef #-}
+
+-- Deposit rejection is a client notification, not a change to deposit eligibility.
+-- For one tracked deposit, notify when there is no previous report or when the
+-- snapshot number or policy reason changes. Reason equality is supplied by the caller.
+depositPolicyNoticeRef : Maybe Nat → Nat → Bool → Bool
+depositPolicyNoticeRef nothing _ _ = true
+depositPolicyNoticeRef (just previous) current sameReason = not ((previous == current) && sameReason)
+
+first-deposit-rejection-is-visible : ∀ current sameReason →
+  depositPolicyNoticeRef nothing current sameReason ≡ true
+first-deposit-rejection-is-visible _ _ = refl
+
+{-# COMPILE GHC depositPolicyNoticeRef as hsDepositPolicyNoticeRef #-}
+
+-- A node can submit Init only when it is synced, is Idle or Finalized,
+-- and all participants have confirmed matching policy settings, including
+-- the absence of a policy. A timeout leaves agreement false.
+-- An Init already on the chain is still processed.
+initPolicyReadyRef : Bool → Bool → Bool → Bool
+initPolicyReadyRef synced initializable agreed = synced && initializable && agreed
+
+init-without-agreement-waits : ∀ synced initializable →
+  initPolicyReadyRef synced initializable false ≡ false
+init-without-agreement-waits false _ = refl
+init-without-agreement-waits true false = refl
+init-without-agreement-waits true true = refl
+
+init-with-agreement-and-readiness-proceeds : initPolicyReadyRef true true true ≡ true
+init-with-agreement-and-readiness-proceeds = refl
+
+{-# COMPILE GHC initPolicyReadyRef as hsInitPolicyReadyRef #-}

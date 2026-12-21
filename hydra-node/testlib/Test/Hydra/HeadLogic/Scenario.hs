@@ -155,6 +155,7 @@ initialNode =
                   }
             }
     , deposits = mempty
+    , headPolicies = Nothing
     , chainPointTime = ChainPointTime 0 initialChainTime 0
     }
 

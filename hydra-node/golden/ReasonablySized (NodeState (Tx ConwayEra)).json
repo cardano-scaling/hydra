@@ -730,6 +730,7 @@
                     "recordedAt": 3
                 }
             },
+            "headPolicies": null,
             "headState": {
                 "contents": {
                     "chainState": {
@@ -1577,6 +1578,7 @@
                     "recordedAt": 3
                 }
             },
+            "headPolicies": null,
             "headState": {
                 "contents": {
                     "chainState": {
@@ -2921,6 +2923,7 @@
                     "recordedAt": 6
                 }
             },
+            "headPolicies": null,
             "headState": {
                 "contents": {
                     "chainState": {
@@ -5254,6 +5257,7 @@
                     "recordedAt": 5
                 }
             },
+            "headPolicies": null,
             "headState": {
                 "contents": {
                     "chainState": {
@@ -6846,6 +6850,7 @@
                     "recordedAt": 5
                 }
             },
+            "headPolicies": null,
             "headState": {
                 "contents": {
                     "chainState": {

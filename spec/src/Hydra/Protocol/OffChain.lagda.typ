@@ -517,7 +517,7 @@ created after each transaction.\
 #dparagraph[Bounded reqTx execution model.]
 
 - `reqTxOutcomeRef`: one attempt's terminal result, ordered changes and effects.
-- Domain: no incremental actions or pending transactions, fresh outputs, local ledger equal to the settled confirmed ledger.
+- Domain: no configured user policy, no incremental actions or pending transactions, fresh outputs, local ledger equal to the settled confirmed ledger.
 - Ledger applicability is a supplied answer; leader eligibility is computed.
 - Wait retains receipt; retry expiry records invalidity and completes; success records application before requesting a snapshot.
 - No request while another snapshot is in flight. These equations do not prove equivalence of the complete node or `_handles_↝_`.
@@ -1167,6 +1167,30 @@ versionDiscipline-reachable inv base       = inv
 versionDiscipline-reachable inv (step r s) = versionDiscipline-step s (versionDiscipline-reachable inv r)
 ```
 
+#dparagraph[Policy agreement before Init.]
+Policy validation is optional: it runs only on nodes with a configured policy.
+If any participant enables a policy, every participant must configure the same
+policy. A Head with no policies remains valid.
+Before submitting a client-requested Init, the runtime obtains signed declarations
+from every configured participant for a fresh challenge. Every declaration must
+acknowledge that challenge and select the same policy, including an explicit
+choice of no policy. Saved agreement from an earlier request is insufficient.
+Participants watch for new declarations and acknowledge challenges on receipt.
+The API admits Init as soon as all replies match. A mismatch or a missing reply
+after 2 seconds causes the API to emit `InitRejectedByPolicy` and discard the
+request. After correcting configuration and restarting the affected node,
+the client sends a new Init. Admission still requires synchronization and an Idle
+or Finalized Head, and the runtime rechecks the latest agreement before posting.
+
+This admission check does not change the on-chain Init rule or the observation
+rule. Chain processing, networking, closing, contesting, fanout and recovery remain
+available without policy agreement. Peer declarations describe their configuration
+at acknowledgement time; this is not an on-chain commitment to a common policy.
+
+#dparagraph[Deposit policy notifications.]
+When policy excludes a deposit from a candidate snapshot, the proposer emits `DepositRejectedByPolicy` with the Head, deposit transaction ID, proposed snapshot number and violation. It continues selection and leaves the deposit tracked and recoverable.
+Consecutive identical deposit rejection notifications are suppressed for the same proposed snapshot. A changed snapshot number or reason is reported again. This runtime notification cache is cleared on restart and discards deposits that are no longer pending; it does not affect protocol decisions.
+
 == Rollbacks and protocol changes <sec:rollbacks>
 #todo[Explain why rollbacks are no problem to increment/decrement]
 #todo[Write about contestation deadline vs. rollbacks]
@@ -1187,12 +1211,15 @@ updated to this "new reality". Practically, this means that an observer of the
 blockchain sees a _rollback_ followed by rollforwards.
 
 - Rollback restores the chain observer's history and rewinds deposit recording/consumption slots.
+- The observed clock slot and time advance together. Rollback records the actual rollback point and its corresponding time, which can be newer than the restored protocol state. Protocol-state observations alone do not change either clock field.
+- After restart, the node requires a fresh timed chain observation before it accepts synchronized client work. Replaying persisted events preserves complete clock observations.
 - Erased deposits are removed; erased consumption restores a pending deposit with its stored eligibility. Re-observed deposits start Inactive.
 - $Tactivate$ delays deposit acceptance; $Tdeposit$ leaves time to settle before recovery.
 - Signed L2 snapshots, signatures, versions and lifecycle phases do not roll back.
 - Retain the latest increment/decrement certificate and observation slot; repost only when rollback is strictly before that slot.
 - Re-observing an erased deposit retries its retained increment. Repeated settlement is idempotent.
 - A retained finalized deposit cannot be claimed or recovered again while Open.
+- Recovery requires the current chain time to be strictly after the recorded deposit deadline, regardless of the local deposit status. Earlier requests notify the client with the deposit ID and deadline without posting a transaction.
 - Limits: no undo of Init, Close, Contest or fanout; no reconciliation of arbitrary settlement histories or divergent fanout progress.
 - Expiry can prevent reposting. Recovery can require external intervention; closing requires the on-chain Head still to be Open.
 - Checkpoint recovery restores complete saved node state and replays later events; chain rollback does not.

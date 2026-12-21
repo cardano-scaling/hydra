@@ -94,8 +94,8 @@ examples =
   , ("fanout-finished", driving, observe $ OnFanoutTx hid $ utxoRef 1)
   , ("fanout-post-failure", driving, ChainInput $ PostTxError fullFanout FailedToConstructFanoutTx Nothing)
   , ("fanout-stale-post", driving, ChainInput $ PostTxError fullFanout StalePartialFanoutTx Nothing)
-  , ("fanout-rollback", driving, ChainInput $ Rollback initialChainTime 0)
-  , ("open-rollback", initial, ChainInput $ Rollback initialChainTime 0)
+  , ("fanout-rollback", driving, ChainInput $ Rollback initialChainTime 0 0)
+  , ("open-rollback", initial, ChainInput $ Rollback initialChainTime 0 0)
   , ("connectivity", initial, NetworkInput 1 $ ConnectivityEvent Network.NetworkConnected)
   , ("unsynced-client", catchingUp, ClientInput Close)
   , ("unsynced-connectivity", catchingUp, NetworkInput 1 $ ConnectivityEvent Network.NetworkConnected)
@@ -127,4 +127,4 @@ examples =
   closedSeen = advance seen $ observe $ OnCloseTx hid 0 deadline (aggregate [])
   driving = advance closed $ ClientInput Fanout
   fullFanout = mkFullFanoutTx os.coordinatedHeadState.confirmedSnapshot 0 os.headSeed deadline
-  catchingUp = NodeCatchingUp initial.headState initial.deposits initial.chainPointTime
+  catchingUp = NodeCatchingUp initial.headState initial.deposits initial.headPolicies initial.chainPointTime

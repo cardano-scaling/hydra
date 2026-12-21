@@ -233,6 +233,7 @@ traceView :: Trace.TraceStep -> Value
 traceView = \case
   Trace.BooleanTraced label answer -> object ["label" .= label, "answer" .= answer]
   Trace.LedgerApplied valid -> object ["label" .= ("SimpleTx validation" :: Text), "answer" .= valid]
+  Trace.UserValidationLoaded -> labelOnly "User policy lookup"
   Trace.PrimitiveCalled label -> labelOnly label
   Trace.Changed label -> labelOnly $ "State event: " <> label
   Trace.Emitted label -> labelOnly $ "Effect: " <> label

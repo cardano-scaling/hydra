@@ -7,7 +7,7 @@ import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Program (reject, suspend)
 import Hydra.HeadLogic.Rules.Coordinated qualified as Staging
 import Hydra.Prelude
-import Test.Hydra.HeadLogic.Interpreter (testInterpreterConfig)
+import Test.Hydra.HeadLogic.Interpreter (expectResult, testInterpreterConfig)
 import Test.Hydra.HeadLogic.Validated (checkedDecommit, checkedSnapshot, checkedTransactionWith)
 import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
 
@@ -73,7 +73,7 @@ spec = describe "coordinated state owners" $ do
             CarryDecommit{} -> True
             _ -> False
       eligible `shouldBe` Agda.decommitReadyRef carried reserved confirmed
-      isJust (chainedSnapshotRequest cardanoSnapshotLimits 0 base mempty mempty Nothing (decommitStatus 0 base $ Just tx) Nothing)
+      isJust (expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 base mempty mempty Nothing (decommitStatus 0 base $ Just tx) Nothing)
         `shouldBe` Agda.newDecommitReadyRef carried reserved confirmed
       let rebased :: Snapshot SimpleTx
           rebased = base{utxo = fromList $ fromInteger <$> available}
@@ -104,7 +104,7 @@ spec = describe "coordinated state owners" $ do
       _ -> fail "snapshot staging does not complete"
 
   it "carries a live continuation without forcing the validated UTxO projection" $ do
-    request <- maybe (fail "no request") pure $ nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty mempty Nothing NoDecommit Nothing
+    request <- maybe (fail "no request") pure $ expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty mempty Nothing NoDecommit Nothing
     let program :: Program.Program SimpleTx ()
         program = do
           next <- Staging.stage (Coordinated.start open) $ Coordinated.applyTransaction (checkedTransactionWith (Ledger $ \_ _ _ -> Right $ error "after demanded") (utxoRef 1) Scenario.transactionOne)

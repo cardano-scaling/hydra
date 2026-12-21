@@ -4,6 +4,9 @@ module Hydra.Node.State (module Hydra.Node.State, module Deposit) where
 
 import Hydra.Prelude
 
+import Codec.CBOR.Decoding (Decoder)
+import Data.Aeson (Value (..), defaultOptions, genericParseJSON)
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Map.Strict qualified as Map
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import GHC.Records (HasField (..))
@@ -21,6 +24,7 @@ import Hydra.Tx (
   HeadId,
   IsTx (..),
  )
+import Hydra.UserValidation (PolicyFingerprint)
 
 type PendingDeposits tx = Map (TxIdType tx) (Deposit tx)
 
@@ -131,6 +135,8 @@ data NodeState tx
       -- 'TrackedDeposit'); read the pending view via 'pendingDeposits'.
       -- TODO: could even move the chain state here (also see todo below)
       -- , chainState :: ChainStateType tx
+      , headPolicies :: Maybe (HeadId, PolicyFingerprint)
+      -- ^ Policy bound when this Head opens; retained until finalization.
       , chainPointTime :: ChainPointTime
       }
   | -- | Node is catching up on its view of the chain and should behave
@@ -142,6 +148,8 @@ data NodeState tx
       -- 'TrackedDeposit'); read the pending view via 'pendingDeposits'.
       -- TODO: could even move the chain state here (also see todo below)
       -- , chainState :: ChainStateType tx
+      , headPolicies :: Maybe (HeadId, PolicyFingerprint)
+      -- ^ Policy bound when this Head opens; retained until finalization.
       , chainPointTime :: ChainPointTime
       }
   deriving stock (Generic)
@@ -149,21 +157,63 @@ data NodeState tx
 deriving stock instance (IsTx tx, Eq (ChainStateType tx)) => Eq (NodeState tx)
 deriving stock instance (IsTx tx, Show (ChainStateType tx)) => Show (NodeState tx)
 deriving anyclass instance (IsTx tx, ToJSON (ChainStateType tx)) => ToJSON (NodeState tx)
-deriving anyclass instance (IsTx tx, FromJSON (ChainStateType tx)) => FromJSON (NodeState tx)
+instance (IsTx tx, FromJSON (ChainStateType tx)) => FromJSON (NodeState tx) where
+  parseJSON = genericParseJSON defaultOptions . addUnboundPolicy
+   where
+    addUnboundPolicy (Object fields) = Object $ if KeyMap.member "headPolicies" fields then fields else KeyMap.insert "headPolicies" Null fields
+    addUnboundPolicy value = value
 
+-- | Policy-bearing layouts use distinct tags so older checkpoints decode
+-- without consuming the field after the node state.
 instance IsChainState tx => ToCBOR (NodeState tx) where
-  toCBOR = genericToCBOR
+  toCBOR node =
+    toCBOR tag
+      <> toCBOR (headState node)
+      <> toCBOR (deposits node)
+      <> toCBOR (chainPointTime node)
+      <> toCBOR (headPolicies node)
+   where
+    tag :: Text
+    tag = case node of
+      NodeInSync{} -> "NodeInSyncPolicy"
+      NodeCatchingUp{} -> "NodeCatchingUpPolicy"
 
 instance IsChainState tx => FromCBOR (NodeState tx) where
-  fromCBOR = genericFromCBOR
+  fromCBOR =
+    fromCBOR >>= \case
+      "NodeInSyncPolicy" -> decode NodeInSync fromCBOR
+      "NodeCatchingUpPolicy" -> decode NodeCatchingUp fromCBOR
+      "NodeInSync" -> decode NodeInSync (pure Nothing)
+      "NodeCatchingUp" -> decode NodeCatchingUp (pure Nothing)
+      tag -> fail $ show (tag :: Text) <> " is not a proper CBOR-encoded NodeState"
+   where
+    decode ::
+      (HeadState tx -> TrackedDeposits tx -> Maybe (HeadId, PolicyFingerprint) -> ChainPointTime -> NodeState tx) ->
+      Decoder s (Maybe (HeadId, PolicyFingerprint)) ->
+      Decoder s (NodeState tx)
+    decode mkNode decodePolicy = do
+      headState <- fromCBOR
+      deposits <- fromCBOR
+      chainPointTime <- fromCBOR
+      policy <- decodePolicy
+      pure $ mkNode headState deposits policy chainPointTime
 
 initNodeState :: IsChainState tx => ChainStateType tx -> NodeState tx
 initNodeState chainState =
   NodeCatchingUp
     { headState = Idle IdleState{chainState}
     , deposits = mempty
+    , headPolicies = Nothing
     , chainPointTime = initialChainPointTime chainState
     }
+
+-- | Mark restored state as catching up until a fresh chain observation arrives.
+-- The saved sync status only describes the previous run.
+requireFreshChainObservation :: NodeState tx -> NodeState tx
+requireFreshChainObservation = \case
+  NodeInSync{headState, deposits, headPolicies, chainPointTime} ->
+    NodeCatchingUp{headState, deposits, headPolicies, chainPointTime}
+  catchingUp@NodeCatchingUp{} -> catchingUp
 
 initialChainPointTime :: IsChainState tx => ChainStateType tx -> ChainPointTime
 initialChainPointTime chainState =

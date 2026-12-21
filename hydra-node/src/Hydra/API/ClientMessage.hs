@@ -13,7 +13,8 @@ import Hydra.HeadLogic.Error (SideLoadRequirementFailure)
 import Hydra.HeadLogic.State (HeadState)
 import Hydra.Ledger (ValidationError)
 import Hydra.Network (StallReason)
-import Hydra.Tx (IsTx (..))
+import Hydra.Tx (HeadId, IsTx (..), Party, SnapshotNumber)
+import Hydra.UserValidation (PolicyFingerprint, PolicyViolation)
 
 data DecommitInvalidReason tx
   = DecommitTxInvalid {localUTxO :: UTxOType tx, validationError :: ValidationError}
@@ -57,6 +58,40 @@ data ClientMessage tx
     -- client.
     RejectedInputBecauseBroadcastStalled {clientInput :: ClientInput tx, pendingBroadcasts :: Natural, stallReason :: StallReason}
   | SideLoadSnapshotRejected {clientInput :: ClientInput tx, requirementFailure :: SideLoadRequirementFailure tx}
+  | -- | The node refuses to broadcast or sign a snapshot that violates its policy.
+    SnapshotRequestRejectedByPolicy
+      { headId :: HeadId
+      , snapshotNumber :: SnapshotNumber
+      , transactionId :: Maybe (TxIdType tx)
+      , depositTxId :: Maybe (TxIdType tx)
+      , policyViolation :: PolicyViolation
+      }
+  | -- | A pending transaction no longer satisfies the resulting UTxO policy
+    -- after rebasing on this snapshot. It is removed from local proposals but
+    -- remains available to resolve future snapshot requests.
+    TxPrunedByPolicy
+      { headId :: HeadId
+      , snapshotNumber :: SnapshotNumber
+      , prunedTransactionId :: TxIdType tx
+      , policyViolation :: PolicyViolation
+      }
+  | -- | Policy prevents this deposit from joining the proposed snapshot.
+    -- The deposit remains pending and can become eligible later or be recovered.
+    DepositRejectedByPolicy
+      { headId :: HeadId
+      , snapshotNumber :: SnapshotNumber
+      , rejectedDepositTxId :: TxIdType tx
+      , policyViolation :: PolicyViolation
+      }
+  | -- | Init was rejected because participants have not confirmed matching policy settings.
+    -- Bring missing participants online or fix differing settings, then send Init again.
+    -- Restart nodes whose policy files changed.
+    InitRejectedByPolicy
+      { ourPolicy :: Maybe PolicyFingerprint
+      , missingParties :: [Party]
+      , mismatchedPolicies :: [(Party, Maybe PolicyFingerprint)]
+      }
+  | RejectRecoverBeforeDeadline {recoverTxId :: TxIdType tx, depositDeadline :: UTCTime}
   deriving stock (Eq, Show, Generic)
 
 instance IsChainState tx => ToJSON (ClientMessage tx) where
@@ -87,4 +122,9 @@ decodeClientMessageBody = \case
   "RejectedInputBecauseUnsynced" -> RejectedInputBecauseUnsynced <$> fromCBOR <*> fromCBOR
   "RejectedInputBecauseBroadcastStalled" -> RejectedInputBecauseBroadcastStalled <$> fromCBOR <*> fromCBOR <*> fromCBOR
   "SideLoadSnapshotRejected" -> SideLoadSnapshotRejected <$> fromCBOR <*> fromCBOR
+  "SnapshotRequestRejectedByPolicy" -> SnapshotRequestRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "TxPrunedByPolicy" -> TxPrunedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "DepositRejectedByPolicy" -> DepositRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR
+  "InitRejectedByPolicy" -> InitRejectedByPolicy <$> fromCBOR <*> fromCBOR <*> fromCBOR
+  "RejectRecoverBeforeDeadline" -> RejectRecoverBeforeDeadline <$> fromCBOR <*> fromCBOR
   tag -> fail $ show tag <> " is not a proper CBOR-encoded ClientMessage"

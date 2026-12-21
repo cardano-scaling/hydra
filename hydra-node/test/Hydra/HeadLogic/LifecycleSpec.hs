@@ -234,26 +234,29 @@ spec = describe "head lifecycle" $ do
           synced = NodeSynced 6 nextTime 2
           catchingUp = Machine.applyEvents before [unsynced, tick]
           caughtUp = Machine.apply catchingUp synced
-      catchingUp `shouldBe` NodeCatchingUp before.headState before.deposits (ChainPointTime 6 nextTime 60)
-      caughtUp `shouldBe` NodeInSync before.headState before.deposits (ChainPointTime 6 nextTime 2)
+      catchingUp `shouldBe` NodeCatchingUp before.headState before.deposits before.headPolicies (ChainPointTime 6 nextTime 60)
+      caughtUp `shouldBe` NodeInSync before.headState before.deposits before.headPolicies (ChainPointTime 6 nextTime 2)
       checkSteps before [(event, toText phase) | event <- [unsynced, tick, synced]]
 
-  it "preserves observed time across opening and rollback and restores it from a checkpoint" $ do
-    let before = NodeCatchingUp inIdleState.headState mempty (ChainPointTime 10 initialChainTime 15)
+  it "preserves the clock until a timed rollback observation and restores it from a checkpoint" $ do
+    let before = NodeCatchingUp inIdleState.headState mempty Nothing (ChainPointTime 10 initialChainTime 15)
         opening :: StateChanged SimpleTx
         opening = openEvent{chainState = SimpleChainState 8}
         rollback = ChainRolledBack $ SimpleChainState 4
+        rollbackClock = TickObserved 4 $ addUTCTime (-6) initialChainTime
         tick = TickObserved 12 $ addUTCTime 10 initialChainTime
         newHead = Machine.apply before opening
-        rewound = Machine.apply newHead rollback
+        protocolRewound = Machine.apply newHead rollback
+        rewound = Machine.apply protocolRewound rollbackClock
         advanced = Machine.apply rewound tick
         restored = Machine.applyEvents advanced [Checkpoint rewound, SnapshotRequestDecided 1]
-    newHead.chainPointTime `shouldBe` ChainPointTime 8 initialChainTime 15
-    rewound.chainPointTime `shouldBe` ChainPointTime 4 initialChainTime 15
+    newHead.chainPointTime `shouldBe` before.chainPointTime
+    protocolRewound.chainPointTime `shouldBe` before.chainPointTime
+    rewound.chainPointTime `shouldBe` ChainPointTime 4 (addUTCTime (-6) initialChainTime) 15
     restored.chainPointTime `shouldBe` rewound.chainPointTime
     syncedStatus restored `shouldBe` CatchingUp
     restored `shouldBe` Machine.apply rewound (SnapshotRequestDecided 1)
-    checkSteps before [(opening, "Open"), (rollback, "Open"), (tick, "Open")]
+    checkSteps before [(opening, "Open"), (rollback, "Open"), (rollbackClock, "Open"), (tick, "Open")]
 
 -- Retain the node runtime and inspect its component states, comparing with
 -- serialized recovery after each event. Checkpoints and new-Head
