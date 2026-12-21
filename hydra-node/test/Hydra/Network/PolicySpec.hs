@@ -258,6 +258,39 @@ spec = do
       elapsed `shouldBe` 2
       result `shouldBe` PolicyAgreementPending (Just policy) [bob] []
 
+    it "waits for outstanding replies after receiving a policy mismatch" $ do
+      (elapsed, result) <- shouldRunInSim $ do
+        store <- newStore []
+        aliceAgreement <- newPolicyAgreement alice [bob, carol] (Just policy)
+        bobAgreement <- newPolicyAgreement bob [alice, carol] (Just policy)
+        carolAgreement <- newPolicyAgreement carol [alice, bob] (Just otherPolicy)
+        let delayedBob = do
+              threadDelay 0.001
+              runPolicyAgreement nullTracer bobSk "bob" bobAgreement store
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" aliceAgreement store) $ \_ ->
+          withAsyncLabelled ("carol", runPolicyAgreement nullTracer carolSk "carol" carolAgreement store) $ \_ ->
+            withAsyncLabelled ("bob", delayedBob) $ \_ -> do
+              start <- getMonotonicTime
+              result <- checkPolicyAgreement aliceAgreement
+              end <- getMonotonicTime
+              pure (diffTime end start, result)
+      result `shouldBe` PolicyAgreementPending (Just policy) [] [(carol, Just otherPolicy)]
+      elapsed `shouldBe` 0.001
+
+    it "reports both missing and mismatched parties after the timeout" $ do
+      (elapsed, result) <- shouldRunInSim $ do
+        store <- newStore []
+        aliceAgreement <- newPolicyAgreement alice [bob, carol] (Just policy)
+        carolAgreement <- newPolicyAgreement carol [alice, bob] (Just otherPolicy)
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" aliceAgreement store) $ \_ ->
+          withAsyncLabelled ("carol", runPolicyAgreement nullTracer carolSk "carol" carolAgreement store) $ \_ -> do
+            start <- getMonotonicTime
+            result <- checkPolicyAgreement aliceAgreement
+            end <- getMonotonicTime
+            pure (diffTime end start, result)
+      result `shouldBe` PolicyAgreementPending (Just policy) [bob] [(carol, Just otherPolicy)]
+      elapsed `shouldBe` 2
+
     forM_ [("once", True), ("repeatedly", False)] $ \(frequency, peerReplies) ->
       it ("retries once when a mirror overwrites the Init challenge " <> frequency) $ do
         (result, attempts) <- shouldRunInSim $ do
@@ -281,6 +314,39 @@ spec = do
             (status,) <$> readTVarIO writes
         attempts `shouldBe` 2
         result `shouldBe` if peerReplies then PolicyAgreementReached Nothing else PolicyAgreementPending Nothing [bob] []
+
+    it "retries a displaced Init challenge while Bob is missing despite Carol's mismatch" $ do
+      (result, attempts) <- shouldRunInSim $ do
+        let reply key peer peerSession fingerprint acks =
+              let msg = PolicyAnnouncement peerSession fingerprint acks
+               in Signed msg (sign key msg) peer
+            bobReply = reply bobSk bob "bob:0" Nothing
+            carolReply = reply carolSk carol "carol:0" (Just otherPolicy)
+        -- Keep peer sessions stable so only the mirror can trigger a retry.
+        store <- newStore [bobReply mempty, carolReply mempty]
+        agreement <- newPolicyAgreement alice [bob, carol] Nothing
+        writes <- newLabelledTVarIO "init-announcements" (0 :: Int)
+        let onChallenge signed@Signed{payload = PolicyAnnouncement{session}} = do
+              publish store signed
+              when (session == "alice:1") $ do
+                atomically $ modifyTVar' writes (+ 1)
+                attempt <- readTVarIO writes
+                let acknowledge = Map.singleton alice session
+                case attempt of
+                  1 -> publish store $ carolReply acknowledge
+                  2 -> publish store $ bobReply acknowledge
+                  _ -> pure ()
+            overwriteAfterMismatch = do
+              atomically $ do
+                status <- readTVar $ agreementStatus agreement
+                check $ status == PolicyAgreementPending Nothing [bob] [(carol, Just otherPolicy)]
+              publish store $ reply aliceSk alice "mirror:0" Nothing mempty
+        withAsyncLabelled ("alice", runPolicyAgreement nullTracer aliceSk "alice" agreement store{publish = onChallenge}) $ \_ ->
+          withAsyncLabelled ("mirror", overwriteAfterMismatch) $ \_ -> do
+            status <- checkPolicyAgreement agreement
+            (status,) <$> readTVarIO writes
+      attempts `shouldBe` 2
+      result `shouldBe` PolicyAgreementPending Nothing [] [(carol, Just otherPolicy)]
 
     it "allows concurrent fresh checks to share newer signed replies" $ do
       results <- shouldRunInSim $ do

@@ -148,6 +148,28 @@ spec = parallel $ do
       runToCompletion node
       posts `shouldReturn` []
 
+    it "reports missing and mismatched parties when Init times out" $ failAfter 5 $ do
+      draft <- hydrate nullTracer testEnvironment simpleLedger 0 (mockEventStore []) []
+      agreement <- newPolicyAgreement alice [bob, carol] (Just initPolicy)
+      connected <- connect mockChain mockNetwork agreement mockServer draft
+      primeWithTime connected >>= runToCompletion
+      (recordingChain, posts) <- recordChain connected
+      (node, outputs) <- recordServerOutputs recordingChain
+      let submit = Node.wireClientInput agreement draft (server node) Init
+          answer roundNumber status = atomically $ do
+            currentRound <- readTVar $ agreementRound agreement
+            check $ currentRound >= roundNumber
+            writeTVar (agreementStatus agreement) status
+          mismatch = PolicyAgreementPending (Just initPolicy) [bob] [(carol, Nothing)]
+      withAsyncLabelled ("mismatched-policy", answer 1 mismatch) $ const submit
+      outputs `shouldReturn` [Right $ InitRejectedByPolicy (Just initPolicy) [bob] [(carol, Nothing)]]
+      isEmpty (inputQueue node) `shouldReturn` True
+      atomically $
+        writeTVar (agreementStatus agreement) $
+          PolicyAgreementPending (Just initPolicy) [] [(carol, Nothing)]
+      primeWithTime node >>= runToCompletion
+      posts `shouldReturn` []
+
     it "agrees with the reference on Init admission" $ failAfter 5 $ do
       let completed = Head.aggregateNodeState (inClosedState [alice, bob, carol]) (HeadFannedOut testHeadId mempty 1)
           opened = inOpenState [alice, bob, carol]

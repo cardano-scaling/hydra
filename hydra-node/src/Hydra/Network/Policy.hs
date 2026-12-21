@@ -99,7 +99,7 @@ policyAgreementTimeout :: DiffTime
 policyAgreementTimeout = 2
 
 -- | Ask participants to confirm their settings for this Init.
--- Finish as soon as all peers agree or one disagrees.
+-- Finish as soon as all peers reply or 'policyAgreementTimeout' expires.
 -- The caller rejects failed checks instead of saving Init for later.
 checkPolicyAgreement :: (MonadAsync m, MonadDelay m) => PolicyAgreement m -> m PolicyLog
 checkPolicyAgreement agreement@PolicyAgreement{agreementStatus} = do
@@ -112,7 +112,7 @@ checkPolicyAgreement agreement@PolicyAgreement{agreementStatus} = do
           status <- readTVar agreementStatus
           case status of
             PolicyAgreementReached{} -> pure status
-            PolicyAgreementPending{mismatchedPolicies} -> status <$ check (not $ null mismatchedPolicies)
+            PolicyAgreementPending{missingParties} -> status <$ check (null missingParties)
       )
 
 policyFingerprint :: UserValidationRules -> PolicyFingerprint
@@ -180,7 +180,7 @@ runPolicyAgreement tracer signingKey session PolicyAgreement{expectedParties, co
           _ -> PolicyAgreementPending configuredPolicy missing mismatched
         -- Mirrors share one key. Restore a displaced challenge once so that
         -- two simultaneous requests cannot keep overwriting each other.
-        pending = not (null missing) && null mismatched
+        pending = not (null missing)
         retryAvailable = pending && (if newRound then roundNumber > 0 else canRetry)
         displaced = not newRound && any (isOtherSession roundNumber) declarations
         retryChallenge = retryAvailable && displaced
