@@ -93,7 +93,7 @@ checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   InAnyShelleyBasedEra ShelleyBasedEraDijkstra byInput <- Client.queryL1UTxO client QueryTip (Api.QueryUTxOByTxIn inputs)
   byInput `shouldBe` outputs
 
-  let requiresConway = (== Client.QueryRequiresConway (Api.AnyCardanoEra Api.DijkstraEra))
+  let requiresConway = (== Client.QueryRequiresConwayException (Api.AnyCardanoEra Api.DijkstraEra))
   Client.queryProtocolParameters client QueryTip `shouldThrow` requiresConway
   Client.queryUTxO client QueryTip [address] `shouldThrow` requiresConway
   Client.queryUTxOByTxIn client QueryTip (toList inputs) `shouldThrow` requiresConway

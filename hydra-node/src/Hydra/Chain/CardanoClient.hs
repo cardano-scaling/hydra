@@ -25,7 +25,7 @@ data QueryException
   | QueryEraNotInCardanoModeFailure AnyCardanoEra
   | QueryNotShelleyBasedEraException AnyCardanoEra
   | QueryNotConwayEraOnwardsException AnyCardanoEra
-  | QueryRequiresConway AnyCardanoEra
+  | QueryRequiresConwayException AnyCardanoEra
   deriving stock (Show, Eq)
 
 instance Exception QueryException where
@@ -46,7 +46,7 @@ instance Exception QueryException where
       printf "Error while querying using era %s not in shelley based era." (show eraName :: Text)
     QueryNotConwayEraOnwardsException eraName ->
       printf "Error while querying using era %s not in conway based era." (show eraName :: Text)
-    QueryRequiresConway (AnyCardanoEra era) ->
+    QueryRequiresConwayException (AnyCardanoEra era) ->
       printf "This operation requires Conway, but the queried Cardano state is in %s." (show era :: Text)
 
 -- * CardanoClient handle
@@ -157,7 +157,7 @@ queryL1 connectInfo queryPoint query =
 requireConway :: InAnyShelleyBasedEra f -> IO (f ConwayEra)
 requireConway = \case
   InAnyShelleyBasedEra ShelleyBasedEraConway result -> pure result
-  InAnyShelleyBasedEra era _ -> throwIO $ QueryRequiresConway (AnyCardanoEra $ toCardanoEra era)
+  InAnyShelleyBasedEra era _ -> throwIO $ QueryRequiresConwayException (AnyCardanoEra $ toCardanoEra era)
 
 -- | Query protocol parameters in the era of the requested L1 state.
 queryL1ProtocolParameters ::
