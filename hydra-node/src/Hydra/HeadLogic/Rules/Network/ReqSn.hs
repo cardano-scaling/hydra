@@ -321,19 +321,14 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
 
   step :: State tx from -> Transition tx ReqSnTopology (State tx) from ()
   step = \case
-    Validate -> choose $ case openState.coordinatedHeadState.seenSnapshot of
-      SeenSnapshot{cachedSnapshot}
-        | let snapshot = Cached.snapshot cachedSnapshot
-        , isLeader openState.parameters sender snapshotNumber
-        , snapshot.number == snapshotNumber
-        , snapshot.version == snapshotVersion
-        , (txId <$> snapshot.confirmed) == transactionIds
-        , snapshot.depositTxId == depositTxId
-        , snapshot.utxoToDecommit == (utxoFromTx <$> decommitTx) -> do
-            signed <- signSnapshot snapshot
-            emit $ NetworkRetransmission RetryNow [AckSn signed snapshotNumber]
-            pure $ next Done
-      _ -> next . Sign <$> Workflow.run (validationWorkflow pinRequest args)
+    Validate -> choose $ case alreadySigned of
+      -- A repeated request means the leader still misses our signature, also
+      -- when we have seen the snapshot confirmed.
+      Just snapshot -> do
+        signed <- signSnapshot snapshot
+        emit $ NetworkRetransmission RetryNow [AckSn signed snapshotNumber]
+        pure $ next Done
+      Nothing -> next . Sign <$> Workflow.run (validationWorkflow pinRequest args)
     Sign checked -> continue (const $ Acknowledged checked) $ do
       signed <- signSnapshot $ validatedSnapshot checked
       emit $ NetworkEffect AckSn{..}
@@ -345,3 +340,20 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
       runtime <- maybe (pure $ Coordinated.start openState) (Staging.stage (Coordinated.start openState) . Coordinated.retainSnapshotDecommit) decommitTx
       void $ Staging.stage runtime $ Coordinated.acceptSnapshot checked newLocalTxs
     Done -> finish Done ()
+
+  alreadySigned = find requested $ candidate <> latestConfirmed
+   where
+    candidate = case openState.coordinatedHeadState.seenSnapshot of
+      SeenSnapshot{cachedSnapshot} -> [Cached.snapshot cachedSnapshot]
+      _ -> []
+    latestConfirmed = case openState.coordinatedHeadState.confirmedSnapshot of
+      ConfirmedSnapshot{snapshot} -> [snapshot]
+      InitialSnapshot{} -> []
+
+  requested snapshot =
+    isLeader openState.parameters sender snapshotNumber
+      && snapshot.number == snapshotNumber
+      && snapshot.version == snapshotVersion
+      && (txId <$> snapshot.confirmed) == transactionIds
+      && snapshot.depositTxId == depositTxId
+      && snapshot.utxoToDecommit == (utxoFromTx <$> decommitTx)

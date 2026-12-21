@@ -96,6 +96,8 @@ data TransactionUpdate tx
   | DecommitSettled VersionChange
   | ReplayTransactionApplication tx
   | ReplayPendingDecommit tx
+  | -- | Drop these bodies unless they are applied locally.
+    ReleaseTransactions (Set (TxIdType tx))
 
 -- | Whether a settlement observation advances the working snapshot version.
 data VersionChange

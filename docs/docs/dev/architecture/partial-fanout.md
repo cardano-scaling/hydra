@@ -311,7 +311,9 @@ This recovery starts after the leader has accepted a candidate. It does not
 recover a transaction that the next leader loses before proposing a snapshot;
 that case still requires resubmission.
 
-It also ends once the leader has confirmed the snapshot. A follower that missed
+A follower that has already confirmed the snapshot answers a replay with its
+`AckSn` again, so a leader that missed this signature still completes the
+snapshot. Recovery ends once the leader has confirmed the snapshot. A follower that missed
 another party's `AckSn` then stays one signature short, and needs a
 [side-loaded snapshot](/docs/how-to/sideload-snapshot) to continue.
 

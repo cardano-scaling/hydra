@@ -11,6 +11,7 @@ import Crem.BaseMachine (
   withInitialState,
  )
 import Data.Map.Strict qualified as Map (insert)
+import Data.Set qualified as Set
 import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.HeadLogic.Outcome (StateChanged (..))
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
@@ -144,12 +145,20 @@ request state number =
     TransactionsUnchanged
     [SnapshotRequestDecided number]
 
-awaitTransactions :: State tx from -> SnapshotNumber -> [TxIdType tx] -> Update tx 'RequestSent
+awaitTransactions :: IsTx tx => State tx from -> SnapshotNumber -> [TxIdType tx] -> Update tx 'RequestSent
 awaitTransactions state number ids =
   Update
     (Awaiting (contextOf state) (seenSnapshotNumber (view state).seen) number ids)
-    TransactionsUnchanged
+    released
     [SnapshotTransactionsRequested number ids]
+ where
+  -- A replaced request no longer pins the bodies only the old one named.
+  released = case state of
+    Awaiting _ _ _ retained
+      | let unrequested = Set.fromList retained Set.\\ Set.fromList ids
+      , not (Set.null unrequested) ->
+          ReleaseTransactions unrequested
+    _ -> TransactionsUnchanged
 
 accept ::
   IsTx tx =>

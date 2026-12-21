@@ -31,8 +31,10 @@ import Data.Map.Strict qualified as Map (
   insert,
   lookup,
   restrictKeys,
+  withoutKeys,
  )
 import Data.Sequence qualified as Seq (take, (|>))
+import Data.Set qualified as Set (difference)
 import Data.Singletons.Base.TH (genDefunSymbols)
 import Hydra.API.ServerOutput (
   DecommitInvalidReason (DecommitTxInvalid),
@@ -233,7 +235,7 @@ machine headId snapshots0 initial initialDecommit =
                     Map.restrictKeys local.allTxs $
                       fromList $
                         (txId <$> toList txs)
-                          <> [txId tx | tx <- Map.elems local.allTxs, matchesSnapshotDecommit snapshot tx]
+                          <> [txId tx | isJust snapshot.utxoToDecommit, tx <- Map.elems local.allTxs, matchesSnapshotDecommit snapshot tx]
                 }
          in changeCommit (SetDepositSelection deposit) next
       ReconcileConfirmedSnapshot -> case reserved of
@@ -283,6 +285,9 @@ machine headId snapshots0 initial initialDecommit =
       ReplayTransactionApplication tx ->
         changed local{localUTxO = applyTxTo tx local.localUTxO, localTxs = local.localTxs Seq.|> tx} $ TransactionAppliedToLocalUTxO headId tx
       ReplayPendingDecommit{} -> unchanged local
+      ReleaseTransactions ids ->
+        let applied = fromList $ txId <$> toList local.localTxs
+         in unchanged local{allTxs = Map.withoutKeys local.allTxs (ids `Set.difference` applied)}
       RunLocalTransactionCommand command -> case command of
         ReceiveTransaction tx ->
           changed local{allTxs = Map.insert (txId tx) tx local.allTxs} $ TransactionReceived tx

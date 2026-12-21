@@ -412,6 +412,34 @@ spec =
           applied parentTx parent
           applied childTx child
 
+        it "releases bodies a replaced snapshot request no longer names" $ do
+          let missing = SimpleTx 1 (utxoRef 5) (utxoRef 6)
+              initial = inOpenState' threeParties coordinatedHeadState{localUTxO = utxoRef 1, confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty}
+              retained = \case
+                Open OpenState{coordinatedHeadState = CoordinatedHeadState{allTxs}} -> Map.member (txId missing) allTxs
+                _ -> False
+          (pinned, replaced) <- runHeadLogic bobEnv ledger initial $ do
+            step (receiveMessage $ ReqSn 0 1 [txId missing] Nothing Nothing)
+            -- Inapplicable and out of retries, but still requested.
+            step (NetworkInput 0 $ ReceivedMessage{sender = alice, msg = ReqTx missing})
+            pinned <- getState
+            step (receiveMessage $ ReqSn 0 1 [99] Nothing Nothing)
+            replaced <- getState
+            pure (pinned, replaced)
+          headState pinned `shouldSatisfy` retained
+          headState replaced `shouldSatisfy` (not . retained)
+
+        it "answers a repeated request for its latest confirmed snapshot" $ do
+          let tx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
+              snapshot = testSnapshot 1 0 [tx] (utxoRef 2)
+              header = ReqSn 0 1 [txId tx] Nothing Nothing
+              confirmed = inOpenState' threeParties coordinatedHeadState{localUTxO = utxoRef 2, confirmedSnapshot = ConfirmedSnapshot snapshot mempty, seenSnapshot = LastSeenSnapshot 1}
+          now <- nowFromSlot confirmed.chainPointTime.currentSlot
+          update bobEnv ledger now confirmed (receiveMessage header)
+            `hasEffect` NetworkRetransmission RetryNow [AckSn (sign bobSk snapshot) 1]
+          update bobEnv ledger now confirmed (receiveMessage header{transactionIds = []})
+            `shouldBe` Error (RequireFailed $ ReqSnNumberInvalid 1 1)
+
         it "keeps an inapplicable requested transaction when its retries expire" $ do
           let conflicting = SimpleTx 1 (utxoRef 1) (utxoRef 2)
               requested = SimpleTx 2 (utxoRef 1) (utxoRef 3)

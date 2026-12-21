@@ -140,12 +140,12 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
   step = \case
     DuplicateCheck
       | inputsSpent
+      , SeenSnapshot{cachedSnapshot} <- seenSnapshot
+      , Cached.confirmsTransaction cachedSnapshot (txId transaction) ->
+          continue (const Done) $ traceB "transaction belongs to the retained candidate" True
+      | inputsSpent
       , txId transaction `elem` (txId <$> previous.confirmed) ->
           continue (const Done) $ traceB "transaction is already confirmed" True
-      | inputsSpent
-      , SeenSnapshot{cachedSnapshot} <- seenSnapshot
-      , txId transaction `elem` (txId <$> (Cached.snapshot cachedSnapshot).confirmed) ->
-          continue (const Done) $ traceB "transaction belongs to the retained candidate" True
       | SeenSnapshot (Cached.snapshot -> snapshot) _ <- seenSnapshot
       , Just{} <- snapshot.utxoToDecommit
       , Just known <- Map.lookup (txId transaction) allTxs

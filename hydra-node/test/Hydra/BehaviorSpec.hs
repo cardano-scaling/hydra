@@ -290,7 +290,7 @@ spec = parallel $ do
 
       it "confirms a snapshot although a follower lost its transaction" $
         shouldRunInSim $
-          withSimulatedChainAndNetworkLosingReqTx bob $ \chain ->
+          withSimulatedChainAndNetworkLosingFirst (\_ receiver msg -> receiver == bob && isReqTx msg) $ \chain ->
             withHydraNode aliceSk [bob] chain $ \n1 ->
               withHydraNode bobSk [alice] chain $ \n2 -> do
                 openHead2 n1 n2
@@ -298,6 +298,19 @@ spec = parallel $ do
                 -- Only the leader's retransmission can deliver it to bob.
                 waitUntil [n1, n2] $ TxValid testHeadId 42
                 waitUntilMatch [n1, n2] $ \case
+                  SnapshotConfirmed{snapshot = Snapshot{confirmed}} -> guard $ confirmed == [aValidTx 42]
+                  _ -> Nothing
+
+      it "confirms a snapshot although the leader lost a follower's signature" $
+        shouldRunInSim $
+          withSimulatedChainAndNetworkLosingFirst (\sender receiver msg -> sender == bob && receiver == alice && isAckSn msg) $ \chain ->
+            withHydraNode aliceSk [bob] chain $ \n1 ->
+              withHydraNode bobSk [alice] chain $ \n2 -> do
+                openHead2 n1 n2
+                send n1 (NewTx $ aValidTx 42)
+                -- Bob confirms first. Only his answer to the leader's
+                -- retransmission can complete alice's signatures.
+                waitUntilMatch [n2, n1] $ \case
                   SnapshotConfirmed{snapshot = Snapshot{confirmed}} -> guard $ confirmed == [aValidTx 42]
                   _ -> Nothing
 
@@ -1556,17 +1569,18 @@ withSimulatedChainAndNetworkWithholdingAckSnFrom dishonest fromSnapshot =
     (simulatedChainAndNetworkUsing (createNetworkWithholdingAckSn dishonest fromSnapshot) 0 SimpleChainState{slot = ChainSlot 0})
     (cancel . tickThread)
 
--- | Simulated chain and network that loses the first 'ReqTx' sent to the given
--- party. Everything else is delivered, including later copies.
-withSimulatedChainAndNetworkLosingReqTx ::
+-- | Simulated chain and network that loses the first message matching the
+-- given sender, receiver and message. Everything else is delivered, including
+-- later copies.
+withSimulatedChainAndNetworkLosingFirst ::
   (MonadTime m, MonadDelay m, MonadAsync m, MonadThrow m, MonadLabelledSTM m) =>
-  Party ->
+  (Party -> Party -> Message SimpleTx -> Bool) ->
   (SimulatedChainNetwork SimpleTx m -> m a) ->
   m a
-withSimulatedChainAndNetworkLosingReqTx victim action = do
-  lost <- newLabelledTVarIO "sim-network-lost-reqtx" False
+withSimulatedChainAndNetworkLosingFirst matches action = do
+  lost <- newLabelledTVarIO "sim-network-lost" False
   bracket
-    (simulatedChainAndNetworkUsing (createNetworkLosingReqTx lost victim) 0 SimpleChainState{slot = ChainSlot 0})
+    (simulatedChainAndNetworkUsing (createNetworkLosingFirst lost matches) 0 SimpleChainState{slot = ChainSlot 0})
     (cancel . tickThread)
     action
 
@@ -1739,23 +1753,35 @@ createNetworkWithholdingAckSn dishonest fromSnapshot node nodes =
 
   DraftHydraNode{env = Environment{party = sender}} = node
 
--- | A network that drops the first 'ReqTx' for the given party and records it.
-createNetworkLosingReqTx ::
+isReqTx :: Message tx -> Bool
+isReqTx = \case
+  ReqTx{} -> True
+  _ -> False
+
+isAckSn :: Message tx -> Bool
+isAckSn = \case
+  AckSn{} -> True
+  _ -> False
+
+-- | A network that drops the first message matching the given sender, receiver
+-- and message, and records that it did.
+createNetworkLosingFirst ::
   MonadAsync m =>
   TVar m Bool ->
-  Party ->
+  (Party -> Party -> Message tx -> Bool) ->
   DraftHydraNode tx m ->
   TVar m [HydraNode tx m] ->
   Network m (Message tx)
-createNetworkLosingReqTx lost victim node nodes =
+createNetworkLosingFirst lost matches node nodes =
   Network{broadcast}
  where
   broadcast msg = do
     allNodes <- readTVarIO nodes
     forM_ allNodes $ \HydraNode{inputQueue, env = Environment{party = receiver}} -> do
-      drop' <- case msg of
-        ReqTx{} | receiver == victim -> atomically $ not <$> stateTVar lost (,True)
-        _ -> pure False
+      drop' <-
+        if matches sender receiver msg
+          then atomically $ not <$> stateTVar lost (,True)
+          else pure False
       unless drop' . enqueue inputQueue $ mkNetworkInput sender msg
 
   DraftHydraNode{env = Environment{party = sender}} = node

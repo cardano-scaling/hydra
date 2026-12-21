@@ -659,9 +659,11 @@ its acknowledgement. A follower
 waiting for missing bodies persists the requested identifiers and protects those
 bodies from local expiry until validation completes. The first header establishes
 that protection; the final header resumes validation even after restart or expiry
-of the original queued request. These retries use the existing message types.
-An identical request from the same leader for an already validated candidate may
-replay its acknowledgement; a changed header must not obtain another signature.
+of the original queued request. A replaced request releases the bodies that only
+the earlier request named. These retries use the existing message types.
+An identical request from the same leader for an already validated candidate, or
+for the latest confirmed snapshot, may replay its acknowledgement; a changed
+header must not obtain another signature.
 Already known payloads do not trigger another optimistic acceptance or rejection.
 At most one retry batch is queued or in flight per node, independently of ordinary
 outbound traffic. Recovery assumes leaders implement retransmission; unchanged
