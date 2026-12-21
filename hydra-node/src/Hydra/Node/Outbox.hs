@@ -47,15 +47,13 @@ data Outbox m = Outbox
   { submit :: m () -> m ()
   -- ^ Append an action. Never blocks.
   , submitRetry :: [m ()] -> m ()
-  -- ^ Append a batch of retry actions, unless the previous batch is not
-  -- completed yet. Ordinary work does not prevent a batch from being queued, so
-  -- a busy producer cannot starve it. The actions are counted one by one, so a
-  -- long batch shows progress and is not mistaken for a slow consumer.
+  -- ^ Append a batch of retry actions, unless the last batch is still pending.
+  -- Ordinary work cannot starve it. Each action counts on its own, so a long
+  -- batch shows progress.
   , submitStalledRetry :: SnapshotNumber -> Natural -> [m ()] -> m ()
-  -- ^ Like 'submitRetry', but only once the snapshot has kept the same number
-  -- of signatures for 'retryDelay'. The wait doubles after every retry, up to
-  -- 'maxRetryDelay', and starts over when the snapshot makes progress. Safe to
-  -- call as often as convenient: a call before the retry is due does nothing.
+  -- ^ Like 'submitRetry', once the snapshot got no new signature for
+  -- 'retryDelay'. The wait doubles after each retry, up to 'maxRetryDelay', and
+  -- resets on progress. A call before the retry is due does nothing.
   , outboxStalled :: m (Maybe (StallReason, Natural))
   -- ^ The cause, and the amount of queued work, once it exceeds the
   -- 'StallBounds'.
@@ -99,8 +97,7 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
   queue <- newLabelledTQueueIO name
   count <- newLabelledTVarIO (name <> "-pending") 0
   retryPending <- newLabelledTVarIO (name <> "-retry-pending") False
-  -- The snapshot progress last offered for a retry, when it becomes due and
-  -- how long that wait is.
+  -- Last offered snapshot progress, when its retry is due, and the wait.
   retrySchedule <- newLabelledTVarIO (name <> "-retry-schedule") Nothing
   -- The last point at which the outbox was known to be keeping up: either an
   -- action completed, or the queue was empty and we started waiting. Both
@@ -220,8 +217,7 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
       }
 
 -- | How long a snapshot may go without a new signature before its first retry.
--- Well above the time a healthy Head needs to sign a full snapshot: a retry
--- repeats all its transactions, so retrying too early slows the signing down.
+-- A retry resends every transaction, so retrying early slows signing down.
 retryDelay :: DiffTime
 retryDelay = 10
 

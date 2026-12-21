@@ -512,7 +512,7 @@ created after each transaction.\
 
 - Ignore transaction IDs in the latest confirmed snapshot or retained candidate, and IDs already present in both the local sequence and registry.
 - Otherwise apply $tx$ to the local ledger $hatmL$; wait if inapplicable, then mark invalid when retries expire.
-- A body that a pending snapshot request is missing is not marked invalid: persist the request identifiers and retain these bodies across retry expiry.
+- Never mark invalid a body that a pending snapshot request is missing.
 - After application, the next leader requests a snapshot when no round is in flight ($hats = macron(mc(S)).s$).
 
 #dparagraph[Bounded reqTx execution model.]
@@ -650,24 +650,15 @@ Furthermore, the protocol validates the snapshot request by:
   applicable to the active UTxO set
 + Require $sans("fits")(U,U_alpha,sans("outputs")(tx_omega))$ for the resulting
   active UTxO $U$, before computing an accumulator commitment or signing.
-The implementation releases transaction bodies removed from its optimistic
-pending list after processing a snapshot, retaining the request-carried decommit
-until confirmation reconciles its reservation. While confirmation is pending and
-no new signature arrives, the leader retransmits, at growing intervals, the
-existing snapshot-request header, its transaction bodies, the header again, and
-its acknowledgement. A follower
-waiting for missing bodies persists the requested identifiers and protects those
-bodies from local expiry until validation completes. The first header establishes
-that protection; the final header resumes validation even after restart or expiry
-of the original queued request. A replaced request releases the bodies that only
-the earlier request named. These retries use the existing message types.
-An identical request from the same leader for an already validated candidate, or
-for the latest confirmed snapshot, may replay its acknowledgement; a changed
-header must not obtain another signature.
-Already known payloads do not trigger another optimistic acceptance or rejection.
-At most one retry batch is queued or in flight per node, independently of ordinary
-outbound traffic. Recovery assumes leaders implement retransmission; unchanged
-message encodings alone do not provide that behaviour in older implementations.
+After a snapshot, the implementation keeps only the bodies of its remaining
+optimistic transactions and the request's decommit. While a snapshot gets no new
+signature, the leader resends, at growing intervals and with the existing
+messages, the request, its transaction bodies, the request again and its
+acknowledgement. A follower missing bodies persists the requested identifiers
+and keeps those bodies until validation, also across expiry and restart. A
+replaced request releases the bodies only the earlier one named. An identical
+request for the validated candidate or the latest confirmed snapshot replays the
+acknowledgement; a changed request gets no signature.
 
 Only after validation, $party_i$ increments their seen-snapshot counter $hats$, resets the
 signature accumulator $hatSigma$, and computes the UTxO set of the new local
@@ -1073,9 +1064,8 @@ model is a network-message handling or a chain observation (`_⟶ᴴ_`), and
 
 ```
 -- One off-chain step: handle a network message OR observe a chain event.
--- Payload caches and outbound queues are outside LocalState. Retransmission,
--- requested-body receipt and acknowledgement replay preserve this projection;
--- this stutter establishes neither distributed progress nor queue bounds.
+-- Retransmission and acknowledgement replay leave LocalState unchanged; this
+-- step proves neither progress nor queue bounds.
 data _⟶ᴴ_ : LocalState → LocalState → Set where
   hstep : ∀ {st m st'} → st handles m  ↝ st' → st ⟶ᴴ st'
   ostep : ∀ {st e st'} → st observes e ↝ st' → st ⟶ᴴ st'

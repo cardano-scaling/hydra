@@ -267,8 +267,7 @@ validationWorkflow onMissing Args{chainPointTime = ChainPointTime{currentSlot, c
       Left AccumulatorTooLarge{..} -> reject $ RequireFailed ReqSnUTxOSetTooLarge{..}
       Right () -> pure ()
 
-  -- The registry normally holds every local transaction, so the second map is
-  -- only built when a lookup misses.
+  -- Local transactions are normally in the registry, so this map is rarely built.
   lookupTx requested = Map.lookup requested allTxs <|> Map.lookup requested localTxsById
   localTxsById = Map.fromList [(txId tx, tx) | tx <- toList localTxs]
   previous = getSnapshot confirmedSnapshot
@@ -322,8 +321,7 @@ workflow args@Args{..} = Workflow.workflow (show . statePhase) Validate step
   step :: State tx from -> Transition tx ReqSnTopology (State tx) from ()
   step = \case
     Validate -> choose $ case alreadySigned of
-      -- A repeated request means the leader still misses our signature, also
-      -- when we have seen the snapshot confirmed.
+      -- The leader repeats the request while it misses our signature.
       Just snapshot -> do
         signed <- signSnapshot snapshot
         emit $ NetworkRetransmission RetryNow [AckSn signed snapshotNumber]

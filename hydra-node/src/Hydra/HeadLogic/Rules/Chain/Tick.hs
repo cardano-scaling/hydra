@@ -88,8 +88,7 @@ handleTick env now pendingDeposits headState chainTime chainPoint syncStatus = d
     -- A pending local fanout still counts as Closed until observed on chain.
     _ -> forM_ (getClosedState headState) notifyReadyToFanout
  where
-  -- Headers pin bodies before receipt and retry validation after the batch.
-  -- Every tick offers the batch; the policy decides whether it is sent.
+  -- The first header pins the bodies, the second retries validation.
   retransmit :: IsTx tx => RetryPolicy -> Snapshot tx -> Maybe tx -> Program tx ()
   retransmit policy snapshot decommit = do
     signed <- signSnapshot snapshot

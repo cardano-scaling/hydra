@@ -162,11 +162,9 @@ data CoordinatedHeadState tx = CoordinatedHeadState
   -- snapshot. Ordering is important as transactions are added in order of
   -- application. Spec: T̂
   , allTxs :: !(Map.Map (TxIdType tx) tx)
-  -- ^ Transactions seen by this node and not yet included as ordinary
-  -- transactions in a snapshot. An invalid transaction is dropped when its
-  -- retries expire, unless the pending snapshot request names it. Also
-  -- retains a candidate decommit until confirmation promotes it into
-  -- 'decommitTx'. Spec: Tall
+  -- ^ Transactions seen but not yet in a snapshot, unless they expired and no
+  -- pending request names them. Also keeps a candidate decommit until
+  -- confirmation moves it to 'decommitTx'. Spec: Tall
   , confirmedSnapshot :: ConfirmedSnapshot tx
   -- ^ The latest confirmed snapshot. Spec: S̅
   , seenSnapshot :: SeenSnapshot tx

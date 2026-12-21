@@ -308,8 +308,7 @@ spec = parallel $ do
               withHydraNode bobSk [alice] chain $ \n2 -> do
                 openHead2 n1 n2
                 send n1 (NewTx $ aValidTx 42)
-                -- Bob confirms first. Only his answer to the leader's
-                -- retransmission can complete alice's signatures.
+                -- Alice completes only from bob's answer to her retransmission.
                 waitUntilMatch [n2, n1] $ \case
                   SnapshotConfirmed{snapshot = Snapshot{confirmed}} -> guard $ confirmed == [aValidTx 42]
                   _ -> Nothing
@@ -1569,9 +1568,7 @@ withSimulatedChainAndNetworkWithholdingAckSnFrom dishonest fromSnapshot =
     (simulatedChainAndNetworkUsing (createNetworkWithholdingAckSn dishonest fromSnapshot) 0 SimpleChainState{slot = ChainSlot 0})
     (cancel . tickThread)
 
--- | Simulated chain and network that loses the first message matching the
--- given sender, receiver and message. Everything else is delivered, including
--- later copies.
+-- | Simulated chain and network that drops only the first matching message.
 withSimulatedChainAndNetworkLosingFirst ::
   (MonadTime m, MonadDelay m, MonadAsync m, MonadThrow m, MonadLabelledSTM m) =>
   (Party -> Party -> Message SimpleTx -> Bool) ->
@@ -1763,8 +1760,7 @@ isAckSn = \case
   AckSn{} -> True
   _ -> False
 
--- | A network that drops the first message matching the given sender, receiver
--- and message, and records that it did.
+-- | A network that drops only the first matching message.
 createNetworkLosingFirst ::
   MonadAsync m =>
   TVar m Bool ->

@@ -60,8 +60,7 @@ data Effect tx
 deriving stock instance IsChainState tx => Eq (Effect tx)
 deriving stock instance IsChainState tx => Show (Effect tx)
 
--- | A retransmission is logged without its messages. It can carry a whole
--- snapshot and is offered on every tick, whether or not it is then sent.
+-- | Log a retransmission without its messages: it can carry a whole snapshot.
 instance IsChainState tx => ToJSON (Effect tx) where
   toJSON = \case
     NetworkRetransmission{policy} ->

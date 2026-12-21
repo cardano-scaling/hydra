@@ -229,8 +229,7 @@ machine headId snapshots0 initial initialDecommit =
               local
                 { localUTxO = reserveInputs $ rebuild snapshot txs
                 , localTxs = txs
-                , -- The candidate owns its ordinary bodies. Keep optimistic work
-                  -- and a request-carried decommit until confirmation promotes it.
+                , -- Keep optimistic transactions and the request's decommit only.
                   allTxs =
                     Map.restrictKeys local.allTxs $
                       fromList $

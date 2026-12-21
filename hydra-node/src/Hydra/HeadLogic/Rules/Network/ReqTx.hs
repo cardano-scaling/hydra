@@ -180,16 +180,14 @@ workflow Args{chainPointTime = ChainPointTime{currentSlot, currentChainTime}, ..
               void $ traceB "snapshot request has useful work" True
               sendSnapshot runtime request
     Retry runtime err -> continue (const Done) $ do
-      -- Expiry drops payloads unless they are awaited or already applied locally.
-      -- A later dependency alone does not wake an expired transaction.
+      -- Expiry keeps a payload only if it is awaited or applied locally.
       canRetry <- traceB "retry budget remains" (ttl > 0)
       if canRetry
         then suspend $ WaitOnNotApplicableTx err
         else void $ Staging.stage runtime $ Coordinated.markTransactionInvalid localUTxO transaction err
     Done -> finish Done ()
 
-  -- A snapshot's transactions have their inputs spent in the local UTxO. Checking
-  -- this first saves searching whole snapshots for each new transaction.
+  -- Snapshot transactions have spent inputs, so new ones skip the search.
   inputsSpent = not $ txInputsAvailable transaction localUTxO
 
   namedByDepositsInPlay :: UTxOType tx
