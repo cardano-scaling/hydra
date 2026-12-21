@@ -25,6 +25,7 @@ data QueryException
   | QueryEraNotInCardanoModeFailure AnyCardanoEra
   | QueryNotShelleyBasedEraException AnyCardanoEra
   | QueryNotConwayEraOnwardsException AnyCardanoEra
+  | QueryRequiresConwayException AnyCardanoEra
   deriving stock (Show, Eq)
 
 instance Exception QueryException where
@@ -45,6 +46,8 @@ instance Exception QueryException where
       printf "Error while querying using era %s not in shelley based era." (show eraName :: Text)
     QueryNotConwayEraOnwardsException eraName ->
       printf "Error while querying using era %s not in conway based era." (show eraName :: Text)
+    QueryRequiresConwayException (AnyCardanoEra era) ->
+      printf "This operation requires Conway, but the queried Cardano state is in %s." (show era :: Text)
 
 -- * CardanoClient handle
 
@@ -138,20 +141,40 @@ queryEraHistory :: LocalNodeConnectInfo -> QueryPoint -> IO EraHistory
 queryEraHistory connectInfo queryPoint =
   runQuery connectInfo queryPoint QueryEraHistory
 
--- | Query the protocol parameters at given point.
---
--- Throws at least 'QueryException' if query fails.
+-- | Read the L1 era and the result from the same local state acquisition.
+queryL1 ::
+  LocalNodeConnectInfo ->
+  QueryPoint ->
+  (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) ->
+  IO (InAnyShelleyBasedEra f)
+queryL1 connectInfo queryPoint query =
+  runQueryExpr connectInfo queryPoint $
+    queryForCurrentEraInConwayEraOnwardsExpr $ \(era :: ConwayEraOnwards era) ->
+      let sbe = convert era
+       in inAnyShelleyBasedEra sbe <$> query sbe
+
+-- | Keep Conway callers from interpreting another era's data as Conway.
+requireConway :: InAnyShelleyBasedEra f -> IO (f ConwayEra)
+requireConway = \case
+  InAnyShelleyBasedEra ShelleyBasedEraConway result -> pure result
+  InAnyShelleyBasedEra era _ -> throwIO $ QueryRequiresConwayException (AnyCardanoEra $ toCardanoEra era)
+
+-- | Query protocol parameters in the era of the requested L1 state.
+queryL1ProtocolParameters ::
+  LocalNodeConnectInfo ->
+  QueryPoint ->
+  IO (InAnyShelleyBasedEra LedgerProtocolParameters)
+queryL1ProtocolParameters connectInfo queryPoint =
+  queryL1 connectInfo queryPoint $ \era ->
+    LedgerProtocolParameters <$> queryInShelleyBasedEraExpr era QueryProtocolParameters
+
+-- | Query protocol parameters for a Conway transaction.
 queryProtocolParameters ::
   LocalNodeConnectInfo ->
   QueryPoint ->
   IO (PParams LedgerEra)
 queryProtocolParameters connectInfo queryPoint =
-  runQueryExpr connectInfo queryPoint $
-    queryForCurrentEraInConwayEraOnwardsExpr $ \(ceo :: ConwayEraOnwards era) -> case ceo of
-      ConwayEraOnwardsConway ->
-        queryInShelleyBasedEraExpr (convert ceo) QueryProtocolParameters
-      ConwayEraOnwardsDijkstra ->
-        error "Dijkstra era not supported"
+  unLedgerProtocolParameters <$> (queryL1ProtocolParameters connectInfo queryPoint >>= requireConway)
 
 -- | Query 'GenesisParameters' at a given point.
 --
@@ -180,34 +203,31 @@ computeBlockTime :: NominalDiffTime -> Rational -> NominalDiffTime
 computeBlockTime slotLength activeSlotsCoeff =
   slotLength / realToFrac activeSlotsCoeff
 
--- | Query UTxO for all given addresses at given point.
---
--- Throws at least 'QueryException' if query fails.
+-- | Query unspent outputs in the era of the requested L1 state.
+queryL1UTxO ::
+  LocalNodeConnectInfo ->
+  QueryPoint ->
+  QueryUTxOFilter ->
+  IO (InAnyShelleyBasedEra UTxO.UTxO)
+queryL1UTxO connectInfo queryPoint utxoFilter =
+  queryL1 connectInfo queryPoint $ \era ->
+    queryInShelleyBasedEraExpr era (QueryUTxO utxoFilter)
+
+-- | Query Conway outputs for the given addresses.
 queryUTxO :: LocalNodeConnectInfo -> QueryPoint -> [Address ShelleyAddr] -> IO UTxO
 queryUTxO connectInfo queryPoint addresses =
-  runQueryExpr connectInfo queryPoint $
-    queryForCurrentEraInConwayEraOnwardsExpr $ \(ceo :: ConwayEraOnwards era) -> case ceo of
-      ConwayEraOnwardsConway ->
-        queryInShelleyBasedEraExpr (convert ceo) $
-          QueryUTxO (QueryUTxOByAddress (Set.fromList $ map AddressShelley addresses))
-      ConwayEraOnwardsDijkstra ->
-        error "Dijkstra era not supported"
+  queryL1UTxO connectInfo queryPoint (QueryUTxOByAddress $ Set.fromList $ map AddressShelley addresses)
+    >>= requireConway
 
--- | Query UTxO for given tx inputs at given point.
---
--- Throws at least 'QueryException' if query fails.
+-- | Query Conway outputs for the given transaction inputs.
 queryUTxOByTxIn ::
   LocalNodeConnectInfo ->
   QueryPoint ->
   [TxIn] ->
   IO UTxO
 queryUTxOByTxIn connectInfo queryPoint inputs =
-  runQueryExpr connectInfo queryPoint $
-    queryForCurrentEraInConwayEraOnwardsExpr
-      ( \(ceo :: ConwayEraOnwards era) -> case ceo of
-          ConwayEraOnwardsConway -> queryInShelleyBasedEraExpr (convert ceo) (QueryUTxO (QueryUTxOByTxIn (Set.fromList inputs)))
-          ConwayEraOnwardsDijkstra -> error "Dijkstra era not supported"
-      )
+  queryL1UTxO connectInfo queryPoint (QueryUTxOByTxIn $ Set.fromList inputs)
+    >>= requireConway
 
 queryForCurrentEraInEonExpr ::
   Eon eon =>
