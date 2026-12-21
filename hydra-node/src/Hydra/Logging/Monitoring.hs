@@ -269,6 +269,7 @@ prepareRegistry backend = do
           Etcd.PersistentQueueFull -> networkEvent "queue_full"
           Etcd.LowLeaseTTL{} -> networkEvent "lease_warning"
           Etcd.NoKeepAliveResponse -> networkEvent "lease_warning"
+          Etcd.DatabaseSpaceExceeded{} -> networkEvent "database_space_exceeded"
           _ -> pure ()
         APIServer message -> case message of
           API.APIL1Started{operation} -> Gauge.inc (chainInflight `at` operation)

@@ -591,6 +591,48 @@ export ETCD_AUTO_COMPACTION_RETENTION=168h
 hydra-node --config alice.yaml
 ```
 
+:::warning
+
+In `periodic` mode, etcd starts the retention window again each time the process starts. A node that restarts more often than the retention period never compacts, and its database keeps growing. Choose a retention shorter than the time between restarts, and make sure the messages of one retention window fit in the database size limit below.
+
+:::
+
+#### Database size limit
+
+etcd limits its database to **2 GiB** by default. You can change this with `ETCD_QUOTA_BACKEND_BYTES`. etcd compares the limit with the size of the database file. Compaction frees space inside the file and etcd reuses it, but the file does not get smaller. Defragmentation returns the free space to the disk.
+
+You can let etcd defragment when it starts, with `ETCD_BOOTSTRAP_DEFRAG_THRESHOLD_MEGABYTES`: it defragments when this frees at least the given number of megabytes. Defragmentation writes a new copy of the database, so it needs free disk space about the size of the database. If it fails, etcd does not start, and neither does the hydra-node.
+
+When the database reaches the limit, etcd raises a `NOSPACE` alarm and rejects all writes. The alarm applies to all members, so the network of the whole head stops, not only the network of the node that is full. The alarm stays after a restart, so you need to clear it by hand.
+
+The hydra-node keeps running and following the chain, so you can still close, contest and fan out the head. It reports the network as disconnected and logs `DatabaseSpaceExceeded`.
+
+:::warning
+
+Because the hydra-node does not exit, a process supervisor or restart policy does not notice a full database. Monitor these metrics on the `--monitoring-port`: `hydra_network_events_total{event="database_space_exceeded"}` goes up, and `hydra_network_connected` drops to `0`. See [Monitoring](./how-to/operating-hydra.md#monitoring).
+
+:::
+
+To recover, use an `etcdctl` of the same version as the embedded etcd. The Docker image does not include `etcdctl`, so run it on the host or copy it into the container. The etcd of a hydra-node accepts clients on `127.0.0.1`, on port `2379 + <listen port> - 5001`.
+
+1. Read the revision in `<persistence-dir>/last-known-revision` on every node of the head, and take the smallest. Do not compact past this revision: a node would then skip the messages it has not received yet. If a node is offline, you cannot read its revision, and compacting may make it skip messages.
+2. Compact to that revision. If etcd answers that the revision is already compacted, go to the next step.
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> compact <revision>
+   ```
+3. Defragment the database of every node:
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> defrag
+   ```
+4. Clear the alarm:
+   ```
+   etcdctl --endpoints=127.0.0.1:<client port> alarm disarm
+   ```
+
+The hydra-node reconnects on its own after the alarm is cleared; you do not need to restart it.
+
+If the data that is left after compaction is still bigger than the limit, etcd raises the alarm again right away. Then raise `ETCD_QUOTA_BACKEND_BYTES` on every node and restart the nodes before you clear the alarm.
+
 ### Network protocol version and upgrades
 
 Nodes of the same head must run the same network protocol version to exchange

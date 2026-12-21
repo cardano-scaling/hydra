@@ -105,7 +105,7 @@ spec = do
     mapM_ emitEvent [Etcd.WatchMessagesFallbackTo 1, Etcd.BroadcastDeduped 1 2]
     initial <- Text.lines . decodeUtf8 . toStrict <$> Registry.sample registry
     let samples = filter (Text.isPrefixOf "hydra_network_events_total{") initial
-    length samples `shouldBe` 9
+    length samples `shouldBe` 10
     samples `shouldSatisfy` all (Text.isSuffixOf " 0")
     mapM_
       emitEvent
@@ -117,12 +117,14 @@ spec = do
       , Etcd.PersistentQueueWriteFailed "disk full"
       , Etcd.PersistentQueueDeleteFailed 1 "permission denied"
       , Etcd.PersistentQueueStatFailed "permission denied"
+      , Etcd.DatabaseSpaceExceeded "etcdserver: mvcc: database space exceeded"
       ]
     rows <- Text.lines . decodeUtf8 . toStrict <$> Registry.sample registry
     rows `shouldContain` ["hydra_network_events_total{event=\"lease_warning\"} 2"]
     rows `shouldContain` ["hydra_network_events_total{event=\"decode_failure\"} 2"]
     rows `shouldContain` ["hydra_network_events_total{event=\"queue_storage_failure\"} 3"]
     rows `shouldContain` ["hydra_network_events_total{event=\"queue_stat_failure\"} 1"]
+    rows `shouldContain` ["hydra_network_events_total{event=\"database_space_exceeded\"} 1"]
 
   it "records failed chain posts before their error input is processed" $ do
     (record, registry, _) <- prepareRegistry @SimpleTx "direct"

@@ -141,7 +141,7 @@ waitReasons :: [Text]
 waitReasons = ["transaction", "snapshot_number", "snapshot_version", "seen_snapshot", "transactions", "contestation_deadline", "decommit", "unresolved_commit", "unresolved_decommit", "deposit_observation", "deposit_activation", "sync"]
 
 networkEventsValues :: [Text]
-networkEventsValues = ["reconnect", "broadcast_failure", "watch_failure", "authentication_failure", "decode_failure", "queue_storage_failure", "queue_stat_failure", "queue_full", "lease_warning"]
+networkEventsValues = ["reconnect", "broadcast_failure", "watch_failure", "authentication_failure", "decode_failure", "queue_storage_failure", "queue_stat_failure", "queue_full", "lease_warning", "database_space_exceeded"]
 
 chainOperationsValues :: [Text]
 chainOperationsValues = ["draft_deposit", "submit", "init", "increment", "recover", "decrement", "close", "contest", "fanout", "partial_fanout", "final_partial_fanout"]

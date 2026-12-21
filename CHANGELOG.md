@@ -27,6 +27,11 @@ changes.
 - Improve `hydra-tui` responsiveness during event replay by filtering historical
   network and sync notifications and avoiding repeated redraws and UTxO queries.
 
+- Fixed `hydra-node` crash-looping when the etcd database is full.
+  `NetworkConnected` and `NetworkDisconnected` are now sent only when the
+  connection changes, not on every retry.
+  [#3014](https://github.com/cardano-scaling/hydra/issues/3014)
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.
