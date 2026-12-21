@@ -67,6 +67,16 @@ policy. `l2-minting: forbidden` applies to both ordinary transactions and decomm
 deposits, while `null` or an omitted field permits all IDs. Rejected deposits remain
 tracked and recoverable.
 
+Quote transaction IDs in `deposits` and policy IDs in `allowed-assets`. YAML can
+interpret an unquoted ID containing only digits as a number, causing the node to
+reject the policy at startup.
+
+```yaml
+head-policy:
+  deposits:
+    - "0123456789012345678901234567890123456789012345678901234567890123"
+```
+
 `max-output-value-assets` limits distinct non-ADA assets across the complete Head
 UTxO, counting each policy ID and asset name once. The complete UTxO includes active
 outputs, the incoming deposit selected for the snapshot, and outgoing decommit
