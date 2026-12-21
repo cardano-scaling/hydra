@@ -423,7 +423,7 @@ deliverNext delivery w = case delivery of
       observe observation $
         w{wallets = Set.delete output w.wallets, l1Deposits = Map.insert depositId (Set.singleton output) w.l1Deposits}
    where
-    observation = Chain.OnDepositTx headId depositId (Set.singleton output) w.now (addUTCTime 600 w.now)
+    observation = Chain.OnDepositTx headId depositId (Set.singleton output) w.now (addUTCTime 600 w.now) mempty
   Posted post -> case post of
     Chain.InitTx{participants, headParameters} -> Right $ observe (Chain.OnInitTx headId (UnsafeHeadSeed "playground-seed") headParameters participants) w
     Chain.IncrementTx{headId = hid, incrementingSnapshot = confirmed, depositTxId} -> do

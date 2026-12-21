@@ -20,6 +20,7 @@ import Hydra.Chain (
     OnRecoverTx,
     created,
     deadline,
+    depositSigners,
     depositTxId,
     deposited,
     headId,

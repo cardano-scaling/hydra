@@ -3,6 +3,7 @@
 -- Values are consumed in the input invocation that performs their validation.
 module Hydra.HeadLogic.Validation where
 
+import Hydra.HeadLogic.Deposit (Deposit)
 import Hydra.Tx (TxIdType, UTxOType)
 import Hydra.Tx.Snapshot (Snapshot)
 
@@ -15,9 +16,9 @@ data ValidatedTransaction tx = ValidatedTransaction tx ~(UTxOType tx)
 -- and settled confirmed UTxO views.
 newtype ValidatedDecommit tx = ValidatedDecommit tx
 
--- | A deposit that passes deposit-ID policy, candidate UTxO policy and
+-- | A deposit that passes deposit policy, candidate UTxO policy and
 -- accumulator capacity checks against the proposed snapshot's UTxO.
-data ValidatedDeposit tx = ValidatedDeposit (TxIdType tx) ~(UTxOType tx)
+data ValidatedDeposit tx = ValidatedDeposit (TxIdType tx) (Deposit tx)
 
 -- | A follower candidate whose request, incremental work, transactions and
 -- commitments passed the ReqSn validation workflow.

@@ -67,7 +67,20 @@ policy. `l2-minting: forbidden` applies to both ordinary transactions and decomm
 deposits, while `null` or an omitted field permits all IDs. Rejected deposits remain
 tracked and recoverable.
 
-Quote transaction IDs in `deposits` and policy IDs in `allowed-assets`. YAML can
+Use `deposit-signers` when you know the payment keys before Init but build
+the deposit later. List their 56-character hexadecimal key hashes.
+
+```yaml
+head-policy:
+  deposit-signers: ["0123456789abcdef0123456789abcdef0123456789abcdef01234567"]
+```
+
+At least one listed key must sign the deposit. Nodes check actual Shelley key
+witnesses. Other signatures are allowed. Listing Hydra's fuel key authorizes
+every deposit it signs. As with `deposits`, `[]` denies all new deposits and
+`null` disables the rule. If both lists are set, both checks must pass.
+
+Quote IDs in `deposits` and `allowed-assets` and hashes in `deposit-signers`. YAML can
 interpret an unquoted ID containing only digits as a number, causing the node to
 reject the policy at startup.
 
@@ -642,6 +655,9 @@ hydra-node \
 
 Offline mode first opens an empty head, then simulates depositing the initial
 UTxO. Wait for `CommitFinalized` before spending those outputs.
+
+The simulated deposit for the initial UTxO has no key witnesses. Leave
+`deposit-signers` unset in offline mode to allow that deposit.
 
 As the node is not connected to a real network, genesis parameters that normally influence things like time-based transaction validation cannot be fetched and are set to defaults. To configure block times, set `--ledger-genesis` to a Shelley genesis file similar to the [shelley-genesis.json](https://book.world.dev.cardano.org/environments/mainnet/shelley-genesis.json).
 

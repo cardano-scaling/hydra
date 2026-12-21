@@ -114,7 +114,7 @@ spec = describe "coordinated state owners" $ do
 
   it "owns settlement, reobservation, rollback, adoption and clearing across recovery" $ do
     let depositId = 7
-        deposit = Deposit testHeadId (utxoRef 8) initialChainTime (addUTCTime 100 initialChainTime) Active
+        deposit = Deposit testHeadId (utxoRef 8) initialChainTime (addUTCTime 100 initialChainTime) Active mempty
         initial = Scenario.initialNode{deposits = trackedFromPending $ Map.singleton depositId deposit}
         adopted :: Snapshot SimpleTx
         adopted = candidate{utxoToCommit = Just (utxoRef 8), depositTxId = Just depositId, appliedAccumulator = Accumulator.buildFromUTxO @SimpleTx (utxoRef 2 <> utxoRef 8)}

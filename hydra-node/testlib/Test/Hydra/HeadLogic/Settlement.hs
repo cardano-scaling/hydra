@@ -69,7 +69,7 @@ data Run = Run
 settlementSequence :: Bool -> Int -> [Int] -> Either Text [SettlementStep]
 settlementSequence confirmBeforeRollback rollbackSlot recipients = do
   unless (sort recipients == [0, 1, 2] && rollbackSlot `elem` [2, 3]) $ Left "unsupported settlement schedule"
-  deposited <- chainAll "observe deposit" (observation 1 OnDepositTx{headId = testHeadId, depositTxId = 42, deposited = Set.singleton 42, created = initialChainTime, deadline = addUTCTime 600 initialChainTime}) start
+  deposited <- chainAll "observe deposit" (observation 1 OnDepositTx{headId = testHeadId, depositTxId = 42, deposited = Set.singleton 42, created = initialChainTime, deadline = addUTCTime 600 initialChainTime, depositSigners = mempty}) start
   activated <- chainAll "activate deposit" (ChainInput $ Tick{chainTime = now, chainPoint = 2}) deposited
   confirmed <- drain 40 activated
   commit <- maybe (Left "settlement fixture has no nodes") Right $ listToMaybe $ confirmedSnapshots confirmed

@@ -73,7 +73,7 @@ genStateChanged env =
     , -- 'Just' on purpose. 'Nothing' would error unless the snapshot is
       -- already in 'seenSnapshot', which this generator cannot guarantee
       SnapshotConfirmed <$> arbitrary <*> (Just <$> arbitrary) <*> arbitrary
-    , DepositRecorded <$> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary
+    , DepositRecorded <$> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary
     , DepositActivated <$> arbitrary <*> arbitrary <*> arbitrary
     , DepositExpired <$> arbitrary <*> arbitrary <*> arbitrary
     , DepositRecovered <$> arbitrary <*> arbitrary <*> arbitrary <*> arbitrary

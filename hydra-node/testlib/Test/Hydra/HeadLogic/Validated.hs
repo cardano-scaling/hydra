@@ -57,5 +57,5 @@ checkedSnapshot requested =
   context = initial{headId = requested.headId, parameters = initial.parameters{parties = [alice]}, coordinatedHeadState = initial.coordinatedHeadState{version = requested.version, confirmedSnapshot = ConfirmedSnapshot previous mempty, seenSnapshot = LastSeenSnapshot previous.number, allTxs = Map.fromList [(txId tx, tx) | tx <- requested.confirmed]}}
   decommit = SimpleTx 999 mempty <$> requested.utxoToDecommit
   deposits = case (requested.depositTxId, requested.utxoToCommit) of
-    (Just identifier, Just deposited) -> Map.singleton identifier $ Deposit requested.headId deposited initialChainTime (addUTCTime 100 initialChainTime) Active
+    (Just identifier, Just deposited) -> Map.singleton identifier $ Deposit requested.headId deposited initialChainTime (addUTCTime 100 initialChainTime) Active mempty
     _ -> mempty

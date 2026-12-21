@@ -338,6 +338,9 @@ genForParty gen Party{vkey} =
 
   hydraKeyHashToBytes (HydraKeyHash h) = hashToBytes h
 
+instance Arbitrary (Hash PaymentKey) where
+  arbitrary = unsafePaymentKeyHashFromBytes . BS.pack <$> vectorOf 28 arbitrary
+
 instance Arbitrary (VerificationKey PaymentKey) where
   arbitrary = fst <$> genKeyPair
 

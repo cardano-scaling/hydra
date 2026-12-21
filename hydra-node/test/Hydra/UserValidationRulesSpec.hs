@@ -62,7 +62,7 @@ import Hydra.UserValidationRules (
 import System.Exit (ExitCode (ExitFailure))
 import System.FilePath ((</>))
 import Test.Hydra.Prelude
-import Test.Hydra.Tx.Gen (genTxOut, genTxWithMint, genUTxO)
+import Test.Hydra.Tx.Gen (genTxOut, genTxWithMint, genUTxO, genVerificationKey)
 import Test.QuickCheck (
   Property,
   checkCoverage,
@@ -110,6 +110,7 @@ spec = do
           , maxDatumSize = Nothing
           , allowedScriptAddresses = Nothing
           , allowedDeposits = Nothing
+          , allowedDepositSigners = Nothing
           }
     it "parses an empty asset allowlist as an empty set of policy IDs" $ do
       rules <- either failure pure $ parse "head-policy: {allowed-assets: []}"
@@ -227,6 +228,7 @@ spec = do
             , maxDatumSize = Nothing
             , allowedScriptAddresses = Just Set.empty
             , allowedDeposits = Just Set.empty
+            , allowedDepositSigners = Nothing
             }
 
     it "exits with failure when the policy file does not exist" $
@@ -250,32 +252,53 @@ spec = do
             loadUserValidationRules path `shouldThrow` (== ExitFailure 1)
 
   describe "deposit policy configuration" $ do
+    it "accepts a quoted deposit signer key hash" $
+      parse "head-policy: {deposit-signers: ['0123456789abcdef0123456789abcdef0123456789abcdef01234567']}"
+        `shouldSatisfy` isRight
+
+    it "keeps the configured deposit signers and ignores duplicates" $ do
+      signer <- generate (arbitrary :: Gen (Api.Hash Api.PaymentKey))
+      let config = Yaml.encode $ object ["head-policy" .= object ["deposit-signers" .= [signer, signer]]]
+      rules <- either failure pure $ parse config
+      allowedDepositSigners rules `shouldBe` Just (Set.singleton signer)
+
+    it "rejects a deposit signer hash of the wrong length" $
+      parse "head-policy: {deposit-signers: ['abcd']}" `shouldSatisfy` isLeft
+
+    it "parses an empty signer list as an empty set" $ do
+      rules <- either failure pure $ parse "head-policy: {deposit-signers: []}"
+      allowedDepositSigners rules `shouldBe` Just Set.empty
+
+    it "treats a null signer list as absent" $ do
+      rules <- either failure pure $ parse "head-policy: {deposit-signers: null}"
+      allowedDepositSigners rules `shouldBe` Nothing
+
     forM_ ["head-policy: {}", "head-policy: {deposits: null}"] $ \config ->
       it ("allows all deposits with " <> config) $ do
         rules <- either failure pure $ parse $ encodeUtf8 config
         depositId <- generate arbitrary
         allowedDeposits rules `shouldBe` Nothing
-        validateDeposit (cardanoUserValidation rules) depositId `shouldBe` Right ()
+        validateDeposit (cardanoUserValidation rules) depositId Set.empty `shouldBe` Right ()
 
     it "rejects all deposits with an empty list" $ do
       rules <- either failure pure $ parse "head-policy: {deposits: []}"
       depositId <- generate arbitrary
-      validateDeposit (cardanoUserValidation rules) depositId `shouldBe` Left (DepositNotAllowed depositId)
+      validateDeposit (cardanoUserValidation rules) depositId Set.empty `shouldBe` Left (DepositNotAllowed depositId)
 
     it "accepts only listed deposit IDs and ignores duplicates" $ do
       depositId <- generate arbitrary
       otherId <- generate $ arbitrary `suchThat` (/= depositId)
       rules <- either failure pure $ parse $ Yaml.encode $ object ["head-policy" .= object ["deposits" .= [depositId, depositId]]]
       allowedDeposits rules `shouldBe` Just (Set.singleton depositId)
-      validateDeposit (cardanoUserValidation rules) depositId `shouldBe` Right ()
-      validateDeposit (cardanoUserValidation rules) otherId `shouldBe` Left (DepositNotAllowed otherId)
+      validateDeposit (cardanoUserValidation rules) depositId Set.empty `shouldBe` Right ()
+      validateDeposit (cardanoUserValidation rules) otherId Set.empty `shouldBe` Left (DepositNotAllowed otherId)
 
     forM_ ["true", "42", "{}", "none-after-open", "[invalid-tx-id]"] $ \value ->
       it ("rejects an invalid deposits setting: " <> value) $
         parse (encodeUtf8 $ "head-policy: {deposits: " <> value <> "}") `shouldSatisfy` isLeft
 
   describe "complete UTxO policy" $ do
-    let unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing
+    let unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing Nothing
         check rules utxo = (preparePolicyContext (cardanoUserValidation rules) utxo mempty).policyResult
         outputs :: [Api.Value] -> IO Api.UTxO
         outputs values = do
@@ -365,7 +388,7 @@ spec = do
   describe "incremental UTxO policy" $ do
     prop "matches full validation after every transaction and deposit, including overlapping outputs" $
       forAll genPolicyUpdates $ \(initial, outgoing, updates) ->
-        let unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing
+        let unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing Nothing
             allowed = Set.fromList [policy | AssetId policy _ <- Set.toList $ outputAssets $ UTxO.txOutputs outgoing]
             policies =
               [ unrestricted
@@ -377,6 +400,7 @@ spec = do
               , unrestricted{allowedScriptAddresses = Just mempty}
               , unrestricted{maxUTxOCount = Just 6, policyRule = Just ForbidAnyPolicy, maxOutputValueAssets = Just 2, maxDatumSize = Just 0, allowedScriptAddresses = Just mempty}
               ]
+
             check rules =
               let advance :: (Api.UTxO, PolicyContext Api.Tx) -> Either Api.UTxO Api.Tx -> (Api.UTxO, PolicyContext Api.Tx)
                   advance (utxo, policyContext) = \case
@@ -390,9 +414,34 @@ spec = do
          in conjoin $ check <$> policies
 
   describe "deposit policy handle" $ do
-    prop "uses the configured deposit allowlist" $ \rules depositTxId ->
-      validateDeposit (cardanoUserValidation rules) depositTxId
-        === maybe (Right ()) (`checkDeposit` depositTxId) (allowedDeposits rules)
+    prop "uses the configured deposit allowlist" $ \rules depositTxId signers ->
+      let validation = cardanoUserValidation rules{allowedDepositSigners = Nothing}
+       in validateDeposit validation depositTxId signers
+            === maybe (Right ()) (`checkDeposit` depositTxId) (allowedDeposits rules)
+
+    it "requires at least one listed witness when a signer list is set" $ do
+      rules <- either failure pure $ parse "head-policy: {}"
+      depositId <- generate arbitrary
+      let sets = subsequences [1, 2, 3]
+          hashes = Set.fromList . fmap (Api.verificationKeyHash . generateWith genVerificationKey)
+      forM_ (Nothing : map Just sets) $ \allowed -> do
+        let validation = cardanoUserValidation rules{allowedDepositSigners = hashes <$> allowed}
+        forM_ sets $ \signers ->
+          validateDeposit validation depositId (hashes signers)
+            `shouldBe` if maybe True (any (`elem` signers)) allowed then Right () else Left (DepositNotAllowed depositId)
+
+    it "requires both the listed deposit ID and a listed witness when configured together" $ do
+      depositId <- generate arbitrary
+      otherId <- generate $ arbitrary `suchThat` (/= depositId)
+      let client = Api.verificationKeyHash (generateWith genVerificationKey 1)
+          fuel = Api.verificationKeyHash (generateWith genVerificationKey 3)
+          config = object ["head-policy" .= object ["deposits" .= [depositId], "deposit-signers" .= [client]]]
+      rules <- either failure pure $ parse $ Yaml.encode config
+      let validate = validateDeposit (cardanoUserValidation rules)
+      validate depositId (Set.fromList [client, fuel]) `shouldBe` Right ()
+      validate depositId (Set.singleton fuel) `shouldBe` Left (DepositNotAllowed depositId)
+      validate otherId (Set.singleton client) `shouldBe` Left (DepositNotAllowed otherId)
+
   describe "user validated transactions" $ do
     prop "checkPolicies" prop_checkMintedAssets
     prop "checkMaxOutputValueAssets" prop_checkMaxOutputValueAssets

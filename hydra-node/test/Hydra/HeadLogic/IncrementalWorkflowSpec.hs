@@ -146,7 +146,7 @@ spec = do
  where
   env = Scenario.environment 0
   deposit :: DepositStatus -> Deposit SimpleTx
-  deposit = Deposit testHeadId (utxoRef 99) initialChainTime depositDeadline
+  deposit status = Deposit testHeadId (utxoRef 99) initialChainTime depositDeadline status mempty
   depositDeadline = addUTCTime 3600 initialChainTime
 
 controlledFailure :: ValidationError

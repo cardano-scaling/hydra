@@ -400,6 +400,8 @@ spec = parallel $ do
     goldenCBOR "Message Tx" "golden/Message.cbor" (genGoldenSamples @(Message Tx))
     goldenCBOR "ConfirmedSnapshot Tx" "golden/ConfirmedSnapshot.cbor" (genGoldenSamples @(ConfirmedSnapshot Tx))
     goldenCBOR "PostChainTx Tx" "golden/PostChainTx.cbor" (genGoldenSamples @(PostChainTx Tx))
+    -- OnDepositTx includes payment key hashes. Older chain observations
+    -- without this field cannot be decoded. The event store uses StateEvent.
     goldenCBOR "OnChainTx Tx" "golden/OnChainTx.cbor" (genGoldenSamples @(OnChainTx Tx))
     goldenCBOR "PostTxError Tx" "golden/PostTxError.cbor" (genGoldenSamples @(PostTxError Tx))
     goldenCBOR "ChainEvent Tx" "golden/ChainEvent.cbor" (genGoldenSamples @(ChainEvent Tx))

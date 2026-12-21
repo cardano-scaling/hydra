@@ -581,7 +581,7 @@ ackState phase signers = initial{headState = Open os{coordinatedHeadState = c{lo
     LastConfirmed -> LastSeenSnapshot 1
 
 depositFixture :: DepositStatus -> Deposit SimpleTx
-depositFixture = Deposit testHeadId (utxoRef 100) initialChainTime (addUTCTime 3600 initialChainTime)
+depositFixture status = Deposit testHeadId (utxoRef 100) initialChainTime (addUTCTime 3600 initialChainTime) status mempty
 
 projectSnapshotOutcome :: Outcome SimpleTx -> HsSnapshotOutcome
 projectSnapshotOutcome = \case

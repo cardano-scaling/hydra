@@ -43,7 +43,7 @@ spec = describe "deposit entry observations" $ do
     Deposit.update retained observed `shouldBe` Just TrackedDeposit{deposit = retained, recordedAt = 1, consumedAt = Nothing}
 
 mkDeposit :: DepositStatus -> Deposit SimpleTx
-mkDeposit status = Deposit{headId = testHeadId, deposited = utxoRef 7, created = epoch, deadline = addUTCTime 100 epoch, status}
+mkDeposit status = Deposit{headId = testHeadId, deposited = utxoRef 7, created = epoch, deadline = addUTCTime 100 epoch, status, depositSigners = mempty}
 
 epoch :: UTCTime
 epoch = UTCTime (fromGregorian 2026 1 1) 0

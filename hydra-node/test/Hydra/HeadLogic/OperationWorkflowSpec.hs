@@ -43,7 +43,7 @@ spec = describe "operation workflow boundaries" $ do
   it "keeps recovery clock coherent across a shallow rollback without another tick" $ do
     let at = flip addUTCTime initialChainTime
         runNow = runAt env{unsyncedPeriod = UnsyncedPeriod 60} (at 105)
-        deposit = Deposit open.headId (utxoRef 7) initialChainTime (at 100) Expired
+        deposit = Deposit open.headId (utxoRef 7) initialChainTime (at 100) Expired mempty
         before = Scenario.initialNode{deposits = trackedFromPending $ Map.singleton 7 deposit}
         ticked = aggregateState before $ fst $ runNow before $ ChainInput $ Tick (at 105) 105
         (rolledBack, _) = runNow ticked $ ChainInput $ Rollback (at 95) 95 95
@@ -158,7 +158,7 @@ spec = describe "operation workflow boundaries" $ do
         snapshot = withAccumulators $ Scenario.initialSnapshot{number = 1, utxoToCommit = Just (utxoRef 42), depositTxId = Just 42}
         base = Scenario.openState Scenario.initialNode
         state = base{coordinatedHeadState = base.coordinatedHeadState{seenSnapshot = mkSeenSnapshot snapshot $ Map.fromList [(alice, sign aliceSk snapshot), (bob, sign bobSk snapshot)], localUTxO = utxoRef 2, localTxs = Seq.singleton tx, allTxs = Map.singleton 1 tx, currentDepositTxId = Just 42}}
-        pending = Map.singleton 42 $ Deposit base.headId (utxoRef 42) initialChainTime (addUTCTime 10000 initialChainTime) Active
+        pending = Map.singleton 42 $ Deposit base.headId (utxoRef 42) initialChainTime (addUTCTime 10000 initialChainTime) Active mempty
         program = Workflow.run $ AckSn.workflow AckSn.Args{env = ruleEnvironment $ Scenario.environment 1, chainPointTime = Scenario.initialNode.chainPointTime, pendingDeposits = pending, openState = state, sender = carol, signed = sign carolSk snapshot, snapshotNumber = 1}
         (outcome, trace) = Interpreter.traceProgram (testInterpreterConfig simpleLedger) program
     outcome `shouldSatisfy` \case Continue [PartySignedSnapshot{}, SnapshotConfirmed{}, CommitApproved{}, SnapshotRequestDecided{}] [OnChainEffect{}, NetworkEffect ReqSn{}] -> True; _ -> False
@@ -171,7 +171,7 @@ spec = describe "operation workflow boundaries" $ do
           expiry = DepositPeriod.toNominalDiffTime env.depositPeriod
           created = addUTCTime (if computed == Active then negate activation - 1 else 0) now
           deadline = addUTCTime (if computed == Expired then expiry - 1 else expiry + 100) now
-          deposit = Deposit open.headId (utxoRef 7) created deadline old
+          deposit = Deposit open.headId (utxoRef 7) created deadline old mempty
           before = Scenario.initialNode{deposits = trackedFromPending $ Map.singleton 7 deposit}
           expected = Agda.effectiveDepositStatusRef (statusRef old) (statusRef computed)
           program = do
@@ -184,7 +184,7 @@ spec = describe "operation workflow boundaries" $ do
       (statusRef . (.status) <$> Map.lookup 7 (aggregateState before outcome).pendingDeposits) `shouldBe` Just expected
 
   it "uses a retained active status when selecting work after time moves backwards" $ do
-    let deposit = Deposit open.headId (utxoRef 7) initialChainTime (addUTCTime 10000 initialChainTime) Active
+    let deposit = Deposit open.headId (utxoRef 7) initialChainTime (addUTCTime 10000 initialChainTime) Active mempty
         before = Scenario.initialNode{deposits = trackedFromPending $ Map.singleton 7 deposit}
         (outcome, _) = run before $ ChainInput $ Tick initialChainTime 0
     outcome `shouldSatisfy` \case

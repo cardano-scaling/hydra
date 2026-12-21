@@ -26,6 +26,7 @@
 module Codec.CBOR.Generic.Tagged (
   genericToCBOR,
   genericFromCBOR,
+  genericFromCBORWithTag,
 ) where
 
 import Cardano.Binary (Decoder, Encoding, FromCBOR (..), ToCBOR (..))
@@ -52,7 +53,12 @@ genericToCBOR = gToCBOR . from
 --   fromCBOR = genericFromCBOR
 -- @
 genericFromCBOR :: (Generic a, GFromCBOR (Rep a)) => Decoder s a
-genericFromCBOR = to <$> gFromCBOR
+genericFromCBOR = fromCBOR >>= genericFromCBORWithTag
+
+-- | Resume generic decoding after inspecting a constructor tag, for example
+-- when an older version of one constructor needs a custom decoder.
+genericFromCBORWithTag :: (Generic a, GFromCBOR (Rep a)) => Text -> Decoder s a
+genericFromCBORWithTag tag = to <$> gFromCBOR tag
 
 -- * Encoding
 
@@ -88,11 +94,10 @@ instance ToCBOR a => GFieldsToCBOR (K1 i a) where
 -- * Decoding
 
 class GFromCBOR f where
-  gFromCBOR :: Decoder s (f p)
+  gFromCBOR :: Text -> Decoder s (f p)
 
 instance (KnownSymbol typeName, GConsFromCBOR f) => GFromCBOR (D1 ('MetaData typeName moduleName package isNewtype) f) where
-  gFromCBOR = do
-    tag <- fromCBOR
+  gFromCBOR tag =
     case gConsFromCBOR tag of
       Just decodeFields -> M1 <$> decodeFields
       Nothing ->

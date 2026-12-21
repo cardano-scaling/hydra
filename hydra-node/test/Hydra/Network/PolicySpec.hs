@@ -38,9 +38,24 @@ spec = do
             , unrestricted{maxDatumSize = Just 1}
             , unrestricted{allowedScriptAddresses = Just Set.empty}
             , unrestricted{allowedDeposits = Just Set.empty}
+            , unrestricted{allowedDepositSigners = Just Set.empty}
             ]
       forM_ variants $ \rules ->
         policyFingerprint rules `shouldNotBe` policyFingerprint unrestricted
+
+    it "preserves existing fingerprints without a signer rule" $ do
+      policyFingerprint unrestricted
+        `shouldBe` PolicyFingerprint "47669e198e23e04c68f5630ad357fed12218cc30cdd9e6ba89a9ee2bf3b97104"
+      policyFingerprint unrestricted{allowedDeposits = Just Set.empty}
+        `shouldBe` PolicyFingerprint "9edda87d606951315f39cdb69b8175a186d88fbe01edbf2a8bbf469df1bd28e4"
+
+    it "fingerprints the signer set independently of order and duplicates" $ do
+      let a = Text.replicate 56 "a"
+          b = Text.replicate 56 "b"
+          fingerprintFor hashes = policyFingerprint <$> decodePolicy (encodeUtf8 $ "head-policy: {deposit-signers: [" <> Text.intercalate ", " hashes <> "]}")
+      fingerprintFor [a, b] `shouldSatisfy` isRight
+      fingerprintFor [a, b] `shouldBe` fingerprintFor [b, a, b]
+      fingerprintFor [a] `shouldNotBe` fingerprintFor [b]
 
     it "normalizes the two ways to forbid policy IDs" $
       policyFingerprint unrestricted{policyRule = Just ForbidAnyPolicy}
@@ -474,7 +489,7 @@ policy = PolicyFingerprint $ Text.replicate 64 "a"
 otherPolicy = PolicyFingerprint $ Text.replicate 64 "b"
 
 unrestricted :: UserValidationRules
-unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing
+unrestricted = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing Nothing
 
 decodePolicy :: ByteString -> Either String UserValidationRules
 decodePolicy bytes = first show (Yaml.decodeEither' bytes) >>= parseEither parsePolicyFile

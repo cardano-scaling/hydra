@@ -220,23 +220,20 @@ depositCandidates ::
   PendingDeposits tx ->
   Maybe (TxIdType tx) ->
   Maybe tx ->
-  [(TxIdType tx, UTxOType tx)]
+  [(TxIdType tx, Deposit tx)]
 depositCandidates absorbableHere pendingDeposits currentDepositTxId mDecommitTx =
   preferred <> alternatives
  where
   preferred =
-    [ (depositTxId, deposited)
-    | (depositTxId, Deposit{deposited}) <- maybeToList $ existingDeposit pendingDeposits currentDepositTxId
+    [ entry
+    | entry@(_, Deposit{deposited}) <- maybeToList $ existingDeposit pendingDeposits currentDepositTxId
     , deposited /= mempty
     , absorbableHere deposited
     ]
 
   alternatives
     | isJust mDecommitTx = []
-    | otherwise =
-        [ (depositTxId, deposited)
-        | (depositTxId, Deposit{deposited}) <- sortOn ((.created) . snd) eligible
-        ]
+    | otherwise = sortOn ((.created) . snd) eligible
 
   eligible =
     [ (depositTxId, deposit)
@@ -378,8 +375,8 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
               pure $ build Nothing (Just tx) hasPending
         _ -> pure Nothing
     | otherwise = case settling of
-        Just (ContinueCommit (depositId, Deposit{deposited})) ->
-          pure $ build (Just (depositId, deposited)) Nothing hasPending
+        Just (ContinueCommit entry) ->
+          pure $ build (Just entry) Nothing hasPending
         Just DropCommit -> pure withoutDeposit
         Nothing ->
           selectDepositRequest (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
@@ -387,13 +384,13 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
   -- A deposit must fit every transaction prefix, not just the final UTxO.
   -- Try another deposit on failure, then fall back to work without a deposit.
   selectDepositRequest [] = pure withoutDeposit
-  selectDepositRequest ((depositId, deposited) : rest) = do
-    admitted <- DepositAdmission.validate limits depositId requestedUTxO deposited
+  selectDepositRequest ((depositId, deposit) : rest) = do
+    admitted <- DepositAdmission.validate limits depositId requestedUTxO deposit
     case admitted of
       Left (DepositAdmission.PolicyRejected violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
       Left DepositAdmission.CapacityExceeded{} -> selectDepositRequest rest
-      Right (ValidatedDeposit checkedId checkedOutputs) -> do
-        let request = makeRequest (fst ordinaryRequest) Nothing (Just (checkedId, checkedOutputs))
+      Right (ValidatedDeposit checkedId checkedDeposit) -> do
+        let request = makeRequest (fst ordinaryRequest) Nothing (Just (checkedId, checkedDeposit))
         result <- Policy.validate request
         case result of
           Left (Policy.Failure _ violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
@@ -423,7 +420,7 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
   requestedUTxO = snd ordinaryRequest
 
   build commit decommitTx useful = do
-    let commitUTxO = snd <$> commit
+    let commitUTxO = (.deposited) . snd <$> commit
         decommitUTxO = utxoFromTx <$> decommitTx
         active = case decommitTx of
           Just tx -> applyTxTo tx utxo `withoutUTxO` utxoFromTx tx

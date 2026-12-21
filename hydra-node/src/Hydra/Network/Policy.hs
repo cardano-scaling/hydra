@@ -122,8 +122,8 @@ policyFingerprint =
   -- Fixed field order and sorted sets make this independent of YAML formatting.
   -- Change the domain version if the encoding or interpretation changes.
   encode :: UserValidationRules -> Encoding
-  encode UserValidationRules{policyRule, l2MintingRule, maxUTxOCount, maxOutputValueAssets, maxDatumSize, allowedScriptAddresses, allowedDeposits} =
-    toCBOR ("hydra-policy-v2" :: Text)
+  encode UserValidationRules{policyRule, l2MintingRule, maxUTxOCount, maxOutputValueAssets, maxDatumSize, allowedScriptAddresses, allowedDeposits, allowedDepositSigners} =
+    toCBOR (if isNothing allowedDepositSigners then "hydra-policy-v2" else "hydra-policy-v3" :: Text)
       <> toCBOR allowedPolicies
       <> toCBOR (l2MintingRule == ForbidMinting)
       <> toCBOR maxUTxOCount
@@ -131,6 +131,7 @@ policyFingerprint =
       <> toCBOR maxDatumSize
       <> toCBOR (Set.toAscList <$> allowedScriptAddresses)
       <> toCBOR (Set.toAscList <$> allowedDeposits)
+      <> foldMap (toCBOR . Set.toAscList) allowedDepositSigners
    where
     allowedPolicies = case policyRule of
       Nothing -> Nothing

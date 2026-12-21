@@ -35,9 +35,11 @@ import Hydra.Cardano.Api (
   negateValue,
   selectLovelace,
   shelleyBasedEra,
+  signTx,
   toLedgerTx,
   txOuts',
   utxoFromTx,
+  verificationKeyHash,
   pattern TxIn,
   pattern TxValidityUpperBound,
  )
@@ -46,6 +48,7 @@ import Test.Gen.Cardano.Api.Typed (genBlockHeader)
 import Test.QuickCheck.Hedgehog (hedgehog)
 
 import Cardano.Api.UTxO qualified as UTxO
+import Cardano.Binary (decodeFull', serialize')
 import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxSizeL, vldtTxBodyL)
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Slotting.EpochInfo (fixedEpochInfo)
@@ -126,7 +129,7 @@ import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithHorizonAt, eraHistoryWi
 import Test.Hydra.Node.Fixture qualified as Fixture
 import Test.Hydra.Prelude
 import Test.Hydra.Tx.Fixture (defaultPParams)
-import Test.Hydra.Tx.Gen (genUTxOAdaOnlyOfSize, genUTxOWithUniquePolicyTokensOfSize)
+import Test.Hydra.Tx.Gen (genKeyPair, genUTxOAdaOnlyOfSize, genUTxOWithUniquePolicyTokensOfSize)
 import Test.Hydra.Tx.Mutation (Mutation (ChangeOutput), applyMutation, modifyInlineDatum, replaceContestationPeriod)
 import Test.QuickCheck (
   NonNegative (..),
@@ -231,6 +234,26 @@ spec = do
             _ -> False
 
   describe "chainSyncHandler" $ do
+    it "preserves both signers when observing a deposit" $ do
+      (ctx, st, inputs, tx) <- generate $ genDepositTx 3
+      cctx <- generate $ pickChainContext ctx
+      (fuelVk, fuelSk) <- generate genKeyPair
+      (clientVk, clientSk) <- generate genKeyPair
+      let signed = signTx clientSk (signTx fuelSk tx)
+          expected = fromList [verificationKeyHash fuelVk, verificationKeyHash clientVk]
+          initial = ChainStateAt{spendableUTxO = getKnownUTxO st <> inputs, recordedAt = Nothing}
+          timeHandle = mkTimeHandle 1 Fixture.systemStart eraHistoryWithoutHorizon
+      TestBlock header txs <- generate $ genBlockAt 1 [signed]
+      (handler, getEvents) <- recordEventsHandler cctx initial (const $ pure timeHandle)
+      onRollForward handler header txs
+      events <- getEvents
+      case [observedTx | Observation{observedTx} <- events] of
+        [deposit@OnDepositTx{depositTxId, depositSigners}] -> do
+          depositTxId `shouldBe` getTxId (getTxBody tx)
+          depositSigners `shouldBe` expected
+          decodeFull' (serialize' deposit) `shouldBe` Right deposit
+        other -> failure $ "Expected a single deposit observation, got " <> show other
+
     prop "roll forward results in Tick events" $
       monadicIO $ do
         (timeHandle, slot) <- pickBlind genTimeHandleWithSlotInsideHorizon

@@ -1,5 +1,3 @@
-{-# OPTIONS_GHC -Wno-orphans #-}
-
 module Test.Hydra.Ledger.Cardano where
 
 import Hydra.Prelude
@@ -7,7 +5,6 @@ import Test.Hydra.Prelude
 
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Control.Monad (foldM)
-import Data.ByteString qualified as BS
 import Data.Secret (Secret, mkSecret, withSecret)
 import Hydra.Cardano.Api hiding (initialLedgerState, utxoFromTx)
 import Hydra.Ledger.Cardano (mkTransferTx)
@@ -17,7 +14,7 @@ import Test.Cardano.Ledger.Babbage.Arbitrary ()
 import Test.Cardano.Ledger.Conway.Arbitrary ()
 import Test.Hydra.Tx.Fixture (testNetworkId)
 import Test.Hydra.Tx.Gen (genKeyPair, genOneUTxOFor)
-import Test.QuickCheck (choose, getSize, vectorOf)
+import Test.QuickCheck (choose, getSize)
 
 -- * Generators
 
@@ -70,8 +67,3 @@ mkRangedTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk 
       : [ fromCtxUTxOTxOut $ TxOut owner (valueIn <> negateValue valueOut) datum refScript
         | valueOut /= valueIn
         ]
-
--- * Orphans
-
-instance Arbitrary (Hash PaymentKey) where
-  arbitrary = unsafePaymentKeyHashFromBytes . BS.pack <$> vectorOf 28 arbitrary

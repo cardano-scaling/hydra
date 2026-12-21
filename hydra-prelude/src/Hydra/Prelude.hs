@@ -32,6 +32,7 @@ module Hydra.Prelude (
   ToCBOR (..),
   genericToCBOR,
   genericFromCBOR,
+  genericFromCBORWithTag,
   FromJSON (..),
   ToJSON (..),
   encodePretty,
@@ -63,7 +64,7 @@ import Cardano.Binary (
   FromCBOR (..),
   ToCBOR (..),
  )
-import Codec.CBOR.Generic.Tagged (genericFromCBOR, genericToCBOR)
+import Codec.CBOR.Generic.Tagged (genericFromCBOR, genericFromCBORWithTag, genericToCBOR)
 import Control.Concurrent.Class.Labelled
 import Control.Concurrent.Class.MonadSTM (MonadLabelledSTM (..), MonadSTM (..))
 import Control.Concurrent.Class.MonadSTM.TBQueue (TBQueue)

@@ -1822,6 +1822,7 @@ components:
               $ref: "api.yaml#/components/schemas/Address"
         - type: object
           additionalProperties: false
+          description: The deposit ID or the observed transaction signers failed the configured policy.
           required: [tag, rejectedDepositTxId]
           properties:
             tag:
@@ -4319,6 +4320,13 @@ components:
           $ref: "api.yaml#/components/schemas/UTCTime"
         status:
           $ref: "api.yaml#/components/schemas/DepositStatus"
+        depositSigners:
+          description: Payment key hashes from the observed deposit witnesses. Older checkpoints omit this field.
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[0-9a-f]{56}$"
 
     TrackedDeposit:
       type: object

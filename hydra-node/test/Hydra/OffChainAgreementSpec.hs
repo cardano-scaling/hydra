@@ -266,7 +266,7 @@ capacityState optimisticUTxO confirmed pendingTxs mCommit =
   accumulators = Accumulator.buildFromSnapshotUTxOs @SimpleTx confirmed mCommit Nothing
   registry = case mCommit of
     Nothing -> mempty
-    Just deposited -> Map.singleton 7 Deposit{headId = testHeadId, deposited, created = time0, deadline = addUTCTime 3600 time0, status = Active}
+    Just deposited -> Map.singleton 7 Deposit{headId = testHeadId, deposited, created = time0, deadline = addUTCTime 3600 time0, status = Active, depositSigners = mempty}
 
 reqDecDepositTxId :: TxIdType SimpleTx
 reqDecDepositTxId = 7
@@ -282,6 +282,7 @@ mkReqDecDeposit status =
     , created = time0
     , deadline = addUTCTime 3600 time0
     , status
+    , depositSigners = mempty
     }
 
 reqDecOutcome :: HsPendingCommit -> Bool -> Outcome SimpleTx
@@ -316,6 +317,7 @@ activeDeposit9 =
     , created = posixTime 0
     , deadline = posixTime 100
     , status = Active
+    , depositSigners = mempty
     }
 
 -- Fresh open state with deposit 7 registered Active: the domain of the both/no-outputs guards
@@ -436,6 +438,7 @@ collisionState txs d =
       , created = posixTime 0
       , deadline = posixTime 100
       , status = Active
+      , depositSigners = mempty
       }
   chs =
     CoordinatedHeadState
@@ -500,6 +503,7 @@ depositState created deadline =
                 , created = posixTime created
                 , deadline = posixTime deadline
                 , status = Inactive
+                , depositSigners = mempty
                 }
             )
           ]

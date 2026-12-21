@@ -2,6 +2,7 @@
 
 module Hydra.HeadLogic.Policy where
 
+import Hydra.HeadLogic.Deposit (Deposit (..))
 import Hydra.HeadLogic.Program (Program, getUserValidation)
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.HeadLogic.Snapshot.Settlement (settledUTxO)
@@ -64,18 +65,18 @@ checkDecommitUTxO chs tx = do
       let allOutgoing = outgoing <> decommitUTxO
       pure $ policyResult $ preparePolicyContext validation inHead allOutgoing
 
--- | Check only whether the deposit transaction ID is permitted by policy.
+-- | Check the deposit ID and witnesses observed on the local chain.
 -- Deposit outputs are checked separately.
-checkDepositIdPolicy :: TxIdType tx -> Program tx (Either PolicyViolation ())
-checkDepositIdPolicy txid = do
+checkDepositPolicy :: TxIdType tx -> Deposit tx -> Program tx (Either PolicyViolation ())
+checkDepositPolicy txid Deposit{depositSigners} = do
   mvalidation <- getUserValidation
   case mvalidation of
     Nothing -> pure (Right ())
     Just UserValidation{validateDeposit} ->
-      pure $ validateDeposit txid
+      pure $ validateDeposit txid depositSigners
 
 -- | Check UTxO policy on active outputs plus the proposed deposit outputs.
--- This view has no outgoing decommit; deposit-ID admission is checked separately.
+-- This view has no outgoing decommit; deposit admission is checked separately.
 checkDepositUTxO ::
   IsTx tx =>
   UTxOType tx ->

@@ -2,7 +2,7 @@
 
 module Hydra.UserValidationRules (module Hydra.UserValidationRules, module Hydra.UserValidation) where
 
-import Cardano.Api (AssetId (..), HashableScriptData, TxOutDatum (..), getOriginalScriptDataBytes)
+import Cardano.Api (AssetId (..), Hash, HashableScriptData, PaymentKey, TxOutDatum (..), getOriginalScriptDataBytes)
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address qualified as Ledger
 import Cardano.Ledger.Credential qualified as Ledger
@@ -50,6 +50,7 @@ parseHeadPolicy :: Aeson.Value -> Parser UserValidationRules
 parseHeadPolicy = Aeson.withObject "head-policy" $ \o -> do
   rejectUnknownKeys
     [ "deposits"
+    , "deposit-signers"
     , "l2-minting"
     , "allowed-assets"
     , "max-utxo-count"
@@ -66,7 +67,8 @@ parseHeadPolicy = Aeson.withObject "head-policy" $ \o -> do
   datumLimit <- optionalField "max-datum-bytes" Aeson.parseJSON o
   scriptAddresses <-
     optionalField "allowed-script-addresses" parseScriptAddresses o
-  deposits <- o Aeson..:? "deposits" >>= traverse parseDeposits
+  deposits <- o Aeson..:? "deposits"
+  depositSigners <- o Aeson..:? "deposit-signers"
 
   pure
     UserValidationRules
@@ -77,6 +79,7 @@ parseHeadPolicy = Aeson.withObject "head-policy" $ \o -> do
       , maxDatumSize = datumLimit
       , allowedScriptAddresses = scriptAddresses
       , allowedDeposits = deposits
+      , allowedDepositSigners = depositSigners
       }
  where
   parseMinting :: Aeson.Value -> Parser MintingOnL2Rule
@@ -96,11 +99,6 @@ parseHeadPolicy = Aeson.withObject "head-policy" $ \o -> do
             "allowed-script-addresses requires script payment addresses: "
               <> show address
     pure $ Set.fromList addresses
-
-  parseDeposits :: Aeson.Value -> Parser (Set TxId)
-  parseDeposits value = do
-    deposits <- Aeson.parseJSON value :: Parser [TxId]
-    pure $ Set.fromList deposits
 
 -- Missing fields are optional; explicit null values are rejected.
 optionalField ::
@@ -140,6 +138,7 @@ data UserValidationRules = UserValidationRules
   , maxDatumSize :: Maybe Natural
   , allowedScriptAddresses :: Maybe (Set AddressInEra)
   , allowedDeposits :: Maybe (Set TxId)
+  , allowedDepositSigners :: Maybe (Set (Hash PaymentKey))
   }
   deriving stock (Eq, Show, Generic)
 
@@ -266,3 +265,8 @@ checkDeposit allowedDeposits depositTxId =
       DepositNotAllowed
         { rejectedDepositTxId = depositTxId
         }
+
+checkDepositSigners :: Set (Hash PaymentKey) -> TxId -> Set (Hash PaymentKey) -> Either PolicyViolation ()
+checkDepositSigners allowed depositTxId signers =
+  when (Set.disjoint allowed signers) $
+    Left (DepositNotAllowed depositTxId)

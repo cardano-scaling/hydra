@@ -1608,7 +1608,7 @@ simulatedChainAndNetworkUsing networkCallback chainDelay initialChainState = do
           created <- getCurrentTime
           depositTxId <- atomically $ stateTVar nextTxId (\i -> (i, i + 1))
           createAndYieldEvent nodes history localChainState $
-            OnDepositTx{headId, deposited = toDeposit, created, deadline, depositTxId}
+            OnDepositTx{headId, deposited = toDeposit, created, deadline, depositTxId, depositSigners = mempty}
           pure depositTxId
       , closeWithInitialSnapshot = error "unexpected call to closeWithInitialSnapshot"
       , getChainHistory = reverse <$> readTVarIO history

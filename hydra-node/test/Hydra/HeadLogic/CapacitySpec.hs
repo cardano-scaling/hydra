@@ -45,12 +45,12 @@ spec :: Spec
 spec = describe "snapshot capacity" $ do
   describe "deposit candidates" $ do
     let deposit age status outputs =
-          Deposit testHeadId outputs (addUTCTime age initialChainTime) (addUTCTime 100 initialChainTime) status :: Deposit SimpleTx
+          Deposit testHeadId outputs (addUTCTime age initialChainTime) (addUTCTime 100 initialChainTime) status mempty :: Deposit SimpleTx
 
     it "tries the selected deposit once before older active deposits" $ do
       let pending = Map.fromList [(1, deposit 20 Active $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2), (3, deposit 10 Active $ utxoRef 3)]
       depositCandidates (const True) pending (Just 1) Nothing
-        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2), (3, utxoRef 3)]
+        `shouldBe` Map.toList pending
       selectNextDeposit (const True) pending (Just 1) Nothing `shouldBe` Just 1
       nextActiveDepositId (const True) pending `shouldBe` Just 2
 
@@ -58,8 +58,8 @@ spec = describe "snapshot capacity" $ do
       let pending = Map.fromList [(1, deposit 20 Inactive $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2)]
           decommit = Just $ SimpleTx 99 mempty mempty
       depositCandidates (const True) pending (Just 1) Nothing
-        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2)]
-      depositCandidates (const True) pending (Just 1) decommit `shouldBe` [(1, utxoRef 1)]
+        `shouldBe` Map.toList pending
+      depositCandidates (const True) pending (Just 1) decommit `shouldBe` [(1, deposit 20 Inactive $ utxoRef 1)]
       depositCandidates (const True) pending Nothing decommit `shouldBe` []
 
     it "skips expired, inactive, empty and unabsorbable alternatives" $ do
@@ -73,13 +73,13 @@ spec = describe "snapshot capacity" $ do
               ]
           fits outputs = outputs /= utxoRef 4
       forM_ [Just 1, Just 3, Just 4, Just 99, Nothing] $ \selected ->
-        depositCandidates fits pending selected Nothing `shouldBe` [(5, utxoRef 5)]
+        depositCandidates fits pending selected Nothing `shouldBe` [(5, deposit 4 Active $ utxoRef 5)]
       depositCandidates fits pending (Just 4) (Just $ SimpleTx 99 mempty mempty) `shouldBe` []
 
     it "breaks equal creation times by deposit ID and handles an empty registry" $ do
       let pending = Map.fromList [(3, deposit 0 Active $ utxoRef 3), (1, deposit 0 Active $ utxoRef 1), (2, deposit 0 Active $ utxoRef 2)]
       depositCandidates (const True) pending Nothing Nothing
-        `shouldBe` [(1, utxoRef 1), (2, utxoRef 2), (3, utxoRef 3)]
+        `shouldBe` Map.toList pending
       depositCandidates @SimpleTx (const True) mempty Nothing Nothing `shouldBe` []
 
   it "confirms the independent merge after pruning" $ do
@@ -103,7 +103,7 @@ spec = describe "snapshot capacity" $ do
           active = (if padded then padding limit else mempty) <> refs [1, 2, 3]
           base = Scenario.initialSnapshot{utxo = active}
           held = refs commit
-          deposit = Deposit testHeadId held initialChainTime (addUTCTime 100 initialChainTime) Active
+          deposit = Deposit testHeadId held initialChainTime (addUTCTime 100 initialChainTime) Active mempty
           settling = if null commit then Nothing else Just $ ContinueCommit (9, deposit)
           spentInputs = map (identifiers . (.txInputs)) txs
           outputs = map (identifiers . (.txOutputs)) txs
@@ -167,7 +167,7 @@ spec = describe "snapshot capacity" $ do
     let base = Scenario.initialSnapshot{utxo = padding 3 <> refs [1, 2, 3]}
         merge = SimpleTx 2 (refs [2, 3]) (utxoRef 6)
         deposit :: Set SimpleTxOut -> PendingDeposits SimpleTx
-        deposit u = Map.singleton 9 $ Deposit testHeadId u initialChainTime (addUTCTime 100 initialChainTime) Active
+        deposit u = Map.singleton 9 $ Deposit testHeadId u initialChainTime (addUTCTime 100 initialChainTime) Active mempty
         select pending txs = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 base (Seq.fromList txs) pending Nothing NoDecommit Nothing
     fmap requestDepositTxId (select (deposit $ utxoRef 8) [merge]) `shouldBe` Just (Just 9)
     fmap requestDepositTxId (select (deposit $ refs [8, 9]) [merge]) `shouldBe` Just Nothing

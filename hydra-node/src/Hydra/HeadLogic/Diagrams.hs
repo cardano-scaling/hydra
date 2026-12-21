@@ -149,12 +149,12 @@ primitives =
       ,
         ( "Deposit admission"
         , 'DepositAdmission.workflow
-        , "Check deposit-ID policy, candidate UTxO policy and capacity before selecting a deposit."
+        , "Check deposit ID and signer policy, candidate UTxO policy and capacity before selecting a deposit."
         )
       ,
         ( "Snapshot user policy"
         , 'SnapshotPolicy.workflow
-        , "Check deposit-ID admission, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing."
+        , "Check deposit ID and signer policy, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing."
         )
       ,
         ( "Client decommit"

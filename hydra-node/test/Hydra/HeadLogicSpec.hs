@@ -46,7 +46,7 @@ import Data.Sequence qualified as Seq
 import Data.Set qualified as Set
 import Hydra.API.ClientInput (ClientInput (Close, Decommit, Fanout, NewTx, PartialFanout, Recover, SideLoadSnapshot))
 import Hydra.API.ServerOutput (ClientMessage (..), DecommitInvalidReason (..))
-import Hydra.Cardano.Api (ChainPoint (..), SlotNo (..), Tx, TxIn (..), TxIx (..), forceUTxO, fromLedgerTx, getTxBody, getTxWitnesses, makeSignedTransaction, mkTxIn, mkVkAddress, toLedgerTx, txOutValue, unSlotNo, pattern TxValidityUpperBound)
+import Hydra.Cardano.Api (ChainPoint (..), SlotNo (..), Tx, TxIn (..), TxIx (..), forceUTxO, fromLedgerTx, getTxBody, getTxWitnesses, makeSignedTransaction, mkTxIn, mkVkAddress, toLedgerTx, txOutValue, txSignerHashes, unSlotNo, pattern TxValidityUpperBound)
 import Hydra.Cardano.Api.Gen (genTxIn)
 import Hydra.Chain (
   ChainEvent (..),
@@ -190,7 +190,7 @@ spec =
 
       describe "runtime user policy context" $ do
         let allowAll :: UserValidation SimpleTx
-            allowAll = UserValidation (const $ Right ()) (const $ Right ()) (utxoValidationWith $ \_ _ -> Right ())
+            allowAll = UserValidation (const $ Right ()) (\_ _ -> Right ()) (utxoValidationWith $ \_ _ -> Right ())
             limitOutputs limit =
               allowAll
                 { utxoValidation = utxoValidationWith $ \utxo _ ->
@@ -275,7 +275,7 @@ spec =
                   env = if snapshotInFlight then aliceEnv else bobEnv
                   transactions = [SimpleTx 10 (utxoRef 1) (utxoRef 3), SimpleTx 11 (utxoRef 3) (utxoRef 4)]
               now <- nowFromSlot initial.chainPointTime.currentSlot
-              let deposit = Deposit testHeadId (utxoRef 100) (addUTCTime (-7200) now) (addUTCTime (if status == Expired then -1 else 7200) now) status
+              let deposit = Deposit testHeadId (utxoRef 100) (addUTCTime (-7200) now) (addUTCTime (if status == Expired then -1 else 7200) now) status mempty
                   st = initial{deposits = trackedFromPending $ Map.singleton 20 deposit}
                   admit (current, cachedContext) transaction = do
                     let outcome = policyUpdate env (HeadLogic.withLocalPolicyContext validationHandle cachedContext) now current (receiveMessage $ ReqTx transaction)
@@ -310,7 +310,7 @@ spec =
         it "reserves outputs owed by pending commits and decommits" $ do
           now <- getCurrentTime
           let u0 = utxoRefs [1 .. limit - 1]
-              deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active}
+              deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
               requests =
                 [ expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing NoDecommit (Just $ ContinueCommit (7, deposit))
                 , expectResult (testInterpreterConfig simpleLedger) $ chainedSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] u0) (Seq.singleton split) mempty Nothing (ReadyToDecommit $ SimpleTx 3 mempty deposit.deposited) Nothing
@@ -323,7 +323,7 @@ spec =
         it "prunes transactions blocked by a settling commit so an independent merge can proceed" $ do
           now <- getCurrentTime
           let u0 = utxoRefs [1 .. limit - 1]
-              deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active}
+              deposit = Deposit{headId = testHeadId, deposited = utxoRef (limit + 10), created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
               claiming :: Snapshot SimpleTx
               claiming = (testSnapshot 1 0 [] u0){utxoToCommit = Just deposit.deposited, depositTxId = Just 7}
               independentMerge = SimpleTx 4 (utxoRefs [2, 3]) (utxoRef (limit + 20))
@@ -391,7 +391,7 @@ spec =
         it "selects only deposits that fit alongside the requested transactions" $ do
           now <- getCurrentTime
           forM_ [(1, Just 7), (3, Nothing)] $ \(count, expectedDeposit) -> do
-            let deposit = Deposit{headId = testHeadId, deposited = utxoRefs [limit + 10 .. limit + 9 + count], created = now, deadline = addUTCTime 3600 now, status = Active}
+            let deposit = Deposit{headId = testHeadId, deposited = utxoRefs [limit + 10 .. limit + 9 + count], created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
                 request = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] fullUTxO) (Seq.singleton merge) (Map.singleton 7 deposit) (Just 7) NoDecommit Nothing
             fmap requestDepositTxId request `shouldBe` Just expectedDeposit
             fmap requestTxs request `shouldBe` Just [merge]
@@ -528,8 +528,8 @@ spec =
           otherHeadId :: HeadId <- generate arbitrary
           let depositTime = plusTime now
               deadline = depositTime 5 `plusTime` toNominalDiffTime aliceEnv.depositPeriod `plusTime` toNominalDiffTime aliceEnv.depositPeriod
-              deposit1 = Deposit{headId = otherHeadId, deposited = utxoRef 1, created = depositTime 1, deadline, status = Active}
-              deposit2 = Deposit{headId = testHeadId, deposited = utxoRef 2, created = depositTime 2, deadline, status = Active}
+              deposit1 = Deposit{headId = otherHeadId, deposited = utxoRef 1, created = depositTime 1, deadline, status = Active, depositSigners = mempty}
+              deposit2 = Deposit{headId = testHeadId, deposited = utxoRef 2, created = depositTime 2, deadline, status = Active, depositSigners = mempty}
               -- open state with pending deposits from another head
               party = [alice]
               openState = (inOpenState party){deposits = trackedFromPending (Map.fromList [(1, deposit1), (2, deposit2)])}
@@ -565,6 +565,7 @@ spec =
                         , deposited
                         , created = depositTime 1
                         , deadline = depositTime 600
+                        , depositSigners = mempty
                         }
                   , ChainInput $
                       Tick
@@ -574,10 +575,10 @@ spec =
                   ]
             activeDepositOf :: UTCTime -> UTxOType SimpleTx -> Deposit SimpleTx
             activeDepositOf now deposited =
-              Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Active}
+              Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
             inactiveDepositOf :: UTCTime -> UTxOType SimpleTx -> Deposit SimpleTx
             inactiveDepositOf now deposited =
-              Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Inactive}
+              Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Inactive, depositSigners = mempty}
             -- An open single-party head whose confirmed snapshot holds 'utxo'.
             openHolding utxo =
               inOpenState' [alice] $
@@ -719,6 +720,7 @@ spec =
                     , created = now
                     , deadline = addUTCTime 3600 now
                     , status = Active
+                    , depositSigners = mempty
                     }
                 s0 =
                   ( inOpenState' threeParties $
@@ -754,7 +756,7 @@ spec =
                     , signatures = mempty
                     }
                 claimedWith deadline =
-                  Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline, status = Active}
+                  Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline, status = Active, depositSigners = mempty}
                 s0 deposits =
                   ( inOpenState' threeParties $
                       coordinatedHeadState
@@ -820,7 +822,7 @@ spec =
                     , signatures = mempty
                     }
                 -- Expired once the chain time reaches 'now', deadline still ahead.
-                claimed = Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline = addUTCTime 1800 now, status = Active}
+                claimed = Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline = addUTCTime 1800 now, status = Active, depositSigners = mempty}
                 unrelated = SimpleTx 3 u0 (utxoRef 3)
                 s0 =
                   ( inOpenState' [alice] $
@@ -869,7 +871,7 @@ spec =
                     }
                 tick = ChainInput $ Tick{chainTime = now, chainPoint = 1}
                 claimedWith deadline =
-                  Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline, status = Active}
+                  Deposit{headId = testHeadId, deposited = depositedUtxo, created = addUTCTime (-7200) now, deadline, status = Active, depositSigners = mempty}
             -- Active, or Expired but still landable.
             forM_ [addUTCTime 3600 now, addUTCTime 1800 now] $ \deadline -> do
               s <- runHeadLogic singlePartyEnv ledger (s0 (claimedWith deadline)) $ step tick >> getState
@@ -1039,8 +1041,8 @@ spec =
                 deadline = depositTime 5 `plusTime` toNominalDiffTime aliceEnv.depositPeriod `plusTime` toNominalDiffTime aliceEnv.depositPeriod
                 held = utxoRef 1
                 -- Older, so FIFO selection would pick it were it not skipped.
-                colliding = Deposit{headId = testHeadId, deposited = held, created = depositTime 1, deadline, status = Active}
-                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active}
+                colliding = Deposit{headId = testHeadId, deposited = held, created = depositTime 1, deadline, status = Active, depositSigners = mempty}
+                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active, depositSigners = mempty}
                 spending = SimpleTx 5 held (utxoRef 5)
                 both = trackedFromPending (Map.fromList [(42, colliding), (43, fresh)])
                 unspent = (openHolding held){deposits = both}
@@ -1121,8 +1123,8 @@ spec =
                 held = utxoRef 1
                 creating = SimpleTx 2 held (utxoRef 2)
                 -- Older, so FIFO selection would pick it were it not skipped.
-                collides = Deposit{headId = testHeadId, deposited = utxoRef 2, created = depositTime 1, deadline, status = Active}
-                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active}
+                collides = Deposit{headId = testHeadId, deposited = utxoRef 2, created = depositTime 1, deadline, status = Active, depositSigners = mempty}
+                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active, depositSigners = mempty}
                 s0 =
                   ( inOpenState' [alice] $
                       coordinatedHeadState
@@ -1143,8 +1145,8 @@ spec =
             let depositTime = plusTime now
                 deadline = depositTime 5 `plusTime` toNominalDiffTime aliceEnv.depositPeriod `plusTime` toNominalDiffTime aliceEnv.depositPeriod
                 held = utxoRef 1
-                stale = Deposit{headId = testHeadId, deposited = held, created = depositTime 1, deadline, status = Active}
-                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active}
+                stale = Deposit{headId = testHeadId, deposited = held, created = depositTime 1, deadline, status = Active, depositSigners = mempty}
+                fresh = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline, status = Active, depositSigners = mempty}
                 -- A pending local tx spent the parked deposit's output.
                 spending = SimpleTx 5 held (utxoRef 5)
                 s0 =
@@ -1254,8 +1256,8 @@ spec =
             let depositTime = plusTime now
                 farDeadline = depositTime 5 `plusTime` toNominalDiffTime aliceEnv.depositPeriod `plusTime` toNominalDiffTime aliceEnv.depositPeriod
                 -- The tick recomputes statuses from the deadline.
-                claimedWith deadline = Deposit{headId = testHeadId, deposited = depositedUtxo, created = depositTime 1, deadline, status = Active}
-                other = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline = farDeadline, status = Active}
+                claimedWith deadline = Deposit{headId = testHeadId, deposited = depositedUtxo, created = depositTime 1, deadline, status = Active, depositSigners = mempty}
+                other = Deposit{headId = testHeadId, deposited = utxoRef 9, created = depositTime 2, deadline = farDeadline, status = Active, depositSigners = mempty}
                 committing =
                   ConfirmedSnapshot
                     { snapshot =
@@ -1300,6 +1302,7 @@ spec =
                     , depositTxId = 1
                     , created = genUTCTime `generateWith` 41
                     , deadline = genUTCTime `generateWith` 42
+                    , depositSigners = mempty
                     }
               s0 = inOpenState threeParties
           now <- nowFromSlot s0.chainPointTime.currentSlot
@@ -1332,6 +1335,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 = (inOpenState threeParties){deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
               recoverOldHead = observeTx OnRecoverTx{headId = testHeadId, recoveredTxId = depositTxId', recoveredUTxO = depositedUtxo}
@@ -1353,6 +1357,7 @@ spec =
                     , depositTxId = depositTxId'
                     , created = genUTCTime `generateWith` 41
                     , deadline = genUTCTime `generateWith` 42
+                    , depositSigners = mempty
                     }
               s0 = inClosedState threeParties
           now <- nowFromSlot s0.chainPointTime.currentSlot
@@ -1371,6 +1376,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 = (inClosedState threeParties){deposits = trackedFromPending (Map.singleton ownDepositId ownDeposit)}
               recoverOwnDeposit =
@@ -1396,6 +1402,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 = inIdleState{deposits = trackedFromPending (Map.singleton ownDepositId deposit)}
               recoverDeposit =
@@ -1421,6 +1428,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               -- Deposits from a previous head are never cleared on fanout, so they
               -- remain in pendingDeposits when the node transitions to Idle.
@@ -1444,6 +1452,7 @@ spec =
                     , depositTxId = 1
                     , created = genUTCTime `generateWith` 41
                     , deadline = genUTCTime `generateWith` 42
+                    , depositSigners = mempty
                     }
           now <- nowFromSlot inIdleState.chainPointTime.currentSlot
           update aliceEnv ledger now inIdleState depositAnyHead `hasNoStateChangedSatisfying` \case
@@ -1455,9 +1464,10 @@ spec =
           let party = [alice]
               depositTime = plusTime now
           let deadline = depositTime 5 `plusTime` toNominalDiffTime aliceEnv.depositPeriod `plusTime` toNominalDiffTime aliceEnv.depositPeriod
-              deposit1 = OnDepositTx{headId = testHeadId, depositTxId = 1, deposited = utxoRef 1, created = depositTime 1, deadline}
-              deposit2 = OnDepositTx{headId = testHeadId, depositTxId = 2, deposited = utxoRef 2, created = depositTime 2, deadline}
-              deposit3 = OnDepositTx{headId = testHeadId, depositTxId = 3, deposited = utxoRef 3, created = depositTime 3, deadline}
+              depositAt n = OnDepositTx testHeadId n (utxoRef n) (depositTime (fromInteger n)) deadline mempty
+              deposit1 = depositAt 1
+              deposit2 = depositAt 2
+              deposit3 = depositAt 3
 
           nodeState <- runHeadLogic aliceEnv ledger (inOpenState party) $ do
             step (observeTxAtSlot 1 deposit1)
@@ -1495,6 +1505,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status
+                  , depositSigners = mempty
                   }
           fst
             <$> existingDeposit (Map.singleton depositId (mkDeposit Expired)) (Just depositId)
@@ -1524,6 +1535,7 @@ spec =
                 , created = now
                 , deadline = addUTCTime 3600 now
                 , status = Active
+                , depositSigners = mempty
                 }
             -- Single-party head: alice is always leader, so maybeRequestNextSnapshot
             -- fires for sn=2 when she receives her own AckSn for sn=1.
@@ -1565,6 +1577,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 = inOpenState threeParties
           let s1 = aggregateState s0 $ Continue [DepositActivated{depositTxId = 99, chainTime = now, deposit = foreignDeposit}] []
@@ -1585,6 +1598,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 =
                 (inOpenState' threeParties coordinatedHeadState{currentDepositTxId = Just ownDepositId})
@@ -1607,6 +1621,7 @@ spec =
                   , created = now
                   , deadline = addUTCTime 3600 now
                   , status = Active
+                  , depositSigners = mempty
                   }
               s0 = (inSync (Idle IdleState{chainState = 0})){deposits = trackedFromPending (Map.singleton depositTxId' deposit)}
           let s1 = aggregateState s0 $ Continue [DepositRecovered{chainState = 0, headId = testHeadId, depositTxId = depositTxId', recovered = utxoRef 1}] []
@@ -1679,6 +1694,7 @@ spec =
                   , created = depositTime ts
                   , deadline
                   , status = Active
+                  , depositSigners = mempty
                   }
               snapshot1 =
                 Snapshot
@@ -1728,6 +1744,7 @@ spec =
                   , created = depositTime 1
                   , deadline
                   , status = Active
+                  , depositSigners = mempty
                   }
               snapshot1 = testSnapshot 1 0 [] mempty
               s0 =
@@ -1794,7 +1811,7 @@ spec =
           it "decides a settling commit by whether its increment can still land" $ do
             now <- getCurrentTime
             let margin = toNominalDiffTime aliceEnv.depositPeriod
-                depositWith deadline = Deposit{headId = testHeadId, deposited = utxoRef 1, created = now, deadline, status = Active}
+                depositWith deadline = Deposit{headId = testHeadId, deposited = utxoRef 1, created = now, deadline, status = Active, depositSigners = mempty}
                 claiming :: Snapshot SimpleTx
                 claiming = (testSnapshot 0 0 [] mempty){utxoToCommit = Just (utxoRef 1), depositTxId = Just 7}
                 decide :: SnapshotVersion -> Map.Map Integer (Deposit SimpleTx) -> Snapshot SimpleTx -> Maybe (SettlingCommit SimpleTx)
@@ -1861,7 +1878,7 @@ spec =
           it "chains useful work, including a newly eligible decommit" $ do
             now <- getCurrentTime
             let u0 = utxoRefs [1]
-                deposit = Deposit{headId = testHeadId, deposited = utxoRef 9, created = now, deadline = addUTCTime 3600 now, status = Active}
+                deposit = Deposit{headId = testHeadId, deposited = utxoRef 9, created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
                 fresh = Map.singleton 7 deposit
                 settling = Just (ContinueCommit (7, deposit))
                 decommit = SimpleTx 5 (utxoRef 1) (utxoRef 5)
@@ -1897,6 +1914,7 @@ spec =
                     , created = now
                     , deadline = addUTCTime 3600 now
                     , status = Active
+                    , depositSigners = mempty
                     }
               decommitTx = SimpleTx 1 (utxoRef 1) (utxoRef 2)
               withDeposit = expectResult (testInterpreterConfig simpleLedger) $ nextSnapshotRequest cardanoSnapshotLimits 0 (testSnapshot 0 0 [] mempty) mempty pendingDeposits (Just depositTxId) (ReadyToDecommit decommitTx) Nothing
@@ -1946,7 +1964,7 @@ spec =
         it "checks signed commit eligibility even without a locally selected deposit" $ do
           let margin = toNominalDiffTime aliceEnv.depositPeriod
               signed = withAccumulators $ (testSnapshot 1 0 [] mempty){utxoToCommit = Just reqDecDepositedUTxO, depositTxId = Just reqDecDepositTxId}
-              deposit offset = Deposit testHeadId reqDecDepositedUTxO initialChainTime (addUTCTime offset initialChainTime) Expired
+              deposit offset = Deposit testHeadId reqDecDepositedUTxO initialChainTime (addUTCTime offset initialChainTime) Expired mempty
           forM_ [(Just 3600, True), (Just (negate margin), True), (Just (negate margin - 1), False), (Nothing, False)] $ \(deadline, blocks) -> do
             let initial = inOpenState threeParties
                 chs = case initial.headState of
@@ -2995,7 +3013,7 @@ spec =
                 , appliedAccumulator = snd $ Accumulator.buildFromSnapshotUTxOs activeUTxO Nothing utxoToDecommit
                 }
             depositTxId = 7
-            deposit = Deposit{headId = testHeadId, deposited = utxoRef 9, created = now, deadline = addUTCTime 3600 now, status = Active}
+            deposit = Deposit{headId = testHeadId, deposited = utxoRef 9, created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
             s0 =
               ( inOpenState'
                   threeParties
@@ -3068,6 +3086,7 @@ spec =
                   , deposited = depositedUtxo
                   , created = depositTime 1
                   , deadline
+                  , depositSigners = mempty
                   }
 
           -- Step 1: Start in open state, observe deposit
@@ -3226,6 +3245,7 @@ spec =
                   , deposited
                   , created = now
                   , deadline = addUTCTime 600 now
+                  , depositSigners = mempty
                   }
             step . ChainInput $ Tick{chainTime = addUTCTime 120 now, chainPoint = 2}
             getState
@@ -3258,6 +3278,7 @@ spec =
                   , deposited = depositedUtxo
                   , created = depositTime 1
                   , deadline
+                  , depositSigners = mempty
                   }
 
           -- Observe deposit, activate it via tick, process ReqSn and AckSn
@@ -3425,6 +3446,7 @@ spec =
                 , deposited = depositedUTxO
                 , created = addUTCTime 1 now
                 , deadline = addUTCTime 600 now
+                , depositSigners = mempty
                 }
 
             -- Snapshot 1 (version 0) committing the deposit; the increment
@@ -4957,6 +4979,7 @@ spec =
                 , deposited = utxoRef 9
                 , created = now
                 , deadline = now
+                , depositSigners = mempty
                 }
             outcome = update bobEnv ledger now st (observeTx deposit)
         outcome `hasStateChangedSatisfying` \case
@@ -5345,6 +5368,7 @@ spec =
                   , created = depositTime 1
                   , deadline = depositTime 600
                   , status = Active
+                  , depositSigners = mempty
                   }
               depositSnapshot =
                 Snapshot
@@ -5544,7 +5568,7 @@ spec =
         let pendingDeposits =
               Map.singleton
                 depositTxId
-                Deposit{headId = target.headId, deposited, created = now, deadline, status = Active}
+                Deposit{headId = target.headId, deposited, created = now, deadline, status = Active, depositSigners = mempty}
             initial =
               openWaitingFor
                 hydraContext
@@ -5617,7 +5641,7 @@ spec =
         -- A follower can know a tx even when its local ReqTx validation deferred it.
         let st = openWith seed [tx]
         now <- nowFromSlot st.chainPointTime.currentSlot
-        let deposit = Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Active}
+        let deposit = Deposit{headId = testHeadId, deposited, created = now, deadline = addUTCTime 3600 now, status = Active, depositSigners = mempty}
             withDeposit = st{deposits = trackedFromPending (Map.singleton depositTxId deposit)}
         update aliceEnv ledger now st (receiveMessage $ ReqSn 0 1 [txId tx] Nothing Nothing)
           `hasEffectSatisfying` \case
@@ -5924,9 +5948,18 @@ spec =
                         , newChainState = ChainStateAt{spendableUTxO = mempty, recordedAt = Just $ ChainPoint slot nextBlockHash}
                         }
                   }
-            deposit1 = OnDepositTx{headId = testHeadId, depositTxId = txId depositTx1, deposited = deposited1, created = depositTime 1, deadline}
-            deposit2 = OnDepositTx{headId = testHeadId, depositTxId = txId depositTx2, deposited = deposited2, created = depositTime 2, deadline}
-            deposit3 = OnDepositTx{headId = testHeadId, depositTxId = txId depositTx3, deposited = deposited3, created = depositTime 3, deadline}
+            observedDeposit created deposited tx =
+              OnDepositTx
+                { headId = testHeadId
+                , depositTxId = txId tx
+                , deposited
+                , created
+                , deadline
+                , depositSigners = txSignerHashes tx
+                }
+            deposit1 = observedDeposit (depositTime 1) deposited1 depositTx1
+            deposit2 = observedDeposit (depositTime 2) deposited2 depositTx2
+            deposit3 = observedDeposit (depositTime 3) deposited3 depositTx3
         depositObservation1 <- pick (hedgehog $ observeRealTxAtSlot 1 deposit1)
         depositObservation2 <- pick (hedgehog $ observeRealTxAtSlot 2 deposit2)
         depositObservation3 <- pick (hedgehog $ observeRealTxAtSlot 3 deposit3)
@@ -6415,6 +6448,7 @@ reqDecStateWith parties mStatus =
       , created = initialChainTime
       , deadline = addUTCTime 3600 initialChainTime
       , status
+      , depositSigners = mempty
       }
 
 inOpenState' ::

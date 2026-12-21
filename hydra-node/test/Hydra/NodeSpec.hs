@@ -223,7 +223,7 @@ spec = parallel $ do
           validation =
             UserValidation
               { validateTransaction = const $ Left violation
-              , validateDeposit = const $ Right ()
+              , validateDeposit = \_ _ -> Right ()
               , utxoValidation = utxoValidationWith $ \_ _ -> error "transaction rejection must skip UTxO validation"
               }
       node <- notConnect draft{Node.userValidation = Just validation}
@@ -243,11 +243,11 @@ spec = parallel $ do
           validation =
             UserValidation
               { validateTransaction = const $ Right ()
-              , validateDeposit = const $ Left violation
+              , validateDeposit = \_ _ -> Left violation
               , utxoValidation = utxoValidationWith $ \_ _ -> Right ()
               }
           now = addUTCTime 1000 initialChainTime
-          deposit = Deposit testHeadId (utxoRefs [7]) initialChainTime (addUTCTime 3600 initialChainTime) Active
+          deposit = Deposit testHeadId (utxoRefs [7]) initialChainTime (addUTCTime 3600 initialChainTime) Active mempty
           openNode = recordDeposit 0 7 deposit $ inOpenState [alice, bob, carol]
       node <- notConnect draft{Node.userValidation = Just validation}
       atomically $ modifyNodeState (nodeStateHandler node) $ \_ _ -> ((), openNode, Nothing)
@@ -265,7 +265,7 @@ spec = parallel $ do
   describe "deposit policy notifications" $ do
     it "agrees with the reference for first, repeated and changed rejections" $
       forM_ [(previous, current, sameReason) | previous <- [Nothing, Just 0, Just 1], current <- [0, 1], sameReason <- [False, True]] $ \(previous, current, sameReason) -> do
-        let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active}
+        let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active mempty}
             reason = MaxUTxOCountExceeded 2 1
             oldReason = if sameReason then reason else MaxUTxOCountExceeded 3 1
             cache = maybe mempty (\number -> Map.singleton (testHeadId, 7) (fromInteger number, oldReason)) previous
@@ -275,7 +275,7 @@ spec = parallel $ do
         outcome `shouldBe` Head.Continue [] expected
 
     it "forgets a deposit removed by recovery or rollback and reports it if observed again" $ do
-      let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active}
+      let withDeposit = (inOpenState [alice, bob, carol]){deposits = trackedFromPending $ Map.singleton 7 $ Deposit testHeadId (utxoRefs [3]) initialChainTime (addUTCTime 3600 initialChainTime) Active mempty}
           notification = Head.ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 (MaxUTxOCountExceeded 2 1)
           emitted = Head.Continue [] [notification]
           (_, cached) = Node.filterDepositPolicyEffects withDeposit emitted mempty
@@ -479,7 +479,7 @@ spec = parallel $ do
         now <- getCurrentTime
         let deposited = utxoRefs [42]
             deadline = addUTCTime 7200 now
-            deposit = Deposit testHeadId deposited now deadline Inactive
+            deposit = Deposit testHeadId deposited now deadline Inactive mempty
             bound = recordDeposit 0 42 deposit boundClosed
             fanout = HeadFannedOut testHeadId mempty 1
             completed = Head.aggregateNodeState bound fanout
@@ -1339,4 +1339,5 @@ testDeposit i =
     , created = initialChainTime
     , deadline = initialChainTime
     , status = Active
+    , depositSigners = mempty
     }

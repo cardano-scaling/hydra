@@ -9,9 +9,11 @@ import Data.EventSource (EventId, EventSink (..), HasEventId (..), getEvents)
 import Data.EventSource.Rotation (EventStore (..), RotationConfig (..), newRotatedEventStore)
 import Data.List qualified as List
 import Data.Map.Strict qualified as Map
+import Hydra.Cardano.Api (verificationKeyHash)
 import Hydra.Chain (OnChainTx (..))
 import Hydra.Chain.ChainState (IsChainState)
 import Hydra.HeadLogic (HeadState (..), StateChanged (..), aggregateNodeState)
+import Hydra.HeadLogic.Deposit qualified as Deposit
 import Hydra.HeadLogic.StateEvent (StateEvent (..), mkCheckpoint)
 import Hydra.Ledger.Simple (SimpleTx, simpleLedger)
 import Hydra.Node (DraftHydraNode, hydrate)
@@ -21,6 +23,7 @@ import Hydra.Tx.ContestationPeriod (toNominalDiffTime)
 import Test.Hydra.Ledger.Simple (utxoRef)
 import Test.Hydra.Node.Fixture (testEnvironment, testHeadId)
 import Test.Hydra.Tx.Fixture (cperiod)
+import Test.Hydra.Tx.Gen (genVerificationKey)
 import Test.QuickCheck (Positive (..), choose, sized)
 import Test.QuickCheck.Instances.Natural ()
 
@@ -91,7 +94,8 @@ spec = parallel $ do
           now <- getCurrentTime
           let deadline = toNominalDiffTime cperiod `addUTCTime` now
           let depositTxId = 1
-          let depositInput = observationInput $ OnDepositTx testHeadId depositTxId (utxoRef 1) now deadline
+          let signer = verificationKeyHash (generateWith genVerificationKey 1)
+          let depositInput = observationInput $ OnDepositTx testHeadId depositTxId (utxoRef 1) now deadline (fromList [signer])
           testHydrate rotatingEventStore []
             >>= notConnect
             >>= primeWithTime
@@ -101,7 +105,7 @@ spec = parallel $ do
           -- fold the stored events (a single checkpoint) with 'aggregateNodeState'.
           events <- getEvents (eventSource rotatingEventStore)
           let restored = foldl' mkAggregator s0 events
-          Map.keys (pendingDeposits restored) `shouldBe` [depositTxId]
+          Map.map Deposit.depositSigners (pendingDeposits restored) `shouldBe` Map.singleton depositTxId (fromList [signer])
       it "a rotated and non-rotated node have consistent state" $ \testHydrate -> do
         -- prepare inputs
         now <- getCurrentTime

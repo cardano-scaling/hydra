@@ -111,7 +111,7 @@ examples =
   observe :: OnChainTx SimpleTx -> Input SimpleTx
   observe tx = ChainInput $ Observation tx 1
   advance st input = aggregateState st $ update env simpleLedger initialChainTime st input
-  deposit = observe $ OnDepositTx hid 42 (utxoRef 42) initialChainTime (addUTCTime 1000 initialChainTime)
+  deposit = observe $ OnDepositTx hid 42 (utxoRef 42) initialChainTime (addUTCTime 1000 initialChainTime) mempty
   deposited = advance initial deposit
   snapshot, commit, decommit :: Snapshot SimpleTx
   snapshot = Scenario.initialSnapshot{number = 1}

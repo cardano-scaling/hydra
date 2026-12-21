@@ -264,7 +264,7 @@ etcdSpec =
             (recordBob, receiveBob, _) <- newRecordingCallback
             bobReceived <- newEmptyTMVarIO
             alicePolicyLogs <- newTVarIO []
-            let rules = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing
+            let rules = UserValidationRules Nothing AllowMinting Nothing Nothing Nothing Nothing Nothing Nothing
                 ownFingerprint = policyFingerprint rules
                 fingerprint = Just ownFingerprint
                 peerFingerprint = policyFingerprint . (\minting -> rules{l2MintingRule = minting}) <$> bobMinting

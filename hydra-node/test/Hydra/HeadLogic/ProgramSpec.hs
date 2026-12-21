@@ -388,7 +388,7 @@ transactionPolicyWith :: (SimpleTx -> Either PolicyViolation ()) -> UserValidati
 transactionPolicyWith check =
   UserValidation
     { validateTransaction = check
-    , validateDeposit = const $ Right ()
+    , validateDeposit = \_ _ -> Right ()
     , utxoValidation = utxoValidationWith $ \_ _ -> Right ()
     }
 
@@ -399,7 +399,7 @@ rejectingLedger = Ledger $ \_ _ txs -> case txs of
 
 depositFixture :: DepositStatus -> UTxOType SimpleTx -> Deposit SimpleTx
 depositFixture status deposited =
-  Deposit{headId = testHeadId, deposited, created = initialChainTime, deadline = addUTCTime 3600 initialChainTime, status}
+  Deposit{headId = testHeadId, deposited, created = initialChainTime, deadline = addUTCTime 3600 initialChainTime, status, depositSigners = mempty}
 
 settlingSnapshot :: UTxOType SimpleTx -> ConfirmedSnapshot SimpleTx
 settlingSnapshot deposited =

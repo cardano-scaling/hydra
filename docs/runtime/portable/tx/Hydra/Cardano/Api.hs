@@ -3,6 +3,8 @@ module Hydra.Cardano.Api where
 import Hydra.Prelude
 
 data ByronAddr
+data PaymentKey
+type Hash a = Text
 
 type Address a = Text
 type AddressInEra = Text

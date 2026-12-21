@@ -5,6 +5,7 @@
             "deposit": {
                 "created": "1864-05-08T08:54:33.444937466527Z",
                 "deadline": "1864-05-10T07:30:47.523942425941Z",
+                "depositSigners": [],
                 "deposited": {
                     "0100000000010001000100010000000101000001000100000100000001000001#7": {
                         "address": "addr_test1wzwnp2l2e5u9re3lp49xuklfhynn4wydv4lgshc3zy24mugmncrfq",

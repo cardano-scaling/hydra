@@ -6,7 +6,7 @@ import Hydra.Prelude
 
 import Data.List.NonEmpty ((<|))
 import Data.List.NonEmpty qualified as NE
-import Hydra.Cardano.Api (Address, ByronAddr, Coin, PolicyAssets, PolicyId)
+import Hydra.Cardano.Api (Address, ByronAddr, Coin, Hash, PaymentKey, PolicyAssets, PolicyId)
 import Hydra.Chain.ChainState (ChainSlot, IsChainState (..), chainStateSlot)
 import Hydra.Tx (ConfirmedSnapshot, HeadId, HeadParameters, HeadSeed, IsTx (..), Snapshot, SnapshotNumber, SnapshotVersion)
 import Hydra.Tx.Crypto (MultiSignature)
@@ -114,6 +114,7 @@ data OnChainTx tx
       , deposited :: UTxOType tx
       , created :: UTCTime
       , deadline :: UTCTime
+      , depositSigners :: Set (Hash PaymentKey)
       }
   | OnRecoverTx
       { headId :: HeadId

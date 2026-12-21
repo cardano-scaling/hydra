@@ -575,9 +575,9 @@ convertObservation TimeHandle{slotToUTCTime} = \case
   NoHeadTx -> Nothing
   Init InitObservation{headId, headSeed, headParameters, participants} ->
     pure OnInitTx{headId, headSeed, headParameters, participants}
-  Deposit DepositObservation{headId, depositTxId, deposited, created, deadline} -> do
+  Deposit DepositObservation{headId, depositTxId, deposited, created, deadline, depositSigners} -> do
     createdTime <- either (const Nothing) Just $ slotToUTCTime created
-    pure $ OnDepositTx{headId, depositTxId, deposited, created = createdTime, deadline}
+    pure $ OnDepositTx{headId, depositTxId, deposited, created = createdTime, deadline, depositSigners}
   Recover RecoverObservation{headId, recoveredTxId, recoveredUTxO} ->
     pure OnRecoverTx{headId, recoveredTxId, recoveredUTxO}
   Increment IncrementObservation{headId, newVersion, depositTxId, snapshotNumber, signatures} ->

@@ -6,8 +6,10 @@ module Hydra.HeadLogic.SnapshotPolicySpec (spec) where
 import Cardano.Binary (decodeFull', serialize')
 import Data.Map.Strict qualified as Map
 import Data.Sequence qualified as Seq
+import Data.Set qualified as Set
 import Hydra.API.ClientInput qualified as Client
 import Hydra.API.ServerOutput qualified as ServerOutput
+import Hydra.Cardano.Api (verificationKeyHash)
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
 import Hydra.HeadLogic.Error (LogicError (RequireFailed), RequirementFailure (ReqSnPolicyViolation))
 import Hydra.HeadLogic.Input (Input (ClientInput, NetworkInput))
@@ -33,16 +35,39 @@ import Hydra.Tx (UTxOType)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (sign)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (..), getSnapshot)
-import Hydra.UserValidationRules (PolicyViolation (..), UserValidation (..))
+import Hydra.UserValidationRules (PolicyViolation (..), UserValidation (..), checkDepositSigners)
 import Test.Hydra.HeadLogic.Interpreter (expectResult, testInterpreterConfig)
 import Test.Hydra.HeadLogic.Scenario qualified as Scenario
 import Test.Hydra.Ledger (utxoValidationWith)
 import Test.Hydra.Ledger.Simple (utxoRef)
-import Test.Hydra.Prelude (Spec, describe, it, shouldBe, shouldSatisfy)
+import Test.Hydra.Prelude (Spec, arbitrary, describe, generateWith, it, shouldBe, shouldSatisfy)
 import Test.Hydra.Tx.Fixture (alice, aliceSk, bob, bobSk, carol, carolSk, testHeadId)
+import Test.Hydra.Tx.Gen (genVerificationKey)
 
 spec :: Spec
 spec = describe "snapshot user policy" $ do
+  it "checks local deposit witnesses when proposing and acknowledging a snapshot" $ do
+    let client = verificationKeyHash (generateWith genVerificationKey 1)
+        fuel = verificationKeyHash (generateWith genVerificationKey 2)
+        txId = generateWith arbitrary 42
+        validation = allowAll{validateDeposit = \_ -> checkDepositSigners (Set.singleton client) txId}
+        rejected = DepositNotAllowed txId
+        unauthorized = (depositFixture $ utxoRef 3){depositSigners = Set.singleton fuel}
+        authorized = (depositFixture $ utxoRef 4){depositSigners = Set.fromList [fuel, client]}
+        pending = Map.fromList [(7, unauthorized), (8, authorized)]
+        proposal = Interpreter.runProgram (config $ Just validation) $ do
+          request <- nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty pending Nothing NoDecommit Nothing
+          traverse_ (Staging.sendSnapshot $ Coordinated.start open) request
+        follow identifier = runFollower validation args{ReqSn.depositTxId = Just identifier, ReqSn.pendingDeposits = pending}
+    proposal
+      `shouldBe` Continue
+        [SnapshotRequestDecided 1]
+        [ ClientEffect $ ServerOutput.DepositRejectedByPolicy testHeadId 1 7 rejected
+        , NetworkEffect $ ReqSn 0 1 [] Nothing (Just 8)
+        ]
+    follow 7 `shouldBe` Error (RequireFailed $ ReqSnPolicyViolation 1 Nothing rejected)
+    follow 8 `shouldSatisfy` acknowledged
+
   describe "policy regression" $ do
     it "prunes a transaction invalidated by a deposit snapshot and proposes independent work" $ do
       let active = utxoRef 1 <> utxoRef 2
@@ -118,15 +143,15 @@ spec = describe "snapshot user policy" $ do
     result Nothing candidate{Policy.transactions = [Scenario.transactionOne]} `shouldBe` Right ()
 
   it "rejects a new deposit even when it bypasses earlier admission" $
-    result (Just denyDeposits) candidate{Policy.deposit = Just (7, utxoRef 3)}
+    result (Just denyDeposits) candidate{Policy.deposit = Just (7, depositFixture (utxoRef 3))}
       `shouldBe` Left (Nothing, violation)
 
   it "preserves a confirmed deposit only for its matching ID, outputs and version" $ do
     let previous = Scenario.initialSnapshot{depositTxId = Just 7, utxoToCommit = Just $ utxoRef 3}
-        carried = candidate{Policy.previous = previous, Policy.deposit = Just (7, utxoRef 3)}
+        carried = candidate{Policy.previous = previous, Policy.deposit = Just (7, depositFixture (utxoRef 3))}
     result (Just denyDeposits) carried `shouldBe` Right ()
-    result (Just denyDeposits) carried{Policy.deposit = Just (8, utxoRef 3)} `shouldBe` Left (Nothing, violation)
-    result (Just denyDeposits) carried{Policy.deposit = Just (7, utxoRef 4)} `shouldBe` Left (Nothing, violation)
+    result (Just denyDeposits) carried{Policy.deposit = Just (8, depositFixture (utxoRef 3))} `shouldBe` Left (Nothing, violation)
+    result (Just denyDeposits) carried{Policy.deposit = Just (7, depositFixture (utxoRef 4))} `shouldBe` Left (Nothing, violation)
     result (Just denyDeposits) carried{Policy.version = 1} `shouldBe` Left (Nothing, violation)
 
   it "checks decommit transaction rules and reports its transaction" $
@@ -134,7 +159,7 @@ spec = describe "snapshot user policy" $ do
       `shouldBe` Left (Just Scenario.transactionOne, violation)
 
   it "checks an empty snapshot and counts its reserved deposit outputs" $
-    result (Just $ countPolicy 1) candidate{Policy.deposit = Just (7, utxoRef 3)}
+    result (Just $ countPolicy 1) candidate{Policy.deposit = Just (7, depositFixture (utxoRef 3))}
       `shouldBe` Left (Nothing, MaxUTxOCountExceeded 2 1)
 
   it "excludes outgoing decommit outputs from the active count but checks their contents" $ do
@@ -188,7 +213,7 @@ spec = describe "snapshot user policy" $ do
           ]
 
     it "skips a disallowed deposit and proposes the next allowed candidate" $ do
-      let validation = allowAll{validateDeposit = \depositId -> if depositId == 7 then Left violation else Right ()}
+      let validation = allowAll{validateDeposit = \depositId _ -> if depositId == 7 then Left violation else Right ()}
           pending = Map.fromList [(7, depositFixture (utxoRef 3)), (8, depositFixture (utxoRef 4))]
           outcome = Interpreter.runProgram (config $ Just validation) $ do
             request <- nextSnapshotRequest cardanoSnapshotLimits 0 Scenario.initialSnapshot mempty pending Nothing NoDecommit Nothing
@@ -278,12 +303,12 @@ allowAll :: UserValidation SimpleTx
 allowAll =
   UserValidation
     { validateTransaction = const $ Right ()
-    , validateDeposit = const $ Right ()
+    , validateDeposit = \_ _ -> Right ()
     , utxoValidation = utxoValidationWith $ \_ _ -> Right ()
     }
 
 denyDeposits, denyTransactions :: UserValidation SimpleTx
-denyDeposits = allowAll{validateDeposit = const $ Left violation}
+denyDeposits = allowAll{validateDeposit = \_ _ -> Left violation}
 denyTransactions = allowAll{validateTransaction = const $ Left violation}
 
 countPolicy :: Natural -> UserValidation SimpleTx
@@ -298,7 +323,7 @@ violation :: PolicyViolation
 violation = PolicyMintingViolation mempty mempty
 
 depositFixture :: UTxOType SimpleTx -> Deposit SimpleTx
-depositFixture deposited = Deposit{headId = testHeadId, deposited, created = initialChainTime, deadline = addUTCTime 3600 initialChainTime, status = Active}
+depositFixture deposited = Deposit{headId = testHeadId, deposited, created = initialChainTime, deadline = addUTCTime 3600 initialChainTime, status = Active, depositSigners = mempty}
 
 open :: OpenState SimpleTx
 open =

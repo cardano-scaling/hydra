@@ -355,6 +355,13 @@ signShelleyTransaction body keys = makeSignedTransaction (makeShelleyKeyWitness 
 -- | An unsigned transaction includes its script witnesses as well as its body.
 type TxBody = Exp.UnsignedTx LedgerEra
 
+txSignerHashes :: Tx -> Set.Set (Hash PaymentKey)
+txSignerHashes tx =
+  Set.fromList
+    [ PaymentKeyHash (Ledger.coerceKeyRole (Ledger.witVKeyHash w))
+    | ShelleyKeyWitness w <- txKeyWitnesses tx
+    ]
+
 -- ** TxBodyScriptData
 
 type TxBodyScriptData = Cardano.Api.TxBodyScriptData Era

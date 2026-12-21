@@ -137,9 +137,9 @@ data ValidationState tx phase where
   Request :: ValidationState tx 'CheckRequest
   Checked :: ValidationState tx 'ResolveDecommit
   DecommitResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveDeposit
-  DepositResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveTransactions
-  TransactionsResolved :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'ApplyTransactions
-  TransactionsApplied :: ~(UTxOType tx) -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'CheckSnapshotPolicy
+  DepositResolved :: ~(UTxOType tx) -> Maybe (Deposit tx) -> Maybe (UTxOType tx) -> ValidationState tx 'ResolveTransactions
+  TransactionsResolved :: ~(UTxOType tx) -> Maybe (Deposit tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'ApplyTransactions
+  TransactionsApplied :: ~(UTxOType tx) -> Maybe (Deposit tx) -> Maybe (UTxOType tx) -> [tx] -> ValidationState tx 'CheckSnapshotPolicy
   PolicyChecked :: ~(UTxOType tx) -> Policy.Checked tx -> ValidationState tx 'BuildSnapshot
   Built :: ValidatedSnapshot tx -> ValidationState tx 'Validated
 
@@ -196,7 +196,7 @@ validationWorkflow Args{chainPointTime = ChainPointTime{currentSlot, currentChai
         unseen -> suspend $ WaitOnTxs unseen
     TransactionsResolved active commit decommit txs -> continue (\after -> TransactionsApplied after commit decommit txs) $ do
       case (mDepositTxId, commit) of
-        (Just depositTxId, Just deposited)
+        (Just depositTxId, Just Deposit{deposited})
           | not (absorbable active txs deposited) ->
               reject $ RequireFailed ReqSnDepositOutputsHeld{depositTxId}
         _ -> pure ()
@@ -226,7 +226,7 @@ validationWorkflow Args{chainPointTime = ChainPointTime{currentSlot, currentChai
         Right checked -> pure checked
     PolicyChecked utxo checked -> continue Built $ do
       let candidate = Policy.checkedCandidate checked
-          utxoToCommit = snd <$> candidate.deposit
+          utxoToCommit = (.deposited) . snd <$> candidate.deposit
           utxoToDecommit = utxoFromTx <$> candidate.decommit
           confirmed = candidate.transactions
       let (accumulator, appliedAccumulator) = advanceCommitments previous utxo utxoToCommit utxoToDecommit
@@ -254,7 +254,7 @@ validationWorkflow Args{chainPointTime = ChainPointTime{currentSlot, currentChai
             Right after -> let outputs = utxoFromTx tx in pure (after `withoutUTxO` outputs, Just outputs)
 
   -- A deposit is carried separately: it becomes spendable only after increment.
-  resolveDeposit :: Program tx (Maybe (UTxOType tx))
+  resolveDeposit :: Program tx (Maybe (Deposit tx))
   resolveDeposit = case mDepositTxId of
     Nothing -> do
       let settlingCommit = settlingCommitAtPeriod env.depositPeriod version currentChainTime pendingDeposits previous
@@ -267,16 +267,16 @@ validationWorkflow Args{chainPointTime = ChainPointTime{currentSlot, currentChai
           Nothing
             | ttl > 0 -> suspend WaitOnDepositObserved{depositTxId}
             | otherwise -> reject $ RequireFailed RequestedDepositNotFoundLocally{depositTxId}
-          Just Deposit{status, deposited}
+          Just deposit@Deposit{status, deposited}
             | status == Inactive -> suspend WaitOnDepositActivation{depositTxId}
             -- Identity matters as well as content. An expired deposit remains
             -- admissible here while its already-signed increment can still land.
             | snapshotVersion == confVersion && isJust confUTxOToCommit ->
                 if confUTxOToCommit == Just deposited && confDepositTxId == Just depositTxId
-                  then pure confUTxOToCommit
+                  then pure $ Just deposit
                   else reject $ RequireFailed ReqSnCommitNotSettled
             | status == Expired -> reject $ RequireFailed RequestedDepositExpired{depositTxId}
-            | otherwise -> pure $ Just deposited
+            | otherwise -> pure $ Just deposit
 
   checkSize :: Text -> Accumulator.HydraAccumulator -> Program tx ()
   checkSize decision accumulator = do

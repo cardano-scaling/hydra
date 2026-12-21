@@ -10,7 +10,7 @@ module Hydra.Prelude (
   (?>),
 ) where
 
-import Cardano.Binary (FromCBOR (..), ToCBOR (..), genericFromCBOR, genericToCBOR)
+import Cardano.Binary (FromCBOR (..), ToCBOR (..), genericFromCBOR, genericFromCBORWithTag, genericToCBOR)
 import Control.Monad.Trans.Except (Except)
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Time.Clock (DiffTime, NominalDiffTime, UTCTime, addUTCTime, diffUTCTime)

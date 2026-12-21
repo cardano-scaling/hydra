@@ -3,7 +3,7 @@
 -- | Policy capabilities shared by the protocol rules and their interpreters.
 module Hydra.UserValidation where
 
-import Hydra.Cardano.Api (AddressInEra, PolicyId, TxId)
+import Hydra.Cardano.Api (AddressInEra, Hash, PaymentKey, PolicyId, TxId)
 import Hydra.Prelude
 import Hydra.Tx (IsTx (TxIdType, UTxOType))
 
@@ -42,7 +42,7 @@ instance FromCBOR PolicyViolation where
 -- | Abstract handle around utxo and tx types
 data UserValidation tx = UserValidation
   { validateTransaction :: tx -> Either PolicyViolation ()
-  , validateDeposit :: TxIdType tx -> Either PolicyViolation ()
+  , validateDeposit :: TxIdType tx -> Set (Hash PaymentKey) -> Either PolicyViolation ()
   , utxoValidation :: UTxOValidation tx
   }
 

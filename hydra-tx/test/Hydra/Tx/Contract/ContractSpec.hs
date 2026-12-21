@@ -93,6 +93,7 @@ import Hydra.Tx.Utils (headTokensFromValue, hydraHeadV2AssetName, verificationKe
 import PlutusLedgerApi.V3 (PubKeyHash (..), fromBuiltin, toBuiltin)
 import Test.Hydra.Tx.Fixture (defaultPParams, testHeadId, testNetworkId, testPolicyId, testSeedInput)
 import Test.Hydra.Tx.Gen (
+  genKeyPair,
   genUTxOSized,
   genUTxOWithSimplifiedAddresses,
   propTransactionEvaluates,
@@ -212,6 +213,22 @@ spec = parallel $ do
     prop "healthy observed" $
       forAll genHealthyDepositTx $ \(tx, _) ->
         isJust $ Observation.observeDepositTx testNetworkId tx
+    it "observes updated signer hashes for the same deposit ID" $ do
+      let (tx, _) = generateWith genHealthyDepositTx 42
+          (fuelVk, fuelSk) = generateWith genKeyPair 1
+          (clientVk, clientSk) = generateWith genKeyPair 2
+          fuelSigned = Api.signTx fuelSk tx
+          bothSigned = Api.signTx clientSk fuelSigned
+          depositId = Api.getTxId (Api.getTxBody tx)
+          fuel = Api.verificationKeyHash fuelVk
+          client = Api.verificationKeyHash clientVk
+          observe signed = do
+            Observation.DepositObservation{depositTxId, depositSigners} <-
+              Observation.observeDepositTx testNetworkId signed
+            pure (depositTxId, depositSigners)
+      observe tx `shouldBe` Just (depositId, mempty)
+      observe fuelSigned `shouldBe` Just (depositId, fromList [fuel])
+      observe bothSigned `shouldBe` Just (depositId, fromList [fuel, client])
     prop "mutated not observed" $
       forAll genHealthyDepositTx $ \(tx, utxo) ->
         forAll (genDepositMutation (tx, utxo)) $ \SomeMutation{label, mutation} -> do

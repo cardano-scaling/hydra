@@ -1,8 +1,9 @@
 module Hydra.HeadLogic.Rules.Deposit where
 
 import Crem.Topology (Topology (Topology))
+import Hydra.HeadLogic.Deposit (Deposit (..))
 import Hydra.HeadLogic.Limits (SnapshotLimits)
-import Hydra.HeadLogic.Policy (checkDepositIdPolicy, checkDepositUTxO)
+import Hydra.HeadLogic.Policy (checkDepositPolicy, checkDepositUTxO)
 import Hydra.HeadLogic.Program (Program)
 import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
 import Hydra.HeadLogic.Validation (ValidatedDeposit (..))
@@ -57,16 +58,16 @@ workflow ::
   SnapshotLimits ->
   TxIdType tx ->
   UTxOType tx ->
-  UTxOType tx ->
+  Deposit tx ->
   Workflow tx DepositTopology (Either Failure (ValidatedDeposit tx))
-workflow limits depositTxId active deposited = Workflow.workflow (show . stateStage) Policy step
+workflow limits depositTxId active deposit@Deposit{deposited} = Workflow.workflow (show . stateStage) Policy step
  where
   step :: State tx from -> Transition tx DepositTopology (State tx) from (Either Failure (ValidatedDeposit tx))
   step = \case
-    Policy -> branch (Skip . PolicyRejected) (const CandidateUTxO) $ checkDepositIdPolicy depositTxId
+    Policy -> branch (Skip . PolicyRejected) (const CandidateUTxO) $ checkDepositPolicy depositTxId deposit
     CandidateUTxO -> branch (Skip . PolicyRejected) (const Capacity) $ checkDepositUTxO active deposited
     Capacity -> branch (Skip . CapacityExceeded) (const Accept) $ pure $ checkSnapshotCapacity limits active (Just deposited) Nothing
-    Accept -> finish Accept $ Right $ ValidatedDeposit depositTxId deposited
+    Accept -> finish Accept $ Right $ ValidatedDeposit depositTxId deposit
     Skip failure -> finish (Skip failure) $ Left failure
 
 validate ::
@@ -74,7 +75,7 @@ validate ::
   SnapshotLimits ->
   TxIdType tx ->
   UTxOType tx ->
-  UTxOType tx ->
+  Deposit tx ->
   Program tx (Either Failure (ValidatedDeposit tx))
-validate limits depositTxId active deposited =
-  Workflow.run $ workflow limits depositTxId active deposited
+validate limits depositTxId active deposit =
+  Workflow.run $ workflow limits depositTxId active deposit

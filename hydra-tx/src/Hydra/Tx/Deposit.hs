@@ -7,6 +7,8 @@ import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (AllegraEraTxBody (vldtTxBodyL), ValidityInterval (..), bodyTxL, outputsTxBodyL)
 import Cardano.Ledger.Api qualified as Ledger
 import Control.Lens ((.~), (^.))
+import Data.Aeson (Value (Array, Object), defaultOptions, genericParseJSON)
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Maybe.Strict (StrictMaybe (..), strictMaybeToMaybe)
 import Data.Sequence.Strict qualified as StrictSeq
 import GHC.IsList qualified as IsList
@@ -116,9 +118,16 @@ data DepositObservation = DepositObservation
   , deposited :: UTxO
   , created :: SlotNo
   , deadline :: UTCTime
+  , depositSigners :: Set (Hash PaymentKey)
   }
   deriving stock (Show, Eq, Generic)
-  deriving anyclass (ToJSON, FromJSON)
+  deriving anyclass (ToJSON)
+
+instance FromJSON DepositObservation where
+  parseJSON (Object o)
+    | not (KeyMap.member "depositSigners" o) =
+        genericParseJSON defaultOptions $ Object (KeyMap.insert "depositSigners" (Array mempty) o)
+  parseJSON v = genericParseJSON defaultOptions v
 
 -- | Observe a deposit transaction by its shape: the deposit output and its
 -- datum alone. Nothing here tells a deposit from a head transaction that
@@ -148,6 +157,7 @@ observeDepositTx networkId tx = do
       , deposited
       , created
       , deadline = posixToUTCTime deadline
+      , depositSigners = txSignerHashes tx
       }
  where
   getUpperBound =

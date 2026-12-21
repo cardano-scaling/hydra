@@ -1187,6 +1187,27 @@ rule. Chain processing, networking, closing, contesting, fanout and recovery rem
 available without policy agreement. Peer declarations describe their configuration
 at acknowledgement time; this is not an on-chain commitment to a common policy.
 
+#dparagraph[Deposit admission.]
+Before proposing or acknowledging a new deposit, each participant checks the
+deposit ID and locally observed Shelley key witnesses against any configured
+lists. Both checks must pass. A new observation after rollback replaces the
+witnesses even for the same ID. A confirmed increment with the same version,
+deposit ID and outputs remains eligible for settlement.
+
+Here natural numbers represent payment key hashes.
+
+```
+depositSignersAllowed : Maybe (List ℕ) → List ℕ → Bool
+depositSignersAllowed nothing _ = true
+depositSignersAllowed (just allowed) witnesses = ReqTxRef.not (ReqTxRef.disjointᵇ allowed witnesses)
+
+deposit-extra-witness-allowed : depositSignersAllowed (just (1 ∷ 2 ∷ [])) (3 ∷ 2 ∷ []) ≡ true
+deposit-extra-witness-allowed = refl
+
+deposit-unlisted-witness-rejected : depositSignersAllowed (just (1 ∷ 2 ∷ [])) (3 ∷ []) ≡ false
+deposit-unlisted-witness-rejected = refl
+```
+
 #dparagraph[Deposit policy notifications.]
 When policy excludes a deposit from a candidate snapshot, the proposer emits `DepositRejectedByPolicy` with the Head, deposit transaction ID, proposed snapshot number and violation. It continues selection and leaves the deposit tracked and recoverable.
 Consecutive identical deposit rejection notifications are suppressed for the same proposed snapshot. A changed snapshot number or reason is reported again. This runtime notification cache is cleared on restart and discards deposits that are no longer pending; it does not affect protocol decisions.

@@ -158,6 +158,7 @@ withOfflineChain config party otherParties chainStateHistory callback action = d
                 , deposited = initialUTxO
                 , created = addUTCTime (-depositBuffer) now
                 , deadline = addUTCTime depositBuffer now
+                , depositSigners = mempty
                 }
           }
 

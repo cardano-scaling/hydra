@@ -14,16 +14,17 @@ module Hydra.HeadLogic.Rules.SnapshotPolicy (
 ) where
 
 import Crem.Topology (Topology (Topology))
-import Hydra.HeadLogic.Policy (checkDepositIdPolicy, checkTransactionPolicy, checkTransactionsAndUTxOPolicy, snapshotDecommitUTxO)
+import Hydra.HeadLogic.Deposit qualified as Local
+import Hydra.HeadLogic.Policy (checkDepositPolicy, checkTransactionPolicy, checkTransactionsAndUTxOPolicy, snapshotDecommitUTxO)
 import Hydra.HeadLogic.Program (Program)
 import Hydra.HeadLogic.Workflow (Transition, Workflow, branch, finish)
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (State)
-import Hydra.Tx (IsTx (TxIdType, UTxOType), Snapshot (..), SnapshotVersion)
+import Hydra.Tx (IsTx (TxIdType), Snapshot (..), SnapshotVersion)
 import Hydra.UserValidation (PolicyViolation)
 
 data Stage
-  = CheckDepositId
+  = CheckDepositPolicy
   | CheckDecommitTransaction
   | CheckTransactionsAndUTxO
   | Accepted
@@ -32,7 +33,7 @@ data Stage
 
 type SnapshotPolicyTopology =
   'Topology
-    '[ '( 'CheckDepositId, '[ 'CheckDecommitTransaction, 'Rejected])
+    '[ '( 'CheckDepositPolicy, '[ 'CheckDecommitTransaction, 'Rejected])
      , '( 'CheckDecommitTransaction, '[ 'CheckTransactionsAndUTxO, 'Rejected])
      , '( 'CheckTransactionsAndUTxO, '[ 'Accepted, 'Rejected])
      ]
@@ -44,7 +45,7 @@ data Candidate tx = Candidate
   , previous :: ~(Snapshot tx)
   , transactions :: [tx]
   , decommit :: Maybe tx
-  , deposit :: Maybe (TxIdType tx, UTxOType tx)
+  , deposit :: Maybe (TxIdType tx, Local.Deposit tx)
   }
 
 -- | Only this workflow constructs a successful policy result.
@@ -57,7 +58,7 @@ checkedCandidate (Checked candidate) = candidate
 data Failure tx = Failure (Maybe tx) PolicyViolation
 
 data State tx phase where
-  Deposit :: State tx 'CheckDepositId
+  Deposit :: State tx 'CheckDepositPolicy
   Decommit :: State tx 'CheckDecommitTransaction
   Transactions :: State tx 'CheckTransactionsAndUTxO
   Accept :: State tx 'Accepted
@@ -65,7 +66,7 @@ data State tx phase where
 
 stateStage :: State tx phase -> Stage
 stateStage = \case
-  Deposit -> CheckDepositId
+  Deposit -> CheckDepositPolicy
   Decommit -> CheckDecommitTransaction
   Transactions -> CheckTransactionsAndUTxO
   Accept -> Accepted
@@ -78,13 +79,13 @@ workflow candidate = Workflow.workflow (show . stateStage) Deposit step
   step = \case
     Deposit -> branch (Reject . Failure Nothing) (const Decommit) $
       case candidate.deposit of
-        Just (depositId, deposited)
+        Just (depositId, observed)
           -- Carrying an authorised increment is settlement, not new admission.
           | candidate.version == candidate.previous.version
           , candidate.previous.depositTxId == Just depositId
-          , candidate.previous.utxoToCommit == Just deposited ->
+          , candidate.previous.utxoToCommit == Just observed.deposited ->
               pure $ Right ()
-          | otherwise -> checkDepositIdPolicy depositId
+          | otherwise -> checkDepositPolicy depositId observed
         Nothing -> pure $ Right ()
     Decommit ->
       branch
@@ -93,7 +94,7 @@ workflow candidate = Workflow.workflow (show . stateStage) Deposit step
         (maybe (pure $ Right ()) checkTransactionPolicy candidate.decommit)
     Transactions ->
       let (active, outgoing) = snapshotDecommitUTxO candidate.version candidate.previous candidate.decommit
-          incoming = foldMap snd candidate.deposit
+          incoming = foldMap (Local.deposited . snd) candidate.deposit
        in branch
             (Reject . uncurry Failure)
             (const Accept)

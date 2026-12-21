@@ -2,6 +2,9 @@
 
 module Hydra.HeadLogic.Deposit where
 
+import Data.Aeson (Value (..), defaultOptions, genericParseJSON)
+import Data.Aeson.KeyMap qualified as KeyMap
+import Hydra.Cardano.Api (Hash, PaymentKey)
 import Hydra.Chain.ChainState (ChainSlot)
 import Hydra.Prelude
 import Hydra.Tx (HeadId, IsTx (..))
@@ -22,19 +25,42 @@ data Deposit tx = Deposit
   , created :: UTCTime
   , deadline :: UTCTime
   , status :: DepositStatus
+  , depositSigners :: Set (Hash PaymentKey)
   }
   deriving stock (Generic)
 
 deriving stock instance IsTx tx => Eq (Deposit tx)
 deriving stock instance IsTx tx => Show (Deposit tx)
 deriving anyclass instance IsTx tx => ToJSON (Deposit tx)
-deriving anyclass instance IsTx tx => FromJSON (Deposit tx)
+instance IsTx tx => FromJSON (Deposit tx) where
+  parseJSON = genericParseJSON defaultOptions . withDefaultDepositSigners
 
+-- Older observations have no witness evidence and cannot satisfy a signer rule.
+withDefaultDepositSigners :: Value -> Value
+withDefaultDepositSigners = \case
+  Object o
+    | not (KeyMap.member "depositSigners" o) ->
+        Object (KeyMap.insert "depositSigners" (Array mempty) o)
+  v -> v
+
+-- The legacy layout has no field framing. Use a distinct tag for deposits
+-- with witnesses and preserve the bytes of old checkpoints on replay.
 instance IsTx tx => ToCBOR (Deposit tx) where
-  toCBOR = genericToCBOR
+  toCBOR (Deposit hid outputs start end currentStatus signers) =
+    toCBOR (if null signers then "Deposit" else "DepositWithSigners" :: Text)
+      <> toCBOR hid
+      <> toCBOR outputs
+      <> toCBOR start
+      <> toCBOR end
+      <> toCBOR currentStatus
+      <> (if null signers then mempty else toCBOR signers)
 
 instance IsTx tx => FromCBOR (Deposit tx) where
-  fromCBOR = genericFromCBOR
+  fromCBOR =
+    fromCBOR >>= \case
+      "Deposit" -> Deposit <$> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> fromCBOR <*> pure mempty
+      "DepositWithSigners" -> genericFromCBORWithTag "Deposit"
+      tag -> fail $ "Unknown deposit tag " <> show (tag :: Text)
 
 data TrackedDeposit tx = TrackedDeposit
   { deposit :: Deposit tx

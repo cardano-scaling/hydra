@@ -95,7 +95,7 @@ spec = describe "crem event application" $ do
 
   it "retains eligibility through consumption and rollback" $ do
     let deposit :: Deposit SimpleTx
-        deposit = Deposit testHeadId mempty initialChainTime initialChainTime Active
+        deposit = Deposit testHeadId mempty initialChainTime initialChainTime Active mempty
         active = Deposit.record 1 deposit Nothing
         consumed = Deposit.consume 2 active
         restored = Deposit.rollback 1 consumed

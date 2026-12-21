@@ -4,13 +4,19 @@
 module Hydra.HeadLogic.ReplaySpec (spec) where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude (Expectation, Spec, describe, it, shouldBe)
+import Test.Hydra.Prelude (Expectation, Spec, describe, generateWith, it, shouldBe)
 
 import Cardano.Binary (decodeFull', serialize')
 import Control.Monad (foldM)
+import Data.Aeson qualified as Aeson
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.List qualified as List
 import Data.Map.Strict qualified as Map
+import Data.Set qualified as Set
+import Hydra.Cardano.Api (verificationKeyHash)
+import Hydra.HeadLogic.Deposit qualified as Deposit
 import Hydra.HeadLogic.Outcome (StateChanged (..))
+import Hydra.HeadLogic.Outcome qualified as Outcome
 import Hydra.HeadLogic.Snapshot.Cached qualified as Cached
 import Hydra.HeadLogic.State (CoordinatedHeadState (..), FinalizedSnapshot (..), HeadState (..), OpenState (..), SeenSnapshot (..))
 import Hydra.HeadLogic.State.Coordinated qualified as Coordinated
@@ -23,6 +29,7 @@ import Hydra.Tx.IsTx (IsTx (..))
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (..), Snapshot (..), SnapshotVersion)
 import Test.Hydra.Ledger.Simple (utxoRef)
 import Test.Hydra.Tx.Fixture (alice, aliceSk, testHeadId)
+import Test.Hydra.Tx.Gen (genVerificationKey)
 
 spec :: Spec
 spec = describe "commit and deposit replay" $ do
@@ -90,6 +97,23 @@ spec = describe "commit and deposit replay" $ do
                (settled, checkLocal Nothing (utxoRef 100) 1)
              ]
 
+  it "reads legacy JSON events and deposits without inferring any signers" $ do
+    let legacy :: ToJSON a => a -> Aeson.Value
+        legacy value = case toJSON value of
+          Aeson.Object fields -> Aeson.Object (KeyMap.delete "depositSigners" fields)
+          other -> other
+    Aeson.fromJSON (legacy recorded) `shouldBe` Aeson.Success recorded{Outcome.depositSigners = mempty}
+    Aeson.fromJSON (legacy inactive) `shouldBe` Aeson.Success inactive{Deposit.depositSigners = mempty}
+
+  it "replaces the witnesses when the same deposit ID returns after rollback" $ do
+    let newSigners = Set.singleton $ verificationKeyHash (generateWith genVerificationKey 2)
+        observedAgain = recorded{Outcome.depositSigners = newSigners}
+    checkReplay
+      [ (recorded, \node -> node.pendingDeposits `shouldBe` Map.singleton depositId inactive)
+      , (ChainRolledBack (SimpleChainState 0), \node -> node.pendingDeposits `shouldBe` mempty)
+      , (observedAgain, \node -> node.pendingDeposits `shouldBe` Map.singleton depositId inactive{Deposit.depositSigners = newSigners})
+      ]
+
   it "restores expiry, recovery and rollback in the registry and selected deposit" $ do
     let expired = active{status = Expired}
     checkReplay
@@ -146,9 +170,10 @@ spec = describe "commit and deposit replay" $ do
  where
   depositId = 7
   deposited = utxoRef 7
-  inactive = Deposit testHeadId deposited initialChainTime (addUTCTime 3600 initialChainTime) Inactive
+  signer = verificationKeyHash (generateWith genVerificationKey 1)
+  inactive = Deposit testHeadId deposited initialChainTime (addUTCTime 3600 initialChainTime) Inactive (Set.singleton signer)
   active = inactive{status = Active}
-  recorded = DepositRecorded (SimpleChainState 1) testHeadId depositId deposited inactive.created inactive.deadline
+  recorded = DepositRecorded (SimpleChainState 1) testHeadId depositId deposited inactive.created inactive.deadline inactive.depositSigners
   activated = DepositActivated depositId initialChainTime active
   snapshot = withAccumulators $ (testSnapshot 1 0 [] mempty){utxoToCommit = Just deposited, depositTxId = Just depositId}
 

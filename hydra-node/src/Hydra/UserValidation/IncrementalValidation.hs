@@ -2,7 +2,7 @@
 
 -- | Check Cardano user policies while reusing work from earlier output checks.
 --
--- Transaction rules and deposit IDs are checked directly. For rules about the
+-- Transaction rules, deposit IDs and signers are checked directly. For rules about the
 -- UTxO, we create a 'PolicyContext' with a result and functions for trying the
 -- next transaction or adding incoming outputs.
 --
@@ -31,7 +31,7 @@
 -- A rejected candidate leaves the previous context unchanged. A context can
 -- still report a violation; returning a context does not mean its checks passed.
 --
--- Deposit admission checks the deposit's ID and its own outputs. For a check
+-- Deposit admission checks the deposit's ID, signers and outputs. For a check
 -- of the Head's combined outputs, the caller includes any selected or reserved
 -- incoming deposit outputs. They count toward the UTxO limit and undergo the
 -- same asset, datum, and address checks as existing outputs. Including them in
@@ -65,8 +65,11 @@ cardanoUserValidation :: UserValidationRules -> UserValidation Tx
 cardanoUserValidation rules =
   UserValidation
     { validateTransaction = preValidateUserTransactionWith rules
-    , validateDeposit = \depositTxId ->
-        for_ rules.allowedDeposits $ \allowed -> checkDeposit allowed depositTxId
+    , validateDeposit = \depositTxId signers -> do
+        for_ rules.allowedDeposits $ \allowed ->
+          checkDeposit allowed depositTxId
+        for_ rules.allowedDepositSigners $ \allowed ->
+          checkDepositSigners allowed depositTxId signers
     , utxoValidation =
         UTxOValidation
           { preparePolicyUTxO = prepareCardanoPolicyContext rules

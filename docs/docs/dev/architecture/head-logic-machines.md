@@ -236,10 +236,10 @@ s3 --> s5
 
 ## Deposit admission
 
-Check deposit-ID policy, candidate UTxO policy and capacity before selecting a deposit.
+Check deposit ID and signer policy, candidate UTxO policy and capacity before selecting a deposit.
 
-- Machine: [`Hydra.HeadLogic.Rules.Deposit.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L54).
-- Topology: [`Hydra.HeadLogic.Rules.Deposit.DepositTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L27).
+- Machine: [`Hydra.HeadLogic.Rules.Deposit.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L55).
+- Topology: [`Hydra.HeadLogic.Rules.Deposit.DepositTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/Deposit.hs#L28).
 
 ```mermaid
 stateDiagram-v2
@@ -259,14 +259,14 @@ s2 --> s4
 
 ## Snapshot user policy
 
-Check deposit-ID admission, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing.
+Check deposit ID and signer policy, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing.
 
-- Machine: [`Hydra.HeadLogic.Rules.SnapshotPolicy.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L74).
-- Topology: [`Hydra.HeadLogic.Rules.SnapshotPolicy.SnapshotPolicyTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L33).
+- Machine: [`Hydra.HeadLogic.Rules.SnapshotPolicy.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L75).
+- Topology: [`Hydra.HeadLogic.Rules.SnapshotPolicy.SnapshotPolicyTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L34).
 
 ```mermaid
 stateDiagram-v2
-state "CheckDepositId" as s0
+state "CheckDepositPolicy" as s0
 state "CheckDecommitTransaction" as s1
 state "CheckTransactionsAndUTxO" as s2
 state "Accepted" as s3
