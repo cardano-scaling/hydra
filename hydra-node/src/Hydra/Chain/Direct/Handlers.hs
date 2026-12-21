@@ -76,10 +76,12 @@ import Hydra.Chain.ChainState (
 import Hydra.Chain.Direct.State (
   ChainContext (..),
   ChainStateAt (..),
+  ContestTxError,
   IncrementTxError (..),
   PartialFanoutError (..),
   chainSlotFromPoint,
   close,
+  closedThreadOutputOf,
   contest,
   decrement,
   dryRunIncrementTx,
@@ -101,6 +103,7 @@ import Hydra.Chain.Direct.Wallet (
 import Hydra.Ledger.Cardano (adjustUTxO, fromChainSlot)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, renderEvaluationReport)
 import Hydra.Node.Util (checkNonADAAssetsUTxO)
+import Hydra.Plutus.Extras.Time (posixToUTCTime)
 import Hydra.Tx (
   CommitBlueprintTx (..),
   ConfirmedSnapshot,
@@ -111,6 +114,7 @@ import Hydra.Tx (
   headSeedToTxIn,
  )
 import Hydra.Tx.Accumulator qualified as Accumulator
+import Hydra.Tx.Contest (ClosedThreadOutput (..))
 import Hydra.Tx.ContestationPeriod (toNominalDiffTime)
 import Hydra.Tx.Deposit (DepositObservation (..), decodeDepositDatum, depositAddress, depositTx, observeDepositTx)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
@@ -646,10 +650,14 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
     ContestTx{headId, headParameters, openVersion, contestingSnapshot} -> do
       (_, currentTime) <- throwLeft currentPointInTime
       let HeadParameters{contestationPeriod} = headParameters
-      upperBound <- calculateTxUpperBoundFromContestationPeriod currentTime contestationPeriod
-      case contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot upperBound of
-        Left err -> throwIO (FailedToConstructContestTx{failureReason = show err} :: PostTxError Tx)
-        Right contestTx -> pure contestTx
+      ClosedThreadOutput{closedContestationDeadline} <-
+        throwContestError $ closedThreadOutputOf spendableUTxO headId
+      let effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
+          -- A node that observes the close late can be nearer the deadline than the grace time.
+          upperBoundTime = min (addUTCTime effectiveDelay currentTime) (posixToUTCTime closedContestationDeadline)
+      upperBoundSlot <- throwLeft $ slotFromUTCTime upperBoundTime
+      throwContestError $
+        contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
     -- These are handled in mkChain.postTx before reaching this function.
     FanoutTx{} -> throwSTM (FailedToConstructFanoutTx :: PostTxError Tx)
     FinalPartialFanoutTx{} -> throwSTM (FailedToConstructPartialFanoutTx :: PostTxError Tx)
@@ -658,6 +666,9 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
   -- XXX: Might want a dedicated exception type here
   throwLeft :: Either Text a -> STM m a
   throwLeft = either (throwSTM . userError . toString) pure
+
+  throwContestError :: Either ContestTxError a -> STM m a
+  throwContestError = either (\err -> throwSTM (FailedToConstructContestTx{failureReason = show err} :: PostTxError Tx)) pure
 
   TimeHandle{currentPointInTime, slotFromUTCTime} = timeHandle
 

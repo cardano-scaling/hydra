@@ -100,6 +100,7 @@ import Hydra.Tx.Accumulator (deployedFanoutBatchSize)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
 import Hydra.Tx.Deposit (depositTx, observeDepositTx)
 import Hydra.Tx.Observe (InitObservation (..), NotAnInitReason (..), observeInitTx)
+import Hydra.Tx.Snapshot (Snapshot (number), getSnapshot)
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.HardFork.History (EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (Summary), initBound, mkInterpreter, pattern NoPerasEnabled)
 import System.IO.Error (ioeGetErrorString, userError)
@@ -117,8 +118,10 @@ import Test.Hydra.Chain.Direct.State (
   genHydraContextFor,
   genIncrementTxWithSnapshot,
   genStOpen,
+  observeClose,
   partialFanout,
   pickChainContext,
+  unsafeClose,
  )
 import Test.Hydra.Chain.Direct.State qualified as Transition
 import Test.Hydra.Chain.Direct.TimeHandle (genTimeParams)
@@ -126,8 +129,9 @@ import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithHorizonAt, eraHistoryWi
 import Test.Hydra.Node.Fixture qualified as Fixture
 import Test.Hydra.Prelude
 import Test.Hydra.Tx.Fixture (defaultPParams)
-import Test.Hydra.Tx.Gen (genUTxOAdaOnlyOfSize, genUTxOWithUniquePolicyTokensOfSize)
+import Test.Hydra.Tx.Gen (genConfirmedSnapshot, genUTxOAdaOnlyOfSize, genUTxOWithUniquePolicyTokensOfSize, genValidityBoundsFromContestationPeriod)
 import Test.Hydra.Tx.Mutation (Mutation (ChangeOutput), applyMutation, modifyInlineDatum, replaceContestationPeriod)
+import Test.Hydra.Tx.Utils (splitUTxO)
 import Test.QuickCheck (
   NonNegative (..),
   Positive (..),
@@ -229,6 +233,21 @@ spec = do
           `shouldThrow` \(err :: PostTxError Tx) -> case err of
             FailedToConstructIncrementTx{failureReason} -> "IncrementValidityExpired" `Text.isInfixOf` failureReason
             _ -> False
+
+  describe "prepareTxToPost contest" $ do
+    forM_
+      [ ("caps the bound at the contestation deadline", 100, 0)
+      , ("preserves the normal upper bound for a distant deadline", 250, 50)
+      ]
+      $ \(name, secondsLeft, expectedSlotsBeforeDeadline) ->
+        it name $ do
+          (cctx, spendableUTxO, post, deadline) <- generate genContestToPost
+          let deadlineSlot = either (error . show) id $ slotFromUTCTime incrementTimeHandle deadline
+              timeHandle = mkTimeHandle (deadlineSlot - secondsLeft) Fixture.systemStart eraHistoryWithoutHorizon
+          tx <- atomically $ prepareTxToPost timeHandle cctx spendableUTxO post
+          snd (fromLedgerValidityInterval $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL)
+            `shouldBe` TxValidityUpperBound (deadlineSlot - expectedSlotsBeforeDeadline)
+          shouldEvaluateScripts $ evaluateTx tx (spendableUTxO <> getKnownUTxO cctx)
 
   describe "chainSyncHandler" $ do
     prop "roll forward results in Tick events" $
@@ -1148,6 +1167,28 @@ genIncrementToPost contestationPeriod deadline = do
         , depositTxId = getTxId $ getTxBody deposit
         }
     , headId
+    )
+
+-- | A closed head with a contestation period of 300 seconds and a newer snapshot to contest with.
+genContestToPost :: Gen (ChainContext, UTxO, PostChainTx Tx, UTCTime)
+genContestToPost = do
+  ctx <- genHydraContextFor 1
+  let configured = ctx{ctxContestationPeriod = 300}
+      cp = ctxContestationPeriod configured
+      version = 1
+  (u0, stOpen@OpenState{headId}) <- genStOpen configured
+  let (confirmedUTxO, utxoToDecommit) = splitUTxO u0
+  closing <- genConfirmedSnapshot headId version 1 confirmedUTxO Nothing Nothing (Just utxoToDecommit) []
+  cctx <- pickChainContext configured
+  (startSlot, closePointInTime) <- genValidityBoundsFromContestationPeriod cp
+  let txClose = unsafeClose cctx (getKnownUTxO stOpen) headId (ctxHeadParameters configured) version closing startSlot closePointInTime
+      stClosed@ClosedState{contestationDeadline} = snd . fromJust $ observeClose stOpen txClose
+  contesting <- genConfirmedSnapshot headId version (succ . number $ getSnapshot closing) confirmedUTxO Nothing Nothing (Just utxoToDecommit) (ctxHydraSigningKeys configured)
+  pure
+    ( cctx
+    , getKnownUTxO stClosed
+    , ContestTx{headId, headParameters = ctxHeadParameters configured, openVersion = version, contestingSnapshot = contesting}
+    , contestationDeadline
     )
 
 -- | A devnet clock at time 1000 with 0.1-second slots.
