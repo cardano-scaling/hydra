@@ -1444,16 +1444,19 @@ instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.API.C
 instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.API.ClientInput.ClientInput tx)
 
 
--- | A snapshot paired with its lazy canonical signing bytes.
+-- | A snapshot with its lazy signing bytes and transaction identifiers.
 module Hydra.HeadLogic.Snapshot.Cached
 data CachedSnapshot tx
 
--- | Derive the signing bytes once, when first demanded. The cache stays
---   lazy under StrictData so replay does not compute unused accumulator
---   commitments.
+-- | Compute both once, on first use. Lazy under StrictData, so replay
+--   skips unused accumulator commitments.
 cacheSnapshot :: IsTx tx => Snapshot tx -> CachedSnapshot tx
 snapshot :: CachedSnapshot tx -> Snapshot tx
 signingBytes :: CachedSnapshot tx -> ByteString
+
+-- | Whether the snapshot includes the transaction as an ordinary
+--   transaction.
+confirmsTransaction :: IsTx tx => CachedSnapshot tx -> TxIdType tx -> Bool
 instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Classes.Eq (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
 instance Hydra.Tx.IsTx.Core.IsTx tx => GHC.Show.Show (Hydra.HeadLogic.Snapshot.Cached.CachedSnapshot tx)
 
@@ -1527,10 +1530,10 @@ CoordinatedHeadState :: UTxOType tx -> Seq tx -> !Map (TxIdType tx) tx -> Confir
 --   application. Spec: T̂
 [$sel:localTxs:CoordinatedHeadState] :: CoordinatedHeadState tx -> Seq tx
 
--- | Map containing all the transactions ever seen by this node and not yet
---   included as ordinary transactions in a snapshot. Also retains a
---   candidate decommit until confirmation promotes it into
---   <a>$sel:decommitTx:CoordinatedHeadState</a>. Spec: Tall
+-- | Transactions seen but not yet in a snapshot, unless they expired and
+--   no pending request names them. Also keeps a candidate decommit until
+--   confirmation moves it to <a>$sel:decommitTx:CoordinatedHeadState</a>.
+--   Spec: Tall
 [$sel:allTxs:CoordinatedHeadState] :: CoordinatedHeadState tx -> !Map (TxIdType tx) tx
 
 -- | The latest confirmed snapshot. Spec: S̅
@@ -1572,6 +1575,12 @@ LastSeenSnapshot :: SnapshotNumber -> SeenSnapshot tx
 RequestedSnapshot :: SnapshotNumber -> SnapshotNumber -> SeenSnapshot tx
 [$sel:lastSeen:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
 [$sel:requested:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+
+-- | Retain requested payloads while waiting for a leader's retransmission.
+AwaitingSnapshotTransactions :: SnapshotNumber -> SnapshotNumber -> [TxIdType tx] -> SeenSnapshot tx
+[$sel:lastSeen:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+[$sel:requested:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+[$sel:transactionIds:NoSeenSnapshot] :: SeenSnapshot tx -> [TxIdType tx]
 
 -- | ReqSn for given snapshot was received.
 SeenSnapshot :: CachedSnapshot tx -> Map Party (Signature (Snapshot tx)) -> SeenSnapshot tx
@@ -3506,10 +3515,21 @@ StallBounds :: DiffTime -> Natural -> StallBounds
 --   <a>$sel:runOutbox:Outbox</a> is the one thing that performs the
 --   actions, in submission order.
 data Outbox m
-Outbox :: (m () -> m ()) -> m (Maybe (StallReason, Natural)) -> STM m Natural -> m (Natural, DiffTime) -> m () -> m () -> StallBounds -> Outbox m
+Outbox :: (m () -> m ()) -> ([m ()] -> m ()) -> (SnapshotNumber -> Natural -> [m ()] -> m ()) -> m (Maybe (StallReason, Natural)) -> STM m Natural -> m (Natural, DiffTime) -> m () -> m () -> StallBounds -> Outbox m
 
 -- | Append an action. Never blocks.
 [$sel:submit:Outbox] :: Outbox m -> m () -> m ()
+
+-- | Append a batch of retry actions, unless the last batch is still
+--   pending. Ordinary work cannot starve it. Each action counts on its
+--   own, so a long batch shows progress.
+[$sel:submitRetry:Outbox] :: Outbox m -> [m ()] -> m ()
+
+-- | Like <a>$sel:submitRetry:Outbox</a>, once the snapshot got no new
+--   signature for <a>retryDelay</a>. The wait doubles after each retry, up
+--   to <a>maxRetryDelay</a>, and resets on progress. A call before the
+--   retry is due does nothing.
+[$sel:submitStalledRetry:Outbox] :: Outbox m -> SnapshotNumber -> Natural -> [m ()] -> m ()
 
 -- | The cause, and the amount of queued work, once it exceeds the
 --   <a>StallBounds</a>.
@@ -3554,6 +3574,14 @@ Outbox :: (m () -> m ()) -> m (Maybe (StallReason, Natural)) -> STM m Natural ->
 --   interval that matches.
 [$sel:stallBounds:Outbox] :: Outbox m -> StallBounds
 newOutbox :: (MonadLabelledSTM m, MonadMonotonicTime m) => StallBounds -> String -> m (Outbox m)
+
+-- | How long a snapshot may go without a new signature before its first
+--   retry. A retry resends every transaction, so retrying early slows
+--   signing down.
+retryDelay :: DiffTime
+
+-- | Upper bound on the wait between retries of one snapshot.
+maxRetryDelay :: DiffTime
 
 -- | How much busy time the service time estimate averages over. Long
 --   enough that a pause of a few hundred milliseconds barely moves it,
@@ -4328,10 +4356,26 @@ ClientEffect :: ClientMessage tx -> Effect tx
 NetworkEffect :: Message tx -> Effect tx
 [$sel:message:ClientEffect] :: Effect tx -> Message tx
 
+-- | Replay existing messages with at most one retry batch outstanding.
+NetworkRetransmission :: RetryPolicy -> [Message tx] -> Effect tx
+[$sel:policy:ClientEffect] :: Effect tx -> RetryPolicy
+[$sel:messages:ClientEffect] :: Effect tx -> [Message tx]
+
 -- | Effect to be handled by a <a>Hydra.Chain</a>, results in a
 --   <a>postTx</a>.
 OnChainEffect :: PostChainTx tx -> Effect tx
 [$sel:postChainTx:ClientEffect] :: Effect tx -> PostChainTx tx
+
+-- | When a <a>NetworkRetransmission</a> may be sent.
+data RetryPolicy
+
+-- | As soon as no other retry batch is outstanding.
+RetryNow :: RetryPolicy
+
+-- | Only once the snapshot collects no further signature for a while.
+RetryWhenStalled :: SnapshotNumber -> Natural -> RetryPolicy
+[$sel:snapshotNumber:RetryNow] :: RetryPolicy -> SnapshotNumber
+[$sel:signatures:RetryNow] :: RetryPolicy -> Natural
 
 -- | Head state changed event. These events represent all the internal
 --   state changes, get persisted and processed in an event sourcing
@@ -4364,6 +4408,9 @@ TransactionReceived :: tx -> StateChanged tx
 TransactionAppliedToLocalUTxO :: HeadId -> tx -> StateChanged tx
 [$sel:headId:NetworkConnected] :: StateChanged tx -> HeadId
 [$sel:tx:NetworkConnected] :: StateChanged tx -> tx
+SnapshotTransactionsRequested :: SnapshotNumber -> [TxIdType tx] -> StateChanged tx
+[$sel:snapshotNumber:NetworkConnected] :: StateChanged tx -> SnapshotNumber
+[$sel:transactionIds:NetworkConnected] :: StateChanged tx -> [TxIdType tx]
 SnapshotRequestDecided :: SnapshotNumber -> StateChanged tx
 [$sel:snapshotNumber:NetworkConnected] :: StateChanged tx -> SnapshotNumber
 SnapshotRequested :: Snapshot tx -> Seq tx -> Maybe (TxIdType tx) -> StateChanged tx
@@ -4557,13 +4604,16 @@ WaitOnNodeInSync :: ChainSlot -> WaitReason tx
 --   event carries one. Events that do not carry a <a>HeadId</a> always
 --   pass through <tt>aggregateNodeState</tt> unchanged.
 eventHeadId :: StateChanged tx -> Maybe HeadId
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.HeadLogic.Outcome.RetryPolicy
+instance GHC.Generics.Generic Hydra.HeadLogic.Outcome.RetryPolicy
+instance GHC.Show.Show Hydra.HeadLogic.Outcome.RetryPolicy
+instance GHC.Classes.Eq Hydra.HeadLogic.Outcome.RetryPolicy
 instance GHC.Generics.Generic (Hydra.HeadLogic.Outcome.Effect tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.Outcome.WaitReason tx)
 instance GHC.Generics.Generic (Hydra.HeadLogic.Outcome.Outcome tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.Effect tx)
 instance Hydra.Chain.ChainState.IsChainState tx => GHC.Show.Show (Hydra.HeadLogic.Outcome.Effect tx)
-instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.Effect tx)
 instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, GHC.Classes.Eq (Hydra.Node.State.NodeState tx), GHC.Classes.Eq (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Classes.Eq (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, GHC.Show.Show (Hydra.Node.State.NodeState tx), GHC.Show.Show (Hydra.Chain.ChainState.ChainStateType tx)) => GHC.Show.Show (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.ToJSON.ToJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
@@ -4576,6 +4626,7 @@ instance Hydra.Tx.IsTx.Core.IsTx tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.Hea
 instance (Hydra.Chain.ChainState.IsChainState tx, Hydra.Tx.IsTx.Core.IsTx tx, Data.Aeson.Types.FromJSON.FromJSON (Hydra.Node.State.NodeState tx), Data.Aeson.Types.FromJSON.FromJSON (Hydra.Chain.ChainState.ChainStateType tx)) => Data.Aeson.Types.FromJSON.FromJSON (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.ToCBOR.ToCBOR (Hydra.HeadLogic.Outcome.StateChanged tx)
 instance Hydra.Chain.ChainState.IsChainState tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.HeadLogic.Outcome.StateChanged tx)
+instance Hydra.Chain.ChainState.IsChainState tx => Data.Aeson.Types.ToJSON.ToJSON (Hydra.HeadLogic.Outcome.Effect tx)
 
 
 -- | Diagnostic descriptions of one execution. These values neither
@@ -4724,6 +4775,7 @@ Snapshots :: SnapshotCommand tx -> Command tx
 -- | Snapshot rounds and changes to their settlement context.
 data SnapshotCommand tx
 RequestSnapshot :: SnapshotRequest tx -> SnapshotCommand tx
+AwaitSnapshotTransactions :: SnapshotNumber -> [TxIdType tx] -> SnapshotCommand tx
 AcceptSnapshot :: ValidatedSnapshot tx -> Seq tx -> SnapshotCommand tx
 RecordSignature :: Candidate tx -> Party -> Signature (Snapshot tx) -> SnapshotCommand tx
 ConfirmSnapshot :: VerifiedCandidate tx -> SnapshotCommand tx
@@ -4755,6 +4807,9 @@ CommitSettled :: VersionChange -> TxIdType tx -> ~UTxOType tx -> TransactionUpda
 DecommitSettled :: VersionChange -> TransactionUpdate tx
 ReplayTransactionApplication :: tx -> TransactionUpdate tx
 ReplayPendingDecommit :: tx -> TransactionUpdate tx
+
+-- | Drop these bodies unless they are applied locally.
+ReleaseTransactions :: Set (TxIdType tx) -> TransactionUpdate tx
 
 -- | Whether a settlement observation advances the working snapshot
 --   version.
@@ -4800,6 +4855,7 @@ acceptSnapshot :: ValidatedSnapshot tx -> Seq tx -> Command tx
 recordSignature :: Candidate tx -> Party -> Signature (Snapshot tx) -> Command tx
 confirmSnapshot :: VerifiedCandidate tx -> Command tx
 requestSnapshot :: SnapshotRequest tx -> Command tx
+awaitSnapshotTransactions :: SnapshotNumber -> [TxIdType tx] -> Command tx
 receiveTransaction :: tx -> Command tx
 retainSnapshotDecommit :: tx -> Command tx
 applyTransaction :: ValidatedTransaction tx -> Command tx
@@ -5291,7 +5347,7 @@ ValidateRequest :: Stage
 SignAndAcknowledge :: Stage
 PruneLocalTransactions :: Stage
 Finished :: Stage
-type ReqSnTopology = 'Topology '[ '( 'ValidateRequest, '[ 'SignAndAcknowledge]), '( 'SignAndAcknowledge, '[ 'PruneLocalTransactions]), '( 'PruneLocalTransactions, '[ 'Finished])]
+type ReqSnTopology = 'Topology '[ '( 'ValidateRequest, '[ 'SignAndAcknowledge, 'Finished]), '( 'SignAndAcknowledge, '[ 'PruneLocalTransactions]), '( 'PruneLocalTransactions, '[ 'Finished])]
 data Args tx
 Args :: ~RuleEnvironment -> ~PendingDeposits tx -> ~ChainPointTime -> ~OpenState tx -> ~TTL -> ~Party -> ~SnapshotVersion -> ~SnapshotNumber -> ~[TxIdType tx] -> ~Maybe tx -> ~Maybe (TxIdType tx) -> Args tx
 [$sel:env:Args] :: Args tx -> ~RuleEnvironment
@@ -5325,7 +5381,7 @@ validatedSnapshot :: ValidatedSnapshot tx -> Snapshot tx
 --   complete successful validation can produce the value accepted by the
 --   snapshot owner.
 validate :: forall tx. IsChainState tx => Args tx -> Program tx (ValidatedSnapshot tx)
-validationWorkflow :: forall tx. IsChainState tx => Args tx -> Workflow tx ValidationTopology (ValidatedSnapshot tx)
+validationWorkflow :: forall tx. IsChainState tx => Program tx () -> Args tx -> Workflow tx ValidationTopology (ValidatedSnapshot tx)
 instance GHC.Classes.Eq Hydra.HeadLogic.Rules.Network.ReqSn.ValidationStage
 instance GHC.Show.Show Hydra.HeadLogic.Rules.Network.ReqSn.ValidationStage
 instance GHC.Enum.Enum Hydra.HeadLogic.Rules.Network.ReqSn.ValidationStage
@@ -5652,10 +5708,10 @@ CoordinatedHeadState :: UTxOType tx -> Seq tx -> !Map (TxIdType tx) tx -> Confir
 --   application. Spec: T̂
 [$sel:localTxs:CoordinatedHeadState] :: CoordinatedHeadState tx -> Seq tx
 
--- | Map containing all the transactions ever seen by this node and not yet
---   included as ordinary transactions in a snapshot. Also retains a
---   candidate decommit until confirmation promotes it into
---   <a>$sel:decommitTx:CoordinatedHeadState</a>. Spec: Tall
+-- | Transactions seen but not yet in a snapshot, unless they expired and
+--   no pending request names them. Also keeps a candidate decommit until
+--   confirmation moves it to <a>$sel:decommitTx:CoordinatedHeadState</a>.
+--   Spec: Tall
 [$sel:allTxs:CoordinatedHeadState] :: CoordinatedHeadState tx -> !Map (TxIdType tx) tx
 
 -- | The latest confirmed snapshot. Spec: S̅
@@ -5707,6 +5763,12 @@ LastSeenSnapshot :: SnapshotNumber -> SeenSnapshot tx
 RequestedSnapshot :: SnapshotNumber -> SnapshotNumber -> SeenSnapshot tx
 [$sel:lastSeen:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
 [$sel:requested:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+
+-- | Retain requested payloads while waiting for a leader's retransmission.
+AwaitingSnapshotTransactions :: SnapshotNumber -> SnapshotNumber -> [TxIdType tx] -> SeenSnapshot tx
+[$sel:lastSeen:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+[$sel:requested:NoSeenSnapshot] :: SeenSnapshot tx -> SnapshotNumber
+[$sel:transactionIds:NoSeenSnapshot] :: SeenSnapshot tx -> [TxIdType tx]
 
 -- | ReqSn for given snapshot was received.
 SeenSnapshot :: CachedSnapshot tx -> Map Party (Signature (Snapshot tx)) -> SeenSnapshot tx
@@ -5947,6 +6009,11 @@ ClientEffect :: ClientMessage tx -> Effect tx
 NetworkEffect :: Message tx -> Effect tx
 [$sel:message:ClientEffect] :: Effect tx -> Message tx
 
+-- | Replay existing messages with at most one retry batch outstanding.
+NetworkRetransmission :: RetryPolicy -> [Message tx] -> Effect tx
+[$sel:policy:ClientEffect] :: Effect tx -> RetryPolicy
+[$sel:messages:ClientEffect] :: Effect tx -> [Message tx]
+
 -- | Effect to be handled by a <a>Hydra.Chain</a>, results in a
 --   <a>postTx</a>.
 OnChainEffect :: PostChainTx tx -> Effect tx
@@ -5998,6 +6065,9 @@ TransactionReceived :: tx -> StateChanged tx
 TransactionAppliedToLocalUTxO :: HeadId -> tx -> StateChanged tx
 [$sel:headId:NetworkConnected] :: StateChanged tx -> HeadId
 [$sel:tx:NetworkConnected] :: StateChanged tx -> tx
+SnapshotTransactionsRequested :: SnapshotNumber -> [TxIdType tx] -> StateChanged tx
+[$sel:snapshotNumber:NetworkConnected] :: StateChanged tx -> SnapshotNumber
+[$sel:transactionIds:NetworkConnected] :: StateChanged tx -> [TxIdType tx]
 SnapshotRequestDecided :: SnapshotNumber -> StateChanged tx
 [$sel:snapshotNumber:NetworkConnected] :: StateChanged tx -> SnapshotNumber
 SnapshotRequested :: Snapshot tx -> Seq tx -> Maybe (TxIdType tx) -> StateChanged tx

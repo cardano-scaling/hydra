@@ -1073,8 +1073,7 @@ recordNetwork :: HydraNode tx IO -> IO (HydraNode tx IO, IO [Message tx])
 
 -- | Record every <a>$sel:postTx:Chain</a> call, in the shape of
 --   <a>recordNetwork</a>. <a>mockChain</a> discards them, so tests
---   asserting on <tt>OnChainEffect</tt>s have nothing to look at
---   otherwise.
+--   asserting on <a>OnChainEffect</a>s have nothing to look at otherwise.
 recordChain :: HydraNode tx IO -> IO (HydraNode tx IO, IO [PostChainTx tx])
 
 -- | Drive the node like <a>runHydraNode</a> does, but on a background
@@ -1497,6 +1496,10 @@ withSimulatedChainAndNetworkWithholdingAckSn :: (MonadTime m, MonadDelay m, Mona
 --   number and withholds from that snapshot on.
 withSimulatedChainAndNetworkWithholdingAckSnFrom :: (MonadTime m, MonadDelay m, MonadAsync m, MonadThrow m, MonadLabelledSTM m) => Party -> SnapshotNumber -> (SimulatedChainNetwork SimpleTx m -> m a) -> m a
 
+-- | Simulated chain and network that drops only the first matching
+--   message.
+withSimulatedChainAndNetworkLosingFirst :: (MonadTime m, MonadDelay m, MonadAsync m, MonadThrow m, MonadLabelledSTM m) => (Party -> Party -> Message SimpleTx -> Bool) -> (SimulatedChainNetwork SimpleTx m -> m a) -> m a
+
 -- | Simulated chain and network where the network and/or chain
 --   observations can be delivered with a configurable delay. Handy to
 --   reproduce race conditions related to message ordering.
@@ -1515,6 +1518,11 @@ handleChainEvent :: HydraNode tx m -> ChainEvent tx -> m ()
 --   multisignature locally and post the increment/decrement, while the
 --   other nodes remain one signature short.
 createNetworkWithholdingAckSn :: MonadAsync m => Party -> SnapshotNumber -> DraftHydraNode tx m -> TVar m [HydraNode tx m] -> Network m (Message tx)
+isReqTx :: Message tx -> Bool
+isAckSn :: Message tx -> Bool
+
+-- | A network that drops only the first matching message.
+createNetworkLosingFirst :: MonadAsync m => TVar m Bool -> (Party -> Party -> Message tx -> Bool) -> DraftHydraNode tx m -> TVar m [HydraNode tx m] -> Network m (Message tx)
 
 -- | Delivers messages asynchronously after a configurable delay. When the
 --   delay exceeds the chain's block time (20s), on-chain events arrive at
