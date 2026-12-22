@@ -526,7 +526,16 @@ buildTransactionWithPParams :: ChainBackend m => MonadIO m => PParams LedgerEra 
 --   supplied. The script and its collateral are used only when those
 --   assets are non-empty.
 buildTransactionWithPParams' :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either BuildTransactionError Tx
+
+-- | The balancer retains the change output and its reference for
+--   subsequent spends.
+data BuiltTransaction
+BuiltTransaction :: Tx -> UTxO -> BuiltTransaction
+[$sel:builtTransaction:BuiltTransaction] :: BuiltTransaction -> Tx
+[$sel:changeUTxO:BuiltTransaction] :: BuiltTransaction -> UTxO
+buildTransactionWithChange :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either BuildTransactionError BuiltTransaction
 buildTransactionWithBody :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent LedgerEra -> UTxO -> Either BuildTransactionError Tx
+buildTransactionWithBodyAndChange :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent LedgerEra -> UTxO -> Either BuildTransactionError BuiltTransaction
 instance GHC.Show.Show Hydra.Chain.Backend.BuildTransactionError
 instance Cardano.Api.Error.Error Hydra.Chain.Backend.BuildTransactionError
 
@@ -2143,6 +2152,8 @@ ErrTranslationError :: ContextError LedgerEra -> ErrCoverFee
 ErrMissingScript :: Text -> Text -> ErrCoverFee
 [$sel:scriptHash:ErrNotEnoughFunds] :: ErrCoverFee -> Text
 [$sel:purpose:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+ErrMissingExecutionUnits :: Text -> ErrCoverFee
+[$sel:redeemerPointer:ErrNotEnoughFunds] :: ErrCoverFee -> Text
 data ChangeError
 ChangeError :: Coin -> Coin -> ChangeError
 [$sel:inputBalance:ChangeError] :: ChangeError -> Coin
@@ -2167,7 +2178,7 @@ findLargestUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut er
 --   estimates because the transaction isn't sealed at this point and
 --   adding new elements to it like change outputs or script integrity hash
 --   may increase that cost a little.
-estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Map (PlutusPurpose AsIx era) ExUnits)
+estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Redeemers era)
 data TinyWalletLog
 BeginInitialize :: TinyWalletLog
 EndInitialize :: UTxO -> ChainPoint -> TinyWalletLog

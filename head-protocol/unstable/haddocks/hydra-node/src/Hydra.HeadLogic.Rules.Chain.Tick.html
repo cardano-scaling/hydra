@@ -42,21 +42,21 @@
 </span><span id="line-42"></span><span class="hs-comment">-- | Record chain progress, update node-wide status, then handle any work due</span><span>
 </span><span id="line-43"></span><span class="hs-comment">-- in the current Head. Protocol deadlines use chain time; wall-clock time is</span><span>
 </span><span id="line-44"></span><span class="hs-comment">-- only used to detect whether the node is falling behind the chain.</span><span>
-</span><span id="line-45"></span><span id="local-6989586621681119807"><span class="annot"><a href="Hydra.HeadLogic.Rules.Chain.Tick.html#handleTick"><span class="hs-identifier hs-type">handleTick</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-46"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">IsChainState</span></span><span> </span><span class="annot"><a href="#local-6989586621681119807"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-45"></span><span id="local-6989586621681120182"><span class="annot"><a href="Hydra.HeadLogic.Rules.Chain.Tick.html#handleTick"><span class="hs-identifier hs-type">handleTick</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-46"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">IsChainState</span></span><span> </span><span class="annot"><a href="#local-6989586621681120182"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-47"></span><span>  </span><span class="annot"><a href="Hydra.HeadLogic.Rules.Environment.html#RuleEnvironment"><span class="hs-identifier hs-type">RuleEnvironment</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-48"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Current wall-clock time.</span></span><span>
 </span><span id="line-49"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.UTCTime.html#UTCTime"><span class="hs-identifier hs-type">UTCTime</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-50"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Tracked deposits, including deposits from previous Heads.</span></span><span>
-</span><span id="line-51"></span><span>  </span><span class="annot"><a href="Hydra.Node.State.html#PendingDeposits"><span class="hs-identifier hs-type">PendingDeposits</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681119807"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-51"></span><span>  </span><span class="annot"><a href="Hydra.Node.State.html#PendingDeposits"><span class="hs-identifier hs-type">PendingDeposits</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681120182"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-52"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Head state before this tick.</span></span><span>
-</span><span id="line-53"></span><span>  </span><span class="annot"><a href="Hydra.HeadLogic.State.html#HeadState"><span class="hs-identifier hs-type">HeadState</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681119807"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-53"></span><span>  </span><span class="annot"><a href="Hydra.HeadLogic.State.html#HeadState"><span class="hs-identifier hs-type">HeadState</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681120182"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-54"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Time of the observed chain point.</span></span><span>
 </span><span id="line-55"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.UTCTime.html#UTCTime"><span class="hs-identifier hs-type">UTCTime</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-56"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">ChainPointType</span></span><span> </span><span class="annot"><a href="#local-6989586621681119807"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-56"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">ChainPointType</span></span><span> </span><span class="annot"><a href="#local-6989586621681120182"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-57"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Sync status before this tick.</span></span><span>
 </span><span id="line-58"></span><span>  </span><span class="annot"><a href="Hydra.Node.State.html#SyncedStatus"><span class="hs-identifier hs-type">SyncedStatus</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-59"></span><span>  </span><span class="annot"><a href="Hydra.HeadLogic.Program.html#Program"><span class="hs-identifier hs-type">Program</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681119807"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
+</span><span id="line-59"></span><span>  </span><span class="annot"><a href="Hydra.HeadLogic.Program.html#Program"><span class="hs-identifier hs-type">Program</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681120182"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
 </span><span id="line-60"></span><span id="handleTick"><span class="annot"><span class="annottext">handleTick :: forall tx.
 IsChainState tx =&gt;
 RuleEnvironment
@@ -67,23 +67,23 @@ RuleEnvironment
 -&gt; ChainPointType tx
 -&gt; SyncedStatus
 -&gt; Program tx ()
-</span><a href="Hydra.HeadLogic.Rules.Chain.Tick.html#handleTick"><span class="hs-identifier hs-var hs-var">handleTick</span></a></span></span><span> </span><span id="local-6989586621681119971"><span class="annot"><span class="annottext">RuleEnvironment
-</span><a href="#local-6989586621681119971"><span class="hs-identifier hs-var">env</span></a></span></span><span> </span><span id="local-6989586621681119972"><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119972"><span class="hs-identifier hs-var">now</span></a></span></span><span> </span><span id="local-6989586621681119973"><span class="annot"><span class="annottext">PendingDeposits tx
-</span><a href="#local-6989586621681119973"><span class="hs-identifier hs-var">pendingDeposits</span></a></span></span><span> </span><span id="local-6989586621681119974"><span class="annot"><span class="annottext">HeadState tx
-</span><a href="#local-6989586621681119974"><span class="hs-identifier hs-var">headState</span></a></span></span><span> </span><span id="local-6989586621681119975"><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var">chainTime</span></a></span></span><span> </span><span id="local-6989586621681119976"><span class="annot"><span class="annottext">ChainPointType tx
-</span><a href="#local-6989586621681119976"><span class="hs-identifier hs-var">chainPoint</span></a></span></span><span> </span><span id="local-6989586621681119977"><span class="annot"><span class="annottext">SyncedStatus
-</span><a href="#local-6989586621681119977"><span class="hs-identifier hs-var">syncStatus</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="Hydra.HeadLogic.Rules.Chain.Tick.html#handleTick"><span class="hs-identifier hs-var hs-var">handleTick</span></a></span></span><span> </span><span id="local-6989586621681120346"><span class="annot"><span class="annottext">RuleEnvironment
+</span><a href="#local-6989586621681120346"><span class="hs-identifier hs-var">env</span></a></span></span><span> </span><span id="local-6989586621681120347"><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120347"><span class="hs-identifier hs-var">now</span></a></span></span><span> </span><span id="local-6989586621681120348"><span class="annot"><span class="annottext">PendingDeposits tx
+</span><a href="#local-6989586621681120348"><span class="hs-identifier hs-var">pendingDeposits</span></a></span></span><span> </span><span id="local-6989586621681120349"><span class="annot"><span class="annottext">HeadState tx
+</span><a href="#local-6989586621681120349"><span class="hs-identifier hs-var">headState</span></a></span></span><span> </span><span id="local-6989586621681120350"><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var">chainTime</span></a></span></span><span> </span><span id="local-6989586621681120351"><span class="annot"><span class="annottext">ChainPointType tx
+</span><a href="#local-6989586621681120351"><span class="hs-identifier hs-var">chainPoint</span></a></span></span><span> </span><span id="local-6989586621681120352"><span class="annot"><span class="annottext">SyncedStatus
+</span><a href="#local-6989586621681120352"><span class="hs-identifier hs-var">syncStatus</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-61"></span><span>  </span><span class="annot"><span class="annottext">StateChanged tx -&gt; Program tx ()
 forall tx. StateChanged tx -&gt; Program tx ()
 </span><a href="Hydra.HeadLogic.Program.html#change"><span class="hs-identifier hs-var">change</span></a></span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Outcome.html#TickObserved"><span class="hs-identifier hs-type">TickObserved</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">ChainPointType tx
 chainPoint :: ChainPointType tx
 $sel:chainPoint:NetworkConnected :: ChainPointType tx
-</span><a href="#local-6989586621681119976"><span class="hs-identifier hs-var hs-var">chainPoint</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120351"><span class="hs-identifier hs-var hs-var">chainPoint</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTCTime
 chainTime :: UTCTime
 $sel:chainTime:NetworkConnected :: UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var hs-var">chainTime</span></a></span><span class="hs-special">}</span><span>
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var hs-var">chainTime</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-62"></span><span>  </span><span class="annot"><span class="annottext">RuleEnvironment
 -&gt; UTCTime
 -&gt; ChainPointType tx
@@ -99,75 +99,75 @@ RuleEnvironment
 -&gt; SyncedStatus
 -&gt; Program tx ()
 </span><a href="Hydra.HeadLogic.Rules.Chain.Synchronisation.html#handleOutOfSync"><span class="hs-identifier hs-var">handleOutOfSync</span></a></span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
-</span><a href="#local-6989586621681119971"><span class="hs-identifier hs-var">env</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119972"><span class="hs-identifier hs-var">now</span></a></span><span> </span><span class="annot"><span class="annottext">ChainPointType tx
-</span><a href="#local-6989586621681119976"><span class="hs-identifier hs-var">chainPoint</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var">chainTime</span></a></span><span> </span><span class="annot"><span class="annottext">SyncedStatus
-</span><a href="#local-6989586621681119977"><span class="hs-identifier hs-var">syncStatus</span></a></span><span>
+</span><a href="#local-6989586621681120346"><span class="hs-identifier hs-var">env</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120347"><span class="hs-identifier hs-var">now</span></a></span><span> </span><span class="annot"><span class="annottext">ChainPointType tx
+</span><a href="#local-6989586621681120351"><span class="hs-identifier hs-var">chainPoint</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var">chainTime</span></a></span><span> </span><span class="annot"><span class="annottext">SyncedStatus
+</span><a href="#local-6989586621681120352"><span class="hs-identifier hs-var">syncStatus</span></a></span><span>
 </span><span id="line-63"></span><span>  </span><span class="hs-comment">-- Deposits remain recoverable after their Head closes, so update all of them.</span><span>
-</span><span id="line-64"></span><span>  </span><span id="local-6989586621681119981"><span class="annot"><span class="annottext">PendingDeposits tx
-</span><a href="#local-6989586621681119981"><span class="hs-identifier hs-var">depositsAtTick</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
+</span><span id="line-64"></span><span>  </span><span id="local-6989586621681120356"><span class="annot"><span class="annottext">PendingDeposits tx
+</span><a href="#local-6989586621681120356"><span class="hs-identifier hs-var">depositsAtTick</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
 -&gt; PendingDeposits tx -&gt; UTCTime -&gt; Program tx (PendingDeposits tx)
 forall tx.
 IsTx tx =&gt;
 RuleEnvironment
 -&gt; PendingDeposits tx -&gt; UTCTime -&gt; Program tx (PendingDeposits tx)
 </span><a href="Hydra.HeadLogic.Rules.Chain.Deposits.html#updateDepositStates"><span class="hs-identifier hs-var">updateDepositStates</span></a></span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
-</span><a href="#local-6989586621681119971"><span class="hs-identifier hs-var">env</span></a></span><span> </span><span class="annot"><span class="annottext">PendingDeposits tx
-</span><a href="#local-6989586621681119973"><span class="hs-identifier hs-var">pendingDeposits</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var">chainTime</span></a></span><span>
+</span><a href="#local-6989586621681120346"><span class="hs-identifier hs-var">env</span></a></span><span> </span><span class="annot"><span class="annottext">PendingDeposits tx
+</span><a href="#local-6989586621681120348"><span class="hs-identifier hs-var">pendingDeposits</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var">chainTime</span></a></span><span>
 </span><span id="line-65"></span><span>  </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">HeadState tx
-</span><a href="#local-6989586621681119974"><span class="hs-identifier hs-var">headState</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621681120349"><span class="hs-identifier hs-var">headState</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-66"></span><span>    </span><span class="hs-comment">-- Snapshot selection uses this Head's deposits after activation and expiry.</span><span>
-</span><span id="line-67"></span><span>    </span><span class="annot"><a href="Hydra.HeadLogic.State.html#Open"><span class="hs-identifier hs-type">Open</span></a></span><span> </span><span id="local-6989586621681119982"><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-67"></span><span>    </span><span class="annot"><a href="Hydra.HeadLogic.State.html#Open"><span class="hs-identifier hs-type">Open</span></a></span><span> </span><span id="local-6989586621681120357"><span class="annot"><span class="annottext">OpenState tx
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-68"></span><span>      </span><span class="hs-keyword">case</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SyncedStatus
-</span><a href="#local-6989586621681119977"><span class="hs-identifier hs-var">syncStatus</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">seenSnapshot</span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621681120352"><span class="hs-identifier hs-var">syncStatus</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">OpenState tx
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">seenSnapshot</span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-69"></span><span>        </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SyncedStatus
-</span><a href="Hydra.Node.State.html#InSync"><span class="hs-identifier hs-var">InSync</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.State.html#SeenSnapshot"><span class="hs-identifier hs-type">SeenSnapshot</span></a></span><span class="hs-special">{</span><span id="local-6989586621681119985"><span class="annot"><span class="annottext">CachedSnapshot tx
+</span><a href="Hydra.Node.State.html#InSync"><span class="hs-identifier hs-var">InSync</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.State.html#SeenSnapshot"><span class="hs-identifier hs-type">SeenSnapshot</span></a></span><span class="hs-special">{</span><span id="local-6989586621681120360"><span class="annot"><span class="annottext">CachedSnapshot tx
 cachedSnapshot :: CachedSnapshot tx
 $sel:cachedSnapshot:NoSeenSnapshot :: forall tx. SeenSnapshot tx -&gt; CachedSnapshot tx
-</span><a href="#local-6989586621681119985"><span class="hs-identifier hs-var hs-var">cachedSnapshot</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681119987"><span class="annot"><span class="annottext">Map Party (Signature (Snapshot tx))
+</span><a href="#local-6989586621681120360"><span class="hs-identifier hs-var hs-var">cachedSnapshot</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681120362"><span class="annot"><span class="annottext">Map Party (Signature (Snapshot tx))
 signatories :: Map Party (Signature (Snapshot tx))
 $sel:signatories:NoSeenSnapshot :: forall tx. SeenSnapshot tx -&gt; Map Party (Signature (Snapshot tx))
-</span><a href="#local-6989586621681119987"><span class="hs-identifier hs-var hs-var">signatories</span></a></span></span><span class="hs-special">}</span><span class="hs-special">)</span><span>
-</span><span id="line-70"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681119989"><span class="annot"><span class="annottext">snapshot :: Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var hs-var">snapshot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CachedSnapshot tx -&gt; Snapshot tx
+</span><a href="#local-6989586621681120362"><span class="hs-identifier hs-var hs-var">signatories</span></a></span></span><span class="hs-special">}</span><span class="hs-special">)</span><span>
+</span><span id="line-70"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681120364"><span class="annot"><span class="annottext">snapshot :: Snapshot tx
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var hs-var">snapshot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CachedSnapshot tx -&gt; Snapshot tx
 forall tx. CachedSnapshot tx -&gt; Snapshot tx
 </span><a href="Hydra.HeadLogic.Snapshot.Cached.html#snapshot"><span class="hs-identifier hs-var">Cached.snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">CachedSnapshot tx
-</span><a href="#local-6989586621681119985"><span class="hs-identifier hs-var">cachedSnapshot</span></a></span><span>
-</span><span id="line-71"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681119991"><span class="annot"><span class="annottext">policy :: RetryPolicy
-</span><a href="#local-6989586621681119991"><span class="hs-identifier hs-var hs-var">policy</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SnapshotNumber -&gt; Natural -&gt; RetryPolicy
+</span><a href="#local-6989586621681120360"><span class="hs-identifier hs-var">cachedSnapshot</span></a></span><span>
+</span><span id="line-71"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681120366"><span class="annot"><span class="annottext">policy :: RetryPolicy
+</span><a href="#local-6989586621681120366"><span class="hs-identifier hs-var hs-var">policy</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SnapshotNumber -&gt; Natural -&gt; RetryPolicy
 </span><a href="Hydra.HeadLogic.Outcome.html#RetryWhenStalled"><span class="hs-identifier hs-var">RetryWhenStalled</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int -&gt; Natural
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int -&gt; Natural
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="annot"><span class="annottext">(Int -&gt; Natural) -&gt; Int -&gt; Natural
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Map Party (Signature (Snapshot tx)) -&gt; Int
 forall k a. Map k a -&gt; Int
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#size"><span class="hs-identifier hs-var">Map.size</span></a></span><span> </span><span class="annot"><span class="annottext">Map Party (Signature (Snapshot tx))
-</span><a href="#local-6989586621681119987"><span class="hs-identifier hs-var">signatories</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681120362"><span class="hs-identifier hs-var">signatories</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-72"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">HeadParameters -&gt; Party -&gt; SnapshotNumber -&gt; Bool
 </span><a href="Hydra.HeadLogic.Snapshot.Request.html#isLeader"><span class="hs-identifier hs-var">isLeader</span></a></span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">parameters</span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
-</span><a href="#local-6989586621681119971"><span class="hs-identifier hs-var">env</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">party</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span>
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">parameters</span><span> </span><span class="annot"><span class="annottext">RuleEnvironment
+</span><a href="#local-6989586621681120346"><span class="hs-identifier hs-var">env</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">party</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span>
 </span><span id="line-73"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="annot"><span class="annottext">SnapshotVersion -&gt; SnapshotVersion -&gt; Bool
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="annot"><span class="annottext">SnapshotVersion -&gt; SnapshotVersion -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-74"></span><span>              </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">utxoToDecommit</span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">utxoToDecommit</span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-75"></span><span>                </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">RetryPolicy -&gt; Snapshot tx -&gt; Maybe tx -&gt; Program tx ()
 forall tx.
 IsTx tx =&gt;
 RetryPolicy -&gt; Snapshot tx -&gt; Maybe tx -&gt; Program tx ()
-</span><a href="#local-6989586621681119992"><span class="hs-identifier hs-var">retransmit</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy
-</span><a href="#local-6989586621681119991"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe tx
+</span><a href="#local-6989586621681120367"><span class="hs-identifier hs-var">retransmit</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy
+</span><a href="#local-6989586621681120366"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe tx
 forall a. Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
 </span><span id="line-76"></span><span>                </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
@@ -182,8 +182,8 @@ forall (t :: * -&gt; *) a. Foldable t =&gt; (a -&gt; Bool) -&gt; t a -&gt; Maybe
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#find"><span class="hs-identifier hs-var">find</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Snapshot tx -&gt; tx -&gt; Bool
 forall tx. IsTx tx =&gt; Snapshot tx -&gt; tx -&gt; Bool
 </span><a href="Hydra.HeadLogic.Snapshot.Settlement.html#matchesSnapshotDecommit"><span class="hs-identifier hs-var">matchesSnapshotDecommit</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">decommitTx</span><span>
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">OpenState tx
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">decommitTx</span><span>
 </span><span id="line-79"></span><span>                        </span><span class="annot"><span class="annottext">Maybe tx -&gt; Maybe tx -&gt; Maybe tx
 forall a. Maybe a -&gt; Maybe a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Alternative f =&gt; f a -&gt; f a -&gt; f a
@@ -192,18 +192,18 @@ forall (t :: * -&gt; *) a. Foldable t =&gt; (a -&gt; Bool) -&gt; t a -&gt; Maybe
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#find"><span class="hs-identifier hs-var">find</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Snapshot tx -&gt; tx -&gt; Bool
 forall tx. IsTx tx =&gt; Snapshot tx -&gt; tx -&gt; Bool
 </span><a href="Hydra.HeadLogic.Snapshot.Settlement.html#matchesSnapshotDecommit"><span class="hs-identifier hs-var">matchesSnapshotDecommit</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Map (TxIdType tx) tx -&gt; [tx]
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Map (TxIdType tx) tx -&gt; [tx]
 forall k a. Map k a -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#elems"><span class="hs-identifier hs-var">Map.elems</span></a></span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">allTxs</span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">coordinatedHeadState</span><span class="hs-operator">.</span><span class="hs-identifier">allTxs</span><span class="hs-special">)</span><span>
 </span><span id="line-80"></span><span>                    </span><span class="hs-special">)</span><span>
 </span><span id="line-81"></span><span>                    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">RetryPolicy -&gt; Snapshot tx -&gt; Maybe tx -&gt; Program tx ()
 forall tx.
 IsTx tx =&gt;
 RetryPolicy -&gt; Snapshot tx -&gt; Maybe tx -&gt; Program tx ()
-</span><a href="#local-6989586621681119992"><span class="hs-identifier hs-var">retransmit</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy
-</span><a href="#local-6989586621681119991"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681119989"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe tx -&gt; Program tx ())
+</span><a href="#local-6989586621681120367"><span class="hs-identifier hs-var">retransmit</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy
+</span><a href="#local-6989586621681120366"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120364"><span class="hs-identifier hs-var">snapshot</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe tx -&gt; Program tx ())
 -&gt; (tx -&gt; Maybe tx) -&gt; tx -&gt; Program tx ()
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">tx -&gt; Maybe tx
@@ -222,18 +222,18 @@ RuleEnvironment
 -&gt; UTCTime -&gt; PendingDeposits tx -&gt; OpenState tx -&gt; Program tx ()
 </span><a href="Hydra.HeadLogic.Rules.Chain.Deposits.html#maybeRequestDepositSnapshot"><span class="hs-identifier hs-var">maybeRequestDepositSnapshot</span></a></span><span>
 </span><span id="line-84"></span><span>        </span><span class="annot"><span class="annottext">RuleEnvironment
-</span><a href="#local-6989586621681119971"><span class="hs-identifier hs-var">env</span></a></span><span>
+</span><a href="#local-6989586621681120346"><span class="hs-identifier hs-var">env</span></a></span><span>
 </span><span id="line-85"></span><span>        </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var">chainTime</span></a></span><span>
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var">chainTime</span></a></span><span>
 </span><span id="line-86"></span><span>        </span><span class="hs-special">(</span><span class="annot"><span class="annottext">OpenState tx -&gt; PendingDeposits tx -&gt; PendingDeposits tx
 forall tx.
 IsTx tx =&gt;
 OpenState tx -&gt; PendingDeposits tx -&gt; PendingDeposits tx
 </span><a href="Hydra.Node.State.html#depositsForHeadWithoutFinalizedCommit"><span class="hs-identifier hs-var">depositsForHeadWithoutFinalizedCommit</span></a></span><span> </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span> </span><span class="annot"><span class="annottext">PendingDeposits tx
-</span><a href="#local-6989586621681119981"><span class="hs-identifier hs-var">depositsAtTick</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span> </span><span class="annot"><span class="annottext">PendingDeposits tx
+</span><a href="#local-6989586621681120356"><span class="hs-identifier hs-var">depositsAtTick</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-87"></span><span>        </span><span class="annot"><span class="annottext">OpenState tx
-</span><a href="#local-6989586621681119982"><span class="hs-identifier hs-var">open</span></a></span><span>
+</span><a href="#local-6989586621681120357"><span class="hs-identifier hs-var">open</span></a></span><span>
 </span><span id="line-88"></span><span>    </span><span class="hs-comment">-- A pending local fanout still counts as Closed until observed on chain.</span><span>
 </span><span id="line-89"></span><span>    </span><span class="annot"><span class="annottext">HeadState tx
 </span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Maybe (ClosedState tx)
@@ -244,25 +244,25 @@ t a -&gt; (a -&gt; m b) -&gt; m ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#forM_"><span class="hs-identifier hs-var">forM_</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HeadState tx -&gt; Maybe (ClosedState tx)
 forall tx. HeadState tx -&gt; Maybe (ClosedState tx)
 </span><a href="Hydra.HeadLogic.State.Fanout.html#getClosedState"><span class="hs-identifier hs-var">getClosedState</span></a></span><span> </span><span class="annot"><span class="annottext">HeadState tx
-</span><a href="#local-6989586621681119974"><span class="hs-identifier hs-var">headState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ClosedState tx -&gt; Program tx ()
-</span><a href="#local-6989586621681119997"><span class="hs-identifier hs-var">notifyReadyToFanout</span></a></span><span>
+</span><a href="#local-6989586621681120349"><span class="hs-identifier hs-var">headState</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ClosedState tx -&gt; Program tx ()
+</span><a href="#local-6989586621681120372"><span class="hs-identifier hs-var">notifyReadyToFanout</span></a></span><span>
 </span><span id="line-90"></span><span> </span><span class="hs-keyword">where</span><span>
 </span><span id="line-91"></span><span>  </span><span class="hs-comment">-- The first header pins the bodies, the second retries validation.</span><span>
-</span><span id="line-92"></span><span>  </span><span id="local-6989586621681119852"><span class="annot"><a href="#local-6989586621681119992"><span class="hs-identifier hs-type">retransmit</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsTx</span></span><span> </span><span class="annot"><a href="#local-6989586621681119852"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Outcome.html#RetryPolicy"><span class="hs-identifier hs-type">RetryPolicy</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Snapshot</span></span><span> </span><span class="annot"><a href="#local-6989586621681119852"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681119852"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Program.html#Program"><span class="hs-identifier hs-type">Program</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681119852"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
-</span><span id="line-93"></span><span>  </span><span id="local-6989586621681119992"><span class="annot"><span class="annottext">retransmit :: forall tx.
+</span><span id="line-92"></span><span>  </span><span id="local-6989586621681120227"><span class="annot"><a href="#local-6989586621681120367"><span class="hs-identifier hs-type">retransmit</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsTx</span></span><span> </span><span class="annot"><a href="#local-6989586621681120227"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Outcome.html#RetryPolicy"><span class="hs-identifier hs-type">RetryPolicy</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Snapshot</span></span><span> </span><span class="annot"><a href="#local-6989586621681120227"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681120227"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Program.html#Program"><span class="hs-identifier hs-type">Program</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681120227"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span></span><span>
+</span><span id="line-93"></span><span>  </span><span id="local-6989586621681120367"><span class="annot"><span class="annottext">retransmit :: forall tx.
 IsTx tx =&gt;
 RetryPolicy -&gt; Snapshot tx -&gt; Maybe tx -&gt; Program tx ()
-</span><a href="#local-6989586621681119992"><span class="hs-identifier hs-var hs-var">retransmit</span></a></span></span><span> </span><span id="local-6989586621681120012"><span class="annot"><span class="annottext">RetryPolicy
-</span><a href="#local-6989586621681120012"><span class="hs-identifier hs-var">policy</span></a></span></span><span> </span><span id="local-6989586621681120013"><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span></span><span> </span><span id="local-6989586621681120014"><span class="annot"><span class="annottext">Maybe tx
-</span><a href="#local-6989586621681120014"><span class="hs-identifier hs-var">decommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-94"></span><span>    </span><span id="local-6989586621681120015"><span class="annot"><span class="annottext">Signature (Snapshot tx)
-</span><a href="#local-6989586621681120015"><span class="hs-identifier hs-var">signed</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Snapshot tx -&gt; Program tx (Signature (Snapshot tx))
+</span><a href="#local-6989586621681120367"><span class="hs-identifier hs-var hs-var">retransmit</span></a></span></span><span> </span><span id="local-6989586621681120387"><span class="annot"><span class="annottext">RetryPolicy
+</span><a href="#local-6989586621681120387"><span class="hs-identifier hs-var">policy</span></a></span></span><span> </span><span id="local-6989586621681120388"><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span></span><span> </span><span id="local-6989586621681120389"><span class="annot"><span class="annottext">Maybe tx
+</span><a href="#local-6989586621681120389"><span class="hs-identifier hs-var">decommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-94"></span><span>    </span><span id="local-6989586621681120390"><span class="annot"><span class="annottext">Signature (Snapshot tx)
+</span><a href="#local-6989586621681120390"><span class="hs-identifier hs-var">signed</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Snapshot tx -&gt; Program tx (Signature (Snapshot tx))
 forall tx. Snapshot tx -&gt; Program tx (Signature (Snapshot tx))
 </span><a href="Hydra.HeadLogic.Program.html#signSnapshot"><span class="hs-identifier hs-var">signSnapshot</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span>
-</span><span id="line-95"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681120016"><span class="annot"><span class="annottext">header :: Message tx
-</span><a href="#local-6989586621681120016"><span class="hs-identifier hs-var hs-var">header</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SnapshotVersion
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span>
+</span><span id="line-95"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681120391"><span class="annot"><span class="annottext">header :: Message tx
+</span><a href="#local-6989586621681120391"><span class="hs-identifier hs-var hs-var">header</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SnapshotVersion
 -&gt; SnapshotNumber
 -&gt; [TxIdType tx]
 -&gt; Maybe tx
@@ -276,15 +276,15 @@ SnapshotVersion
 -&gt; Maybe (TxIdType tx)
 -&gt; Message tx
 </span><a href="Hydra.Network.Message.html#ReqSn"><span class="hs-identifier hs-var">ReqSn</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">tx -&gt; TxIdType tx
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">version</span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">tx -&gt; TxIdType tx
 forall tx. IsTx tx =&gt; tx -&gt; TxIdType tx
 </span><span class="hs-identifier hs-var">txId</span></span><span> </span><span class="annot"><span class="annottext">(tx -&gt; TxIdType tx) -&gt; [tx] -&gt; [TxIdType tx]
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">confirmed</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Maybe tx
-</span><a href="#local-6989586621681120014"><span class="hs-identifier hs-var">decommit</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">depositTxId</span><span>
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">confirmed</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Maybe tx
+</span><a href="#local-6989586621681120389"><span class="hs-identifier hs-var">decommit</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">depositTxId</span><span>
 </span><span id="line-96"></span><span>    </span><span class="annot"><span class="annottext">Effect tx -&gt; Program tx ()
 forall tx. Effect tx -&gt; Program tx ()
 </span><a href="Hydra.HeadLogic.Program.html#emit"><span class="hs-identifier hs-var">emit</span></a></span><span> </span><span class="annot"><span class="annottext">(Effect tx -&gt; Program tx ()) -&gt; Effect tx -&gt; Program tx ()
@@ -292,25 +292,25 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy -&gt; [Message tx] -&gt; Effect tx
 forall tx. RetryPolicy -&gt; [Message tx] -&gt; Effect tx
 </span><a href="Hydra.HeadLogic.Outcome.html#NetworkRetransmission"><span class="hs-identifier hs-var">NetworkRetransmission</span></a></span><span> </span><span class="annot"><span class="annottext">RetryPolicy
-</span><a href="#local-6989586621681120012"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Message tx
-</span><a href="#local-6989586621681120016"><span class="hs-identifier hs-var">header</span></a></span><span> </span><span class="annot"><span class="annottext">Message tx -&gt; [Message tx] -&gt; [Message tx]
+</span><a href="#local-6989586621681120387"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Message tx
+</span><a href="#local-6989586621681120391"><span class="hs-identifier hs-var">header</span></a></span><span> </span><span class="annot"><span class="annottext">Message tx -&gt; [Message tx] -&gt; [Message tx]
 forall a. a -&gt; [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-var">:</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">tx -&gt; Message tx
 forall tx. tx -&gt; Message tx
 </span><a href="Hydra.Network.Message.html#ReqTx"><span class="hs-identifier hs-var">ReqTx</span></a></span><span> </span><span class="annot"><span class="annottext">(tx -&gt; Message tx) -&gt; [tx] -&gt; [Message tx]
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">confirmed</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Message tx] -&gt; [Message tx] -&gt; [Message tx]
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">confirmed</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Message tx] -&gt; [Message tx] -&gt; [Message tx]
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Message tx
-</span><a href="#local-6989586621681120016"><span class="hs-identifier hs-var">header</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Signature (Snapshot tx) -&gt; SnapshotNumber -&gt; Message tx
+</span><a href="#local-6989586621681120391"><span class="hs-identifier hs-var">header</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Signature (Snapshot tx) -&gt; SnapshotNumber -&gt; Message tx
 forall tx. Signature (Snapshot tx) -&gt; SnapshotNumber -&gt; Message tx
 </span><a href="Hydra.Network.Message.html#AckSn"><span class="hs-identifier hs-var">AckSn</span></a></span><span> </span><span class="annot"><span class="annottext">Signature (Snapshot tx)
-</span><a href="#local-6989586621681120015"><span class="hs-identifier hs-var">signed</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
-</span><a href="#local-6989586621681120013"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span class="hs-special">]</span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681120390"><span class="hs-identifier hs-var">signed</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621681120388"><span class="hs-identifier hs-var">snapshot</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">number</span><span class="hs-special">]</span><span class="hs-special">)</span><span>
 </span><span id="line-97"></span><span>
-</span><span id="line-98"></span><span>  </span><span id="local-6989586621681119997"><span class="annot"><span class="annottext">notifyReadyToFanout :: ClosedState tx -&gt; Program tx ()
-</span><a href="#local-6989586621681119997"><span class="hs-identifier hs-var hs-var">notifyReadyToFanout</span></a></span></span><span> </span><span class="annot"><a href="Hydra.HeadLogic.State.html#ClosedState"><span class="hs-identifier hs-type">ClosedState</span></a></span><span class="hs-special">{</span><span id="local-6989586621681120021"><span id="local-6989586621681120022"><span id="local-6989586621681120023"><span class="annot"><span class="annottext">Bool
+</span><span id="line-98"></span><span>  </span><span id="local-6989586621681120372"><span class="annot"><span class="annottext">notifyReadyToFanout :: ClosedState tx -&gt; Program tx ()
+</span><a href="#local-6989586621681120372"><span class="hs-identifier hs-var hs-var">notifyReadyToFanout</span></a></span></span><span> </span><span class="annot"><a href="Hydra.HeadLogic.State.html#ClosedState"><span class="hs-identifier hs-type">ClosedState</span></a></span><span class="hs-special">{</span><span id="local-6989586621681120396"><span id="local-6989586621681120397"><span id="local-6989586621681120398"><span class="annot"><span class="annottext">Bool
 UTCTime
 HeadId
 $sel:contestationDeadline:ClosedState :: forall tx. ClosedState tx -&gt; UTCTime
@@ -320,31 +320,31 @@ contestationDeadline :: UTCTime
 readyToFanoutSent :: Bool
 headId :: HeadId
 </span><a href="Hydra.HeadLogic.State.html#%24sel%3AcontestationDeadline%3AClosedState"><span class="hs-glyph hs-var hs-var hs-var hs-var hs-var hs-var">..</span></a></span></span></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-99"></span><span>    </span><span id="local-6989586621681120024"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681120024"><span class="hs-identifier hs-var">shouldNotify</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span>
+</span><span id="line-99"></span><span>    </span><span id="local-6989586621681120399"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681120399"><span class="hs-identifier hs-var">shouldNotify</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span>
 </span><span id="line-100"></span><span>      </span><span class="annot"><span class="annottext">Text -&gt; Bool -&gt; Program tx Bool
 forall tx. Text -&gt; Bool -&gt; Program tx Bool
 </span><a href="Hydra.HeadLogic.Program.html#traceB"><span class="hs-identifier hs-var">traceB</span></a></span><span>
 </span><span id="line-101"></span><span>        </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;fanout deadline passed and notification is unsent&quot;</span></span><span>
 </span><span id="line-102"></span><span>        </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681119975"><span class="hs-identifier hs-var">chainTime</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime -&gt; UTCTime -&gt; Bool
+</span><a href="#local-6989586621681120350"><span class="hs-identifier hs-var">chainTime</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime -&gt; UTCTime -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621681120021"><span class="hs-identifier hs-var">contestationDeadline</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
+</span><a href="#local-6989586621681120396"><span class="hs-identifier hs-var">contestationDeadline</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%26%26"><span class="hs-operator hs-var">&amp;&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#not"><span class="hs-identifier hs-var">not</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681120022"><span class="hs-identifier hs-var">readyToFanoutSent</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681120397"><span class="hs-identifier hs-var">readyToFanoutSent</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-103"></span><span>
 </span><span id="line-104"></span><span>    </span><span class="annot"><span class="annottext">Bool -&gt; Program tx () -&gt; Program tx ()
 forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681120024"><span class="hs-identifier hs-var">shouldNotify</span></a></span><span> </span><span class="annot"><span class="annottext">(Program tx () -&gt; Program tx ()) -&gt; Program tx () -&gt; Program tx ()
+</span><a href="#local-6989586621681120399"><span class="hs-identifier hs-var">shouldNotify</span></a></span><span> </span><span class="annot"><span class="annottext">(Program tx () -&gt; Program tx ()) -&gt; Program tx () -&gt; Program tx ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">StateChanged tx -&gt; Program tx ()
 forall tx. StateChanged tx -&gt; Program tx ()
 </span><a href="Hydra.HeadLogic.Program.html#change"><span class="hs-identifier hs-var">change</span></a></span><span> </span><span class="annot"><a href="Hydra.HeadLogic.Outcome.html#HeadIsReadyToFanout"><span class="hs-identifier hs-type">HeadIsReadyToFanout</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">HeadId
 headId :: HeadId
 $sel:headId:NetworkConnected :: HeadId
-</span><a href="#local-6989586621681120023"><span class="hs-identifier hs-var hs-var">headId</span></a></span><span class="hs-special">}</span><span>
+</span><a href="#local-6989586621681120398"><span class="hs-identifier hs-var hs-var">headId</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-105"></span></pre></body></html>
