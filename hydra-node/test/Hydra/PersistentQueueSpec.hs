@@ -4,8 +4,8 @@ module Hydra.PersistentQueueSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
-import Control.Concurrent.Class.MonadSTM (check, newTVarIO, readTVarIO, writeTVar)
-import Control.Concurrent.PersistentQueue (PersistentQueue, PersistentQueueLog (..), newPersistentQueue, nextPendingBatch, peekBatchPersistentQueue, peekPersistentQueue, persistentQueueStats, popBatchPersistentQueue, tryPeekPersistentQueue, writePersistentQueue)
+import Control.Concurrent.Class.MonadSTM (check, newTVarIO, readTVarIO)
+import Control.Concurrent.PersistentQueue (PersistentQueue, PersistentQueueLog (..), newPersistentQueue, nextPendingBatch, peekPersistentQueue, pendingBatchItems, persistentQueueStats, popBatchPersistentQueue, tryPeekPersistentQueue, writePersistentQueue)
 import Control.Monad.Class.MonadAsync (concurrently, wait, withAsync)
 import Control.Tracer.JSON (Envelope (message), Tracer, nullTracer, traceInTVar)
 import System.Directory (createDirectory, listDirectory, removeFile)
@@ -20,14 +20,14 @@ spec = do
       queue <- newPersistentQueue nullTracer dir 10
       writePersistentQueue nullTracer queue (1 :: Int)
       writePersistentQueue nullTracer queue 2
-      batch <- peekBatchPersistentQueue queue 10 10000
+      Just delivery <- nextPendingBatch queue 10 10000
       (depth, age) <- persistentQueueStats nullTracer queue
       depth `shouldBe` 2
       reloaded <- newPersistentQueue @_ @Int nullTracer dir 10
       (restoredDepth, restoredAge) <- persistentQueueStats nullTracer reloaded
       restoredDepth `shouldBe` 2
       restoredAge `shouldSatisfy` (>= age)
-      popBatchPersistentQueue nullTracer queue batch
+      popBatchPersistentQueue nullTracer delivery
       persistentQueueStats nullTracer queue `shouldReturn` (0, 0)
 
   it "can be constructed" $ do
@@ -68,7 +68,7 @@ spec = do
         shouldNotBlock_ . atomically $ do
           entries <- readTVar traces
           check $ PersistentQueueFull `elem` (message <$> entries)
-        popBatchPersistentQueue tracer q [(1, "")]
+        popOne tracer q
         shouldNotBlock_ $ wait writer
       peekPersistentQueue q `shouldReturn` 2
 
@@ -82,7 +82,7 @@ spec = do
             (forM_ items $ writePersistentQueue nullTracer q)
             ( forM items $ \_ -> do
                 item <- peekPersistentQueue q
-                popBatchPersistentQueue nullTracer q [(item, "")]
+                popOne nullTracer q
                 pure item
             )
       received `shouldBe` items
@@ -93,7 +93,7 @@ spec = do
       q <- newPersistentQueue nullTracer dir 10
       forM_ [1, 2, 3 :: Int] $ writePersistentQueue nullTracer q
       peekPersistentQueue q `shouldReturn` 1
-      popBatchPersistentQueue nullTracer q [(1, "")]
+      popOne nullTracer q
       peekPersistentQueue q `shouldReturn` 2
       -- A popped item must not be reloaded on restart (it was already
       -- broadcast and would be duplicated)
@@ -106,7 +106,7 @@ spec = do
       writePersistentQueue nullTracer q (1 :: Int)
       files <- listDirectory dir
       forM_ files $ \f -> removeFile (dir </> f)
-      popBatchPersistentQueue nullTracer q [(1, "")]
+      popOne nullTracer q
 
   it "pop survives and traces a failing backing file deletion" $ do
     withTempDir "persistent-queue" $ \dir -> do
@@ -120,7 +120,7 @@ spec = do
       removeFile (dir </> file)
       createDirectory (dir </> file)
       writePersistentQueue tracer q 2
-      popBatchPersistentQueue tracer q [(1, "")]
+      popOne tracer q
       entries <- readTVarIO traces
       (message <$> entries) `shouldSatisfy` any isDeleteFailed
       -- The consumer keeps making progress
@@ -192,11 +192,12 @@ spec = do
     withTempDir "persistent-queue" $ \dir -> do
       q <- newPersistentQueue nullTracer dir 10
       forM_ [1 .. 5 :: Int] $ writePersistentQueue nullTracer q
-      batch <- peekBatchPersistentQueue q 3 maxBound
+      Just delivery <- nextPendingBatch q 3 maxBound
+      let batch = pendingBatchItems delivery
       (fst <$> batch) `shouldBe` [1, 2, 3]
       -- Peeking does not consume
       peekPersistentQueue q `shouldReturn` 1
-      popBatchPersistentQueue nullTracer q batch
+      popBatchPersistentQueue nullTracer delivery
       peekPersistentQueue q `shouldReturn` 4
       -- Popped items must not be reloaded on restart
       q2 <- shouldNotBlock $ newPersistentQueue @_ @Int nullTracer dir 10
@@ -212,8 +213,8 @@ spec = do
         shouldNotBlock_ . atomically $ do
           entries <- readTVar traces
           check $ PersistentQueueFull `elem` (message <$> entries)
-        batch <- peekBatchPersistentQueue q 2 maxBound
-        popBatchPersistentQueue tracer q batch
+        Just delivery <- nextPendingBatch q 2 maxBound
+        popBatchPersistentQueue tracer delivery
         shouldNotBlock_ $ wait writer
       peekPersistentQueue q `shouldReturn` 3
 
@@ -232,34 +233,45 @@ spec = do
           removeFile (dir </> f2)
           createDirectory (dir </> f2)
         _ -> failure $ "expected two backing files, got: " <> show files
-      batch <- peekBatchPersistentQueue q 2 maxBound
-      popBatchPersistentQueue tracer q batch
+      Just delivery <- nextPendingBatch q 2 maxBound
+      popBatchPersistentQueue tracer delivery
       entries <- readTVarIO traces
       (message <$> entries) `shouldSatisfy` any isDeleteFailed
       -- The queue keeps operating
       writePersistentQueue tracer q (3 :: Int)
       peekPersistentQueue q `shouldReturn` 3
 
+  it "ignores a repeated acknowledgement after the next batch is acquired" $ do
+    withTempDir "persistent-queue" $ \dir -> do
+      q <- newPersistentQueue nullTracer dir 10
+      forM_ [1, 2 :: Int] $ writePersistentQueue nullTracer q
+      Just firstBatch <- nextPendingBatch q 1 maxBound
+      popBatchPersistentQueue nullTracer firstBatch
+      Just secondBatch <- nextPendingBatch q 1 maxBound
+      popBatchPersistentQueue nullTracer firstBatch
+      (fst <$> pendingBatchItems secondBatch) `shouldBe` [2]
+      peekPersistentQueue q `shouldReturn` 2
+      popBatchPersistentQueue nullTracer secondBatch
+      tryPeekPersistentQueue q `shouldReturn` Nothing
+
   it "keeps the in-flight batch pinned across retries" $ do
     withTempDir "persistent-queue" $ \dir -> do
       q <- newPersistentQueue nullTracer dir 10
-      inFlightVar <- newTVarIO Nothing
       forM_ [1, 2 :: Int] $ writePersistentQueue nullTracer q
-      Just batch <- nextPendingBatch inFlightVar q 50 maxBound
-      (fst <$> batch) `shouldBe` [1, 2]
+      Just batch <- nextPendingBatch q 50 maxBound
+      (fst <$> pendingBatchItems batch) `shouldBe` [1, 2]
       -- Messages arriving while a send is in flight (e.g. during a transient
       -- gRPC retry) must not grow the retried batch: the compare-fail dedup
       -- in putMessage would declare a grown batch delivered and its
       -- never-sent tail would be popped and lost.
       writePersistentQueue nullTracer q 3
-      Just retried <- nextPendingBatch inFlightVar q 50 maxBound
-      (fst <$> retried) `shouldBe` [1, 2]
+      Just retried <- nextPendingBatch q 50 maxBound
+      (fst <$> pendingBatchItems retried) `shouldBe` [1, 2]
       -- After a successful send the pin is cleared and the next batch picks
       -- up the remaining messages.
-      popBatchPersistentQueue nullTracer q retried
-      atomically $ writeTVar inFlightVar Nothing
-      Just next <- nextPendingBatch inFlightVar q 50 maxBound
-      (fst <$> next) `shouldBe` [3]
+      popBatchPersistentQueue nullTracer retried
+      Just next <- nextPendingBatch q 50 maxBound
+      (fst <$> pendingBatchItems next) `shouldBe` [3]
 
 isDeleteFailed :: PersistentQueueLog -> Bool
 isDeleteFailed = \case
@@ -288,5 +300,10 @@ drainPersistentQueue tracer q =
   tryPeekPersistentQueue q >>= \case
     Nothing -> pure []
     Just item -> do
-      popBatchPersistentQueue tracer q [(item, "")]
+      popOne tracer q
       (item :) <$> drainPersistentQueue tracer q
+
+popOne :: Tracer IO PersistentQueueLog -> PersistentQueue IO a -> IO ()
+popOne tracer queue = do
+  Just batch <- nextPendingBatch queue 1 maxBound
+  popBatchPersistentQueue tracer batch
