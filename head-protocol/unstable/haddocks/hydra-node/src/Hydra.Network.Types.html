@@ -14,40 +14,40 @@
 </span><span id="line-14"></span><span>
 </span><span id="line-15"></span><span class="annot"><span class="hs-comment">-- * Port numbers</span></span><span>
 </span><span id="line-16"></span><span>
-</span><span id="line-17"></span><span id="local-6989586621681069717"><span class="annot"><a href="Hydra.Network.Types.html#readPort"><span class="hs-identifier hs-type">readPort</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681069717"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681069717"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span>
+</span><span id="line-17"></span><span id="local-6989586621681072472"><span class="annot"><a href="Hydra.Network.Types.html#readPort"><span class="hs-identifier hs-type">readPort</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681072472"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681072472"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span>
 </span><span id="line-18"></span><span id="readPort"><span class="annot"><span class="annottext">readPort :: forall (m :: * -&gt; *). MonadFail m =&gt; String -&gt; m PortNumber
-</span><a href="Hydra.Network.Types.html#readPort"><span class="hs-identifier hs-var hs-var">readPort</span></a></span></span><span> </span><span id="local-6989586621681070148"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070148"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Network.Types.html#readPort"><span class="hs-identifier hs-var hs-var">readPort</span></a></span></span><span> </span><span id="local-6989586621681072903"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681072903"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-19"></span><span>  </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">String -&gt; Maybe Integer
 forall a. Read a =&gt; String -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Text.Read.html#readMaybe"><span class="hs-identifier hs-var">readMaybe</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070148"><span class="hs-identifier hs-var">s</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621681072903"><span class="hs-identifier hs-var">s</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-20"></span><span>    </span><span class="annot"><span class="annottext">Maybe Integer
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">String -&gt; m PortNumber
 forall a. String -&gt; m a
 forall (m :: * -&gt; *) a. MonadFail m =&gt; String -&gt; m a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#fail"><span class="hs-identifier hs-var">fail</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;cannot read port&quot;</span></span><span>
-</span><span id="line-21"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681070150"><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070150"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Integer -&gt; m PortNumber
+</span><span id="line-21"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681072905"><span class="annot"><span class="annottext">Integer
+</span><a href="#local-6989586621681072905"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Integer -&gt; m PortNumber
 forall (m :: * -&gt; *). MonadFail m =&gt; Integer -&gt; m PortNumber
 </span><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-var">parsePort</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070150"><span class="hs-identifier hs-var">n</span></a></span><span>
+</span><a href="#local-6989586621681072905"><span class="hs-identifier hs-var">n</span></a></span><span>
 </span><span id="line-22"></span><span>
-</span><span id="line-23"></span><span id="local-6989586621681069722"><span class="annot"><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-type">parsePort</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681069722"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Integer.html#Integer"><span class="hs-identifier hs-type">Integer</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681069722"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span>
+</span><span id="line-23"></span><span id="local-6989586621681072477"><span class="annot"><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-type">parsePort</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681072477"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Integer.html#Integer"><span class="hs-identifier hs-type">Integer</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681072477"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span>
 </span><span id="line-24"></span><span id="parsePort"><span class="annot"><span class="annottext">parsePort :: forall (m :: * -&gt; *). MonadFail m =&gt; Integer -&gt; m PortNumber
-</span><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-var hs-var">parsePort</span></a></span></span><span> </span><span id="local-6989586621681070178"><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070178"><span class="hs-identifier hs-var">n</span></a></span></span><span>
+</span><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-var hs-var">parsePort</span></a></span></span><span> </span><span id="local-6989586621681072933"><span class="annot"><span class="annottext">Integer
+</span><a href="#local-6989586621681072933"><span class="hs-identifier hs-var">n</span></a></span></span><span>
 </span><span id="line-25"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070178"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Integer -&gt; Bool
+</span><a href="#local-6989586621681072933"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Integer -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E%3D"><span class="hs-operator hs-var">&gt;=</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070179"><span class="hs-identifier hs-var">minPort</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
+</span><a href="#local-6989586621681072934"><span class="hs-identifier hs-var">minPort</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%26%26"><span class="hs-operator hs-var">&amp;&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070178"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Integer -&gt; Bool
+</span><a href="#local-6989586621681072933"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Integer -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3C%3D"><span class="hs-operator hs-var">&lt;=</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070182"><span class="hs-identifier hs-var">maxPort</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PortNumber -&gt; m PortNumber
+</span><a href="#local-6989586621681072937"><span class="hs-identifier hs-var">maxPort</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PortNumber -&gt; m PortNumber
 forall a. a -&gt; m a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">(PortNumber -&gt; m PortNumber) -&gt; PortNumber -&gt; m PortNumber
@@ -55,7 +55,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; PortNumber
 forall a. Num a =&gt; Integer -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#fromInteger"><span class="hs-identifier hs-var">fromInteger</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070178"><span class="hs-identifier hs-var">n</span></a></span><span>
+</span><a href="#local-6989586621681072933"><span class="hs-identifier hs-var">n</span></a></span><span>
 </span><span id="line-26"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#otherwise"><span class="hs-identifier hs-var">otherwise</span></a></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-27"></span><span>      </span><span class="annot"><span class="annottext">String -&gt; m PortNumber
@@ -71,7 +71,7 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; String
 forall a. Show a =&gt; a -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var">show</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070178"><span class="hs-identifier hs-var">n</span></a></span><span>
+</span><a href="#local-6989586621681072933"><span class="hs-identifier hs-var">n</span></a></span><span>
 </span><span id="line-30"></span><span>          </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
@@ -81,7 +81,7 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; String
 forall a. Show a =&gt; a -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var">show</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070179"><span class="hs-identifier hs-var">minPort</span></a></span><span>
+</span><a href="#local-6989586621681072934"><span class="hs-identifier hs-var">minPort</span></a></span><span>
 </span><span id="line-32"></span><span>          </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
@@ -91,28 +91,28 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Integer -&gt; String
 forall a. Show a =&gt; a -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var">show</span></a></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621681070182"><span class="hs-identifier hs-var">maxPort</span></a></span><span>
+</span><a href="#local-6989586621681072937"><span class="hs-identifier hs-var">maxPort</span></a></span><span>
 </span><span id="line-34"></span><span>          </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;)&quot;</span></span><span>
 </span><span id="line-35"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-36"></span><span>  </span><span id="local-6989586621681070182"><span class="annot"><span class="annottext">maxPort :: Integer
-</span><a href="#local-6989586621681070182"><span class="hs-identifier hs-var hs-var">maxPort</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Integer
+</span><span id="line-36"></span><span>  </span><span id="local-6989586621681072937"><span class="annot"><span class="annottext">maxPort :: Integer
+</span><a href="#local-6989586621681072937"><span class="hs-identifier hs-var hs-var">maxPort</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Integer
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word16
 forall a. Bounded a =&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Enum.html#maxBound"><span class="hs-identifier hs-var">maxBound</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word16"><span class="hs-identifier hs-type">Word16</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-37"></span><span>  </span><span id="local-6989586621681070179"><span class="annot"><span class="annottext">minPort :: Integer
-</span><a href="#local-6989586621681070179"><span class="hs-identifier hs-var hs-var">minPort</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Integer
+</span><span id="line-37"></span><span>  </span><span id="local-6989586621681072934"><span class="annot"><span class="annottext">minPort :: Integer
+</span><a href="#local-6989586621681072934"><span class="hs-identifier hs-var hs-var">minPort</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Integer
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word16
 forall a. Bounded a =&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Enum.html#minBound"><span class="hs-identifier hs-var">minBound</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word16"><span class="hs-identifier hs-type">Word16</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-38"></span><span>
-</span><span id="line-39"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070196"><span id="local-6989586621681070200"><span id="local-6989586621681070203"><span id="local-6989586621681070206"><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-40"></span><span>  </span><span id="local-6989586621681070213"><span class="annot"><span class="annottext">toJSON :: PortNumber -&gt; Value
-</span><a href="#local-6989586621681070213"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSON</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Value
+</span><span id="line-39"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681072951"><span id="local-6989586621681072955"><span id="local-6989586621681072958"><span id="local-6989586621681072961"><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-40"></span><span>  </span><span id="local-6989586621681072968"><span class="annot"><span class="annottext">toJSON :: PortNumber -&gt; Value
+</span><a href="#local-6989586621681072968"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSON</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Integer -&gt; Value
 forall a. ToJSON a =&gt; a -&gt; Value
 </span><span class="hs-identifier hs-var">toJSON</span></span><span> </span><span class="annot"><span class="annottext">(Integer -&gt; Value)
 -&gt; (PortNumber -&gt; Integer) -&gt; PortNumber -&gt; Value
@@ -121,13 +121,13 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 forall a. Integral a =&gt; a -&gt; Integer
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#toInteger"><span class="hs-identifier hs-var">toInteger</span></a></span><span>
 </span><span id="line-41"></span><span>
-</span><span id="line-42"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070218"><span id="local-6989586621681070222"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-43"></span><span>  </span><span id="local-6989586621681070231"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser PortNumber
-</span><a href="#local-6989586621681070231"><span class="hs-identifier hs-var hs-var hs-var hs-var">parseJSON</span></a></span></span><span> </span><span id="local-6989586621681070233"><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621681070233"><span class="hs-identifier hs-var">value</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Parser Integer
+</span><span id="line-42"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681072973"><span id="local-6989586621681072977"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-43"></span><span>  </span><span id="local-6989586621681072986"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser PortNumber
+</span><a href="#local-6989586621681072986"><span class="hs-identifier hs-var hs-var hs-var hs-var">parseJSON</span></a></span></span><span> </span><span id="local-6989586621681072988"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681072988"><span class="hs-identifier hs-var">value</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Parser Integer
 forall a. FromJSON a =&gt; Value -&gt; Parser a
 </span><span class="hs-identifier hs-var">parseJSON</span></span><span> </span><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621681070233"><span class="hs-identifier hs-var">value</span></a></span><span> </span><span class="annot"><span class="annottext">Parser Integer
+</span><a href="#local-6989586621681072988"><span class="hs-identifier hs-var">value</span></a></span><span> </span><span class="annot"><span class="annottext">Parser Integer
 -&gt; (Integer -&gt; Parser PortNumber) -&gt; Parser PortNumber
 forall a b. Parser a -&gt; (a -&gt; Parser b) -&gt; Parser b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
@@ -135,9 +135,9 @@ forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 forall (m :: * -&gt; *). MonadFail m =&gt; Integer -&gt; m PortNumber
 </span><a href="Hydra.Network.Types.html#parsePort"><span class="hs-identifier hs-var">parsePort</span></a></span><span>
 </span><span id="line-44"></span><span>
-</span><span id="line-45"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070238"><span id="local-6989586621681070242"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-46"></span><span>  </span><span id="local-6989586621681070250"><span class="annot"><span class="annottext">toCBOR :: PortNumber -&gt; Encoding
-</span><a href="#local-6989586621681070250"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Encoding
+</span><span id="line-45"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681072993"><span id="local-6989586621681072997"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-46"></span><span>  </span><span id="local-6989586621681073005"><span class="annot"><span class="annottext">toCBOR :: PortNumber -&gt; Encoding
+</span><a href="#local-6989586621681073005"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; Encoding
 forall a. ToCBOR a =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">toCBOR</span></span><span> </span><span class="annot"><span class="annottext">(Word16 -&gt; Encoding)
 -&gt; (PortNumber -&gt; Word16) -&gt; PortNumber -&gt; Encoding
@@ -146,9 +146,9 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word16"><span class="hs-identifier hs-type">Word16</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-47"></span><span>
-</span><span id="line-48"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070256"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-49"></span><span>  </span><span id="local-6989586621681070266"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s PortNumber
-</span><a href="#local-6989586621681070266"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word16 -&gt; PortNumber
+</span><span id="line-48"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073011"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-49"></span><span>  </span><span id="local-6989586621681073021"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s PortNumber
+</span><a href="#local-6989586621681073021"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word16 -&gt; PortNumber
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word16"><span class="hs-identifier hs-type">Word16</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Word16 -&gt; PortNumber) -&gt; Decoder s Word16 -&gt; Decoder s PortNumber
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
@@ -161,7 +161,7 @@ forall a s. FromCBOR a =&gt; Decoder s a
 </span><span id="line-52"></span><span>
 </span><span id="line-53"></span><span class="hs-keyword">newtype</span><span> </span><span id="NodeId"><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-var">NodeId</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="NodeId"><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-var">NodeId</span></a></span></span><span> </span><span class="hs-special">{</span><span id="%24sel%3AnodeId%3ANodeId"><span class="annot"><span class="annottext">NodeId -&gt; Text
 </span><a href="Hydra.Network.Types.html#%24sel%3AnodeId%3ANodeId"><span class="hs-identifier hs-var hs-var">nodeId</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span class="hs-special">}</span><span>
-</span><span id="line-54"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070272"><span id="local-6989586621681070274"><span class="annot"><span class="annottext">(forall x. NodeId -&gt; Rep NodeId x)
+</span><span id="line-54"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073027"><span id="local-6989586621681073029"><span class="annot"><span class="annottext">(forall x. NodeId -&gt; Rep NodeId x)
 -&gt; (forall x. Rep NodeId x -&gt; NodeId) -&gt; Generic NodeId
 forall x. Rep NodeId x -&gt; NodeId
 forall x. NodeId -&gt; Rep NodeId x
@@ -172,7 +172,7 @@ from :: forall x. NodeId -&gt; Rep NodeId x
 $cto :: forall x. Rep NodeId x -&gt; NodeId
 to :: forall x. Rep NodeId x -&gt; NodeId
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-55"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070278"><span id="local-6989586621681070283"><span class="annot"><span class="annottext">NodeId -&gt; NodeId -&gt; Bool
+</span><span id="line-55"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073033"><span id="local-6989586621681073038"><span class="annot"><span class="annottext">NodeId -&gt; NodeId -&gt; Bool
 (NodeId -&gt; NodeId -&gt; Bool)
 -&gt; (NodeId -&gt; NodeId -&gt; Bool) -&gt; Eq NodeId
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -180,7 +180,7 @@ $c== :: NodeId -&gt; NodeId -&gt; Bool
 == :: NodeId -&gt; NodeId -&gt; Bool
 $c/= :: NodeId -&gt; NodeId -&gt; Bool
 /= :: NodeId -&gt; NodeId -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070289"><span id="local-6989586621681070294"><span id="local-6989586621681070298"><span class="annot"><span class="annottext">Int -&gt; NodeId -&gt; String -&gt; String
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073044"><span id="local-6989586621681073049"><span id="local-6989586621681073053"><span class="annot"><span class="annottext">Int -&gt; NodeId -&gt; String -&gt; String
 [NodeId] -&gt; String -&gt; String
 NodeId -&gt; String
 (Int -&gt; NodeId -&gt; String -&gt; String)
@@ -196,12 +196,12 @@ $cshow :: NodeId -&gt; String
 show :: NodeId -&gt; String
 $cshowList :: [NodeId] -&gt; String -&gt; String
 showList :: [NodeId] -&gt; String -&gt; String
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070304"><span class="annot"><span class="annottext">String -&gt; NodeId
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073059"><span class="annot"><span class="annottext">String -&gt; NodeId
 (String -&gt; NodeId) -&gt; IsString NodeId
 forall a. (String -&gt; a) -&gt; IsString a
 $cfromString :: String -&gt; NodeId
 fromString :: String -&gt; NodeId
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.String.html#IsString"><span class="hs-identifier hs-var hs-var hs-var hs-var">IsString</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070311"><span id="local-6989586621681070316"><span id="local-6989586621681070320"><span id="local-6989586621681070324"><span class="annot"><span class="annottext">ReadPrec [NodeId]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.String.html#IsString"><span class="hs-identifier hs-var hs-var hs-var hs-var">IsString</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073066"><span id="local-6989586621681073071"><span id="local-6989586621681073075"><span id="local-6989586621681073079"><span class="annot"><span class="annottext">ReadPrec [NodeId]
 ReadPrec NodeId
 Int -&gt; ReadS NodeId
 ReadS [NodeId]
@@ -221,7 +221,7 @@ $creadPrec :: ReadPrec NodeId
 readPrec :: ReadPrec NodeId
 $creadListPrec :: ReadPrec [NodeId]
 readListPrec :: ReadPrec [NodeId]
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Read.html#Read"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Read</span></a></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070332"><span id="local-6989586621681070337"><span id="local-6989586621681070341"><span id="local-6989586621681070345"><span id="local-6989586621681070349"><span id="local-6989586621681070353"><span id="local-6989586621681070357"><span class="annot"><span class="annottext">Eq NodeId
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Read.html#Read"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Read</span></a></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073087"><span id="local-6989586621681073092"><span id="local-6989586621681073096"><span id="local-6989586621681073100"><span id="local-6989586621681073104"><span id="local-6989586621681073108"><span id="local-6989586621681073112"><span class="annot"><span class="annottext">Eq NodeId
 Eq NodeId =&gt;
 (NodeId -&gt; NodeId -&gt; Ordering)
 -&gt; (NodeId -&gt; NodeId -&gt; Bool)
@@ -258,7 +258,7 @@ $cmax :: NodeId -&gt; NodeId -&gt; NodeId
 max :: NodeId -&gt; NodeId -&gt; NodeId
 $cmin :: NodeId -&gt; NodeId -&gt; NodeId
 min :: NodeId -&gt; NodeId -&gt; NodeId
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070363"><span id="local-6989586621681070368"><span id="local-6989586621681070372"><span id="local-6989586621681070376"><span id="local-6989586621681070380"><span class="annot"><span class="annottext">[NodeId] -&gt; Encoding
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073118"><span id="local-6989586621681073123"><span id="local-6989586621681073127"><span id="local-6989586621681073131"><span id="local-6989586621681073135"><span class="annot"><span class="annottext">[NodeId] -&gt; Encoding
 [NodeId] -&gt; Value
 NodeId -&gt; Bool
 NodeId -&gt; Encoding
@@ -286,7 +286,7 @@ $ctoEncodingList :: [NodeId] -&gt; Encoding
 toEncodingList :: [NodeId] -&gt; Encoding
 $comitField :: NodeId -&gt; Bool
 omitField :: NodeId -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070385"><span id="local-6989586621681070390"><span id="local-6989586621681070394"><span class="annot"><span class="annottext">Maybe NodeId
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073140"><span id="local-6989586621681073145"><span id="local-6989586621681073149"><span class="annot"><span class="annottext">Maybe NodeId
 Value -&gt; Parser [NodeId]
 Value -&gt; Parser NodeId
 (Value -&gt; Parser NodeId)
@@ -302,14 +302,14 @@ $comittedField :: Maybe NodeId
 omittedField :: Maybe NodeId
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-56"></span><span>
-</span><span id="line-57"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070402"><span id="local-6989586621681070406"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-type">NodeId</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-58"></span><span>  </span><span id="local-6989586621681070421"><span class="annot"><span class="annottext">toCBOR :: NodeId -&gt; Encoding
+</span><span id="line-57"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073157"><span id="local-6989586621681073161"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-type">NodeId</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-58"></span><span>  </span><span id="local-6989586621681073176"><span class="annot"><span class="annottext">toCBOR :: NodeId -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">NodeId -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-59"></span><span>
-</span><span id="line-60"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070427"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-type">NodeId</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-61"></span><span>  </span><span id="local-6989586621681070443"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s NodeId
+</span><span id="line-60"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073182"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#NodeId"><span class="hs-identifier hs-type">NodeId</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-61"></span><span>  </span><span id="local-6989586621681073198"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s NodeId
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s NodeId
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
@@ -322,7 +322,7 @@ forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span id="line-67"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3Aport%3AHost"><span class="annot"><span class="annottext">Host -&gt; PortNumber
 </span><a href="Hydra.Network.Types.html#%24sel%3Aport%3AHost"><span class="hs-identifier hs-var hs-var">port</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">PortNumber</span></span><span>
 </span><span id="line-68"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-69"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070452"><span id="local-6989586621681070457"><span id="local-6989586621681070461"><span id="local-6989586621681070465"><span id="local-6989586621681070468"><span id="local-6989586621681070471"><span id="local-6989586621681070474"><span class="annot"><span class="annottext">Eq Host
+</span><span id="line-69"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073207"><span id="local-6989586621681073212"><span id="local-6989586621681073216"><span id="local-6989586621681073220"><span id="local-6989586621681073223"><span id="local-6989586621681073226"><span id="local-6989586621681073229"><span class="annot"><span class="annottext">Eq Host
 Eq Host =&gt;
 (Host -&gt; Host -&gt; Ordering)
 -&gt; (Host -&gt; Host -&gt; Bool)
@@ -359,7 +359,7 @@ $cmax :: Host -&gt; Host -&gt; Host
 max :: Host -&gt; Host -&gt; Host
 $cmin :: Host -&gt; Host -&gt; Host
 min :: Host -&gt; Host -&gt; Host
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070477"><span id="local-6989586621681070479"><span class="annot"><span class="annottext">(forall x. Host -&gt; Rep Host x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073232"><span id="local-6989586621681073234"><span class="annot"><span class="annottext">(forall x. Host -&gt; Rep Host x)
 -&gt; (forall x. Rep Host x -&gt; Host) -&gt; Generic Host
 forall x. Rep Host x -&gt; Host
 forall x. Host -&gt; Rep Host x
@@ -369,7 +369,7 @@ $cfrom :: forall x. Host -&gt; Rep Host x
 from :: forall x. Host -&gt; Rep Host x
 $cto :: forall x. Rep Host x -&gt; Host
 to :: forall x. Rep Host x -&gt; Host
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070482"><span id="local-6989586621681070487"><span class="annot"><span class="annottext">Host -&gt; Host -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073237"><span id="local-6989586621681073242"><span class="annot"><span class="annottext">Host -&gt; Host -&gt; Bool
 (Host -&gt; Host -&gt; Bool) -&gt; (Host -&gt; Host -&gt; Bool) -&gt; Eq Host
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
 $c== :: Host -&gt; Host -&gt; Bool
@@ -377,7 +377,7 @@ $c== :: Host -&gt; Host -&gt; Bool
 $c/= :: Host -&gt; Host -&gt; Bool
 /= :: Host -&gt; Host -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-70"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070490"><span id="local-6989586621681070497"><span id="local-6989586621681070500"><span id="local-6989586621681070503"><span id="local-6989586621681070506"><span class="annot"><span class="annottext">[Host] -&gt; Encoding
+</span><span id="line-70"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073245"><span id="local-6989586621681073252"><span id="local-6989586621681073255"><span id="local-6989586621681073258"><span id="local-6989586621681073261"><span class="annot"><span class="annottext">[Host] -&gt; Encoding
 [Host] -&gt; Value
 Host -&gt; Bool
 Host -&gt; Encoding
@@ -405,7 +405,7 @@ $ctoEncodingList :: [Host] -&gt; Encoding
 toEncodingList :: [Host] -&gt; Encoding
 $comitField :: Host -&gt; Bool
 omitField :: Host -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070604"><span id="local-6989586621681070611"><span id="local-6989586621681070614"><span class="annot"><span class="annottext">Maybe Host
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073359"><span id="local-6989586621681073366"><span id="local-6989586621681073369"><span class="annot"><span class="annottext">Maybe Host
 Value -&gt; Parser [Host]
 Value -&gt; Parser Host
 (Value -&gt; Parser Host)
@@ -421,41 +421,41 @@ $comittedField :: Maybe Host
 omittedField :: Maybe Host
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-71"></span><span>
-</span><span id="line-72"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070683"><span id="local-6989586621681070687"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-73"></span><span>  </span><span id="local-6989586621681070702"><span class="annot"><span class="annottext">toCBOR :: Host -&gt; Encoding
+</span><span id="line-72"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073438"><span id="local-6989586621681073442"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-73"></span><span>  </span><span id="local-6989586621681073457"><span class="annot"><span class="annottext">toCBOR :: Host -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Host -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-74"></span><span>
-</span><span id="line-75"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070707"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-76"></span><span>  </span><span id="local-6989586621681070723"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s Host
+</span><span id="line-75"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073462"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-76"></span><span>  </span><span id="local-6989586621681073478"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s Host
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s Host
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
 </span><span id="line-77"></span><span>
-</span><span id="line-78"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070725"><span id="local-6989586621681070730"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-type">Show</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-79"></span><span>  </span><span id="local-6989586621681070732"><span class="annot"><span class="annottext">show :: Host -&gt; String
+</span><span id="line-78"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073480"><span id="local-6989586621681073485"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-type">Show</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-79"></span><span>  </span><span id="local-6989586621681073487"><span class="annot"><span class="annottext">show :: Host -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var hs-var hs-var hs-var">show</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Host -&gt; String
 </span><a href="Hydra.Network.Types.html#showHost"><span class="hs-identifier hs-var">showHost</span></a></span><span>
 </span><span id="line-80"></span><span>
-</span><span id="line-81"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070736"><span id="local-6989586621681070740"><span id="local-6989586621681070743"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Read.html#Read"><span class="hs-identifier hs-type">Read</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-82"></span><span>  </span><span id="local-6989586621681070747"><span class="annot"><span class="annottext">readsPrec :: Int -&gt; ReadS Host
+</span><span id="line-81"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073491"><span id="local-6989586621681073495"><span id="local-6989586621681073498"><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Read.html#Read"><span class="hs-identifier hs-type">Read</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-82"></span><span>  </span><span id="local-6989586621681073502"><span class="annot"><span class="annottext">readsPrec :: Int -&gt; ReadS Host
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Read.html#readsPrec"><span class="hs-identifier hs-var hs-var hs-var hs-var">readsPrec</span></a></span></span><span> </span><span class="annot"><span class="annottext">Int
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681070748"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070748"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">String -&gt; Maybe Host
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681073503"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681073503"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">String -&gt; Maybe Host
 forall (m :: * -&gt; *). MonadFail m =&gt; String -&gt; m Host
 </span><a href="Hydra.Network.Types.html#readHost"><span class="hs-identifier hs-var">readHost</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070748"><span class="hs-identifier hs-var">s</span></a></span><span> </span><span class="hs-keyword">of</span><span>
-</span><span id="line-83"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681070750"><span class="annot"><span class="annottext">Host
-</span><a href="#local-6989586621681070750"><span class="hs-identifier hs-var">h</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><span class="annottext">Host
-</span><a href="#local-6989586621681070750"><span class="hs-identifier hs-var">h</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681073503"><span class="hs-identifier hs-var">s</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-83"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681073505"><span class="annot"><span class="annottext">Host
+</span><a href="#local-6989586621681073505"><span class="hs-identifier hs-var">h</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><span class="annottext">Host
+</span><a href="#local-6989586621681073505"><span class="hs-identifier hs-var">h</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;&quot;</span></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
 </span><span id="line-84"></span><span>    </span><span class="annot"><span class="annottext">Maybe Host
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
 </span><span id="line-85"></span><span>
-</span><span id="line-86"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070753"><span class="annot"><span class="hs-identifier hs-type">ToJSONKey</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-87"></span><span>  </span><span id="local-6989586621681070759"><span class="annot"><span class="annottext">toJSONKey :: ToJSONKeyFunction Host
-</span><a href="#local-6989586621681070759"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSONKey</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(Host -&gt; Text) -&gt; ToJSONKeyFunction Host
+</span><span id="line-86"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073508"><span class="annot"><span class="hs-identifier hs-type">ToJSONKey</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-87"></span><span>  </span><span id="local-6989586621681073514"><span class="annot"><span class="annottext">toJSONKey :: ToJSONKeyFunction Host
+</span><a href="#local-6989586621681073514"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSONKey</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(Host -&gt; Text) -&gt; ToJSONKeyFunction Host
 forall a. (a -&gt; Text) -&gt; ToJSONKeyFunction a
 </span><span class="hs-identifier hs-var">toJSONKeyText</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; Text
 </span><span class="hs-identifier hs-var">T.pack</span></span><span> </span><span class="annot"><span class="annottext">(String -&gt; Text) -&gt; (Host -&gt; String) -&gt; Host -&gt; Text
@@ -464,9 +464,9 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 forall a. Show a =&gt; a -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var">show</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-88"></span><span>
-</span><span id="line-89"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681070763"><span class="annot"><span class="hs-identifier hs-type">FromJSONKey</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-90"></span><span>  </span><span id="local-6989586621681070769"><span class="annot"><span class="annottext">fromJSONKey :: FromJSONKeyFunction Host
-</span><a href="#local-6989586621681070769"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromJSONKey</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(Text -&gt; Parser Host) -&gt; FromJSONKeyFunction Host
+</span><span id="line-89"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681073518"><span class="annot"><span class="hs-identifier hs-type">FromJSONKey</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-90"></span><span>  </span><span id="local-6989586621681073524"><span class="annot"><span class="annottext">fromJSONKey :: FromJSONKeyFunction Host
+</span><a href="#local-6989586621681073524"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromJSONKey</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(Text -&gt; Parser Host) -&gt; FromJSONKeyFunction Host
 forall a. (Text -&gt; Parser a) -&gt; FromJSONKeyFunction a
 </span><span class="hs-identifier hs-var">FromJSONKeyTextParser</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; Parser Host
 forall (m :: * -&gt; *). MonadFail m =&gt; String -&gt; m Host
@@ -477,16 +477,16 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><span id="line-91"></span><span>
 </span><span id="line-92"></span><span class="annot"><a href="Hydra.Network.Types.html#showHost"><span class="hs-identifier hs-type">showHost</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span>
 </span><span id="line-93"></span><span id="showHost"><span class="annot"><span class="annottext">showHost :: Host -&gt; String
-</span><a href="Hydra.Network.Types.html#showHost"><span class="hs-identifier hs-var hs-var">showHost</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span><span class="hs-special">{</span><span id="local-6989586621681070771"><span class="annot"><span class="annottext">Text
+</span><a href="Hydra.Network.Types.html#showHost"><span class="hs-identifier hs-var hs-var">showHost</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span><span class="hs-special">{</span><span id="local-6989586621681073526"><span class="annot"><span class="annottext">Text
 $sel:hostname:Host :: Host -&gt; Text
 hostname :: Text
-</span><a href="Hydra.Network.Types.html#%24sel%3Ahostname%3AHost"><span class="hs-identifier hs-var hs-var">hostname</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070772"><span class="annot"><span class="annottext">PortNumber
+</span><a href="Hydra.Network.Types.html#%24sel%3Ahostname%3AHost"><span class="hs-identifier hs-var hs-var">hostname</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073527"><span class="annot"><span class="annottext">PortNumber
 $sel:port:Host :: Host -&gt; PortNumber
 port :: PortNumber
 </span><a href="Hydra.Network.Types.html#%24sel%3Aport%3AHost"><span class="hs-identifier hs-var hs-var">port</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-94"></span><span>  </span><span class="annot"><span class="annottext">Text -&gt; String
 </span><span class="hs-identifier hs-var">unpack</span></span><span> </span><span class="annot"><span class="annottext">Text
-</span><a href="#local-6989586621681070771"><span class="hs-identifier hs-var">hostname</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681073526"><span class="hs-identifier hs-var">hostname</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;:&quot;</span></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
@@ -494,12 +494,12 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">PortNumber -&gt; String
 forall a. Show a =&gt; a -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#show"><span class="hs-identifier hs-var">show</span></a></span><span> </span><span class="annot"><span class="annottext">PortNumber
-</span><a href="#local-6989586621681070772"><span class="hs-identifier hs-var">port</span></a></span><span>
+</span><a href="#local-6989586621681073527"><span class="hs-identifier hs-var">port</span></a></span><span>
 </span><span id="line-95"></span><span>
-</span><span id="line-96"></span><span id="local-6989586621681070001"><span class="annot"><a href="Hydra.Network.Types.html#readHost"><span class="hs-identifier hs-type">readHost</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681070001"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681070001"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span>
+</span><span id="line-96"></span><span id="local-6989586621681072756"><span class="annot"><a href="Hydra.Network.Types.html#readHost"><span class="hs-identifier hs-type">readHost</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.Fail.html#MonadFail"><span class="hs-identifier hs-type">MonadFail</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681072756"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681072756"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-type">Host</span></a></span></span><span>
 </span><span id="line-97"></span><span id="readHost"><span class="annot"><span class="annottext">readHost :: forall (m :: * -&gt; *). MonadFail m =&gt; String -&gt; m Host
-</span><a href="Hydra.Network.Types.html#readHost"><span class="hs-identifier hs-var hs-var">readHost</span></a></span></span><span> </span><span id="local-6989586621681070785"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070785"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Network.Types.html#readHost"><span class="hs-identifier hs-var hs-var">readHost</span></a></span></span><span> </span><span id="local-6989586621681073540"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681073540"><span class="hs-identifier hs-var">s</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-98"></span><span>  </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">(Char -&gt; Bool) -&gt; String -&gt; (String, String)
 forall a. (a -&gt; Bool) -&gt; [a] -&gt; ([a], [a])
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#break"><span class="hs-identifier hs-var">break</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Char -&gt; Char -&gt; Bool
@@ -508,23 +508,23 @@ forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><span class="hs-char">':'</span></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; String
 forall a. [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#reverse"><span class="hs-identifier hs-var">reverse</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070785"><span class="hs-identifier hs-var">s</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
-</span><span id="line-99"></span><span>    </span><span class="hs-special">(</span><span id="local-6989586621681070788"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070788"><span class="hs-identifier hs-var">p</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Char
-</span><span class="hs-char">':'</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-type">:</span></a></span><span> </span><span id="local-6989586621681070789"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070789"><span class="hs-identifier hs-var">h</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Text -&gt; PortNumber -&gt; Host
+</span><a href="#local-6989586621681073540"><span class="hs-identifier hs-var">s</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-99"></span><span>    </span><span class="hs-special">(</span><span id="local-6989586621681073543"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681073543"><span class="hs-identifier hs-var">p</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Char
+</span><span class="hs-char">':'</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-type">:</span></a></span><span> </span><span id="local-6989586621681073544"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681073544"><span class="hs-identifier hs-var">h</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Text -&gt; PortNumber -&gt; Host
 </span><a href="Hydra.Network.Types.html#Host"><span class="hs-identifier hs-var">Host</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; Text
 </span><span class="hs-identifier hs-var">pack</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; String
 forall a. [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#reverse"><span class="hs-identifier hs-var">reverse</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070789"><span class="hs-identifier hs-var">h</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(PortNumber -&gt; Host) -&gt; m PortNumber -&gt; m Host
+</span><a href="#local-6989586621681073544"><span class="hs-identifier hs-var">h</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(PortNumber -&gt; Host) -&gt; m PortNumber -&gt; m Host
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; m PortNumber
 forall (m :: * -&gt; *). MonadFail m =&gt; String -&gt; m PortNumber
 </span><a href="Hydra.Network.Types.html#readPort"><span class="hs-identifier hs-var">readPort</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; String
 forall a. [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#reverse"><span class="hs-identifier hs-var">reverse</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070788"><span class="hs-identifier hs-var">p</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681073543"><span class="hs-identifier hs-var">p</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-100"></span><span>    </span><span class="annot"><span class="annottext">(String, String)
 </span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">String -&gt; m Host
 forall a. String -&gt; m a
@@ -535,7 +535,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><span class="hs-string">&quot;readHost: missing : in &quot;</span></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681070785"><span class="hs-identifier hs-var">s</span></a></span><span>
+</span><a href="#local-6989586621681073540"><span class="hs-identifier hs-var">s</span></a></span><span>
 </span><span id="line-101"></span><span>
 </span><span id="line-102"></span><span class="annot"><span class="hs-comment">-- * Connectivity and versions</span></span><span>
 </span><span id="line-103"></span><span>
@@ -570,7 +570,7 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="Hydra.Network.Types.html#%24sel%3AstallReason%3APeerConnected"><span class="hs-identifier hs-var hs-var">stallReason</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-127"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="hs-comment">-- | The outbound queue started draining again.</span></span><span>
 </span><span id="line-128"></span><span>    </span><span id="BroadcastResumed"><span class="annot"><a href="Hydra.Network.Types.html#BroadcastResumed"><span class="hs-identifier hs-var">BroadcastResumed</span></a></span></span><span>
-</span><span id="line-129"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070805"><span id="local-6989586621681070807"><span class="annot"><span class="annottext">(forall x. Connectivity -&gt; Rep Connectivity x)
+</span><span id="line-129"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073560"><span id="local-6989586621681073562"><span class="annot"><span class="annottext">(forall x. Connectivity -&gt; Rep Connectivity x)
 -&gt; (forall x. Rep Connectivity x -&gt; Connectivity)
 -&gt; Generic Connectivity
 forall x. Rep Connectivity x -&gt; Connectivity
@@ -581,7 +581,7 @@ $cfrom :: forall x. Connectivity -&gt; Rep Connectivity x
 from :: forall x. Connectivity -&gt; Rep Connectivity x
 $cto :: forall x. Rep Connectivity x -&gt; Connectivity
 to :: forall x. Rep Connectivity x -&gt; Connectivity
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070810"><span id="local-6989586621681070823"><span class="annot"><span class="annottext">Connectivity -&gt; Connectivity -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073565"><span id="local-6989586621681073578"><span class="annot"><span class="annottext">Connectivity -&gt; Connectivity -&gt; Bool
 (Connectivity -&gt; Connectivity -&gt; Bool)
 -&gt; (Connectivity -&gt; Connectivity -&gt; Bool) -&gt; Eq Connectivity
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -589,7 +589,7 @@ $c== :: Connectivity -&gt; Connectivity -&gt; Bool
 == :: Connectivity -&gt; Connectivity -&gt; Bool
 $c/= :: Connectivity -&gt; Connectivity -&gt; Bool
 /= :: Connectivity -&gt; Connectivity -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681070827"><span id="local-6989586621681070846"><span id="local-6989586621681070850"><span class="annot"><span class="annottext">Int -&gt; Connectivity -&gt; String -&gt; String
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073582"><span id="local-6989586621681073601"><span id="local-6989586621681073605"><span class="annot"><span class="annottext">Int -&gt; Connectivity -&gt; String -&gt; String
 [Connectivity] -&gt; String -&gt; String
 Connectivity -&gt; String
 (Int -&gt; Connectivity -&gt; String -&gt; String)
@@ -606,7 +606,7 @@ show :: Connectivity -&gt; String
 $cshowList :: [Connectivity] -&gt; String -&gt; String
 showList :: [Connectivity] -&gt; String -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-130"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681070853"><span id="local-6989586621681070860"><span id="local-6989586621681070863"><span id="local-6989586621681070866"><span id="local-6989586621681070869"><span class="annot"><span class="annottext">[Connectivity] -&gt; Encoding
+</span><span id="line-130"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681073608"><span id="local-6989586621681073615"><span id="local-6989586621681073618"><span id="local-6989586621681073621"><span id="local-6989586621681073624"><span class="annot"><span class="annottext">[Connectivity] -&gt; Encoding
 [Connectivity] -&gt; Value
 Connectivity -&gt; Bool
 Connectivity -&gt; Encoding
@@ -634,7 +634,7 @@ $ctoEncodingList :: [Connectivity] -&gt; Encoding
 toEncodingList :: [Connectivity] -&gt; Encoding
 $comitField :: Connectivity -&gt; Bool
 omitField :: Connectivity -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071182"><span id="local-6989586621681071189"><span id="local-6989586621681071192"><span class="annot"><span class="annottext">Maybe Connectivity
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681073937"><span id="local-6989586621681073944"><span id="local-6989586621681073947"><span class="annot"><span class="annottext">Maybe Connectivity
 Value -&gt; Parser [Connectivity]
 Value -&gt; Parser Connectivity
 (Value -&gt; Parser Connectivity)
@@ -652,14 +652,14 @@ $comittedField :: Maybe Connectivity
 omittedField :: Maybe Connectivity
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-131"></span><span>
-</span><span id="line-132"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071429"><span id="local-6989586621681071433"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Connectivity"><span class="hs-identifier hs-type">Connectivity</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-133"></span><span>  </span><span id="local-6989586621681071488"><span class="annot"><span class="annottext">toCBOR :: Connectivity -&gt; Encoding
+</span><span id="line-132"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074184"><span id="local-6989586621681074188"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Connectivity"><span class="hs-identifier hs-type">Connectivity</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-133"></span><span>  </span><span id="local-6989586621681074243"><span class="annot"><span class="annottext">toCBOR :: Connectivity -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Connectivity -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-134"></span><span>
-</span><span id="line-135"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071493"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Connectivity"><span class="hs-identifier hs-type">Connectivity</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-136"></span><span>  </span><span id="local-6989586621681071550"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s Connectivity
+</span><span id="line-135"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074248"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#Connectivity"><span class="hs-identifier hs-type">Connectivity</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-136"></span><span>  </span><span id="local-6989586621681074305"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s Connectivity
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s Connectivity
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
@@ -680,7 +680,7 @@ forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span id="line-151"></span><span>    </span><span class="hs-comment">-- at its recent rate, or its maximum. A fast client can cause this</span><span>
 </span><span id="line-152"></span><span>    </span><span class="hs-comment">-- against a network that is still delivering.</span><span>
 </span><span id="line-153"></span><span>    </span><span id="BacklogFull"><span class="annot"><a href="Hydra.Network.Types.html#BacklogFull"><span class="hs-identifier hs-var">BacklogFull</span></a></span></span><span>
-</span><span id="line-154"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681071554"><span id="local-6989586621681071556"><span class="annot"><span class="annottext">(forall x. StallReason -&gt; Rep StallReason x)
+</span><span id="line-154"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681074309"><span id="local-6989586621681074311"><span class="annot"><span class="annottext">(forall x. StallReason -&gt; Rep StallReason x)
 -&gt; (forall x. Rep StallReason x -&gt; StallReason)
 -&gt; Generic StallReason
 forall x. Rep StallReason x -&gt; StallReason
@@ -691,7 +691,7 @@ $cfrom :: forall x. StallReason -&gt; Rep StallReason x
 from :: forall x. StallReason -&gt; Rep StallReason x
 $cto :: forall x. Rep StallReason x -&gt; StallReason
 to :: forall x. Rep StallReason x -&gt; StallReason
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071559"><span id="local-6989586621681071561"><span class="annot"><span class="annottext">StallReason -&gt; StallReason -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074314"><span id="local-6989586621681074316"><span class="annot"><span class="annottext">StallReason -&gt; StallReason -&gt; Bool
 (StallReason -&gt; StallReason -&gt; Bool)
 -&gt; (StallReason -&gt; StallReason -&gt; Bool) -&gt; Eq StallReason
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -699,7 +699,7 @@ $c== :: StallReason -&gt; StallReason -&gt; Bool
 == :: StallReason -&gt; StallReason -&gt; Bool
 $c/= :: StallReason -&gt; StallReason -&gt; Bool
 /= :: StallReason -&gt; StallReason -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071564"><span id="local-6989586621681071566"><span id="local-6989586621681071569"><span class="annot"><span class="annottext">Int -&gt; StallReason -&gt; String -&gt; String
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074319"><span id="local-6989586621681074321"><span id="local-6989586621681074324"><span class="annot"><span class="annottext">Int -&gt; StallReason -&gt; String -&gt; String
 [StallReason] -&gt; String -&gt; String
 StallReason -&gt; String
 (Int -&gt; StallReason -&gt; String -&gt; String)
@@ -716,7 +716,7 @@ show :: StallReason -&gt; String
 $cshowList :: [StallReason] -&gt; String -&gt; String
 showList :: [StallReason] -&gt; String -&gt; String
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-155"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681071572"><span id="local-6989586621681071578"><span id="local-6989586621681071581"><span id="local-6989586621681071584"><span id="local-6989586621681071587"><span class="annot"><span class="annottext">[StallReason] -&gt; Encoding
+</span><span id="line-155"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681074327"><span id="local-6989586621681074333"><span id="local-6989586621681074336"><span id="local-6989586621681074339"><span id="local-6989586621681074342"><span class="annot"><span class="annottext">[StallReason] -&gt; Encoding
 [StallReason] -&gt; Value
 StallReason -&gt; Bool
 StallReason -&gt; Encoding
@@ -744,7 +744,7 @@ $ctoEncodingList :: [StallReason] -&gt; Encoding
 toEncodingList :: [StallReason] -&gt; Encoding
 $comitField :: StallReason -&gt; Bool
 omitField :: StallReason -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071642"><span id="local-6989586621681071648"><span id="local-6989586621681071651"><span class="annot"><span class="annottext">Maybe StallReason
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074397"><span id="local-6989586621681074403"><span id="local-6989586621681074406"><span class="annot"><span class="annottext">Maybe StallReason
 Value -&gt; Parser [StallReason]
 Value -&gt; Parser StallReason
 (Value -&gt; Parser StallReason)
@@ -762,20 +762,20 @@ $comittedField :: Maybe StallReason
 omittedField :: Maybe StallReason
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-156"></span><span>
-</span><span id="line-157"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071700"><span id="local-6989586621681071703"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-158"></span><span>  </span><span id="local-6989586621681071714"><span class="annot"><span class="annottext">toCBOR :: StallReason -&gt; Encoding
+</span><span id="line-157"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074455"><span id="local-6989586621681074458"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-158"></span><span>  </span><span id="local-6989586621681074469"><span class="annot"><span class="annottext">toCBOR :: StallReason -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">StallReason -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-159"></span><span>
-</span><span id="line-160"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071719"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-161"></span><span>  </span><span id="local-6989586621681071731"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s StallReason
+</span><span id="line-160"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074474"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-161"></span><span>  </span><span id="local-6989586621681074486"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s StallReason
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s StallReason
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
 </span><span id="line-162"></span><span>
 </span><span id="line-163"></span><span class="hs-keyword">newtype</span><span> </span><span id="ProtocolVersion"><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-var">ProtocolVersion</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="ProtocolVersion"><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-var">ProtocolVersion</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span>
-</span><span id="line-164"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681071734"><span id="local-6989586621681071737"><span class="annot"><span class="annottext">ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
+</span><span id="line-164"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681074489"><span id="local-6989586621681074492"><span class="annot"><span class="annottext">ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
 (ProtocolVersion -&gt; ProtocolVersion -&gt; Bool)
 -&gt; (ProtocolVersion -&gt; ProtocolVersion -&gt; Bool)
 -&gt; Eq ProtocolVersion
@@ -784,7 +784,7 @@ $c== :: ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
 == :: ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
 $c/= :: ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
 /= :: ProtocolVersion -&gt; ProtocolVersion -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071740"><span id="local-6989586621681071744"><span id="local-6989586621681071747"><span class="annot"><span class="annottext">Int -&gt; ProtocolVersion -&gt; String -&gt; String
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074495"><span id="local-6989586621681074499"><span id="local-6989586621681074502"><span class="annot"><span class="annottext">Int -&gt; ProtocolVersion -&gt; String -&gt; String
 [ProtocolVersion] -&gt; String -&gt; String
 ProtocolVersion -&gt; String
 (Int -&gt; ProtocolVersion -&gt; String -&gt; String)
@@ -800,7 +800,7 @@ $cshow :: ProtocolVersion -&gt; String
 show :: ProtocolVersion -&gt; String
 $cshowList :: [ProtocolVersion] -&gt; String -&gt; String
 showList :: [ProtocolVersion] -&gt; String -&gt; String
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071750"><span id="local-6989586621681071752"><span class="annot"><span class="annottext">(forall x. ProtocolVersion -&gt; Rep ProtocolVersion x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074505"><span id="local-6989586621681074507"><span class="annot"><span class="annottext">(forall x. ProtocolVersion -&gt; Rep ProtocolVersion x)
 -&gt; (forall x. Rep ProtocolVersion x -&gt; ProtocolVersion)
 -&gt; Generic ProtocolVersion
 forall x. Rep ProtocolVersion x -&gt; ProtocolVersion
@@ -811,7 +811,7 @@ $cfrom :: forall x. ProtocolVersion -&gt; Rep ProtocolVersion x
 from :: forall x. ProtocolVersion -&gt; Rep ProtocolVersion x
 $cto :: forall x. Rep ProtocolVersion x -&gt; ProtocolVersion
 to :: forall x. Rep ProtocolVersion x -&gt; ProtocolVersion
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071757"><span id="local-6989586621681071761"><span id="local-6989586621681071764"><span id="local-6989586621681071768"><span id="local-6989586621681071771"><span id="local-6989586621681071774"><span id="local-6989586621681071777"><span class="annot"><span class="annottext">Eq ProtocolVersion
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074512"><span id="local-6989586621681074516"><span id="local-6989586621681074519"><span id="local-6989586621681074523"><span id="local-6989586621681074526"><span id="local-6989586621681074529"><span id="local-6989586621681074532"><span class="annot"><span class="annottext">Eq ProtocolVersion
 Eq ProtocolVersion =&gt;
 (ProtocolVersion -&gt; ProtocolVersion -&gt; Ordering)
 -&gt; (ProtocolVersion -&gt; ProtocolVersion -&gt; Bool)
@@ -849,7 +849,7 @@ max :: ProtocolVersion -&gt; ProtocolVersion -&gt; ProtocolVersion
 $cmin :: ProtocolVersion -&gt; ProtocolVersion -&gt; ProtocolVersion
 min :: ProtocolVersion -&gt; ProtocolVersion -&gt; ProtocolVersion
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-165"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681071780"><span id="local-6989586621681071786"><span id="local-6989586621681071789"><span id="local-6989586621681071792"><span id="local-6989586621681071795"><span class="annot"><span class="annottext">[ProtocolVersion] -&gt; Encoding
+</span><span id="line-165"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681074535"><span id="local-6989586621681074541"><span id="local-6989586621681074544"><span id="local-6989586621681074547"><span id="local-6989586621681074550"><span class="annot"><span class="annottext">[ProtocolVersion] -&gt; Encoding
 [ProtocolVersion] -&gt; Value
 ProtocolVersion -&gt; Bool
 ProtocolVersion -&gt; Encoding
@@ -877,7 +877,7 @@ $ctoEncodingList :: [ProtocolVersion] -&gt; Encoding
 toEncodingList :: [ProtocolVersion] -&gt; Encoding
 $comitField :: ProtocolVersion -&gt; Bool
 omitField :: ProtocolVersion -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681071827"><span id="local-6989586621681071833"><span id="local-6989586621681071836"><span class="annot"><span class="annottext">Maybe ProtocolVersion
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681074582"><span id="local-6989586621681074588"><span id="local-6989586621681074591"><span class="annot"><span class="annottext">Maybe ProtocolVersion
 Value -&gt; Parser [ProtocolVersion]
 Value -&gt; Parser ProtocolVersion
 (Value -&gt; Parser ProtocolVersion)
@@ -895,14 +895,14 @@ $comittedField :: Maybe ProtocolVersion
 omittedField :: Maybe ProtocolVersion
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-166"></span><span>
-</span><span id="line-167"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071869"><span id="local-6989586621681071872"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-type">ProtocolVersion</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-168"></span><span>  </span><span id="local-6989586621681071882"><span class="annot"><span class="annottext">toCBOR :: ProtocolVersion -&gt; Encoding
+</span><span id="line-167"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074624"><span id="local-6989586621681074627"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-type">ProtocolVersion</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-168"></span><span>  </span><span id="local-6989586621681074637"><span class="annot"><span class="annottext">toCBOR :: ProtocolVersion -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ProtocolVersion -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-169"></span><span>
-</span><span id="line-170"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681071887"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-type">ProtocolVersion</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-171"></span><span>  </span><span id="local-6989586621681071897"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s ProtocolVersion
+</span><span id="line-170"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681074642"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Network.Types.html#ProtocolVersion"><span class="hs-identifier hs-type">ProtocolVersion</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-171"></span><span>  </span><span id="local-6989586621681074652"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s ProtocolVersion
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s ProtocolVersion
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>

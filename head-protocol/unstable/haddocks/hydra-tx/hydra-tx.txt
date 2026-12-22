@@ -488,6 +488,9 @@ class (Eq tx, Show tx, Typeable tx, FromCBOR tx, ToCBOR tx, FromJSON tx, ToJSON 
 txId :: IsTx tx => tx -> TxIdType tx
 balance :: IsTx tx => UTxOType tx -> ValueType tx
 
+-- | Whether the UTxO contains only the ledger's base currency.
+isAdaOnly :: IsTx tx => UTxOType tx -> Bool
+
 -- | Hash a utxo set to be able to sign (off-chain) and verify it
 --   (on-chain).
 hashUTxO :: IsTx tx => UTxOType tx -> ByteString

@@ -1266,7 +1266,7 @@ module Hydra.Chain
 
 -- | Handle to interface with the main chain network
 data Chain tx m
-Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> (ConfirmedSnapshot tx -> Either Value ()) -> Chain tx m
+Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> Chain tx m
 
 -- | Construct and send a transaction to the main chain corresponding to
 --   the given <a>PostChainTx</a> description. This function is not
@@ -1291,7 +1291,6 @@ Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> 
 --   XXX: While technically they could be any of 'PostTxError tx', only
 --   <a>FailedToPostTx</a> errors are expected here.
 [$sel:submitTx:Chain] :: Chain tx m -> MonadThrow m => tx -> m ()
-[$sel:checkNonADAAssets:Chain] :: Chain tx m -> ConfirmedSnapshot tx -> Either Value ()
 
 -- | A type tying both posting and observing transactions into a single
 --   <i>Component</i>.
@@ -1496,9 +1495,6 @@ getChainState :: HeadState tx -> ChainStateType tx
 
 -- | Get the head parameters in any <a>HeadState</a>.
 getHeadParameters :: HeadState tx -> Maybe HeadParameters
-
--- | Get the head parameters in any <a>HeadState</a>.
-getOpenStateConfirmedSnapshot :: HeadState tx -> Maybe (ConfirmedSnapshot tx)
 
 -- | An <a>Idle</a> head only having a chain state with things seen on
 --   chain so far.
@@ -2196,6 +2192,232 @@ instance GHC.Show.Show Hydra.Chain.Direct.Wallet.TinyWalletLog
 instance GHC.Generics.Generic Hydra.Chain.Direct.Wallet.TinyWalletLog
 instance GHC.Classes.Eq Hydra.Chain.Direct.Wallet.TinyWalletLog
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Wallet.TinyWalletLog
+
+
+-- | Provide infrastructure-independent "handlers" for posting transactions
+--   and following the chain.
+--   
+--   This module encapsulates the transformation logic between cardano
+--   transactions and <tt>HydraNode</tt> abstractions <a>PostChainTx</a>
+--   and <a>OnChainTx</a>, and maintenance of on-chain relevant state.
+module Hydra.Chain.Direct.Handlers
+
+-- | Handle of a mutable local chain state that is kept in the direct chain
+--   layer.
+data LocalChainState m tx
+LocalChainState :: STM m (ChainStateType tx) -> (ChainStateType tx -> STM m ()) -> (ChainSlot -> STM m (ChainStateType tx)) -> STM m (ChainStateHistory tx) -> LocalChainState m tx
+[$sel:getLatest:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateType tx)
+[$sel:pushNew:LocalChainState] :: LocalChainState m tx -> ChainStateType tx -> STM m ()
+[$sel:rollback:LocalChainState] :: LocalChainState m tx -> ChainSlot -> STM m (ChainStateType tx)
+[$sel:history:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateHistory tx)
+
+-- | Initialize a new local chain state from a given chain state history.
+newLocalChainState :: forall m tx. (IsChainState tx, MonadLabelledSTM m) => ChainStateHistory tx -> m (LocalChainState m tx)
+
+-- | A callback used to actually submit a transaction to the chain.
+type SubmitTx m = Tx -> m ()
+
+-- | A way to acquire a <a>TimeHandle</a>
+type GetTimeHandle m = m TimeHandle
+
+-- | Create a <a>Chain</a> component for posting "real" cardano
+--   transactions.
+--   
+--   This component does not actually interact with a cardano-node, but
+--   creates cardano transactions from <a>PostChainTx</a> transactions
+--   emitted by a <tt>HydraNode</tt>, balancing and signing them using
+--   given <a>TinyWallet</a>, before handing it off to the given
+--   <a>SubmitTx</a> callback. There is also a <tt>draftTx</tt> option for
+--   drafting a commit tx on behalf of the user using their selected utxo.
+--   
+--   NOTE: Given the constraints on <tt>m</tt> this function should work
+--   within <tt>IOSim</tt> and does not require any actual <a>IO</a> to
+--   happen which makes it highly suitable for simulations and testing.
+mkChain :: (MonadSTM m, MonadThrow (STM m), MonadCatch m) => Tracer m CardanoChainLog -> GetTimeHandle m -> TinyWallet m -> ChainContext -> DepositPeriod -> LocalChainState m Tx -> SubmitTx m -> Chain Tx m
+
+-- | Reject a drafted deposit the node would never observe on chain.
+--   
+--   <a>observeDepositTx</a> requires the deposit output's value to equal
+--   the value recorded in its datum. Balancing tops every output up to its
+--   minimum ADA, and the deposit output needs more than the deposited
+--   outputs themselves because its inline datum embeds them. The datum
+--   keeps the original value, so the finalized transaction would be
+--   ignored by every node, never reach L2 and only be recoverable by hand.
+--   Report how much ADA is missing instead.
+rejectUnobservableDeposit :: NetworkId -> Tx -> Either (PostTxError Tx) ()
+rejectLowDeposits :: PParams LedgerEra -> UTxO -> Either (PostTxError Tx) ()
+
+-- | Reject any UTxO containing a Byron address, which cannot be
+--   represented in the Hydra head protocol.
+rejectByronAddresses :: UTxO -> Either (PostTxError Tx) ()
+
+-- | Reject deposits which could never be claimed: builds a dry-run
+--   increment transaction for the drafted deposit and rejects with
+--   <a>DepositTooLarge</a> when it would violate layer 1 ledger limits -
+--   the maximum transaction size, or the maximum serialized value size of
+--   the merged head output.
+rejectOversizedDeposit :: PParams LedgerEra -> ChainContext -> UTxO -> HeadId -> ConfirmedSnapshot Tx -> Tx -> SlotNo -> Either (PostTxError Tx) ()
+
+-- | Serialized size of a value, computed exactly like the ledger's
+--   OutputTooBigUTxO check. NOTE: Keep in sync with
+--   <a>validateOutputTooBigUTxO</a>.
+serializedValueSize :: PParams LedgerEra -> Value -> Natural
+
+-- | Byte headroom added to the unbalanced dry-run increment transaction
+--   when comparing against the maximum transaction size, covering what
+--   <a>$sel:coverFee:TinyWallet</a> and <a>$sel:sign:TinyWallet</a> add to
+--   the real increment: a fee input (~40 bytes), a collateral input (~40
+--   bytes), an ada-only change output (~70 bytes), the script integrity
+--   hash (~37 bytes), the fee field (~5 bytes), one key witness (~102
+--   bytes), and wider integer encodings for the estimated execution units,
+--   snapshot number and validity slot (~40 bytes) - around 334 bytes in
+--   total. We add some overhead and use 512 just to be more safe.
+incrementTxBalancingMargin :: Natural
+
+-- | Balance and sign the given partial transaction.
+finalizeTx :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> Tx -> m Tx
+
+-- | A <i>handler</i> that takes care of following the chain.
+data ChainSyncHandler m
+ChainSyncHandler :: (BlockHeader -> [Tx] -> m ()) -> (ChainPoint -> m ()) -> ChainSyncHandler m
+[$sel:onRollForward:ChainSyncHandler] :: ChainSyncHandler m -> BlockHeader -> [Tx] -> m ()
+[$sel:onRollBackward:ChainSyncHandler] :: ChainSyncHandler m -> ChainPoint -> m ()
+
+-- | Conversion of a slot number to a time failed. This can be usually be
+--   considered an internal error and may be happening because the used era
+--   history is too old.
+data TimeConversionException
+TimeConversionException :: SlotNo -> Text -> TimeConversionException
+[$sel:slotNo:TimeConversionException] :: TimeConversionException -> SlotNo
+[$sel:reason:TimeConversionException] :: TimeConversionException -> Text
+
+-- | Creates a <a>ChainSyncHandler</a> that can notify the given
+--   <tt>callback</tt> of events happening on-chain.
+--   
+--   This forms the other half of a <tt>ChainComponent</tt> along with
+--   <a>mkChain</a> but is decoupled from actual interactions with the
+--   chain.
+--   
+--   A <a>TimeHandle</a> is needed to do `SlotNo -&gt; POSIXTime`
+--   conversions for <a>Tick</a> events.
+--   
+--   Throws <a>TimeConversionException</a> when a received block's
+--   <a>SlotNo</a> cannot be converted to a <a>UTCTime</a> with the given
+--   <a>TimeHandle</a>.
+chainSyncHandler :: forall m. (MonadSTM m, MonadThrow m) => Tracer m CardanoChainLog -> ChainCallback Tx m -> (SlotNo -> GetTimeHandle m) -> ChainContext -> LocalChainState m Tx -> ChainSyncHandler m
+convertObservation :: TimeHandle -> HeadObservation -> Maybe (OnChainTx Tx)
+prepareTxToPost :: forall m. (MonadSTM m, MonadThrow (STM m)) => TimeHandle -> ChainContext -> UTxOType Tx -> PostChainTx Tx -> STM m Tx
+
+-- | Whether a fanout distributing this many outputs can be verified on
+--   chain at all, and so is worth building.
+--   
+--   Above <a>deployedFanoutBatchSize</a> the head validator rejects the
+--   membership proof however cheap the transaction is, and building the
+--   transaction means computing that proof over the whole set — discarded
+--   on every fanout step. Callers guard on this rather than passing the
+--   built transaction and discarding it, so the expensive call is
+--   unreachable rather than merely unforced.
+canBeVerifiedOnChain :: Int -> Bool
+
+-- | Binary search for the largest chunk size in <tt>[1..maxChunk]</tt> for
+--   which <tt>tryTx</tt> returns <a>Just</a>. Assumes the predicate is
+--   monotone: if size <tt>n</tt> fits, all sizes <tt>&lt; n</tt> also fit.
+--   Uses upper-mid so the search terminates correctly when <tt>hi = lo +
+--   1</tt>. <tt>tryTx</tt> may throw to abort the search early.
+findLargestFitting :: Monad m => (Int -> m (Maybe tx)) -> Int -> m (Maybe tx)
+
+-- | Check whether a transaction fits within protocol size and script
+--   execution limits. Size check is cheap so it short-circuits before the
+--   expensive UPLC evaluation. Structural errors (script failures,
+--   protocol parameter conversion errors) are traced via the provided
+--   tracer; transient misses (size exceeded, budget overrun) are silent.
+fitsTx :: Monad m => Tracer m CardanoChainLog -> (Tx -> m Bool) -> (Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> UTxO -> Tx -> m Bool
+
+-- | Where the chunks searched by <a>findFittingFanoutTx</a> are drawn
+--   from.
+data FanoutChunkSource
+
+-- | The head's whole remaining UTxO. Only the preferred transaction, if
+--   any, may distribute all of it; a partial fanout must leave an output
+--   behind (<tt>mustNotBeLastBatch</tt>).
+RemainingUTxO :: Maybe Tx -> FanoutChunkSource
+
+-- | A strict subset of the remaining UTxO, so a chunk may cover all of it;
+--   <a>nextFanoutStep</a> keeps it strict. <a>FanoutChunkSource</a> is the
+--   set the on-chain datum commits to.
+SelectedUTxO :: UTxO -> FanoutChunkSource
+[$sel:utxoForProof:RemainingUTxO] :: FanoutChunkSource -> UTxO
+
+-- | Try the preferred transaction first; if it doesn't fit within the
+--   script execution budget or exceeds the maximum transaction size, fall
+--   back to a binary search over partial fanout chunk sizes. Returns the
+--   largest chunk that fits, minimising the number of fanout steps.
+--   
+--   Error mapping: * <a>StaleChainState</a> from
+--   <a>preparePartialFanout</a> → <a>StalePartialFanoutTx</a> (race
+--   condition; HeadLogic silently ignores it and the chain observation
+--   loop triggers the correct next step). * Any other
+--   <a>PartialFanoutError</a> → <a>FailedToConstructPartialFanoutTx</a>
+--   (structural mismatch that will not resolve on retry). * No chunk fits
+--   within budget → <a>FailedToConstructPartialFanoutTx</a> (budget
+--   exhaustion; also not a race condition).
+findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> FanoutChunkSource -> UTxO -> SlotNo -> m Tx
+
+-- | Maximum delay we put on the upper bound of transactions to fit into a
+--   block. NOTE: This is highly depending on the network. If the security
+--   parameter and epoch length result in a short horizon, this is
+--   problematic.
+maxGraceTime :: NominalDiffTime
+data StartingDecision
+FromProvided :: ChainPoint -> StartingDecision
+FromTip :: ChainPoint -> StartingDecision
+FromPersisted :: ChainPoint -> Bool -> StartingDecision
+[$sel:chainPoint:FromProvided] :: StartingDecision -> ChainPoint
+
+-- | Whether the user-provided --start-chain-from point was set but
+--   ignored, because it was older than persisted points.
+[$sel:startChainFromSet:FromProvided] :: StartingDecision -> Bool
+data CardanoChainLog
+ToPost :: PostChainTx Tx -> CardanoChainLog
+[$sel:toPost:ToPost] :: CardanoChainLog -> PostChainTx Tx
+PostingTx :: TxId -> CardanoChainLog
+[$sel:txId:ToPost] :: CardanoChainLog -> TxId
+PostedTx :: TxId -> CardanoChainLog
+[$sel:txId:ToPost] :: CardanoChainLog -> TxId
+PostingFailed :: Tx -> PostTxError Tx -> CardanoChainLog
+[$sel:tx:ToPost] :: CardanoChainLog -> Tx
+[$sel:postTxError:ToPost] :: CardanoChainLog -> PostTxError Tx
+RolledForward :: ChainPoint -> [TxId] -> CardanoChainLog
+[$sel:point:ToPost] :: CardanoChainLog -> ChainPoint
+[$sel:receivedTxIds:ToPost] :: CardanoChainLog -> [TxId]
+RolledBackward :: ChainPoint -> CardanoChainLog
+[$sel:point:ToPost] :: CardanoChainLog -> ChainPoint
+Wallet :: TinyWalletLog -> CardanoChainLog
+StartingChainDecision :: StartingDecision -> CardanoChainLog
+BlockfrostRateLimit :: CardanoChainLog
+BlockfrostTransientError :: Text -> Int -> CardanoChainLog
+[$sel:reason:ToPost] :: CardanoChainLog -> Text
+[$sel:retryDelay:ToPost] :: CardanoChainLog -> Int
+PartialFanoutFailed :: Text -> CardanoChainLog
+[$sel:reason:ToPost] :: CardanoChainLog -> Text
+
+-- | A transaction minted a head's tokens but carries a datum this node
+--   cannot use, so it was not observed as an init. The head minting policy
+--   constrains none of the datum fields involved.
+ObservedMalformedInitTx :: TxId -> NotAnInitReason -> CardanoChainLog
+[$sel:txId:ToPost] :: CardanoChainLog -> TxId
+[$sel:notAnInitReason:ToPost] :: CardanoChainLog -> NotAnInitReason
+instance GHC.Exception.Type.Exception Hydra.Chain.Direct.Handlers.TimeConversionException
+instance GHC.Show.Show Hydra.Chain.Direct.Handlers.TimeConversionException
+instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.TimeConversionException
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Handlers.StartingDecision
+instance GHC.Generics.Generic Hydra.Chain.Direct.Handlers.StartingDecision
+instance GHC.Show.Show Hydra.Chain.Direct.Handlers.StartingDecision
+instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.StartingDecision
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Handlers.CardanoChainLog
+instance GHC.Generics.Generic Hydra.Chain.Direct.Handlers.CardanoChainLog
+instance GHC.Show.Show Hydra.Chain.Direct.Handlers.CardanoChainLog
+instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.CardanoChainLog
 
 
 -- | A mock implementation of a ledger using very simple UTxO transactions.
@@ -5494,7 +5716,14 @@ handleClientInput :: IsChainState tx => RuleEnvironment -> ChainPointTime -> Pen
 openFinalizedDeposit :: IsTx tx => HeadState tx -> Maybe (TxIdType tx)
 onOpenClientNewTx :: tx -> Program tx ()
 onIdleClientInit :: RuleEnvironment -> Program tx ()
-onOpenClientClose :: OpenState tx -> Program tx ()
+data CloseMode
+AllowNativeAssets :: CloseMode
+RequireAdaOnly :: CloseMode
+
+-- | Retain the selected snapshot in the transaction checked by this
+--   decision.
+prepareClose :: IsTx tx => CloseMode -> OpenState tx -> Maybe (PostChainTx tx)
+onOpenClientClose :: IsTx tx => ClientInput tx -> CloseMode -> OpenState tx -> Program tx ()
 
 module Hydra.HeadLogic.Rules.Chain.Settlement
 data Stage
@@ -5937,9 +6166,6 @@ getChainState :: HeadState tx -> ChainStateType tx
 
 -- | Get the head parameters in any <a>HeadState</a>.
 getHeadParameters :: HeadState tx -> Maybe HeadParameters
-
--- | Get the head parameters in any <a>HeadState</a>.
-getOpenStateConfirmedSnapshot :: HeadState tx -> Maybe (ConfirmedSnapshot tx)
 
 -- | Extract the <a>HeadId</a> from the current <a>HeadState</a>, if any.
 headIdOf :: HeadState tx -> Maybe HeadId
@@ -6558,238 +6784,8 @@ readSigningKey :: FilePath -> IO CardanoSigningKey
 --   both accepted formats if neither matches.
 readVerificationKey :: FilePath -> IO (VerificationKey PaymentKey)
 readFileTextEnvelopeThrow :: HasTextEnvelope a => FilePath -> IO a
-
--- | Filter and return any non-ADA assets as <a>Left</a> if they are
---   present in the <a>UTxO</a> value.
-checkNonADAAssetsUTxO :: UTxO -> Either Value ()
 instance GHC.Exception.Type.Exception Hydra.Node.Util.KeyFileError
 instance GHC.Show.Show Hydra.Node.Util.KeyFileError
-
-
--- | Provide infrastructure-independent "handlers" for posting transactions
---   and following the chain.
---   
---   This module encapsulates the transformation logic between cardano
---   transactions and <tt>HydraNode</tt> abstractions <a>PostChainTx</a>
---   and <a>OnChainTx</a>, and maintenance of on-chain relevant state.
-module Hydra.Chain.Direct.Handlers
-
--- | Handle of a mutable local chain state that is kept in the direct chain
---   layer.
-data LocalChainState m tx
-LocalChainState :: STM m (ChainStateType tx) -> (ChainStateType tx -> STM m ()) -> (ChainSlot -> STM m (ChainStateType tx)) -> STM m (ChainStateHistory tx) -> LocalChainState m tx
-[$sel:getLatest:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateType tx)
-[$sel:pushNew:LocalChainState] :: LocalChainState m tx -> ChainStateType tx -> STM m ()
-[$sel:rollback:LocalChainState] :: LocalChainState m tx -> ChainSlot -> STM m (ChainStateType tx)
-[$sel:history:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateHistory tx)
-
--- | Initialize a new local chain state from a given chain state history.
-newLocalChainState :: forall m tx. (IsChainState tx, MonadLabelledSTM m) => ChainStateHistory tx -> m (LocalChainState m tx)
-
--- | A callback used to actually submit a transaction to the chain.
-type SubmitTx m = Tx -> m ()
-
--- | A way to acquire a <a>TimeHandle</a>
-type GetTimeHandle m = m TimeHandle
-
--- | Create a <a>Chain</a> component for posting "real" cardano
---   transactions.
---   
---   This component does not actually interact with a cardano-node, but
---   creates cardano transactions from <a>PostChainTx</a> transactions
---   emitted by a <tt>HydraNode</tt>, balancing and signing them using
---   given <a>TinyWallet</a>, before handing it off to the given
---   <a>SubmitTx</a> callback. There is also a <tt>draftTx</tt> option for
---   drafting a commit tx on behalf of the user using their selected utxo.
---   
---   NOTE: Given the constraints on <tt>m</tt> this function should work
---   within <tt>IOSim</tt> and does not require any actual <a>IO</a> to
---   happen which makes it highly suitable for simulations and testing.
-mkChain :: (MonadSTM m, MonadThrow (STM m), MonadCatch m) => Tracer m CardanoChainLog -> GetTimeHandle m -> TinyWallet m -> ChainContext -> DepositPeriod -> LocalChainState m Tx -> SubmitTx m -> Chain Tx m
-
--- | Reject a drafted deposit the node would never observe on chain.
---   
---   <a>observeDepositTx</a> requires the deposit output's value to equal
---   the value recorded in its datum. Balancing tops every output up to its
---   minimum ADA, and the deposit output needs more than the deposited
---   outputs themselves because its inline datum embeds them. The datum
---   keeps the original value, so the finalized transaction would be
---   ignored by every node, never reach L2 and only be recoverable by hand.
---   Report how much ADA is missing instead.
-rejectUnobservableDeposit :: NetworkId -> Tx -> Either (PostTxError Tx) ()
-rejectLowDeposits :: PParams LedgerEra -> UTxO -> Either (PostTxError Tx) ()
-
--- | Reject any UTxO containing a Byron address, which cannot be
---   represented in the Hydra head protocol.
-rejectByronAddresses :: UTxO -> Either (PostTxError Tx) ()
-
--- | Reject deposits which could never be claimed: builds a dry-run
---   increment transaction for the drafted deposit and rejects with
---   <a>DepositTooLarge</a> when it would violate layer 1 ledger limits -
---   the maximum transaction size, or the maximum serialized value size of
---   the merged head output.
-rejectOversizedDeposit :: PParams LedgerEra -> ChainContext -> UTxO -> HeadId -> ConfirmedSnapshot Tx -> Tx -> SlotNo -> Either (PostTxError Tx) ()
-
--- | Serialized size of a value, computed exactly like the ledger's
---   OutputTooBigUTxO check. NOTE: Keep in sync with
---   <a>validateOutputTooBigUTxO</a>.
-serializedValueSize :: PParams LedgerEra -> Value -> Natural
-
--- | Byte headroom added to the unbalanced dry-run increment transaction
---   when comparing against the maximum transaction size, covering what
---   <a>$sel:coverFee:TinyWallet</a> and <a>$sel:sign:TinyWallet</a> add to
---   the real increment: a fee input (~40 bytes), a collateral input (~40
---   bytes), an ada-only change output (~70 bytes), the script integrity
---   hash (~37 bytes), the fee field (~5 bytes), one key witness (~102
---   bytes), and wider integer encodings for the estimated execution units,
---   snapshot number and validity slot (~40 bytes) - around 334 bytes in
---   total. We add some overhead and use 512 just to be more safe.
-incrementTxBalancingMargin :: Natural
-
--- | Balance and sign the given partial transaction.
-finalizeTx :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> Tx -> m Tx
-
--- | A <i>handler</i> that takes care of following the chain.
-data ChainSyncHandler m
-ChainSyncHandler :: (BlockHeader -> [Tx] -> m ()) -> (ChainPoint -> m ()) -> ChainSyncHandler m
-[$sel:onRollForward:ChainSyncHandler] :: ChainSyncHandler m -> BlockHeader -> [Tx] -> m ()
-[$sel:onRollBackward:ChainSyncHandler] :: ChainSyncHandler m -> ChainPoint -> m ()
-
--- | Conversion of a slot number to a time failed. This can be usually be
---   considered an internal error and may be happening because the used era
---   history is too old.
-data TimeConversionException
-TimeConversionException :: SlotNo -> Text -> TimeConversionException
-[$sel:slotNo:TimeConversionException] :: TimeConversionException -> SlotNo
-[$sel:reason:TimeConversionException] :: TimeConversionException -> Text
-
--- | Creates a <a>ChainSyncHandler</a> that can notify the given
---   <tt>callback</tt> of events happening on-chain.
---   
---   This forms the other half of a <tt>ChainComponent</tt> along with
---   <a>mkChain</a> but is decoupled from actual interactions with the
---   chain.
---   
---   A <a>TimeHandle</a> is needed to do `SlotNo -&gt; POSIXTime`
---   conversions for <a>Tick</a> events.
---   
---   Throws <a>TimeConversionException</a> when a received block's
---   <a>SlotNo</a> cannot be converted to a <a>UTCTime</a> with the given
---   <a>TimeHandle</a>.
-chainSyncHandler :: forall m. (MonadSTM m, MonadThrow m) => Tracer m CardanoChainLog -> ChainCallback Tx m -> (SlotNo -> GetTimeHandle m) -> ChainContext -> LocalChainState m Tx -> ChainSyncHandler m
-convertObservation :: TimeHandle -> HeadObservation -> Maybe (OnChainTx Tx)
-prepareTxToPost :: forall m. (MonadSTM m, MonadThrow (STM m)) => TimeHandle -> ChainContext -> UTxOType Tx -> PostChainTx Tx -> STM m Tx
-
--- | Whether a fanout distributing this many outputs can be verified on
---   chain at all, and so is worth building.
---   
---   Above <a>deployedFanoutBatchSize</a> the head validator rejects the
---   membership proof however cheap the transaction is, and building the
---   transaction means computing that proof over the whole set — discarded
---   on every fanout step. Callers guard on this rather than passing the
---   built transaction and discarding it, so the expensive call is
---   unreachable rather than merely unforced.
-canBeVerifiedOnChain :: Int -> Bool
-
--- | Binary search for the largest chunk size in <tt>[1..maxChunk]</tt> for
---   which <tt>tryTx</tt> returns <a>Just</a>. Assumes the predicate is
---   monotone: if size <tt>n</tt> fits, all sizes <tt>&lt; n</tt> also fit.
---   Uses upper-mid so the search terminates correctly when <tt>hi = lo +
---   1</tt>. <tt>tryTx</tt> may throw to abort the search early.
-findLargestFitting :: Monad m => (Int -> m (Maybe tx)) -> Int -> m (Maybe tx)
-
--- | Check whether a transaction fits within protocol size and script
---   execution limits. Size check is cheap so it short-circuits before the
---   expensive UPLC evaluation. Structural errors (script failures,
---   protocol parameter conversion errors) are traced via the provided
---   tracer; transient misses (size exceeded, budget overrun) are silent.
-fitsTx :: Monad m => Tracer m CardanoChainLog -> (Tx -> m Bool) -> (Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> UTxO -> Tx -> m Bool
-
--- | Where the chunks searched by <a>findFittingFanoutTx</a> are drawn
---   from.
-data FanoutChunkSource
-
--- | The head's whole remaining UTxO. Only the preferred transaction, if
---   any, may distribute all of it; a partial fanout must leave an output
---   behind (<tt>mustNotBeLastBatch</tt>).
-RemainingUTxO :: Maybe Tx -> FanoutChunkSource
-
--- | A strict subset of the remaining UTxO, so a chunk may cover all of it;
---   <a>nextFanoutStep</a> keeps it strict. <a>FanoutChunkSource</a> is the
---   set the on-chain datum commits to.
-SelectedUTxO :: UTxO -> FanoutChunkSource
-[$sel:utxoForProof:RemainingUTxO] :: FanoutChunkSource -> UTxO
-
--- | Try the preferred transaction first; if it doesn't fit within the
---   script execution budget or exceeds the maximum transaction size, fall
---   back to a binary search over partial fanout chunk sizes. Returns the
---   largest chunk that fits, minimising the number of fanout steps.
---   
---   Error mapping: * <a>StaleChainState</a> from
---   <a>preparePartialFanout</a> → <a>StalePartialFanoutTx</a> (race
---   condition; HeadLogic silently ignores it and the chain observation
---   loop triggers the correct next step). * Any other
---   <a>PartialFanoutError</a> → <a>FailedToConstructPartialFanoutTx</a>
---   (structural mismatch that will not resolve on retry). * No chunk fits
---   within budget → <a>FailedToConstructPartialFanoutTx</a> (budget
---   exhaustion; also not a race condition).
-findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> FanoutChunkSource -> UTxO -> SlotNo -> m Tx
-
--- | Maximum delay we put on the upper bound of transactions to fit into a
---   block. NOTE: This is highly depending on the network. If the security
---   parameter and epoch length result in a short horizon, this is
---   problematic.
-maxGraceTime :: NominalDiffTime
-data StartingDecision
-FromProvided :: ChainPoint -> StartingDecision
-FromTip :: ChainPoint -> StartingDecision
-FromPersisted :: ChainPoint -> Bool -> StartingDecision
-[$sel:chainPoint:FromProvided] :: StartingDecision -> ChainPoint
-
--- | Whether the user-provided --start-chain-from point was set but
---   ignored, because it was older than persisted points.
-[$sel:startChainFromSet:FromProvided] :: StartingDecision -> Bool
-data CardanoChainLog
-ToPost :: PostChainTx Tx -> CardanoChainLog
-[$sel:toPost:ToPost] :: CardanoChainLog -> PostChainTx Tx
-PostingTx :: TxId -> CardanoChainLog
-[$sel:txId:ToPost] :: CardanoChainLog -> TxId
-PostedTx :: TxId -> CardanoChainLog
-[$sel:txId:ToPost] :: CardanoChainLog -> TxId
-PostingFailed :: Tx -> PostTxError Tx -> CardanoChainLog
-[$sel:tx:ToPost] :: CardanoChainLog -> Tx
-[$sel:postTxError:ToPost] :: CardanoChainLog -> PostTxError Tx
-RolledForward :: ChainPoint -> [TxId] -> CardanoChainLog
-[$sel:point:ToPost] :: CardanoChainLog -> ChainPoint
-[$sel:receivedTxIds:ToPost] :: CardanoChainLog -> [TxId]
-RolledBackward :: ChainPoint -> CardanoChainLog
-[$sel:point:ToPost] :: CardanoChainLog -> ChainPoint
-Wallet :: TinyWalletLog -> CardanoChainLog
-StartingChainDecision :: StartingDecision -> CardanoChainLog
-BlockfrostRateLimit :: CardanoChainLog
-BlockfrostTransientError :: Text -> Int -> CardanoChainLog
-[$sel:reason:ToPost] :: CardanoChainLog -> Text
-[$sel:retryDelay:ToPost] :: CardanoChainLog -> Int
-PartialFanoutFailed :: Text -> CardanoChainLog
-[$sel:reason:ToPost] :: CardanoChainLog -> Text
-
--- | A transaction minted a head's tokens but carries a datum this node
---   cannot use, so it was not observed as an init. The head minting policy
---   constrains none of the datum fields involved.
-ObservedMalformedInitTx :: TxId -> NotAnInitReason -> CardanoChainLog
-[$sel:txId:ToPost] :: CardanoChainLog -> TxId
-[$sel:notAnInitReason:ToPost] :: CardanoChainLog -> NotAnInitReason
-instance GHC.Exception.Type.Exception Hydra.Chain.Direct.Handlers.TimeConversionException
-instance GHC.Show.Show Hydra.Chain.Direct.Handlers.TimeConversionException
-instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.TimeConversionException
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Handlers.StartingDecision
-instance GHC.Generics.Generic Hydra.Chain.Direct.Handlers.StartingDecision
-instance GHC.Show.Show Hydra.Chain.Direct.Handlers.StartingDecision
-instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.StartingDecision
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Handlers.CardanoChainLog
-instance GHC.Generics.Generic Hydra.Chain.Direct.Handlers.CardanoChainLog
-instance GHC.Show.Show Hydra.Chain.Direct.Handlers.CardanoChainLog
-instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.CardanoChainLog
 
 module Hydra.NetworkVersions
 hydraNodeVersion :: Version
@@ -7371,7 +7367,7 @@ WsCodec :: (TimedServerOutput tx -> IO ()) -> (ClientMessage tx -> IO ()) -> (Gr
 --   type: some JSON clients (e.g. the TUI) send binary frames containing
 --   JSON.
 mkWsCodec :: forall tx. IsChainState tx => ServerOutputConfig -> Connection -> WsCodec tx
-wsApp :: forall tx. IsChainState tx => Environment -> Party -> Tracer IO APIServerLog -> Chain tx IO -> ConduitT () (TimedServerOutput tx) (ResourceT IO) () -> (ClientInput tx -> IO ()) -> Projection STM (StateChanged tx) (NodeState tx) -> Projection STM (StateChanged tx) NetworkInfo -> IO (Maybe StallReason) -> TChan (Either (TimedServerOutput tx) (ClientMessage tx)) -> ServerOutputFilter tx -> PendingConnection -> IO ()
+wsApp :: forall tx. IsChainState tx => Environment -> Party -> Tracer IO APIServerLog -> ConduitT () (TimedServerOutput tx) (ResourceT IO) () -> (ClientInput tx -> IO ()) -> Projection STM (StateChanged tx) (NodeState tx) -> Projection STM (StateChanged tx) NetworkInfo -> IO (Maybe StallReason) -> TChan (Either (TimedServerOutput tx) (ClientMessage tx)) -> ServerOutputFilter tx -> PendingConnection -> IO ()
 
 -- | The query parameters of a websocket connection request path.
 --   
