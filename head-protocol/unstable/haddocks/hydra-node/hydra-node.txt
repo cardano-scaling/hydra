@@ -2964,6 +2964,26 @@ instance GHC.Classes.Eq Hydra.API.APIServerLog.APIServerLog
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.Method
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.API.APIServerLog.PathInfo
 
+
+-- | Local deposit maturation time, independent of the on-chain deposit
+--   period.
+module Hydra.Node.ActivationDelay
+data ActivationDelay
+
+-- | Arbitrary time precision is valid; this delay is never stored in an L1
+--   datum.
+fromNominalDiffTime :: MonadFail m => NominalDiffTime -> m ActivationDelay
+toNominalDiffTime :: ActivationDelay -> NominalDiffTime
+seconds :: Natural -> ActivationDelay
+instance GHC.Show.Show Hydra.Node.ActivationDelay.ActivationDelay
+instance GHC.Generics.Generic Hydra.Node.ActivationDelay.ActivationDelay
+instance GHC.Classes.Ord Hydra.Node.ActivationDelay.ActivationDelay
+instance GHC.Classes.Eq Hydra.Node.ActivationDelay.ActivationDelay
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Node.ActivationDelay.ActivationDelay
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Node.ActivationDelay.ActivationDelay
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Node.ActivationDelay.ActivationDelay
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.ActivationDelay.ActivationDelay
+
 module Hydra.Node.ApiTransactionTimeout
 
 -- | A new type wrapped period of time to be used in API transaction
@@ -3915,7 +3935,7 @@ instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.UnsyncedPeriod.UnsyncedPeri
 
 module Hydra.Node.Environment
 data Environment
-Environment :: Party -> Secret (SigningKey HydraKey) -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> UnsyncedPeriod -> Text -> Environment
+Environment :: Party -> Secret (SigningKey HydraKey) -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> Text -> Environment
 
 -- | This is the p_i from the paper
 [$sel:party:Environment] :: Environment -> Party
@@ -3928,7 +3948,7 @@ Environment :: Party -> Secret (SigningKey HydraKey) -> [Party] -> [OnChainId] -
 -- | Time a deposit must mature before it is considered active. Controls
 --   only the Inactive -&gt; Active transition, independently of
 --   <a>Environment</a>.
-[$sel:depositActivation:Environment] :: Environment -> DepositPeriod
+[$sel:depositActivation:Environment] :: Environment -> ActivationDelay
 
 -- | Period of time after which we consider the node becoming unsynced with
 --   the chain. Beyond this period the node will refuse to process new
@@ -5301,14 +5321,14 @@ instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.A
 
 module Hydra.HeadLogic.Rules.Environment
 data RuleEnvironment
-RuleEnvironment :: SnapshotLimits -> Party -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> UnsyncedPeriod -> Text -> RuleEnvironment
+RuleEnvironment :: SnapshotLimits -> Party -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> Text -> RuleEnvironment
 [$sel:snapshotLimits:RuleEnvironment] :: RuleEnvironment -> SnapshotLimits
 [$sel:party:RuleEnvironment] :: RuleEnvironment -> Party
 [$sel:otherParties:RuleEnvironment] :: RuleEnvironment -> [Party]
 [$sel:participants:RuleEnvironment] :: RuleEnvironment -> [OnChainId]
 [$sel:contestationPeriod:RuleEnvironment] :: RuleEnvironment -> ContestationPeriod
 [$sel:depositPeriod:RuleEnvironment] :: RuleEnvironment -> DepositPeriod
-[$sel:depositActivation:RuleEnvironment] :: RuleEnvironment -> DepositPeriod
+[$sel:depositActivation:RuleEnvironment] :: RuleEnvironment -> ActivationDelay
 [$sel:unsyncedPeriod:RuleEnvironment] :: RuleEnvironment -> UnsyncedPeriod
 [$sel:configuredPeers:RuleEnvironment] :: RuleEnvironment -> Text
 headParametersFor :: RuleEnvironment -> HeadParameters
@@ -6791,7 +6811,7 @@ BlockfrostOptions :: FilePath -> String -> BlockfrostOptions
 --   <tt><a>https://cardano-preprod.blockfrost.io</a></tt>.
 [$sel:baseUrl:BlockfrostOptions] :: BlockfrostOptions -> String
 data CardanoChainConfig
-CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> UnsyncedPeriod -> ChainBackendOptions -> CardanoChainConfig
+CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> ChainBackendOptions -> CardanoChainConfig
 
 -- | Identifier of transaction holding the hydra scripts to use.
 [$sel:hydraScriptsTxId:CardanoChainConfig] :: CardanoChainConfig -> [TxId]
@@ -6810,7 +6830,7 @@ CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> Co
 -- | Time a deposit must mature before it is considered active. Controls
 --   only the Inactive -&gt; Active transition, independently of
 --   <a>$sel:depositPeriod:CardanoChainConfig</a>.
-[$sel:depositActivation:CardanoChainConfig] :: CardanoChainConfig -> DepositPeriod
+[$sel:depositActivation:CardanoChainConfig] :: CardanoChainConfig -> ActivationDelay
 
 -- | Period of time after which we consider the node becoming unsynced with
 --   the chain. Defaults to half of the contestation period if not
@@ -6885,16 +6905,11 @@ defaultDepositPeriod :: DepositPeriod
 --   rejects it.
 defaultBlockfrostOptions :: BlockfrostOptions
 defaultCardanoChainConfig :: CardanoChainConfig
-defaultDepositActivation :: DepositPeriod
+defaultDepositActivation :: ActivationDelay
 
 -- | Default options as they should also be provided by
 --   <a>runOptionsParser</a>.
 defaultRunOptions :: RunOptions
-
--- | Unlike <a>fromNominalDiffTime</a>, any precision is accepted: the
---   activation is only compared against the chain time and never recorded
---   in a datum on its own, so only a negative one is rejected.
-depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m DepositPeriod
 
 -- | The error for a Blockfrost backend without a base URL in <tt>run</tt>
 --   options.
@@ -6997,10 +7012,11 @@ cardanoVerificationKeyFileParser :: Parser FilePath
 startChainFromParser :: Parser ChainPoint
 contestationPeriodParser :: Parser ContestationPeriod
 depositPeriodParser :: Parser DepositPeriod
-depositActivationParser :: Parser DepositPeriod
+depositActivationParser :: Parser ActivationDelay
 unsyncedPeriodParser :: Parser UnsyncedPeriod
 defaultApiTransactionTimeout :: ApiTransactionTimeout
 hydraNodeCommand :: ParserInfo Command
+depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m ActivationDelay
 publishedScriptsNetworkMismatch :: [TxId] -> ChainBackendOptions -> Bool
 sameHydraScriptsTxIds :: [TxId] -> [TxId] -> Bool
 

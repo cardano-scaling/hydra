@@ -252,7 +252,7 @@ type BlockTime = NominalDiffTime
 -- | Timing parameters that determine the behavior of a (cluster of)
 --   hydra-node.
 data Timing
-Timing :: BlockTime -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> Timing
+Timing :: BlockTime -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> Timing
 [$sel:blockTime:Timing] :: Timing -> BlockTime
 [$sel:contestationPeriod:Timing] :: Timing -> ContestationPeriod
 [$sel:depositPeriod:Timing] :: Timing -> DepositPeriod
@@ -261,10 +261,13 @@ Timing :: BlockTime -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> T
 --   independently from <a>Timing</a>; the smart constructors default it to
 --   the same value so deposits activate as fast as they expire, but tests
 --   can set it separately to exercise decoupled activation.
-[$sel:depositActivation:Timing] :: Timing -> DepositPeriod
+[$sel:depositActivation:Timing] :: Timing -> ActivationDelay
 
 -- | Truncate a duration to a whole-second <a>DepositPeriod</a>.
 truncatedDepositPeriod :: NominalDiffTime -> DepositPeriod
+
+-- | Convert a test period to a non-negative local delay.
+activationDelayFor :: DepositPeriod -> ActivationDelay
 
 -- | Set up reasonable timing parameters for testing given a
 --   <a>BlockTime</a>.
@@ -339,7 +342,7 @@ nodeStartupBudget :: NominalDiffTime
 
 -- | Create a (test) chain config for a given actor.
 chainConfigFor :: HasCallStack => Actor -> FilePath -> ChainBackendOptions -> [TxId] -> [Actor] -> Timing -> IO ChainConfig
-chainConfigFor' :: HasCallStack => Actor -> FilePath -> ChainBackendOptions -> [TxId] -> [Actor] -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> IO ChainConfig
+chainConfigFor' :: HasCallStack => Actor -> FilePath -> ChainBackendOptions -> [TxId] -> [Actor] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> IO ChainConfig
 
 -- | Chain config for a head run by a generated <a>Participant</a>, as the
 --   solo scenarios that move real funds on public networks do.
@@ -351,7 +354,7 @@ chainConfigFor' :: HasCallStack => Actor -> FilePath -> ChainBackendOptions -> [
 chainConfigForParticipant :: Participant -> ChainBackendOptions -> [TxId] -> Timing -> ChainConfig
 
 -- | Assemble a chain config from key files that are already on disk.
-cardanoChainConfig :: ChainBackendOptions -> [TxId] -> FilePath -> [FilePath] -> ContestationPeriod -> DepositPeriod -> DepositPeriod -> ChainConfig
+cardanoChainConfig :: ChainBackendOptions -> [TxId] -> FilePath -> [FilePath] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> ChainConfig
 modifyConfig :: (CardanoChainConfig -> CardanoChainConfig) -> ChainConfig -> ChainConfig
 setNetworkId :: NetworkId -> ChainConfig -> ChainConfig
 instance GHC.Show.Show Hydra.Cluster.Util.Timing
