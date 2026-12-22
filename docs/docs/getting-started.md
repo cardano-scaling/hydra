@@ -99,6 +99,9 @@ Press `[i]nit` in any TUI to open an empty head. Once it is open, use
 before spending its outputs. The demo uses short activation and deposit
 periods suitable only for the local devnet.
 
+Transfer amounts in the TUI use exact ADA decimals, with up to six fractional
+digits (one lovelace). The amount must be positive and fit the selected output.
+
 Use the TUI's on-screen actions to submit transactions, inspect deposits,
 close the head, and fan out funds after the contestation deadline. For the
 same workflow through HTTP and WebSocket, follow the
