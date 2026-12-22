@@ -292,6 +292,20 @@ boundary: an accumulator over more elements than the setup supports has no
 computable commitment at all, and the node forces that commitment as soon as it
 logs, echoes or signature-checks the snapshot.
 
+### Pending transaction payloads
+
+After a snapshot request, a node keeps only the bodies of its remaining
+optimistic transactions and of the request's decommit. If a pending snapshot gets
+no new signature for a while, its leader resends the `ReqSn`, its `ReqTx` bodies
+and its `AckSn`, waiting longer after each retry. Followers keep requested bodies
+until validation, also across a restart, and answer a repeated request with their
+`AckSn`. Older leaders do not resend, so upgrade all parties first.
+
+This does not recover a transaction that the next leader lost before proposing a
+snapshot, which needs resubmission. It also does not help a follower that missed
+another party's `AckSn` after the leader confirmed, which needs a
+[side-loaded snapshot](/docs/how-to/sideload-snapshot).
+
 ### How much fits in one step
 
 Two separate limits bound a single fanout transaction:

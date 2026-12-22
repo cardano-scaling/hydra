@@ -30,8 +30,11 @@ import Data.Map.Strict qualified as Map (
   elems,
   insert,
   lookup,
+  restrictKeys,
+  withoutKeys,
  )
 import Data.Sequence qualified as Seq (take, (|>))
+import Data.Set qualified as Set (difference)
 import Data.Singletons.Base.TH (genDefunSymbols)
 import Hydra.API.ServerOutput (
   DecommitInvalidReason (DecommitTxInvalid),
@@ -226,7 +229,12 @@ machine headId snapshots0 initial initialDecommit =
               local
                 { localUTxO = reserveInputs $ rebuild snapshot txs
                 , localTxs = txs
-                , allTxs = foldr (Map.delete . txId) local.allTxs snapshot.confirmed
+                , -- Keep optimistic transactions and the request's decommit only.
+                  allTxs =
+                    Map.restrictKeys local.allTxs $
+                      fromList $
+                        (txId <$> toList txs)
+                          <> [txId tx | isJust snapshot.utxoToDecommit, tx <- Map.elems local.allTxs, matchesSnapshotDecommit snapshot tx]
                 }
          in changeCommit (SetDepositSelection deposit) next
       ReconcileConfirmedSnapshot -> case reserved of
@@ -276,6 +284,9 @@ machine headId snapshots0 initial initialDecommit =
       ReplayTransactionApplication tx ->
         changed local{localUTxO = applyTxTo tx local.localUTxO, localTxs = local.localTxs Seq.|> tx} $ TransactionAppliedToLocalUTxO headId tx
       ReplayPendingDecommit{} -> unchanged local
+      ReleaseTransactions ids ->
+        let applied = fromList $ txId <$> toList local.localTxs
+         in unchanged local{allTxs = Map.withoutKeys local.allTxs (ids `Set.difference` applied)}
       RunLocalTransactionCommand command -> case command of
         ReceiveTransaction tx ->
           changed local{allTxs = Map.insert (txId tx) tx local.allTxs} $ TransactionReceived tx
@@ -284,12 +295,19 @@ machine headId snapshots0 initial initialDecommit =
           | otherwise -> changed local{allTxs = Map.insert (txId tx) tx local.allTxs} $ TransactionReceived tx
         ApplyValidatedTransaction (ValidatedTransaction tx after) ->
           changed local{localUTxO = after, localTxs = local.localTxs Seq.|> tx} $ TransactionAppliedToLocalUTxO headId tx
+        MarkTransactionInvalid _ tx _
+          | txId tx `elem` (txId <$> toList local.localTxs)
+              || awaited tx ->
+              unchanged local
         MarkTransactionInvalid utxo tx err ->
           changed local{allTxs = Map.delete (txId tx) local.allTxs} $ TxInvalid headId utxo tx err
         RecordPending{} ->
           output owned (Just "a decommit is already pending or awaiting settlement") local reserved CommitUnchanged (keep local) []
    where
     snapshots = Snapshots.viewInitial owned
+    awaited tx = case snapshots.seen of
+      AwaitingSnapshotTransactions{transactionIds} -> txId tx `elem` transactionIds
+      _ -> False
 
     -- A decommit can depend on a retained transaction. Rebuild first, then
     -- reserve its spending inputs, even when this round did not carry it.

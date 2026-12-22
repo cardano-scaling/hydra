@@ -50,6 +50,7 @@ data Command tx
 -- | Snapshot rounds and changes to their settlement context.
 data SnapshotCommand tx
   = RequestSnapshot (SnapshotRequest tx)
+  | AwaitSnapshotTransactions SnapshotNumber [TxIdType tx]
   | AcceptSnapshot (ValidatedSnapshot tx) (Seq tx)
   | RecordSignature (Candidate tx) Party (Signature (Snapshot tx))
   | ConfirmSnapshot (VerifiedCandidate tx)
@@ -95,6 +96,8 @@ data TransactionUpdate tx
   | DecommitSettled VersionChange
   | ReplayTransactionApplication tx
   | ReplayPendingDecommit tx
+  | -- | Drop these bodies unless they are applied locally.
+    ReleaseTransactions (Set (TxIdType tx))
 
 -- | Whether a settlement observation advances the working snapshot version.
 data VersionChange

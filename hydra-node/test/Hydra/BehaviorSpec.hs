@@ -288,6 +288,31 @@ spec = parallel $ do
                 send n1 Close
                 waitForNext n1 >>= assertHeadIsClosedWith 1
 
+      it "confirms a snapshot although a follower lost its transaction" $
+        shouldRunInSim $
+          withSimulatedChainAndNetworkLosingFirst (\_ receiver msg -> receiver == bob && isReqTx msg) $ \chain ->
+            withHydraNode aliceSk [bob] chain $ \n1 ->
+              withHydraNode bobSk [alice] chain $ \n2 -> do
+                openHead2 n1 n2
+                send n1 (NewTx $ aValidTx 42)
+                -- Only the leader's retransmission can deliver it to bob.
+                waitUntil [n1, n2] $ TxValid testHeadId 42
+                waitUntilMatch [n1, n2] $ \case
+                  SnapshotConfirmed{snapshot = Snapshot{confirmed}} -> guard $ confirmed == [aValidTx 42]
+                  _ -> Nothing
+
+      it "confirms a snapshot although the leader lost a follower's signature" $
+        shouldRunInSim $
+          withSimulatedChainAndNetworkLosingFirst (\sender receiver msg -> sender == bob && receiver == alice && isAckSn msg) $ \chain ->
+            withHydraNode aliceSk [bob] chain $ \n1 ->
+              withHydraNode bobSk [alice] chain $ \n2 -> do
+                openHead2 n1 n2
+                send n1 (NewTx $ aValidTx 42)
+                -- Alice completes only from bob's answer to her retransmission.
+                waitUntilMatch [n2, n1] $ \case
+                  SnapshotConfirmed{snapshot = Snapshot{confirmed}} -> guard $ confirmed == [aValidTx 42]
+                  _ -> Nothing
+
       it "prunes an overflowing transaction and lets all three parties confirm a later merge" $
         shouldRunInSim $
           withSimulatedChainAndNetwork $ \chain ->
@@ -1543,6 +1568,19 @@ withSimulatedChainAndNetworkWithholdingAckSnFrom dishonest fromSnapshot =
     (simulatedChainAndNetworkUsing (createNetworkWithholdingAckSn dishonest fromSnapshot) 0 SimpleChainState{slot = ChainSlot 0})
     (cancel . tickThread)
 
+-- | Simulated chain and network that drops only the first matching message.
+withSimulatedChainAndNetworkLosingFirst ::
+  (MonadTime m, MonadDelay m, MonadAsync m, MonadThrow m, MonadLabelledSTM m) =>
+  (Party -> Party -> Message SimpleTx -> Bool) ->
+  (SimulatedChainNetwork SimpleTx m -> m a) ->
+  m a
+withSimulatedChainAndNetworkLosingFirst matches action = do
+  lost <- newLabelledTVarIO "sim-network-lost" False
+  bracket
+    (simulatedChainAndNetworkUsing (createNetworkLosingFirst lost matches) 0 SimpleChainState{slot = ChainSlot 0})
+    (cancel . tickThread)
+    action
+
 -- | Simulated chain and network where the network and/or chain observations
 -- can be delivered with a configurable delay. Handy to reproduce race
 -- conditions related to message ordering.
@@ -1709,6 +1747,38 @@ createNetworkWithholdingAckSn dishonest fromSnapshot node nodes =
         AckSn{snapshotNumber}
           | sender == dishonest && receiver /= dishonest && snapshotNumber >= fromSnapshot -> pure ()
         _ -> enqueue inputQueue $ mkNetworkInput sender msg
+
+  DraftHydraNode{env = Environment{party = sender}} = node
+
+isReqTx :: Message tx -> Bool
+isReqTx = \case
+  ReqTx{} -> True
+  _ -> False
+
+isAckSn :: Message tx -> Bool
+isAckSn = \case
+  AckSn{} -> True
+  _ -> False
+
+-- | A network that drops only the first matching message.
+createNetworkLosingFirst ::
+  MonadAsync m =>
+  TVar m Bool ->
+  (Party -> Party -> Message tx -> Bool) ->
+  DraftHydraNode tx m ->
+  TVar m [HydraNode tx m] ->
+  Network m (Message tx)
+createNetworkLosingFirst lost matches node nodes =
+  Network{broadcast}
+ where
+  broadcast msg = do
+    allNodes <- readTVarIO nodes
+    forM_ allNodes $ \HydraNode{inputQueue, env = Environment{party = receiver}} -> do
+      drop' <-
+        if matches sender receiver msg
+          then atomically $ not <$> stateTVar lost (,True)
+          else pure False
+      unless drop' . enqueue inputQueue $ mkNetworkInput sender msg
 
   DraftHydraNode{env = Environment{party = sender}} = node
 

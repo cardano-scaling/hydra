@@ -30,7 +30,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (Chain (..), ChainEvent (..), ChainStateHistory (lastKnown), PostTxError, initHistory, postChainTxName)
 import Hydra.Chain.ChainState (IsChainState (..))
-import Hydra.HeadLogic.Outcome (StateChanged (..))
+import Hydra.HeadLogic.Outcome (RetryPolicy (..), StateChanged (..))
 import Hydra.HeadLogic.Retry (RetryDecision (..), retryDecision)
 import Hydra.HeadLogic.State (getHeadParameters)
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
@@ -625,6 +625,11 @@ processEffects node tracer inputId effects = do
       -- NOTE: from here on 'EndEffect' means the effect was accepted for
       -- execution, not that it completed.
       NetworkEffect msg -> submit networkOutbox $ broadcast hn msg
+      NetworkRetransmission policy messages ->
+        let batch = broadcast hn <$> messages
+         in case policy of
+              RetryNow -> submitRetry networkOutbox batch
+              RetryWhenStalled number signatures -> submitStalledRetry networkOutbox number signatures batch
       -- NOTE: still inline, and 'postTx' can block - the direct backend waits
       -- on the tx-submission response. So a stalled chain backend still stops
       -- this loop, which is the sibling advisory on the L1 submission queue,
