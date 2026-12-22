@@ -23,11 +23,13 @@ import Hydra.Cardano.Api (
   pattern TxOut,
   pattern TxOutDatumNone,
  )
-import Hydra.Chain.Backend (ChainBackend (..))
+import Hydra.Cardano.Api qualified as Api
+import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithChange)
 import Hydra.Chain.Blockfrost.Client (
   APIBlockfrostError (..),
   BlockfrostException (..),
  )
+import Test.Hydra.Tx.Fixture qualified as Fixture
 import Test.Hydra.Tx.Gen (genKeyPair)
 import Test.QuickCheck (generate)
 
@@ -37,6 +39,25 @@ import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithoutHorizon)
 
 spec :: Spec
 spec = describe "publishHydraScripts" $ do
+  describe "balancer change ownership" $
+    forM_ [[100_000_000], [30_000_000, 20_000_000]] $ \amounts ->
+      it ("retains exactly the change for requested outputs " <> show amounts) $ do
+        (vk, _) <- generate genKeyPair
+        input <- generate arbitrary
+        let address = mkVkAddress Mainnet vk
+            output :: Api.Coin -> Api.TxOut ctx
+            output amount = TxOut address (lovelaceToValue amount) TxOutDatumNone ReferenceScriptNone
+            available = UTxO.singleton input $ output 100_000_000
+        BuiltTransaction{builtTransaction, changeUTxO} <-
+          either (fail . show) pure $
+            buildTransactionWithChange emptyPParams Fixture.systemStart eraHistoryWithoutHorizon mempty address available (output <$> amounts) Nothing
+        if sum amounts == 100_000_000
+          then changeUTxO `shouldBe` mempty
+          else do
+            let changeInput = Api.mkTxIn builtTransaction (fromIntegral $ length amounts)
+            UTxO.toList changeUTxO `shouldBe` [(changeInput, output $ 100_000_000 - sum amounts)]
+            UTxO.resolveTxIn changeInput (Api.utxoFromTx builtTransaction) `shouldBe` UTxO.resolveTxIn changeInput changeUTxO
+
   it "returns a list of TxIds when publishing is successful" $ do
     (vk, sk) <- generate genKeyPair
     txIn <- generate arbitrary

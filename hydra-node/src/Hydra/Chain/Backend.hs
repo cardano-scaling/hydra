@@ -114,10 +114,34 @@ buildTransactionWithPParams' ::
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
   Either BuildTransactionError Tx
-buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting = do
+buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting =
+  builtTransaction <$> buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting
+
+-- | The balancer retains the change output and its reference for subsequent spends.
+data BuiltTransaction = BuiltTransaction
+  { builtTransaction :: Tx
+  , changeUTxO :: UTxO
+  }
+
+buildTransactionWithChange ::
+  -- | Protocol parameters
+  PParams LedgerEra ->
+  SystemStart ->
+  EraHistory ->
+  Set PoolId ->
+  -- | Change address to send
+  AddressInEra ->
+  -- | Unspent transaction outputs to spend.
+  UTxO ->
+  -- | Outputs to create.
+  [TxOut CtxTx] ->
+  -- | Optional minting script and its collateral inputs.
+  Maybe (PlutusScript, [TxIn]) ->
+  Either BuildTransactionError BuiltTransaction
+buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting = do
   first (BuildTransactionBodyError . TxBodyOutputError) $ Builder.validateReferenceScripts outs
   body <- first BuildTransactionBodyError $ withMinting bodyContent
-  buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
+  buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
  where
   assetsToMint = valueToPolicyAssets (foldMap txOutValue outs)
   withMinting :: Exp.TxBodyContent LedgerEra -> Either TxBodyError (Exp.TxBodyContent LedgerEra)
@@ -148,8 +172,25 @@ buildTransactionWithBody ::
   -- | Unspent transaction outputs to spend.
   UTxO ->
   Either BuildTransactionError Tx
-buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
-  (Exp.UnsignedTx tx, _) <-
+buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend =
+  builtTransaction <$> buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
+
+buildTransactionWithBodyAndChange ::
+  -- | Protocol parameters
+  PParams LedgerEra ->
+  -- | System start
+  SystemStart ->
+  -- | Change address to send
+  EraHistory ->
+  Set PoolId ->
+  AddressInEra ->
+  -- | Body
+  Exp.TxBodyContent LedgerEra ->
+  -- | Unspent transaction outputs to spend.
+  UTxO ->
+  Either BuildTransactionError BuiltTransaction
+buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
+  (Exp.UnsignedTx tx, balanced) <-
     first BuildTransactionBalanceError $
       Exp.makeTransactionBodyAutoBalance @Era
         systemStart
@@ -161,4 +202,11 @@ buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress
         body
         changeAddress
         Nothing
-  pure $ fromLedgerTx tx
+  let builtTransaction = fromLedgerTx tx
+      -- The balancer appends non-empty change after the requested outputs.
+      changeUTxO =
+        UTxO.fromList
+          [ (mkTxIn builtTransaction $ fromIntegral index, fromLedgerTxOut output)
+          | (index, Exp.TxOut output) <- drop (length $ Exp.txOuts body) $ zip [0 :: Int ..] (Exp.txOuts balanced)
+          ]
+  pure BuiltTransaction{builtTransaction, changeUTxO}
