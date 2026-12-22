@@ -11,12 +11,14 @@ module Hydra.HeadLogic.Rules.SnapshotPolicy (
   Failure (..),
   workflow,
   validate,
+  validateWithAdmittedDeposit,
 ) where
 
 import Crem.Topology (Topology (Topology))
 import Hydra.HeadLogic.Deposit qualified as Local
 import Hydra.HeadLogic.Policy (checkDepositPolicy, checkTransactionPolicy, checkTransactionsAndUTxOPolicy, snapshotDecommitUTxO)
 import Hydra.HeadLogic.Program (Program)
+import Hydra.HeadLogic.Validation (ValidatedDeposit (..))
 import Hydra.HeadLogic.Workflow (Transition, Workflow, branch, finish)
 import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.Prelude hiding (State)
@@ -73,34 +75,46 @@ stateStage = \case
   Reject{} -> Rejected
 
 workflow :: forall tx. IsTx tx => Candidate tx -> Workflow tx SnapshotPolicyTopology (Either (Failure tx) (Checked tx))
-workflow candidate = Workflow.workflow (show . stateStage) Deposit step
- where
-  step :: State tx from -> Transition tx SnapshotPolicyTopology (State tx) from (Either (Failure tx) (Checked tx))
-  step = \case
-    Deposit -> branch (Reject . Failure Nothing) (const Decommit) $
-      case candidate.deposit of
-        Just (depositId, observed)
-          -- Carrying an authorised increment is settlement, not new admission.
-          | candidate.version == candidate.previous.version
-          , candidate.previous.depositTxId == Just depositId
-          , candidate.previous.utxoToCommit == Just observed.deposited ->
-              pure $ Right ()
-          | otherwise -> checkDepositPolicy depositId observed
-        Nothing -> pure $ Right ()
-    Decommit ->
-      branch
-        (Reject . Failure candidate.decommit)
-        (const Transactions)
-        (maybe (pure $ Right ()) checkTransactionPolicy candidate.decommit)
-    Transactions ->
-      let (active, outgoing) = snapshotDecommitUTxO candidate.version candidate.previous candidate.decommit
-          incoming = foldMap (Local.deposited . snd) candidate.deposit
-       in branch
-            (Reject . uncurry Failure)
-            (const Accept)
-            (checkTransactionsAndUTxOPolicy (active <> incoming) outgoing candidate.transactions)
-    Accept -> finish Accept $ Right $ Checked candidate
-    Reject failure -> finish (Reject failure) $ Left failure
+workflow candidate = Workflow.workflow (show . stateStage) Deposit (step candidate)
+
+step :: IsTx tx => Candidate tx -> State tx from -> Transition tx SnapshotPolicyTopology (State tx) from (Either (Failure tx) (Checked tx))
+step candidate = \case
+  Deposit -> branch (Reject . Failure Nothing) (const Decommit) $
+    case candidate.deposit of
+      Just (depositId, observed)
+        -- Carrying an authorised increment is settlement, not new admission.
+        | candidate.version == candidate.previous.version
+        , candidate.previous.depositTxId == Just depositId
+        , candidate.previous.utxoToCommit == Just observed.deposited ->
+            pure $ Right ()
+        | otherwise -> checkDepositPolicy depositId observed
+      Nothing -> pure $ Right ()
+  Decommit ->
+    branch
+      (Reject . Failure candidate.decommit)
+      (const Transactions)
+      (maybe (pure $ Right ()) checkTransactionPolicy candidate.decommit)
+  Transactions ->
+    let (active, outgoing) = snapshotDecommitUTxO candidate.version candidate.previous candidate.decommit
+        incoming = foldMap (Local.deposited . snd) candidate.deposit
+     in branch
+          (Reject . uncurry Failure)
+          (const Accept)
+          (checkTransactionsAndUTxOPolicy (active <> incoming) outgoing candidate.transactions)
+  Accept -> finish Accept $ Right $ Checked candidate
+  Reject failure -> finish (Reject failure) $ Left failure
 
 validate :: IsTx tx => Candidate tx -> Program tx (Either (Failure tx) (Checked tx))
 validate = Workflow.run . workflow
+
+validateWithAdmittedDeposit ::
+  IsTx tx =>
+  SnapshotVersion ->
+  Snapshot tx ->
+  [tx] ->
+  ValidatedDeposit tx ->
+  Program tx (Either (Failure tx) (Checked tx))
+validateWithAdmittedDeposit headVersion confirmed txs (ValidatedDeposit depositId observed) =
+  Workflow.run $ Workflow.workflow (show . stateStage) Decommit $ step candidate
+ where
+  candidate = Candidate headVersion confirmed txs Nothing (Just (depositId, observed))

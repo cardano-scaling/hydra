@@ -53,7 +53,6 @@ import Hydra.HeadLogic.Transaction.Outputs (
   absorbable,
   namesNoneOf,
  )
-import Hydra.HeadLogic.Validation (ValidatedDeposit (ValidatedDeposit))
 import Hydra.Network.Message (Message (ReqSn))
 import Hydra.Node.State (
   Deposit (..),
@@ -78,6 +77,7 @@ import Hydra.Tx.Snapshot (
   SnapshotVersion,
   getSnapshot,
  )
+import Hydra.UserValidation (PolicyViolation)
 
 data DecommitStatus tx
   = NoDecommit
@@ -347,9 +347,11 @@ buildSnapshotRequest ::
   DecommitStatus tx ->
   Maybe (SettlingCommit tx) ->
   Program tx (Maybe (SnapshotRequest tx, Bool))
-buildSnapshotRequest limits version previous localTxs pendingDeposits currentDepositTxId decommit settling = do
-  candidate <- selectRequest
-  case candidate of
+buildSnapshotRequest limits version previous localTxs pendingDeposits currentDepositTxId decommit settling =
+  selectRequest
+ where
+  validateRequest :: Maybe (Policy.Candidate tx, b) -> Program tx (Maybe (SnapshotRequest tx, b))
+  validateRequest = \case
     Nothing -> pure Nothing
     Just (request, useful) -> do
       result <- Policy.validate request
@@ -366,36 +368,39 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
                 , policyViolation = violation
                 }
           pure Nothing
- where
+  selectRequest :: Program tx (Maybe (SnapshotRequest tx, Bool))
   selectRequest
     | version == previous.version
     , isJust previous.utxoToDecommit = case decommit of
         CarryDecommit tx
           | matchesSnapshotDecommit previous tx ->
-              pure $ build Nothing (Just tx) hasPending
+              validateRequest $ build Nothing (Just tx) hasPending
         _ -> pure Nothing
     | otherwise = case settling of
         Just (ContinueCommit entry) ->
-          pure $ build (Just entry) Nothing hasPending
-        Just DropCommit -> pure withoutDeposit
+          validateRequest $ build (Just entry) Nothing hasPending
+        Just DropCommit -> validateRequest withoutDeposit
         Nothing ->
           selectDepositRequest (depositCandidates canAbsorb pendingDeposits currentDepositTxId (pendingDecommit decommit))
 
   -- A deposit must fit every transaction prefix, not just the final UTxO.
   -- Try another deposit on failure, then fall back to work without a deposit.
-  selectDepositRequest [] = pure withoutDeposit
+  selectDepositRequest :: [(TxIdType tx, Deposit tx)] -> Program tx (Maybe (SnapshotRequest tx, Bool))
+  selectDepositRequest [] = validateRequest withoutDeposit
   selectDepositRequest ((depositId, deposit) : rest) = do
-    admitted <- DepositAdmission.validate limits depositId requestedUTxO deposit
-    case admitted of
+    result <- runExceptT $ do
+      validatedDeposit <- ExceptT $ DepositAdmission.validate limits depositId requestedUTxO deposit
+      ExceptT $ first toDepositFailure <$> Policy.validateWithAdmittedDeposit version previous (fst ordinaryRequest) validatedDeposit
+    case result of
       Left (DepositAdmission.PolicyRejected violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
       Left DepositAdmission.CapacityExceeded{} -> selectDepositRequest rest
-      Right (ValidatedDeposit checkedId checkedDeposit) -> do
-        let request = makeRequest (fst ordinaryRequest) Nothing (Just (checkedId, checkedDeposit))
-        result <- Policy.validate request
-        case result of
-          Left (Policy.Failure _ violation) -> reportRejectedDeposit depositId violation *> selectDepositRequest rest
-          Right _ -> pure $ Just (request, True)
+      Right checked -> pure $ Just (fromCheckedCandidate checked, True)
 
+  toDepositFailure :: Policy.Failure tx -> DepositAdmission.Failure
+  toDepositFailure (Policy.Failure _ violation) =
+    DepositAdmission.PolicyRejected violation
+
+  reportRejectedDeposit :: TxIdType tx1 -> PolicyViolation -> Program tx1 ()
   reportRejectedDeposit depositId violation =
     emit $
       ClientEffect $
@@ -405,9 +410,12 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
           , rejectedDepositTxId = depositId
           , policyViolation = violation
           }
+
   utxo = settledUTxO version previous
   candidates = toList (Seq.take maxTxsPerSnapshot localTxs)
   hasPending = not (null candidates)
+
+  withoutDeposit :: Maybe (Policy.Candidate tx, Bool)
   withoutDeposit = case decommit of
     ReadyToDecommit tx -> build Nothing (Just tx) True
     CarryDecommit tx -> build Nothing (Just tx) hasPending
@@ -415,10 +423,16 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
 
   -- A new deposit must fit beside the actual request. Deposits that do not fit
   -- wait; they do not prevent ordinary transactions from being requested.
+  canAbsorb :: UTxOType tx -> Bool
   canAbsorb = absorbable utxo candidates
+
+  ordinaryRequest :: ([tx], UTxOType tx)
   ordinaryRequest = requestable utxo Nothing Nothing
+
+  requestedUTxO :: UTxOType tx
   requestedUTxO = snd ordinaryRequest
 
+  build :: Maybe (TxIdType tx, Deposit tx) -> Maybe tx -> b -> Maybe (Policy.Candidate tx, b)
   build commit decommitTx useful = do
     let commitUTxO = (.deposited) . snd <$> commit
         decommitUTxO = utxoFromTx <$> decommitTx
@@ -429,8 +443,10 @@ buildSnapshotRequest limits version previous localTxs pendingDeposits currentDep
     let (txs, _) = requestable active commitUTxO decommitUTxO
     pure (makeRequest txs decommitTx commit, useful)
 
+  makeRequest :: [tx] -> Maybe tx -> Maybe (TxIdType tx, Deposit tx) -> Policy.Candidate tx
   makeRequest = Policy.Candidate version previous
 
+  requestable :: UTxOType tx -> Maybe (UTxOType tx) -> Maybe (UTxOType tx) -> ([tx], UTxOType tx)
   requestable active commit decommitUTxO = go active candidates
    where
     held = utxo <> fold commit

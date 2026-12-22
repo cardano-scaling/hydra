@@ -261,8 +261,8 @@ s2 --> s4
 
 Check deposit ID and signer policy, decommit transaction rules, ordinary transactions and the combined UTxO before proposing or signing.
 
-- Machine: [`Hydra.HeadLogic.Rules.SnapshotPolicy.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L75).
-- Topology: [`Hydra.HeadLogic.Rules.SnapshotPolicy.SnapshotPolicyTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L34).
+- Machine: [`Hydra.HeadLogic.Rules.SnapshotPolicy.workflow`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L77).
+- Topology: [`Hydra.HeadLogic.Rules.SnapshotPolicy.SnapshotPolicyTopology`](../../../../hydra-node/src/Hydra/HeadLogic/Rules/SnapshotPolicy.hs#L36).
 
 ```mermaid
 stateDiagram-v2
