@@ -3934,6 +3934,27 @@ instance GHC.Classes.Eq Hydra.Node.UnsyncedPeriod.UnsyncedPeriod
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Node.UnsyncedPeriod.UnsyncedPeriod
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.UnsyncedPeriod.UnsyncedPeriod
 
+module Hydra.Node.EnvironmentView
+
+-- | Public environment information has no signing capability.
+data EnvironmentView
+EnvironmentView :: Party -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> Text -> EnvironmentView
+[$sel:party:EnvironmentView] :: EnvironmentView -> Party
+[$sel:otherParties:EnvironmentView] :: EnvironmentView -> [Party]
+[$sel:participants:EnvironmentView] :: EnvironmentView -> [OnChainId]
+[$sel:contestationPeriod:EnvironmentView] :: EnvironmentView -> ContestationPeriod
+[$sel:depositPeriod:EnvironmentView] :: EnvironmentView -> DepositPeriod
+[$sel:depositActivation:EnvironmentView] :: EnvironmentView -> ActivationDelay
+[$sel:unsyncedPeriod:EnvironmentView] :: EnvironmentView -> UnsyncedPeriod
+[$sel:configuredPeers:EnvironmentView] :: EnvironmentView -> Text
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Node.EnvironmentView.EnvironmentView
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Node.EnvironmentView.EnvironmentView
+instance GHC.Generics.Generic Hydra.Node.EnvironmentView.EnvironmentView
+instance GHC.Show.Show Hydra.Node.EnvironmentView.EnvironmentView
+instance GHC.Classes.Eq Hydra.Node.EnvironmentView.EnvironmentView
+instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Node.EnvironmentView.EnvironmentView
+instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.EnvironmentView.EnvironmentView
+
 module Hydra.Node.Environment
 data Environment
 Environment :: Party -> Secret (SigningKey HydraKey) -> [Party] -> [OnChainId] -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> Text -> Environment
@@ -3960,11 +3981,9 @@ Environment :: Party -> Secret (SigningKey HydraKey) -> [Party] -> [OnChainId] -
 --   errors.
 [$sel:configuredPeers:Environment] :: Environment -> Text
 
--- | Sentinel signing key used when an <a>Environment</a> has to be
---   reconstructed without access to the real one (e.g. JSON roundtrip
---   tests). Exported so <tt>Arbitrary</tt> generators can use the same
---   value, keeping roundtrip <a>Eq</a> stable.
-placeholderSigningKey :: Secret (SigningKey HydraKey)
+-- | Public environment information has no signing capability.
+data EnvironmentView
+environmentView :: Environment -> EnvironmentView
 
 -- | Make <a>HeadParameters</a> that are consistent with the given
 --   <a>Environment</a>.
@@ -3972,10 +3991,6 @@ mkHeadParameters :: Environment -> HeadParameters
 instance GHC.Classes.Eq Hydra.Node.Environment.Environment
 instance GHC.Generics.Generic Hydra.Node.Environment.Environment
 instance GHC.Show.Show Hydra.Node.Environment.Environment
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Node.Environment.Environment
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Node.Environment.Environment
-instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Node.Environment.Environment
-instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Node.Environment.Environment
 
 module Hydra.API.ServerOutput
 data ServerOutput tx
@@ -4171,13 +4186,13 @@ NetworkInfo :: Bool -> Maybe StallReason -> Map Host Bool -> NetworkInfo
 --   <a>HeadIsOpen</a> or <a>SnapshotConfirmed</a> message is emitted)
 --   UTxO's present in the Hydra Head.
 data Greetings tx
-Greetings :: Party -> HeadStatus -> Maybe HeadId -> Maybe (UTxOType tx) -> String -> Environment -> NetworkInfo -> SyncedStatus -> ChainSlot -> Greetings tx
+Greetings :: Party -> HeadStatus -> Maybe HeadId -> Maybe (UTxOType tx) -> String -> EnvironmentView -> NetworkInfo -> SyncedStatus -> ChainSlot -> Greetings tx
 [$sel:me:Greetings] :: Greetings tx -> Party
 [$sel:headStatus:Greetings] :: Greetings tx -> HeadStatus
 [$sel:hydraHeadId:Greetings] :: Greetings tx -> Maybe HeadId
 [$sel:snapshotUtxo:Greetings] :: Greetings tx -> Maybe (UTxOType tx)
 [$sel:hydraNodeVersion:Greetings] :: Greetings tx -> String
-[$sel:env:Greetings] :: Greetings tx -> Environment
+[$sel:env:Greetings] :: Greetings tx -> EnvironmentView
 [$sel:networkInfo:Greetings] :: Greetings tx -> NetworkInfo
 [$sel:chainSyncedStatus:Greetings] :: Greetings tx -> SyncedStatus
 [$sel:currentSlot:Greetings] :: Greetings tx -> ChainSlot

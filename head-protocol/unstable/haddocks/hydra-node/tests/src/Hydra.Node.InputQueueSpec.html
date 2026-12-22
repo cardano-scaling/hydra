@@ -21,8 +21,8 @@ String -&gt; a -&gt; SpecWith (Arg a)
 -&gt; Expectation -&gt; SpecWith (Arg Expectation)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-15"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973290"><span class="annot"><span class="annottext">result :: (Bool, (Natural, Int), (Natural, Int))
-</span><a href="#local-6989586621679973290"><span class="hs-identifier hs-var hs-var">result</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s (Bool, (Natural, Int), (Natural, Int)))
+</span><span id="line-15"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973330"><span class="annot"><span class="annottext">result :: (Bool, (Natural, Int), (Natural, Int))
+</span><a href="#local-6989586621679973330"><span class="hs-identifier hs-var hs-var">result</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s (Bool, (Natural, Int), (Natural, Int)))
 -&gt; (Bool, (Natural, Int), (Natural, Int))
 forall a. (forall s. IOSim s a) -&gt; a
 </span><span class="hs-identifier hs-var">runSimOrThrow</span></span><span> </span><span class="annot"><span class="annottext">((forall s. IOSim s (Bool, (Natural, Int), (Natural, Int)))
@@ -31,8 +31,8 @@ forall a. (forall s. IOSim s a) -&gt; a
 -&gt; (Bool, (Natural, Int), (Natural, Int))
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-16"></span><span>          </span><span id="local-6989586621679973314"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
+</span><span id="line-16"></span><span>          </span><span id="local-6989586621679973354"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
 forall (m :: * -&gt; *) e.
 (MonadDelay m, MonadAsync m, MonadLabelledSTM m) =&gt;
 m (InputQueue m e)
@@ -49,43 +49,43 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span>
-</span><span id="line-18"></span><span>          </span><span id="local-6989586621679973316"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973316"><span class="hs-identifier hs-var">admitted</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s Bool
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><span id="line-18"></span><span>          </span><span id="local-6989586621679973356"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621679973356"><span class="hs-identifier hs-var">admitted</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s Bool
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m Bool
 </span><span class="hs-identifier hs-var">tryEnqueue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">101</span></span><span>
-</span><span id="line-19"></span><span>          </span><span id="local-6989586621679973317"><span class="annot"><span class="annottext">(Natural, Int)
-</span><a href="#local-6989586621679973317"><span class="hs-identifier hs-var">stats</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Natural, Int)
+</span><span id="line-19"></span><span>          </span><span id="local-6989586621679973357"><span class="annot"><span class="annottext">(Natural, Int)
+</span><a href="#local-6989586621679973357"><span class="hs-identifier hs-var">stats</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Natural, Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Natural, Int)
 </span><span class="hs-identifier hs-var">queueStats</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span>
-</span><span id="line-20"></span><span>          </span><span id="local-6989586621679973318"><span class="annot"><span class="annottext">Queued Int
-</span><a href="#local-6989586621679973318"><span class="hs-identifier hs-var">firstItem</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Queued Int)
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><span id="line-20"></span><span>          </span><span id="local-6989586621679973358"><span class="annot"><span class="annottext">Queued Int
+</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">firstItem</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Queued Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Queued e)
 </span><span class="hs-identifier hs-var">dequeue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span>
 </span><span id="line-21"></span><span>          </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Queued Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; Queued e -&gt; m ()
 </span><span class="hs-identifier hs-var">park</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Queued Int
-</span><a href="#local-6989586621679973318"><span class="hs-identifier hs-var">firstItem</span></a></span><span>
-</span><span id="line-22"></span><span>          </span><span id="local-6989586621679973319"><span class="annot"><span class="annottext">(Natural, Int)
-</span><a href="#local-6989586621679973319"><span class="hs-identifier hs-var">parked</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Natural, Int)
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Queued Int
+</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">firstItem</span></a></span><span>
+</span><span id="line-22"></span><span>          </span><span id="local-6989586621679973359"><span class="annot"><span class="annottext">(Natural, Int)
+</span><a href="#local-6989586621679973359"><span class="hs-identifier hs-var">parked</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Natural, Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Natural, Int)
 </span><span class="hs-identifier hs-var">queueStats</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973314"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><a href="#local-6989586621679973354"><span class="hs-identifier hs-var">q</span></a></span><span>
 </span><span id="line-23"></span><span>          </span><span class="annot"><span class="annottext">(Bool, (Natural, Int), (Natural, Int))
 -&gt; IOSim s (Bool, (Natural, Int), (Natural, Int))
 forall a. a -&gt; IOSim s a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973316"><span class="hs-identifier hs-var">admitted</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">(Natural, Int)
-</span><a href="#local-6989586621679973317"><span class="hs-identifier hs-var">stats</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">(Natural, Int)
-</span><a href="#local-6989586621679973319"><span class="hs-identifier hs-var">parked</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679973356"><span class="hs-identifier hs-var">admitted</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">(Natural, Int)
+</span><a href="#local-6989586621679973357"><span class="hs-identifier hs-var">stats</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">(Natural, Int)
+</span><a href="#local-6989586621679973359"><span class="hs-identifier hs-var">parked</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-24"></span><span>    </span><span class="annot"><span class="annottext">(Bool, (Natural, Int), (Natural, Int))
-</span><a href="#local-6989586621679973290"><span class="hs-identifier hs-var">result</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool, (Natural, Int), (Natural, Int))
+</span><a href="#local-6989586621679973330"><span class="hs-identifier hs-var">result</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool, (Natural, Int), (Natural, Int))
 -&gt; (Bool, (Natural, Int), (Natural, Int)) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Bool
@@ -104,15 +104,15 @@ String -&gt; a -&gt; SpecWith (Arg a)
 -&gt; Expectation -&gt; SpecWith (Arg Expectation)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-27"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973320"><span class="annot"><span class="annottext">simulation :: SimTrace [Int]
-</span><a href="#local-6989586621679973320"><span class="hs-identifier hs-var hs-var">simulation</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s [Int]) -&gt; SimTrace [Int]
+</span><span id="line-27"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973360"><span class="annot"><span class="annottext">simulation :: SimTrace [Int]
+</span><a href="#local-6989586621679973360"><span class="hs-identifier hs-var hs-var">simulation</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s [Int]) -&gt; SimTrace [Int]
 forall a. (forall s. IOSim s a) -&gt; SimTrace a
 </span><span class="hs-identifier hs-var">runSimTrace</span></span><span> </span><span class="annot"><span class="annottext">((forall s. IOSim s [Int]) -&gt; SimTrace [Int])
 -&gt; (forall s. IOSim s [Int]) -&gt; SimTrace [Int]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-28"></span><span>          </span><span id="local-6989586621679973331"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973331"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
+</span><span id="line-28"></span><span>          </span><span id="local-6989586621679973371"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
+</span><a href="#local-6989586621679973371"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
 forall (m :: * -&gt; *) e.
 (MonadDelay m, MonadAsync m, MonadLabelledSTM m) =&gt;
 m (InputQueue m e)
@@ -120,12 +120,12 @@ m (InputQueue m e)
 </span><span id="line-29"></span><span>          </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueueDetached</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973331"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973371"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">1</span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-30"></span><span>          </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973331"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973371"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">2</span></span><span>
 </span><span id="line-31"></span><span>          </span><span class="annot"><span class="annottext">Int -&gt; IOSim s Int -&gt; IOSim s [Int]
 forall (m :: * -&gt; *) a. Applicative m =&gt; Int -&gt; m a -&gt; m [a]
@@ -137,9 +137,9 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Queued Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Queued e)
 </span><span class="hs-identifier hs-var">dequeue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973331"><span class="hs-identifier hs-var">q</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-32"></span><span>    </span><span id="local-6989586621679973334"><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973334"><span class="hs-identifier hs-var">items</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(Failure -&gt; IO [Int])
+</span><a href="#local-6989586621679973371"><span class="hs-identifier hs-var">q</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-32"></span><span>    </span><span id="local-6989586621679973374"><span class="annot"><span class="annottext">[Int]
+</span><a href="#local-6989586621679973374"><span class="hs-identifier hs-var">items</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(Failure -&gt; IO [Int])
 -&gt; ([Int] -&gt; IO [Int]) -&gt; Either Failure [Int] -&gt; IO [Int]
 forall a c b. (a -&gt; c) -&gt; (b -&gt; c) -&gt; Either a b -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#either"><span class="hs-identifier hs-var">either</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String -&gt; IO [Int]
@@ -159,24 +159,24 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 forall a. Bool -&gt; SimTrace a -&gt; Either Failure a
 </span><span class="hs-identifier hs-var">traceResult</span></span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#False"><span class="hs-identifier hs-var">False</span></a></span><span> </span><span class="annot"><span class="annottext">SimTrace [Int]
-</span><a href="#local-6989586621679973320"><span class="hs-identifier hs-var">simulation</span></a></span><span>
+</span><a href="#local-6989586621679973360"><span class="hs-identifier hs-var">simulation</span></a></span><span>
 </span><span id="line-33"></span><span>    </span><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973334"><span class="hs-identifier hs-var">items</span></a></span><span> </span><span class="annot"><span class="annottext">[Int] -&gt; [Int] -&gt; Expectation
+</span><a href="#local-6989586621679973374"><span class="hs-identifier hs-var">items</span></a></span><span> </span><span class="annot"><span class="annottext">[Int] -&gt; [Int] -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">1</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">2</span></span><span class="hs-special">]</span><span>
 </span><span id="line-34"></span><span>    </span><span class="hs-special">[</span><span class="annot"><span class="annottext">IOSimThreadId
-</span><a href="#local-6989586621679973338"><span class="hs-identifier hs-var">tid</span></a></span><span> </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621679973378"><span class="hs-identifier hs-var">tid</span></a></span><span> </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time
 </span><span class="hs-identifier">_</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">IOSimThreadId
 </span><span class="hs-identifier">_</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe String
-</span><span class="hs-identifier">_</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">EventThreadForked</span></span><span> </span><span id="local-6989586621679973338"><span class="annot"><span class="annottext">IOSimThreadId
-</span><a href="#local-6989586621679973338"><span class="hs-identifier hs-var">tid</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">SimTrace [Int]
+</span><span class="hs-identifier">_</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">EventThreadForked</span></span><span> </span><span id="local-6989586621679973378"><span class="annot"><span class="annottext">IOSimThreadId
+</span><a href="#local-6989586621679973378"><span class="hs-identifier hs-var">tid</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">SimTrace [Int]
 -&gt; [(Time, IOSimThreadId, Maybe String, SimEventType)]
 forall a.
 SimTrace a -&gt; [(Time, IOSimThreadId, Maybe String, SimEventType)]
 </span><span class="hs-identifier hs-var">traceEvents</span></span><span> </span><span class="annot"><span class="annottext">SimTrace [Int]
-</span><a href="#local-6989586621679973320"><span class="hs-identifier hs-var">simulation</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">[IOSimThreadId] -&gt; [IOSimThreadId] -&gt; Expectation
+</span><a href="#local-6989586621679973360"><span class="hs-identifier hs-var">simulation</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">[IOSimThreadId] -&gt; [IOSimThreadId] -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
 </span><span id="line-35"></span><span>
@@ -189,15 +189,15 @@ String -&gt; a -&gt; SpecWith (Arg a)
 -&gt; Expectation -&gt; SpecWith (Arg Expectation)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-37"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973339"><span class="annot"><span class="annottext">result :: (Bool, [Int], Bool)
-</span><a href="#local-6989586621679973339"><span class="hs-identifier hs-var hs-var">result</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s (Bool, [Int], Bool)) -&gt; (Bool, [Int], Bool)
+</span><span id="line-37"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973379"><span class="annot"><span class="annottext">result :: (Bool, [Int], Bool)
+</span><a href="#local-6989586621679973379"><span class="hs-identifier hs-var hs-var">result</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s (Bool, [Int], Bool)) -&gt; (Bool, [Int], Bool)
 forall a. (forall s. IOSim s a) -&gt; a
 </span><span class="hs-identifier hs-var">runSimOrThrow</span></span><span> </span><span class="annot"><span class="annottext">((forall s. IOSim s (Bool, [Int], Bool)) -&gt; (Bool, [Int], Bool))
 -&gt; (forall s. IOSim s (Bool, [Int], Bool)) -&gt; (Bool, [Int], Bool)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-38"></span><span>          </span><span id="local-6989586621679973358"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
+</span><span id="line-38"></span><span>          </span><span id="local-6989586621679973398"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
 forall (m :: * -&gt; *) e.
 (MonadDelay m, MonadAsync m, MonadLabelledSTM m) =&gt;
 m (InputQueue m e)
@@ -214,22 +214,22 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span><span>
 </span><span id="line-40"></span><span>          </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueueDetached</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">101</span></span><span>
-</span><span id="line-41"></span><span>          </span><span id="local-6989586621679973359"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973359"><span class="hs-identifier hs-var">notEmpty</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
+</span><span id="line-41"></span><span>          </span><span id="local-6989586621679973399"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621679973399"><span class="hs-identifier hs-var">notEmpty</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#not"><span class="hs-identifier hs-var">not</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool -&gt; Bool) -&gt; IOSim s Bool -&gt; IOSim s Bool
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s Bool
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m Bool
 </span><span class="hs-identifier hs-var">isEmpty</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span><span>
-</span><span id="line-42"></span><span>          </span><span id="local-6989586621679973361"><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973361"><span class="hs-identifier hs-var">items</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int -&gt; IOSim s Int -&gt; IOSim s [Int]
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><span id="line-42"></span><span>          </span><span id="local-6989586621679973401"><span class="annot"><span class="annottext">[Int]
+</span><a href="#local-6989586621679973401"><span class="hs-identifier hs-var">items</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int -&gt; IOSim s Int -&gt; IOSim s [Int]
 forall (m :: * -&gt; *) a. Applicative m =&gt; Int -&gt; m a -&gt; m [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#replicateM"><span class="hs-identifier hs-var">replicateM</span></a></span><span> </span><span class="annot"><span class="annottext">Int
 </span><span class="hs-number">101</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Queued Int -&gt; Int
@@ -239,21 +239,21 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Queued Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Queued e)
 </span><span class="hs-identifier hs-var">dequeue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-43"></span><span>          </span><span id="local-6989586621679973362"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973362"><span class="hs-identifier hs-var">drained</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s Bool
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-43"></span><span>          </span><span id="local-6989586621679973402"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621679973402"><span class="hs-identifier hs-var">drained</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s Bool
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m Bool
 </span><span class="hs-identifier hs-var">isEmpty</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973358"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><a href="#local-6989586621679973398"><span class="hs-identifier hs-var">q</span></a></span><span>
 </span><span id="line-44"></span><span>          </span><span class="annot"><span class="annottext">(Bool, [Int], Bool) -&gt; IOSim s (Bool, [Int], Bool)
 forall a. a -&gt; IOSim s a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973359"><span class="hs-identifier hs-var">notEmpty</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973361"><span class="hs-identifier hs-var">items</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621679973362"><span class="hs-identifier hs-var">drained</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679973399"><span class="hs-identifier hs-var">notEmpty</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Int]
+</span><a href="#local-6989586621679973401"><span class="hs-identifier hs-var">items</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621679973402"><span class="hs-identifier hs-var">drained</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-45"></span><span>    </span><span class="annot"><span class="annottext">(Bool, [Int], Bool)
-</span><a href="#local-6989586621679973339"><span class="hs-identifier hs-var">result</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool, [Int], Bool) -&gt; (Bool, [Int], Bool) -&gt; Expectation
+</span><a href="#local-6989586621679973379"><span class="hs-identifier hs-var">result</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool, [Int], Bool) -&gt; (Bool, [Int], Bool) -&gt; Expectation
 forall a. (HasCallStack, Show a, Eq a) =&gt; a -&gt; a -&gt; Expectation
 </span><span class="hs-operator hs-var">`shouldBe`</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#True"><span class="hs-identifier hs-var">True</span></a></span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Int
@@ -270,7 +270,7 @@ String -&gt; prop -&gt; Spec
 </span><a href="Hydra.Node.InputQueueSpec.html#prop_identify_enqueued_items"><span class="hs-identifier hs-var">prop_identify_enqueued_items</span></a></span><span>
 </span><span id="line-48"></span><span>
 </span><span id="line-49"></span><span class="hs-keyword">newtype</span><span> </span><span id="DummyInput"><span class="annot"><a href="Hydra.Node.InputQueueSpec.html#DummyInput"><span class="hs-identifier hs-var">DummyInput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="DummyInput"><span class="annot"><a href="Hydra.Node.InputQueueSpec.html#DummyInput"><span class="hs-identifier hs-var">DummyInput</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
-</span><span id="line-50"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679973366"><span id="local-6989586621679973370"><span class="annot"><span class="annottext">DummyInput -&gt; DummyInput -&gt; Bool
+</span><span id="line-50"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679973406"><span id="local-6989586621679973410"><span class="annot"><span class="annottext">DummyInput -&gt; DummyInput -&gt; Bool
 (DummyInput -&gt; DummyInput -&gt; Bool)
 -&gt; (DummyInput -&gt; DummyInput -&gt; Bool) -&gt; Eq DummyInput
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -278,7 +278,7 @@ $c== :: DummyInput -&gt; DummyInput -&gt; Bool
 == :: DummyInput -&gt; DummyInput -&gt; Bool
 $c/= :: DummyInput -&gt; DummyInput -&gt; Bool
 /= :: DummyInput -&gt; DummyInput -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679973376"><span id="local-6989586621679973380"><span id="local-6989586621679973384"><span class="annot"><span class="annottext">Int -&gt; DummyInput -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679973416"><span id="local-6989586621679973420"><span id="local-6989586621679973424"><span class="annot"><span class="annottext">Int -&gt; DummyInput -&gt; ShowS
 [DummyInput] -&gt; ShowS
 DummyInput -&gt; String
 (Int -&gt; DummyInput -&gt; ShowS)
@@ -297,13 +297,13 @@ showList :: [DummyInput] -&gt; ShowS
 </span><span id="line-51"></span><span>
 </span><span id="line-52"></span><span class="annot"><a href="Hydra.Node.InputQueueSpec.html#prop_identify_enqueued_items"><span class="hs-identifier hs-type">prop_identify_enqueued_items</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">NonEmptyList</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Property</span></span><span>
 </span><span id="line-53"></span><span id="prop_identify_enqueued_items"><span class="annot"><span class="annottext">prop_identify_enqueued_items :: NonEmptyList Int -&gt; Property
-</span><a href="Hydra.Node.InputQueueSpec.html#prop_identify_enqueued_items"><span class="hs-identifier hs-var hs-var">prop_identify_enqueued_items</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">NonEmpty</span></span><span> </span><span id="local-6989586621679973389"><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973389"><span class="hs-identifier hs-var">inputs</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
-</span><span id="line-54"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973157"><span class="annot"><a href="#local-6989586621679973390"><span class="hs-identifier hs-type">test</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IOSim</span></span><span> </span><span class="annot"><a href="#local-6989586621679973157"><span class="hs-identifier hs-type">s</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word64"><span class="hs-identifier hs-type">Word64</span></a></span><span class="hs-special">]</span></span><span>
-</span><span id="line-55"></span><span>      </span><span id="local-6989586621679973390"><span class="annot"><span class="annottext">test :: forall s. IOSim s [Word64]
-</span><a href="#local-6989586621679973390"><span class="hs-identifier hs-var hs-var">test</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-56"></span><span>        </span><span id="local-6989586621679973400"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973400"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
+</span><a href="Hydra.Node.InputQueueSpec.html#prop_identify_enqueued_items"><span class="hs-identifier hs-var hs-var">prop_identify_enqueued_items</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">NonEmpty</span></span><span> </span><span id="local-6989586621679973429"><span class="annot"><span class="annottext">[Int]
+</span><a href="#local-6989586621679973429"><span class="hs-identifier hs-var">inputs</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-54"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679973197"><span class="annot"><a href="#local-6989586621679973430"><span class="hs-identifier hs-type">test</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IOSim</span></span><span> </span><span class="annot"><a href="#local-6989586621679973197"><span class="hs-identifier hs-type">s</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Word.html#Word64"><span class="hs-identifier hs-type">Word64</span></a></span><span class="hs-special">]</span></span><span>
+</span><span id="line-55"></span><span>      </span><span id="local-6989586621679973430"><span class="annot"><span class="annottext">test :: forall s. IOSim s [Word64]
+</span><a href="#local-6989586621679973430"><span class="hs-identifier hs-var hs-var">test</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-56"></span><span>        </span><span id="local-6989586621679973440"><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
+</span><a href="#local-6989586621679973440"><span class="hs-identifier hs-var">q</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">IOSim s (InputQueue (IOSim s) Int)
 forall (m :: * -&gt; *) e.
 (MonadDelay m, MonadAsync m, MonadLabelledSTM m) =&gt;
 m (InputQueue m e)
@@ -313,16 +313,16 @@ forall (t :: * -&gt; *) (m :: * -&gt; *) a b.
 (Traversable t, Monad m) =&gt;
 t a -&gt; (a -&gt; m b) -&gt; m (t b)
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Traversable.html#forM"><span class="hs-identifier hs-var">forM</span></a></span><span> </span><span class="annot"><span class="annottext">[Int]
-</span><a href="#local-6989586621679973389"><span class="hs-identifier hs-var">inputs</span></a></span><span> </span><span class="annot"><span class="annottext">((Int -&gt; IOSim s Word64) -&gt; IOSim s [Word64])
+</span><a href="#local-6989586621679973429"><span class="hs-identifier hs-var">inputs</span></a></span><span> </span><span class="annot"><span class="annottext">((Int -&gt; IOSim s Word64) -&gt; IOSim s [Word64])
 -&gt; (Int -&gt; IOSim s Word64) -&gt; IOSim s [Word64]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679973402"><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621679973402"><span class="hs-identifier hs-var">i</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679973442"><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973442"><span class="hs-identifier hs-var">i</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-58"></span><span>          </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; Int -&gt; IOSim s ()
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; e -&gt; m ()
 </span><span class="hs-identifier hs-var">enqueue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973400"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621679973402"><span class="hs-identifier hs-var">i</span></a></span><span>
+</span><a href="#local-6989586621679973440"><span class="hs-identifier hs-var">q</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679973442"><span class="hs-identifier hs-var">i</span></a></span><span>
 </span><span id="line-59"></span><span>          </span><span class="annot"><span class="annottext">Queued Int -&gt; Word64
 forall a. Queued a -&gt; Word64
 </span><span class="hs-identifier hs-var">queuedId</span></span><span> </span><span class="annot"><span class="annottext">(Queued Int -&gt; Word64) -&gt; IOSim s (Queued Int) -&gt; IOSim s Word64
@@ -330,17 +330,17 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int -&gt; IOSim s (Queued Int)
 forall (m :: * -&gt; *) e. InputQueue m e -&gt; m (Queued e)
 </span><span class="hs-identifier hs-var">dequeue</span></span><span> </span><span class="annot"><span class="annottext">InputQueue (IOSim s) Int
-</span><a href="#local-6989586621679973400"><span class="hs-identifier hs-var">q</span></a></span><span>
-</span><span id="line-60"></span><span>      </span><span id="local-6989586621679973403"><span class="annot"><span class="annottext">ids :: [Word64]
-</span><a href="#local-6989586621679973403"><span class="hs-identifier hs-var hs-var">ids</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s [Word64]) -&gt; [Word64]
+</span><a href="#local-6989586621679973440"><span class="hs-identifier hs-var">q</span></a></span><span>
+</span><span id="line-60"></span><span>      </span><span id="local-6989586621679973443"><span class="annot"><span class="annottext">ids :: [Word64]
+</span><a href="#local-6989586621679973443"><span class="hs-identifier hs-var hs-var">ids</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(forall s. IOSim s [Word64]) -&gt; [Word64]
 forall a. (forall s. IOSim s a) -&gt; a
 </span><span class="hs-identifier hs-var">runSimOrThrow</span></span><span> </span><span class="annot"><span class="annottext">IOSim s [Word64]
 forall s. IOSim s [Word64]
-</span><a href="#local-6989586621679973390"><span class="hs-identifier hs-var">test</span></a></span><span>
+</span><a href="#local-6989586621679973430"><span class="hs-identifier hs-var">test</span></a></span><span>
 </span><span id="line-61"></span><span>   </span><span class="hs-keyword">in</span><span> </span><span class="annot"><span class="annottext">[Word64] -&gt; Bool
 forall a. (Eq a, Enum a) =&gt; [a] -&gt; Bool
 </span><a href="Test.Util.html#isContinuous"><span class="hs-identifier hs-var">isContinuous</span></a></span><span> </span><span class="annot"><span class="annottext">[Word64]
-</span><a href="#local-6989586621679973403"><span class="hs-identifier hs-var">ids</span></a></span><span>
+</span><a href="#local-6989586621679973443"><span class="hs-identifier hs-var">ids</span></a></span><span>
 </span><span id="line-62"></span><span>        </span><span class="annot"><span class="annottext">Bool -&gt; (Bool -&gt; Property) -&gt; Property
 forall a b. a -&gt; (a -&gt; b) -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Function.html#%26"><span class="hs-operator hs-var">&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; Bool -&gt; Property
@@ -351,5 +351,5 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[Word64] -&gt; String
 forall b a. (Show a, IsString b) =&gt; a -&gt; b
 </span><span class="hs-identifier hs-var">show</span></span><span> </span><span class="annot"><span class="annottext">[Word64]
-</span><a href="#local-6989586621679973403"><span class="hs-identifier hs-var">ids</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679973443"><span class="hs-identifier hs-var">ids</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-63"></span></pre></body></html>
