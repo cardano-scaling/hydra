@@ -3,7 +3,9 @@
 -- them under a log id and start a fresh log from a checkpoint event that
 -- captures the aggregate so far.
 module Data.EventSource.Rotation (
-  RotationConfig (..),
+  RotationConfig,
+  mkRotationConfig,
+  rotationInterval,
   LogId,
   EventStore (..),
   newRotatedEventStore,
@@ -14,6 +16,7 @@ import Control.Concurrent.Class.Labelled (newLabelledTVarIO)
 import Control.Concurrent.Class.MonadSTM (MonadLabelledSTM, atomically, modifyTVar', readTVarIO, writeTVar)
 import Control.Monad (forM_, when)
 import Control.Monad.Class.MonadTime.SI (MonadTime, getCurrentTime)
+import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.Conduit.Combinators qualified as C
 import Data.EventSource (EventId, EventSink (..), EventSource (..), HasEventId (..))
 import Data.List.NonEmpty (nonEmpty)
@@ -24,6 +27,20 @@ import Numeric.Natural (Natural)
 -- | Rotate after this many events have been appended. Must be positive; a
 -- value of 0 would trigger a rotation immediately after every checkpoint.
 newtype RotationConfig = RotateAfter Natural
+  deriving stock (Eq, Show)
+
+mkRotationConfig :: MonadFail m => Natural -> m RotationConfig
+mkRotationConfig 0 = fail "persistence-rotate-after must be positive"
+mkRotationConfig n = pure $ RotateAfter n
+
+rotationInterval :: RotationConfig -> Natural
+rotationInterval (RotateAfter n) = n
+
+instance ToJSON RotationConfig where
+  toJSON = toJSON . rotationInterval
+
+instance FromJSON RotationConfig where
+  parseJSON value = parseJSON value >>= mkRotationConfig
 
 type LogId = EventId
 
