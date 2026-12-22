@@ -65,6 +65,9 @@ class
   -- XXX: Is this even used?
   balance :: UTxOType tx -> ValueType tx
 
+  -- | Whether the UTxO contains only the ledger's base currency.
+  isAdaOnly :: UTxOType tx -> Bool
+
   -- | Hash a utxo set to be able to sign (off-chain) and verify it (on-chain).
   hashUTxO :: UTxOType tx -> ByteString
 
