@@ -29,6 +29,12 @@ module Control.Concurrent.PersistentQueue
 --   so consuming does not serialize twice.
 data PersistentQueue m a
 
+-- | Delivery owns the exact queue prefix selected for this attempt. Its
+--   queue and item identities are private, so callers cannot acknowledge
+--   unrelated data.
+data PendingBatch m a
+pendingBatchItems :: PendingBatch m a -> [(a, ByteString)]
+
 -- | Events emitted while operating the queue.
 data PersistentQueueLog
 PersistentQueueLoadFailed :: Text -> PersistentQueueLog
@@ -56,32 +62,17 @@ peekPersistentQueue :: MonadSTM m => PersistentQueue m a -> m a
 --   blocking when the queue is empty.
 tryPeekPersistentQueue :: MonadSTM m => PersistentQueue m a -> m (Maybe a)
 
--- | Get all pending values and their serializations, up to the given count
---   and total byte limits, blocking until at least one is available.
---   Values are not removed; use <a>popBatchPersistentQueue</a> after they
---   were sent.
-peekBatchPersistentQueue :: MonadSTM m => PersistentQueue m a -> Int -> Int -> m [(a, ByteString)]
+-- | Acknowledge this delivery once. Repeated or delayed acknowledgements
+--   cannot consume a later batch. Clearing the retained delivery and
+--   popping its prefix are atomic; backing-file cleanup retains
+--   at-least-once crash semantics.
+popBatchPersistentQueue :: (MonadSTM m, MonadIO m) => Tracer IO PersistentQueueLog -> PendingBatch m a -> m ()
 
--- | Remove a batch previously returned by <a>peekBatchPersistentQueue</a>.
---   Pops unconditionally, one item per batch entry: the caller is expected
---   to be the sole consumer, so the queue head still holds exactly the
---   peeked items (an item-matching guard could only silently no-op and
---   wedge the queue).
-popBatchPersistentQueue :: (MonadSTM m, MonadIO m) => Tracer IO PersistentQueueLog -> PersistentQueue m a -> [(a, ByteString)] -> m ()
-
--- | Get the batch to broadcast next: the batch already in flight if there
---   is one, otherwise a fresh one peeked from the queue (and recorded as
---   in flight). Returns <a>Nothing</a> when nothing is pending. The caller
---   must clear the in-flight var after popping a successfully sent batch.
---   
---   Pinning the in-flight batch across transient retries matters for
---   consumers with an at-least-once send that can commit while the caller
---   sees a transient failure: the retry must send (and afterwards pop)
---   exactly the content of the committed attempt. Re-peeking on retry
---   could pick up messages enqueued in the meantime, and a dedup that
---   declared the grown batch delivered would pop and lose the never-sent
---   tail.
-nextPendingBatch :: MonadSTM m => TVar m (Maybe [(a, ByteString)]) -> PersistentQueue m a -> Int -> Int -> m (Maybe [(a, ByteString)])
+-- | Acquire the next delivery, or return the existing one on retry.
+--   Selection and retention happen in one STM transaction; concurrent
+--   writes cannot enlarge a batch whose first send may already have
+--   committed remotely.
+nextPendingBatch :: MonadSTM m => PersistentQueue m a -> Int -> Int -> m (Maybe (PendingBatch m a))
 
 -- | Includes the pinned in-flight batch. The oldest file timestamp
 --   survives restart. A concurrent pop may remove that file; in that case
