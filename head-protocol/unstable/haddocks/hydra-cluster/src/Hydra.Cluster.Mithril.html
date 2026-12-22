@@ -22,7 +22,7 @@
 </span><span id="line-19"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="hs-comment">-- | Non-JSON line captured from mithril-client stderr.</span></span><span>
 </span><span id="line-20"></span><span>    </span><span id="StdErrLine"><span class="annot"><a href="Hydra.Cluster.Mithril.html#StdErrLine"><span class="hs-identifier hs-var">StdErrLine</span></a></span></span><span> </span><span class="hs-special">{</span><span id="raw"><span class="annot"><span class="annottext">MithrilLog -&gt; Text
 </span><a href="Hydra.Cluster.Mithril.html#raw"><span class="hs-identifier hs-var hs-var">raw</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span class="hs-special">}</span><span>
-</span><span id="line-21"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679561206"><span id="local-6989586621679561217"><span class="annot"><span class="annottext">MithrilLog -&gt; MithrilLog -&gt; Bool
+</span><span id="line-21"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679560485"><span id="local-6989586621679560496"><span class="annot"><span class="annottext">MithrilLog -&gt; MithrilLog -&gt; Bool
 (MithrilLog -&gt; MithrilLog -&gt; Bool)
 -&gt; (MithrilLog -&gt; MithrilLog -&gt; Bool) -&gt; Eq MithrilLog
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -30,7 +30,7 @@ $c== :: MithrilLog -&gt; MithrilLog -&gt; Bool
 == :: MithrilLog -&gt; MithrilLog -&gt; Bool
 $c/= :: MithrilLog -&gt; MithrilLog -&gt; Bool
 /= :: MithrilLog -&gt; MithrilLog -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679561223"><span id="local-6989586621679561238"><span id="local-6989586621679561242"><span class="annot"><span class="annottext">Int -&gt; MithrilLog -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679560502"><span id="local-6989586621679560517"><span id="local-6989586621679560521"><span class="annot"><span class="annottext">Int -&gt; MithrilLog -&gt; ShowS
 [MithrilLog] -&gt; ShowS
 MithrilLog -&gt; String
 (Int -&gt; MithrilLog -&gt; ShowS)
@@ -45,7 +45,7 @@ $cshow :: MithrilLog -&gt; String
 show :: MithrilLog -&gt; String
 $cshowList :: [MithrilLog] -&gt; ShowS
 showList :: [MithrilLog] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679561247"><span id="local-6989586621679561249"><span class="annot"><span class="annottext">(forall x. MithrilLog -&gt; Rep MithrilLog x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679560526"><span id="local-6989586621679560528"><span class="annot"><span class="annottext">(forall x. MithrilLog -&gt; Rep MithrilLog x)
 -&gt; (forall x. Rep MithrilLog x -&gt; MithrilLog) -&gt; Generic MithrilLog
 forall x. Rep MithrilLog x -&gt; MithrilLog
 forall x. MithrilLog -&gt; Rep MithrilLog x
@@ -56,7 +56,7 @@ from :: forall x. MithrilLog -&gt; Rep MithrilLog x
 $cto :: forall x. Rep MithrilLog x -&gt; MithrilLog
 to :: forall x. Rep MithrilLog x -&gt; MithrilLog
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-22"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679561253"><span id="local-6989586621679561260"><span id="local-6989586621679561263"><span id="local-6989586621679561266"><span id="local-6989586621679561269"><span class="annot"><span class="annottext">[MithrilLog] -&gt; Value
+</span><span id="line-22"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679560532"><span id="local-6989586621679560539"><span id="local-6989586621679560542"><span id="local-6989586621679560545"><span id="local-6989586621679560548"><span class="annot"><span class="annottext">[MithrilLog] -&gt; Value
 [MithrilLog] -&gt; Encoding
 MithrilLog -&gt; Bool
 MithrilLog -&gt; Value
@@ -88,7 +88,7 @@ omitField :: MithrilLog -&gt; Bool
 </span><span id="line-23"></span><span>
 </span><span id="line-24"></span><span class="annot"><span class="hs-comment">-- | All endpoints for a supported direct-chain network, selected together.</span></span><span>
 </span><span id="line-25"></span><span class="hs-keyword">data</span><span> </span><span id="MithrilConfig"><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-var">MithrilConfig</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="MithrilConfig"><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-var">MithrilConfig</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Cluster.Fixture.html#KnownNetwork"><span class="hs-identifier hs-type">KnownNetwork</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span>
-</span><span id="line-26"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679561460"><span id="local-6989586621679561467"><span class="annot"><span class="annottext">MithrilConfig -&gt; MithrilConfig -&gt; Bool
+</span><span id="line-26"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679560739"><span id="local-6989586621679560746"><span class="annot"><span class="annottext">MithrilConfig -&gt; MithrilConfig -&gt; Bool
 (MithrilConfig -&gt; MithrilConfig -&gt; Bool)
 -&gt; (MithrilConfig -&gt; MithrilConfig -&gt; Bool) -&gt; Eq MithrilConfig
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -96,7 +96,7 @@ $c== :: MithrilConfig -&gt; MithrilConfig -&gt; Bool
 == :: MithrilConfig -&gt; MithrilConfig -&gt; Bool
 $c/= :: MithrilConfig -&gt; MithrilConfig -&gt; Bool
 /= :: MithrilConfig -&gt; MithrilConfig -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679561471"><span id="local-6989586621679561479"><span id="local-6989586621679561483"><span class="annot"><span class="annottext">Int -&gt; MithrilConfig -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679560750"><span id="local-6989586621679560758"><span id="local-6989586621679560762"><span class="annot"><span class="annottext">Int -&gt; MithrilConfig -&gt; ShowS
 [MithrilConfig] -&gt; ShowS
 MithrilConfig -&gt; String
 (Int -&gt; MithrilConfig -&gt; ShowS)
@@ -115,11 +115,11 @@ showList :: [MithrilConfig] -&gt; ShowS
 </span><span id="line-27"></span><span>
 </span><span id="line-28"></span><span class="annot"><a href="Hydra.Cluster.Mithril.html#mithrilConfig"><span class="hs-identifier hs-type">mithrilConfig</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Cluster.Fixture.html#KnownNetwork"><span class="hs-identifier hs-type">KnownNetwork</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-type">MithrilConfig</span></a></span><span>
 </span><span id="line-29"></span><span id="mithrilConfig"><span class="annot"><span class="annottext">mithrilConfig :: KnownNetwork -&gt; Either String MithrilConfig
-</span><a href="Hydra.Cluster.Mithril.html#mithrilConfig"><span class="hs-identifier hs-var hs-var">mithrilConfig</span></a></span></span><span> </span><span id="local-6989586621679561485"><span class="annot"><span class="annottext">KnownNetwork
-</span><a href="#local-6989586621679561485"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-30"></span><span>  </span><span id="local-6989586621679561486"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561486"><span class="hs-identifier hs-var">deployment</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">KnownNetwork
-</span><a href="#local-6989586621679561485"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="Hydra.Cluster.Mithril.html#mithrilConfig"><span class="hs-identifier hs-var hs-var">mithrilConfig</span></a></span></span><span> </span><span id="local-6989586621679560764"><span class="annot"><span class="annottext">KnownNetwork
+</span><a href="#local-6989586621679560764"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-30"></span><span>  </span><span id="local-6989586621679560765"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560765"><span class="hs-identifier hs-var">deployment</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">KnownNetwork
+</span><a href="#local-6989586621679560764"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-31"></span><span>    </span><span class="annot"><span class="annottext">KnownNetwork
 </span><a href="Hydra.Cluster.Fixture.html#Mainnet"><span class="hs-identifier hs-var">Mainnet</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">String -&gt; Either String String
 forall a b. b -&gt; Either a b
@@ -150,12 +150,12 @@ forall a b. a -&gt; Either a b
 forall a b. a -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;Mithril requires a direct-chain network&quot;</span></span><span>
-</span><span id="line-37"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679561493"><span class="annot"><span class="annottext">configRoot :: String
-</span><a href="#local-6989586621679561493"><span class="hs-identifier hs-var hs-var">configRoot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
+</span><span id="line-37"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679560772"><span class="annot"><span class="annottext">configRoot :: String
+</span><a href="#local-6989586621679560772"><span class="hs-identifier hs-var hs-var">configRoot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;https://raw.githubusercontent.com/IntersectMBO/mithril/main/mithril-infra/configuration/&quot;</span></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561486"><span class="hs-identifier hs-var">deployment</span></a></span><span>
+</span><a href="#local-6989586621679560765"><span class="hs-identifier hs-var">deployment</span></a></span><span>
 </span><span id="line-38"></span><span>  </span><span class="annot"><span class="annottext">MithrilConfig -&gt; Either String MithrilConfig
 forall a. a -&gt; Either String a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -166,14 +166,14 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><span id="line-39"></span><span>    </span><span class="annot"><span class="annottext">KnownNetwork -&gt; String -&gt; String -&gt; String -&gt; MithrilConfig
 </span><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-var">MithrilConfig</span></a></span><span>
 </span><span id="line-40"></span><span>      </span><span class="annot"><span class="annottext">KnownNetwork
-</span><a href="#local-6989586621679561485"><span class="hs-identifier hs-var">network</span></a></span><span>
+</span><a href="#local-6989586621679560764"><span class="hs-identifier hs-var">network</span></a></span><span>
 </span><span id="line-41"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561493"><span class="hs-identifier hs-var">configRoot</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
+</span><a href="#local-6989586621679560772"><span class="hs-identifier hs-var">configRoot</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;/genesis.vkey&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-42"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561493"><span class="hs-identifier hs-var">configRoot</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
+</span><a href="#local-6989586621679560772"><span class="hs-identifier hs-var">configRoot</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;/ancillary.vkey&quot;</span></span><span class="hs-special">)</span><span>
@@ -181,7 +181,7 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><span class="hs-string">&quot;https://aggregator.&quot;</span></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561486"><span class="hs-identifier hs-var">deployment</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
+</span><a href="#local-6989586621679560765"><span class="hs-identifier hs-var">deployment</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; ShowS
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;.api.mithril.network/aggregator&quot;</span></span><span class="hs-special">)</span><span>
@@ -189,28 +189,28 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><span id="line-45"></span><span class="annot"><span class="hs-comment">-- | Downloads and unpacks the latest snapshot into db/ in the given directory.</span></span><span>
 </span><span id="line-46"></span><span class="annot"><a href="Hydra.Cluster.Mithril.html#downloadLatestSnapshotTo"><span class="hs-identifier hs-type">downloadLatestSnapshotTo</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tracer</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#IO"><span class="hs-identifier hs-type">IO</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilLog"><span class="hs-identifier hs-type">MithrilLog</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-type">MithrilConfig</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#IO"><span class="hs-identifier hs-type">IO</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-47"></span><span id="downloadLatestSnapshotTo"><span class="annot"><span class="annottext">downloadLatestSnapshotTo :: Tracer IO MithrilLog -&gt; MithrilConfig -&gt; String -&gt; IO ()
-</span><a href="Hydra.Cluster.Mithril.html#downloadLatestSnapshotTo"><span class="hs-identifier hs-var hs-var">downloadLatestSnapshotTo</span></a></span></span><span> </span><span id="local-6989586621679561494"><span class="annot"><span class="annottext">Tracer IO MithrilLog
-</span><a href="#local-6989586621679561494"><span class="hs-identifier hs-var">tracer</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-type">MithrilConfig</span></a></span><span> </span><span id="local-6989586621679561495"><span class="annot"><span class="annottext">KnownNetwork
-</span><a href="#local-6989586621679561495"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679561496"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561496"><span class="hs-identifier hs-var">genesisKeyURL</span></a></span></span><span> </span><span id="local-6989586621679561497"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561497"><span class="hs-identifier hs-var">ancillaryKeyURL</span></a></span></span><span> </span><span id="local-6989586621679561498"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561498"><span class="hs-identifier hs-var">aggregatorEndpoint</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679561499"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561499"><span class="hs-identifier hs-var">directory</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="Hydra.Cluster.Mithril.html#downloadLatestSnapshotTo"><span class="hs-identifier hs-var hs-var">downloadLatestSnapshotTo</span></a></span></span><span> </span><span id="local-6989586621679560773"><span class="annot"><span class="annottext">Tracer IO MithrilLog
+</span><a href="#local-6989586621679560773"><span class="hs-identifier hs-var">tracer</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Cluster.Mithril.html#MithrilConfig"><span class="hs-identifier hs-type">MithrilConfig</span></a></span><span> </span><span id="local-6989586621679560774"><span class="annot"><span class="annottext">KnownNetwork
+</span><a href="#local-6989586621679560774"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679560775"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560775"><span class="hs-identifier hs-var">genesisKeyURL</span></a></span></span><span> </span><span id="local-6989586621679560776"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560776"><span class="hs-identifier hs-var">ancillaryKeyURL</span></a></span></span><span> </span><span id="local-6989586621679560777"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560777"><span class="hs-identifier hs-var">aggregatorEndpoint</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679560778"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560778"><span class="hs-identifier hs-var">directory</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-48"></span><span>  </span><span class="annot"><span class="annottext">Tracer IO MithrilLog -&gt; MithrilLog -&gt; IO ()
 forall (m :: * -&gt; *) a. Monad m =&gt; Tracer m a -&gt; a -&gt; m ()
 </span><span class="hs-identifier hs-var">traceWith</span></span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog
-</span><a href="#local-6989586621679561494"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StartSnapshotDownload"><span class="hs-identifier hs-type">StartSnapshotDownload</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">KnownNetwork
+</span><a href="#local-6989586621679560773"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StartSnapshotDownload"><span class="hs-identifier hs-type">StartSnapshotDownload</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">KnownNetwork
 network :: KnownNetwork
 network :: KnownNetwork
 </span><a href="Hydra.Cluster.Mithril.html#network"><span class="hs-identifier hs-var hs-var">network</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
 directory :: String
 directory :: String
 </span><a href="Hydra.Cluster.Mithril.html#directory"><span class="hs-identifier hs-var hs-var">directory</span></a></span><span class="hs-special">}</span><span>
-</span><span id="line-49"></span><span>  </span><span id="local-6989586621679561500"><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561500"><span class="hs-identifier hs-var">genesisKey</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; IO Request
+</span><span id="line-49"></span><span>  </span><span id="local-6989586621679560779"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679560779"><span class="hs-identifier hs-var">genesisKey</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; IO Request
 forall (m :: * -&gt; *). MonadThrow m =&gt; String -&gt; m Request
 </span><span class="hs-identifier hs-var">parseRequest</span></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561496"><span class="hs-identifier hs-var">genesisKeyURL</span></a></span><span> </span><span class="annot"><span class="annottext">IO Request
+</span><a href="#local-6989586621679560775"><span class="hs-identifier hs-var">genesisKeyURL</span></a></span><span> </span><span class="annot"><span class="annottext">IO Request
 -&gt; (Request -&gt; IO (Response ByteString))
 -&gt; IO (Response ByteString)
 forall a b. IO a -&gt; (a -&gt; IO b) -&gt; IO b
@@ -225,11 +225,11 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; f a -&gt; (a -&gt; b) -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%26%3E"><span class="hs-operator hs-var">&lt;&amp;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Response ByteString -&gt; ByteString
 forall a. Response a -&gt; a
 </span><span class="hs-identifier hs-var">getResponseBody</span></span><span>
-</span><span id="line-50"></span><span>  </span><span id="local-6989586621679561502"><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561502"><span class="hs-identifier hs-var">ancillaryKey</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; IO Request
+</span><span id="line-50"></span><span>  </span><span id="local-6989586621679560781"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679560781"><span class="hs-identifier hs-var">ancillaryKey</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; IO Request
 forall (m :: * -&gt; *). MonadThrow m =&gt; String -&gt; m Request
 </span><span class="hs-identifier hs-var">parseRequest</span></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561497"><span class="hs-identifier hs-var">ancillaryKeyURL</span></a></span><span> </span><span class="annot"><span class="annottext">IO Request
+</span><a href="#local-6989586621679560776"><span class="hs-identifier hs-var">ancillaryKeyURL</span></a></span><span> </span><span class="annot"><span class="annottext">IO Request
 -&gt; (Request -&gt; IO (Response ByteString))
 -&gt; IO (Response ByteString)
 forall a b. IO a -&gt; (a -&gt; IO b) -&gt; IO b
@@ -244,8 +244,8 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; f a -&gt; (a -&gt; b) -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%26%3E"><span class="hs-operator hs-var">&lt;&amp;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Response ByteString -&gt; ByteString
 forall a. Response a -&gt; a
 </span><span class="hs-identifier hs-var">getResponseBody</span></span><span>
-</span><span id="line-51"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679561503"><span class="annot"><span class="annottext">cmd :: ProcessConfig () () Handle
-</span><a href="#local-6989586621679561503"><span class="hs-identifier hs-var hs-var">cmd</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-51"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679560782"><span class="annot"><span class="annottext">cmd :: ProcessConfig () () Handle
+</span><a href="#local-6989586621679560782"><span class="hs-identifier hs-var hs-var">cmd</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-52"></span><span>        </span><span class="annot"><span class="annottext">StreamSpec 'STOutput Handle
 -&gt; ProcessConfig () () () -&gt; ProcessConfig () () Handle
 forall stderr stdin stdout stderr0.
@@ -261,7 +261,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-53"></span><span>          </span><span class="annot"><span class="annottext">String -&gt; [String] -&gt; ProcessConfig () () ()
 </span><span class="hs-identifier hs-var">proc</span></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561504"><span class="hs-identifier hs-var">mithrilExe</span></a></span><span> </span><span class="annot"><span class="annottext">([String] -&gt; ProcessConfig () () ())
+</span><a href="#local-6989586621679560783"><span class="hs-identifier hs-var">mithrilExe</span></a></span><span> </span><span class="annot"><span class="annottext">([String] -&gt; ProcessConfig () () ())
 -&gt; [String] -&gt; ProcessConfig () () ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
@@ -273,7 +273,7 @@ forall (t :: * -&gt; *) a. Foldable t =&gt; t [a] -&gt; [a]
 </span><span class="hs-string">&quot;HYDRA&quot;</span></span><span class="hs-special">]</span><span>
 </span><span id="line-56"></span><span>              </span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;--aggregator-endpoint&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561498"><span class="hs-identifier hs-var">aggregatorEndpoint</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679560777"><span class="hs-identifier hs-var">aggregatorEndpoint</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-57"></span><span>              </span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;cardano-db&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;download&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
@@ -290,15 +290,15 @@ forall (t :: * -&gt; *) a. Foldable t =&gt; t [a] -&gt; [a]
 </span><span class="hs-string">&quot;--genesis-verification-key&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; String
 forall a b. ConvertUtf8 a b =&gt; b -&gt; a
 </span><span class="hs-identifier hs-var">decodeUtf8</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561500"><span class="hs-identifier hs-var">genesisKey</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679560779"><span class="hs-identifier hs-var">genesisKey</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-64"></span><span>              </span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;--ancillary-verification-key&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; String
 forall a b. ConvertUtf8 a b =&gt; b -&gt; a
 </span><span class="hs-identifier hs-var">decodeUtf8</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561502"><span class="hs-identifier hs-var">ancillaryKey</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679560781"><span class="hs-identifier hs-var">ancillaryKey</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-65"></span><span>              </span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;--download-dir&quot;</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561499"><span class="hs-identifier hs-var">directory</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679560778"><span class="hs-identifier hs-var">directory</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-66"></span><span>              </span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;--json&quot;</span></span><span class="hs-special">]</span><span>
 </span><span id="line-67"></span><span>              </span><span class="hs-special">]</span><span>
@@ -309,56 +309,56 @@ MonadUnliftIO m =&gt;
 ProcessConfig stdin stdout stderr
 -&gt; (Process stdin stdout stderr -&gt; m a) -&gt; m a
 </span><span class="hs-identifier hs-var">withProcessWait_</span></span><span> </span><span class="annot"><span class="annottext">ProcessConfig () () Handle
-</span><a href="#local-6989586621679561503"><span class="hs-identifier hs-var">cmd</span></a></span><span> </span><span class="annot"><span class="annottext">Process () () Handle -&gt; IO ()
-</span><a href="#local-6989586621679561507"><span class="hs-identifier hs-var">traceStderr</span></a></span><span>
+</span><a href="#local-6989586621679560782"><span class="hs-identifier hs-var">cmd</span></a></span><span> </span><span class="annot"><span class="annottext">Process () () Handle -&gt; IO ()
+</span><a href="#local-6989586621679560786"><span class="hs-identifier hs-var">traceStderr</span></a></span><span>
 </span><span id="line-69"></span><span> </span><span class="hs-keyword">where</span><span>
 </span><span id="line-70"></span><span>  </span><span class="hs-comment">-- Note: Minor hack; we use a different version of the mithril-client for</span><span>
 </span><span id="line-71"></span><span>  </span><span class="hs-comment">-- these networks. Hopefully this can be removed, one day.</span><span>
-</span><span id="line-72"></span><span>  </span><span id="local-6989586621679561504"><span class="annot"><span class="annottext">mithrilExe :: String
-</span><a href="#local-6989586621679561504"><span class="hs-identifier hs-var hs-var">mithrilExe</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
+</span><span id="line-72"></span><span>  </span><span id="local-6989586621679560783"><span class="annot"><span class="annottext">mithrilExe :: String
+</span><a href="#local-6989586621679560783"><span class="hs-identifier hs-var hs-var">mithrilExe</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;mithril-client&quot;</span></span><span>
 </span><span id="line-73"></span><span>
-</span><span id="line-74"></span><span>  </span><span id="local-6989586621679561507"><span class="annot"><span class="annottext">traceStderr :: Process () () Handle -&gt; IO ()
-</span><a href="#local-6989586621679561507"><span class="hs-identifier hs-var hs-var">traceStderr</span></a></span></span><span> </span><span id="local-6989586621679561509"><span class="annot"><span class="annottext">Process () () Handle
-</span><a href="#local-6989586621679561509"><span class="hs-identifier hs-var">p</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-74"></span><span>  </span><span id="local-6989586621679560786"><span class="annot"><span class="annottext">traceStderr :: Process () () Handle -&gt; IO ()
+</span><a href="#local-6989586621679560786"><span class="hs-identifier hs-var hs-var">traceStderr</span></a></span></span><span> </span><span id="local-6989586621679560788"><span class="annot"><span class="annottext">Process () () Handle
+</span><a href="#local-6989586621679560788"><span class="hs-identifier hs-var">p</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-75"></span><span>    </span><span class="annot"><span class="annottext">IO () -&gt; IO ()
-</span><a href="#local-6989586621679561510"><span class="hs-identifier hs-var">ignoreEOFErrors</span></a></span><span> </span><span class="annot"><span class="annottext">(IO () -&gt; IO ()) -&gt; (IO () -&gt; IO ()) -&gt; IO () -&gt; IO ()
+</span><a href="#local-6989586621679560789"><span class="hs-identifier hs-var">ignoreEOFErrors</span></a></span><span> </span><span class="annot"><span class="annottext">(IO () -&gt; IO ()) -&gt; (IO () -&gt; IO ()) -&gt; IO () -&gt; IO ()
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">IO () -&gt; IO ()
 forall (f :: * -&gt; *) a b. Applicative f =&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#forever"><span class="hs-identifier hs-var">forever</span></a></span><span> </span><span class="annot"><span class="annottext">(IO () -&gt; IO ()) -&gt; IO () -&gt; IO ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-76"></span><span>      </span><span id="local-6989586621679561513"><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561513"><span class="hs-identifier hs-var">bytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Handle -&gt; IO ByteString
+</span><span id="line-76"></span><span>      </span><span id="local-6989586621679560792"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679560792"><span class="hs-identifier hs-var">bytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Handle -&gt; IO ByteString
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.html#hGetLine"><span class="hs-identifier hs-var">BS.hGetLine</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Process () () Handle -&gt; Handle
 forall stdin stdout stderr. Process stdin stdout stderr -&gt; stderr
 </span><span class="hs-identifier hs-var">getStderr</span></span><span> </span><span class="annot"><span class="annottext">Process () () Handle
-</span><a href="#local-6989586621679561509"><span class="hs-identifier hs-var">p</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679560788"><span class="hs-identifier hs-var">p</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-77"></span><span>      </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; Either String Value
 forall a. FromJSON a =&gt; ByteString -&gt; Either String a
 </span><span class="hs-identifier hs-var">Aeson.eitherDecodeStrict</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561513"><span class="hs-identifier hs-var">bytes</span></a></span><span> </span><span class="hs-keyword">of</span><span>
-</span><span id="line-78"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-type">Left</span></a></span><span> </span><span id="local-6989586621679561516"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621679561516"><span class="hs-identifier hs-var">_err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog -&gt; MithrilLog -&gt; IO ()
+</span><a href="#local-6989586621679560792"><span class="hs-identifier hs-var">bytes</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-78"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-type">Left</span></a></span><span> </span><span id="local-6989586621679560795"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621679560795"><span class="hs-identifier hs-var">_err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog -&gt; MithrilLog -&gt; IO ()
 forall (m :: * -&gt; *) a. Monad m =&gt; Tracer m a -&gt; a -&gt; m ()
 </span><span class="hs-identifier hs-var">traceWith</span></span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog
-</span><a href="#local-6989586621679561494"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StdErrLine"><span class="hs-identifier hs-type">StdErrLine</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">raw :: Text
+</span><a href="#local-6989586621679560773"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StdErrLine"><span class="hs-identifier hs-type">StdErrLine</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">raw :: Text
 </span><a href="Hydra.Cluster.Mithril.html#raw"><span class="hs-identifier hs-var">raw</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; Text
 forall a b. ConvertUtf8 a b =&gt; b -&gt; a
 </span><span class="hs-identifier hs-var">decodeUtf8</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679561513"><span class="hs-identifier hs-var">bytes</span></a></span><span class="hs-special">}</span><span>
-</span><span id="line-79"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-type">Right</span></a></span><span> </span><span id="local-6989586621679561517"><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621679561517"><span class="hs-identifier hs-var">output</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog -&gt; MithrilLog -&gt; IO ()
+</span><a href="#local-6989586621679560792"><span class="hs-identifier hs-var">bytes</span></a></span><span class="hs-special">}</span><span>
+</span><span id="line-79"></span><span>        </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-type">Right</span></a></span><span> </span><span id="local-6989586621679560796"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621679560796"><span class="hs-identifier hs-var">output</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog -&gt; MithrilLog -&gt; IO ()
 forall (m :: * -&gt; *) a. Monad m =&gt; Tracer m a -&gt; a -&gt; m ()
 </span><span class="hs-identifier hs-var">traceWith</span></span><span> </span><span class="annot"><span class="annottext">Tracer IO MithrilLog
-</span><a href="#local-6989586621679561494"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StdErr"><span class="hs-identifier hs-type">StdErr</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621679560773"><span class="hs-identifier hs-var">tracer</span></a></span><span> </span><span class="annot"><a href="Hydra.Cluster.Mithril.html#StdErr"><span class="hs-identifier hs-type">StdErr</span></a></span><span class="hs-special">{</span><span class="annot"><span class="annottext">Value
 output :: Value
 output :: Value
 </span><a href="Hydra.Cluster.Mithril.html#output"><span class="hs-identifier hs-var hs-var">output</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-80"></span><span>
-</span><span id="line-81"></span><span>  </span><span id="local-6989586621679561510"><span class="annot"><span class="annottext">ignoreEOFErrors :: IO () -&gt; IO ()
-</span><a href="#local-6989586621679561510"><span class="hs-identifier hs-var hs-var">ignoreEOFErrors</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-81"></span><span>  </span><span id="local-6989586621679560789"><span class="annot"><span class="annottext">ignoreEOFErrors :: IO () -&gt; IO ()
+</span><a href="#local-6989586621679560789"><span class="hs-identifier hs-var hs-var">ignoreEOFErrors</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-82"></span><span>    </span><span class="annot"><span class="annottext">(IOError -&gt; Maybe ()) -&gt; (() -&gt; IO ()) -&gt; IO () -&gt; IO ()
 forall e b a.
 Exception e =&gt;

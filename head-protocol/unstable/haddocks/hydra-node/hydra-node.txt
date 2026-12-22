@@ -2379,6 +2379,7 @@ chainOperationsValues :: [Text]
 
 module Hydra.Network.Types
 readPort :: MonadFail m => String -> m PortNumber
+parsePort :: MonadFail m => Integer -> m PortNumber
 newtype NodeId
 NodeId :: Text -> NodeId
 [$sel:nodeId:NodeId] :: NodeId -> Text
@@ -6779,7 +6780,7 @@ Run :: RunOptions -> Command
 Publish :: PublishOptions -> Command
 GenHydraKey :: GenerateKeyPair -> Command
 data RunOptions
-RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortNumber -> Maybe FilePath -> Maybe FilePath -> IP -> Maybe PortNumber -> FilePath -> [FilePath] -> FilePath -> Maybe (Positive Natural) -> ChainConfig -> LedgerConfig -> WhichEtcd -> ApiTransactionTimeout -> RunOptions
+RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortNumber -> Maybe FilePath -> Maybe FilePath -> IP -> Maybe PortNumber -> FilePath -> [FilePath] -> FilePath -> Maybe RotationConfig -> ChainConfig -> LedgerConfig -> WhichEtcd -> ApiTransactionTimeout -> RunOptions
 [$sel:verbosity:RunOptions] :: RunOptions -> Verbosity
 [$sel:nodeId:RunOptions] :: RunOptions -> NodeId
 [$sel:listen:RunOptions] :: RunOptions -> Host
@@ -6794,7 +6795,7 @@ RunOptions :: Verbosity -> NodeId -> Host -> Maybe Host -> [Host] -> IP -> PortN
 [$sel:hydraSigningKey:RunOptions] :: RunOptions -> FilePath
 [$sel:hydraVerificationKeys:RunOptions] :: RunOptions -> [FilePath]
 [$sel:persistenceDir:RunOptions] :: RunOptions -> FilePath
-[$sel:persistenceRotateAfter:RunOptions] :: RunOptions -> Maybe (Positive Natural)
+[$sel:persistenceRotateAfter:RunOptions] :: RunOptions -> Maybe RotationConfig
 [$sel:chainConfig:RunOptions] :: RunOptions -> ChainConfig
 [$sel:ledgerConfig:RunOptions] :: RunOptions -> LedgerConfig
 [$sel:whichEtcd:RunOptions] :: RunOptions -> WhichEtcd
@@ -6985,7 +6986,7 @@ monitoringPortParser :: Parser PortNumber
 hydraSigningKeyFileParser :: Parser FilePath
 hydraVerificationKeyFileParser :: Parser FilePath
 persistenceDirParser :: Parser FilePath
-persistenceRotateAfterParser :: Parser (Positive Natural)
+persistenceRotateAfterParser :: Parser RotationConfig
 chainConfigParser :: Parser ChainConfig
 ledgerConfigParser :: Parser LedgerConfig
 whichEtcdParser :: Parser WhichEtcd
@@ -7040,6 +7041,9 @@ Success :: a -> ParserResult a
 Failure :: ParserFailure ParserHelp -> ParserResult a
 CompletionInvoked :: CompletionResult -> ParserResult a
 renderFailure :: ParserFailure ParserHelp -> String -> (String, ExitCode)
+data () => RotationConfig
+mkRotationConfig :: MonadFail m => Natural -> m RotationConfig
+rotationInterval :: RotationConfig -> Natural
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Options.DirectOptions
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Options.DirectOptions
 instance GHC.Classes.Eq Hydra.Options.DirectOptions
@@ -7096,8 +7100,6 @@ instance GHC.Base.Semigroup Hydra.Options.LedgerConfig
 instance GHC.Base.Semigroup Hydra.Options.ChainBackendOptions
 instance GHC.Base.Semigroup Hydra.Options.BlockfrostOptions
 instance GHC.Base.Semigroup Hydra.Options.DirectOptions
-instance Data.Aeson.Types.ToJSON.ToJSON a => Data.Aeson.Types.ToJSON.ToJSON (Test.QuickCheck.Modifiers.Positive a)
-instance Data.Aeson.Types.FromJSON.FromJSON a => Data.Aeson.Types.FromJSON.FromJSON (Test.QuickCheck.Modifiers.Positive a)
 
 module Hydra.Utils
 genHydraKeys :: GenerateKeyPair -> IO (Either (FileError ()) ())

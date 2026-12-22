@@ -57,8 +57,9 @@ module Data.EventSource.Rotation
 -- | Rotate after this many events have been appended. Must be positive; a
 --   value of 0 would trigger a rotation immediately after every
 --   checkpoint.
-newtype RotationConfig
-RotateAfter :: Natural -> RotationConfig
+data RotationConfig
+mkRotationConfig :: MonadFail m => Natural -> m RotationConfig
+rotationInterval :: RotationConfig -> Natural
 type LogId = EventId
 
 -- | An EventSource and EventSink combined
@@ -74,6 +75,10 @@ EventStore :: EventSource e m -> EventSink e m -> (LogId -> e -> m ()) -> EventS
 -- | Creates an event store that rotates according to given config and
 --   <tt>StateAggregate</tt>.
 newRotatedEventStore :: (HasEventId e, MonadUnliftIO m, MonadTime m, MonadLabelledSTM m) => RotationConfig -> s -> (s -> e -> s) -> (s -> EventId -> UTCTime -> e) -> EventStore e m -> m (EventStore e m)
+instance GHC.Show.Show Data.EventSource.Rotation.RotationConfig
+instance GHC.Classes.Eq Data.EventSource.Rotation.RotationConfig
+instance Data.Aeson.Types.ToJSON.ToJSON Data.EventSource.Rotation.RotationConfig
+instance Data.Aeson.Types.FromJSON.FromJSON Data.EventSource.Rotation.RotationConfig
 
 
 -- | A SQLite-backed event source and sink.

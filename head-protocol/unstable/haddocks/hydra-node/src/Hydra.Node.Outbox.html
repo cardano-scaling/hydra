@@ -45,23 +45,23 @@
 </span><span id="line-43"></span><span class="hs-comment">--</span><span>
 </span><span id="line-44"></span><span class="hs-comment">-- 'submit' therefore only appends; 'runOutbox' is the one thing that performs</span><span>
 </span><span id="line-45"></span><span class="hs-comment">-- the actions, in submission order.</span><span>
-</span><span id="line-46"></span><span class="hs-keyword">data</span><span> </span><span id="Outbox"><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-var">Outbox</span></a></span></span><span> </span><span id="local-6989586621681078049"><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="Outbox"><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-var">Outbox</span></a></span></span><span>
+</span><span id="line-46"></span><span class="hs-keyword">data</span><span> </span><span id="Outbox"><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-var">Outbox</span></a></span></span><span> </span><span id="local-6989586621681077075"><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="Outbox"><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-var">Outbox</span></a></span></span><span>
 </span><span id="line-47"></span><span>  </span><span class="hs-special">{</span><span> </span><span id="submit"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; m () -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#submit"><span class="hs-identifier hs-var hs-var">submit</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#submit"><span class="hs-identifier hs-var hs-var">submit</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-48"></span><span>  </span><span class="annot"><span class="hs-comment">-- ^ Append an action. Never blocks.</span></span><span>
 </span><span id="line-49"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AsubmitRetry%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; [m ()] -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitRetry%3AOutbox"><span class="hs-identifier hs-var hs-var">submitRetry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitRetry%3AOutbox"><span class="hs-identifier hs-var hs-var">submitRetry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-50"></span><span>  </span><span class="hs-comment">-- ^ Append a batch of retry actions, unless the last batch is still pending.</span><span>
 </span><span id="line-51"></span><span>  </span><span class="hs-comment">-- Ordinary work cannot starve it. Each action counts on its own, so a long</span><span>
 </span><span id="line-52"></span><span>  </span><span class="hs-comment">-- batch shows progress.</span><span>
 </span><span id="line-53"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AsubmitStalledRetry%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *).
 Outbox m -&gt; SnapshotNumber -&gt; Natural -&gt; [m ()] -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitStalledRetry%3AOutbox"><span class="hs-identifier hs-var hs-var">submitStalledRetry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">SnapshotNumber</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitStalledRetry%3AOutbox"><span class="hs-identifier hs-var hs-var">submitStalledRetry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">SnapshotNumber</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-54"></span><span>  </span><span class="hs-comment">-- ^ Like 'submitRetry', once the snapshot got no new signature for</span><span>
 </span><span id="line-55"></span><span>  </span><span class="hs-comment">-- 'retryDelay'. The wait doubles after each retry, up to 'maxRetryDelay', and</span><span>
 </span><span id="line-56"></span><span>  </span><span class="hs-comment">-- resets on progress. A call before the retry is due does nothing.</span><span>
 </span><span id="line-57"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AoutboxStalled%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; m (Maybe (StallReason, Natural))
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxStalled%3AOutbox"><span class="hs-identifier hs-var hs-var">outboxStalled</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxStalled%3AOutbox"><span class="hs-identifier hs-var hs-var">outboxStalled</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Network.Types.html#StallReason"><span class="hs-identifier hs-type">StallReason</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
 </span><span id="line-58"></span><span>  </span><span class="hs-comment">-- ^ The cause, and the amount of queued work, once it exceeds the</span><span>
 </span><span id="line-59"></span><span>  </span><span class="hs-comment">-- 'StallBounds'.</span><span>
 </span><span id="line-60"></span><span>  </span><span class="hs-comment">--</span><span>
@@ -77,21 +77,21 @@ Outbox m -&gt; SnapshotNumber -&gt; Natural -&gt; [m ()] -&gt; m ()
 </span><span id="line-70"></span><span>  </span><span class="hs-comment">-- 'noProgressFor' is not a stall however deep it gets, short of</span><span>
 </span><span id="line-71"></span><span>  </span><span class="hs-comment">-- 'maxPending'. Both are reported as 'BacklogFull'.</span><span>
 </span><span id="line-72"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3ApendingActions%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; STM m Natural
-</span><a href="Hydra.Node.Outbox.html#%24sel%3ApendingActions%3AOutbox"><span class="hs-identifier hs-var hs-var">pendingActions</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">STM</span></span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3ApendingActions%3AOutbox"><span class="hs-identifier hs-var hs-var">pendingActions</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">STM</span></span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span>
 </span><span id="line-73"></span><span>  </span><span class="annot"><span class="hs-comment">-- ^ Submitted but not yet completed, including any action in flight.</span></span><span>
 </span><span id="line-74"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AoutboxBacklog%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; m (Natural, DiffTime)
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxBacklog%3AOutbox"><span class="hs-identifier hs-var hs-var">outboxBacklog</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.DiffTime.html#DiffTime"><span class="hs-identifier hs-type">DiffTime</span></a></span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxBacklog%3AOutbox"><span class="hs-identifier hs-var hs-var">outboxBacklog</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.DiffTime.html#DiffTime"><span class="hs-identifier hs-type">DiffTime</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-75"></span><span>  </span><span class="hs-comment">-- ^ The same count, plus how long since the outbox last completed</span><span>
 </span><span id="line-76"></span><span>  </span><span class="hs-comment">-- anything - zero while it holds nothing. Where 'outboxStalled' answers</span><span>
 </span><span id="line-77"></span><span>  </span><span class="hs-comment">-- &quot;should we cut the flow off&quot;, this is for reporting: it is the pair an</span><span>
 </span><span id="line-78"></span><span>  </span><span class="hs-comment">-- operator needs to tell a backlog that is draining from one that is not,</span><span>
 </span><span id="line-79"></span><span>  </span><span class="hs-comment">-- and to see which of the two 'StallBounds' limbs is being approached.</span><span>
 </span><span id="line-80"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="runOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#runOutbox"><span class="hs-identifier hs-var hs-var">runOutbox</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#runOutbox"><span class="hs-identifier hs-var hs-var">runOutbox</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-81"></span><span>  </span><span class="hs-comment">-- ^ Perform submitted actions forever, in submission order. Must run</span><span>
 </span><span id="line-82"></span><span>  </span><span class="hs-comment">-- concurrently with the producer, or nothing is ever performed.</span><span>
 </span><span id="line-83"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AdrainOutbox%3AOutbox"><span class="annot"><span class="annottext">forall (m :: * -&gt; *). Outbox m -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AdrainOutbox%3AOutbox"><span class="hs-identifier hs-var hs-var">drainOutbox</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681078049"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AdrainOutbox%3AOutbox"><span class="hs-identifier hs-var hs-var">drainOutbox</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681077075"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
 </span><span id="line-84"></span><span>  </span><span class="hs-comment">-- ^ Perform everything queued right now and return. For producers driven</span><span>
 </span><span id="line-85"></span><span>  </span><span class="hs-comment">-- step by step instead of alongside 'runOutbox'. Must not run concurrently</span><span>
 </span><span id="line-86"></span><span>  </span><span class="hs-comment">-- with it: two consumers would interleave the actions.</span><span>
@@ -101,64 +101,64 @@ Outbox m -&gt; SnapshotNumber -&gt; Natural -&gt; [m ()] -&gt; m ()
 </span><span id="line-89"></span><span>  </span><span class="hs-comment">-- interval that matches.</span><span>
 </span><span id="line-90"></span><span>  </span><span class="hs-special">}</span><span>
 </span><span id="line-91"></span><span>
-</span><span id="line-92"></span><span id="local-6989586621681078063"><span class="annot"><a href="Hydra.Node.Outbox.html#newOutbox"><span class="hs-identifier hs-type">newOutbox</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">MonadLabelledSTM</span></span><span> </span><span class="annot"><a href="#local-6989586621681078063"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">MonadMonotonicTime</span></span><span> </span><span class="annot"><a href="#local-6989586621681078063"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Hydra.Node.Outbox.html#StallBounds"><span class="hs-identifier hs-type">StallBounds</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681078063"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-type">Outbox</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681078063"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">)</span></span><span>
+</span><span id="line-92"></span><span id="local-6989586621681077089"><span class="annot"><a href="Hydra.Node.Outbox.html#newOutbox"><span class="hs-identifier hs-type">newOutbox</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">MonadLabelledSTM</span></span><span> </span><span class="annot"><a href="#local-6989586621681077089"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">MonadMonotonicTime</span></span><span> </span><span class="annot"><a href="#local-6989586621681077089"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Hydra.Node.Outbox.html#StallBounds"><span class="hs-identifier hs-type">StallBounds</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681077089"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-type">Outbox</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681077089"><span class="hs-identifier hs-type">m</span></a></span><span class="hs-special">)</span></span><span>
 </span><span id="line-93"></span><span id="newOutbox"><span class="annot"><span class="annottext">newOutbox :: forall (m :: * -&gt; *).
 (MonadLabelledSTM m, MonadMonotonicTime m) =&gt;
 StallBounds -&gt; String -&gt; m (Outbox m)
-</span><a href="Hydra.Node.Outbox.html#newOutbox"><span class="hs-identifier hs-var hs-var">newOutbox</span></a></span></span><span> </span><span id="local-6989586621681078405"><span class="annot"><span class="annottext">bounds :: StallBounds
-</span><a href="#local-6989586621681078405"><span class="hs-identifier hs-var">bounds</span></a></span></span><span class="hs-glyph">@</span><span class="annot"><a href="Hydra.Node.Outbox.html#StallBounds"><span class="hs-identifier hs-type">StallBounds</span></a></span><span class="hs-special">{</span><span id="local-6989586621681078406"><span class="annot"><span class="annottext">DiffTime
+</span><a href="Hydra.Node.Outbox.html#newOutbox"><span class="hs-identifier hs-var hs-var">newOutbox</span></a></span></span><span> </span><span id="local-6989586621681077431"><span class="annot"><span class="annottext">bounds :: StallBounds
+</span><a href="#local-6989586621681077431"><span class="hs-identifier hs-var">bounds</span></a></span></span><span class="hs-glyph">@</span><span class="annot"><a href="Hydra.Node.Outbox.html#StallBounds"><span class="hs-identifier hs-type">StallBounds</span></a></span><span class="hs-special">{</span><span id="local-6989586621681077432"><span class="annot"><span class="annottext">DiffTime
 $sel:noProgressFor:StallBounds :: StallBounds -&gt; DiffTime
 noProgressFor :: DiffTime
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AnoProgressFor%3AStallBounds"><span class="hs-identifier hs-var hs-var">noProgressFor</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078407"><span class="annot"><span class="annottext">Natural
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AnoProgressFor%3AStallBounds"><span class="hs-identifier hs-var hs-var">noProgressFor</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077433"><span class="annot"><span class="annottext">Natural
 $sel:maxPending:StallBounds :: StallBounds -&gt; Natural
 maxPending :: Natural
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AmaxPending%3AStallBounds"><span class="hs-identifier hs-var hs-var">maxPending</span></a></span></span><span class="hs-special">}</span><span> </span><span id="local-6989586621681078408"><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AmaxPending%3AStallBounds"><span class="hs-identifier hs-var hs-var">maxPending</span></a></span></span><span class="hs-special">}</span><span> </span><span id="local-6989586621681077434"><span class="annot"><span class="annottext">String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-94"></span><span>  </span><span class="hs-comment">-- Monotonic, not wall clock: an NTP step of more than 'noProgressFor' would</span><span>
 </span><span id="line-95"></span><span>  </span><span class="hs-comment">-- otherwise fake a stall on a healthy node, or mask a real one.</span><span>
-</span><span id="line-96"></span><span>  </span><span id="local-6989586621681078409"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078409"><span class="hs-identifier hs-var">now</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><span id="line-96"></span><span>  </span><span id="local-6989586621681077435"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077435"><span class="hs-identifier hs-var">now</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
-</span><span id="line-97"></span><span>  </span><span id="local-6989586621681078411"><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; m (TQueue m (m ()))
+</span><span id="line-97"></span><span>  </span><span id="local-6989586621681077437"><span class="annot"><span class="annottext">TQueue m (m ())
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; m (TQueue m (m ()))
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; m (TQueue m a)
 </span><span class="hs-identifier hs-var">newLabelledTQueueIO</span></span><span> </span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span>
-</span><span id="line-98"></span><span>  </span><span id="local-6989586621681078413"><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Natural -&gt; m (TVar m Natural)
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span>
+</span><span id="line-98"></span><span>  </span><span id="local-6989586621681077439"><span class="annot"><span class="annottext">TVar m Natural
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Natural -&gt; m (TVar m Natural)
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-pending&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span>
-</span><span id="line-99"></span><span>  </span><span id="local-6989586621681078415"><span class="annot"><span class="annottext">TVar m Bool
-</span><a href="#local-6989586621681078415"><span class="hs-identifier hs-var">retryPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Bool -&gt; m (TVar m Bool)
+</span><span id="line-99"></span><span>  </span><span id="local-6989586621681077441"><span class="annot"><span class="annottext">TVar m Bool
+</span><a href="#local-6989586621681077441"><span class="hs-identifier hs-var">retryPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Bool -&gt; m (TVar m Bool)
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-retry-pending&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#False"><span class="hs-identifier hs-var">False</span></a></span><span>
 </span><span id="line-100"></span><span>  </span><span class="hs-comment">-- Last offered snapshot progress, when its retry is due, and the wait.</span><span>
-</span><span id="line-101"></span><span>  </span><span id="local-6989586621681078416"><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
-</span><a href="#local-6989586621681078416"><span class="hs-identifier hs-var">retrySchedule</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String
+</span><span id="line-101"></span><span>  </span><span id="local-6989586621681077442"><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
+</span><a href="#local-6989586621681077442"><span class="hs-identifier hs-var">retrySchedule</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String
 -&gt; Maybe ((SnapshotNumber, Natural), Time, DiffTime)
 -&gt; m (TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime)))
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-retry-schedule&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Maybe ((SnapshotNumber, Natural), Time, DiffTime)
@@ -168,17 +168,17 @@ forall a. Maybe a
 </span><span id="line-103"></span><span>  </span><span class="hs-comment">-- action completed, or the queue was empty and we started waiting. Both</span><span>
 </span><span id="line-104"></span><span>  </span><span class="hs-comment">-- reset the clock, so neither an idle producer nor a busy one that keeps up</span><span>
 </span><span id="line-105"></span><span>  </span><span class="hs-comment">-- is ever reported as stalled.</span><span>
-</span><span id="line-106"></span><span>  </span><span id="local-6989586621681078417"><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Time -&gt; m (TVar m Time)
+</span><span id="line-106"></span><span>  </span><span id="local-6989586621681077443"><span class="annot"><span class="annottext">TVar m Time
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; Time -&gt; m (TVar m Time)
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-progress-at&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078409"><span class="hs-identifier hs-var">now</span></a></span><span>
+</span><a href="#local-6989586621681077435"><span class="hs-identifier hs-var">now</span></a></span><span>
 </span><span id="line-107"></span><span>  </span><span class="hs-comment">-- Busy time and completions of the last full 'serviceWindow', and of the</span><span>
 </span><span id="line-108"></span><span>  </span><span class="hs-comment">-- one in progress, from which 'outboxStalled' takes the mean time to</span><span>
 </span><span id="line-109"></span><span>  </span><span class="hs-comment">-- complete one action. Each sample runs from 'progressAt', so it is the gap</span><span>
@@ -195,25 +195,25 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><span id="line-120"></span><span>  </span><span class="hs-comment">-- over on busy time, so a backlog that drains quickly after a pause would</span><span>
 </span><span id="line-121"></span><span>  </span><span class="hs-comment">-- otherwise leave that pause standing through any idle period and trip the</span><span>
 </span><span id="line-122"></span><span>  </span><span class="hs-comment">-- next small burst.</span><span>
-</span><span id="line-123"></span><span>  </span><span id="local-6989586621681078418"><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078418"><span class="hs-identifier hs-var">lastWindow</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; (DiffTime, Natural) -&gt; m (TVar m (DiffTime, Natural))
+</span><span id="line-123"></span><span>  </span><span id="local-6989586621681077444"><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
+</span><a href="#local-6989586621681077444"><span class="hs-identifier hs-var">lastWindow</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; (DiffTime, Natural) -&gt; m (TVar m (DiffTime, Natural))
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-last-window&quot;</span></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-124"></span><span>  </span><span id="local-6989586621681078419"><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; (DiffTime, Natural) -&gt; m (TVar m (DiffTime, Natural))
+</span><span id="line-124"></span><span>  </span><span id="local-6989586621681077445"><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">String -&gt; (DiffTime, Natural) -&gt; m (TVar m (DiffTime, Natural))
 forall (m :: * -&gt; *) a.
 MonadLabelledSTM m =&gt;
 String -&gt; a -&gt; m (TVar m a)
 </span><span class="hs-identifier hs-var">newLabelledTVarIO</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">String
-</span><a href="#local-6989586621681078408"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
+</span><a href="#local-6989586621681077434"><span class="hs-identifier hs-var">name</span></a></span><span> </span><span class="annot"><span class="annottext">String -&gt; String -&gt; String
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;-window&quot;</span></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
@@ -224,13 +224,13 @@ forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><span id="line-127"></span><span>    </span><span class="hs-comment">-- completed. An action stuck inside the effect itself therefore still</span><span>
 </span><span id="line-128"></span><span>    </span><span class="hs-comment">-- counts as pending and holds the clock, which is what makes a stall</span><span>
 </span><span id="line-129"></span><span>    </span><span class="hs-comment">-- visible.</span><span>
-</span><span id="line-130"></span><span>    </span><span id="local-6989586621681078420"><span class="annot"><span class="annottext">perform :: m () -&gt; m ()
-</span><a href="#local-6989586621681078420"><span class="hs-identifier hs-var hs-var">perform</span></a></span></span><span> </span><span id="local-6989586621681078421"><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078421"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-130"></span><span>    </span><span id="local-6989586621681077446"><span class="annot"><span class="annottext">perform :: m () -&gt; m ()
+</span><a href="#local-6989586621681077446"><span class="hs-identifier hs-var hs-var">perform</span></a></span></span><span> </span><span id="local-6989586621681077447"><span class="annot"><span class="annottext">m ()
+</span><a href="#local-6989586621681077447"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-131"></span><span>      </span><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078421"><span class="hs-identifier hs-var">action</span></a></span><span>
-</span><span id="line-132"></span><span>      </span><span id="local-6989586621681078422"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078422"><span class="hs-identifier hs-var">completedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><a href="#local-6989586621681077447"><span class="hs-identifier hs-var">action</span></a></span><span>
+</span><span id="line-132"></span><span>      </span><span id="local-6989586621681077448"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077448"><span class="hs-identifier hs-var">completedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
 </span><span id="line-133"></span><span>      </span><span class="annot"><span class="annottext">STM m () -&gt; m ()
@@ -247,11 +247,11 @@ forall (m :: * -&gt; *) a.
 MonadSTM m =&gt;
 TVar m a -&gt; (a -&gt; a) -&gt; STM m ()
 </span><span class="hs-identifier hs-var">modifyTVar'</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural
 forall a. Enum a =&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Enum.html#pred"><span class="hs-identifier hs-var">pred</span></a></span><span>
-</span><span id="line-135"></span><span>        </span><span id="local-6989586621681078425"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078425"><span class="hs-identifier hs-var">idle</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><span id="line-135"></span><span>        </span><span id="local-6989586621681077451"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681077451"><span class="hs-identifier hs-var">idle</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Natural -&gt; Bool) -&gt; STM m Natural -&gt; STM m Bool
@@ -260,25 +260,25 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
-</span><span id="line-136"></span><span>        </span><span id="local-6989586621681078428"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078428"><span class="hs-identifier hs-var">sample</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><span id="line-136"></span><span>        </span><span id="local-6989586621681077454"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077454"><span class="hs-identifier hs-var">sample</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Ord a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#min"><span class="hs-identifier hs-var">min</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
 </span><a href="Hydra.Node.Outbox.html#serviceWindow"><span class="hs-identifier hs-var">serviceWindow</span></a></span><span> </span><span class="annot"><span class="annottext">(DiffTime -&gt; DiffTime) -&gt; (Time -&gt; DiffTime) -&gt; Time -&gt; DiffTime
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; DiffTime
 </span><span class="hs-identifier hs-var">diffTime</span></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078422"><span class="hs-identifier hs-var">completedAt</span></a></span><span> </span><span class="annot"><span class="annottext">(Time -&gt; DiffTime) -&gt; STM m Time -&gt; STM m DiffTime
+</span><a href="#local-6989586621681077448"><span class="hs-identifier hs-var">completedAt</span></a></span><span> </span><span class="annot"><span class="annottext">(Time -&gt; DiffTime) -&gt; STM m Time -&gt; STM m DiffTime
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">TVar m Time -&gt; STM m Time
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
-</span><span id="line-137"></span><span>        </span><span class="hs-special">(</span><span id="local-6989586621681078433"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078433"><span class="hs-identifier hs-var">busy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078434"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078434"><span class="hs-identifier hs-var">completed</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(DiffTime -&gt; DiffTime)
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
+</span><span id="line-137"></span><span>        </span><span class="hs-special">(</span><span id="local-6989586621681077459"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077459"><span class="hs-identifier hs-var">busy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077460"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077460"><span class="hs-identifier hs-var">completed</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(DiffTime -&gt; DiffTime)
 -&gt; (Natural -&gt; Natural)
 -&gt; (DiffTime, Natural)
 -&gt; (DiffTime, Natural)
@@ -289,7 +289,7 @@ Bifunctor p =&gt;
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Bifunctor.html#bimap"><span class="hs-identifier hs-var">bimap</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078428"><span class="hs-identifier hs-var">sample</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
+</span><a href="#local-6989586621681077454"><span class="hs-identifier hs-var">sample</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((DiffTime, Natural) -&gt; (DiffTime, Natural))
@@ -299,14 +299,14 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span><span>
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span><span>
 </span><span id="line-138"></span><span>        </span><span class="hs-keyword">if</span><span>
 </span><span id="line-139"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078425"><span class="hs-identifier hs-var">idle</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; (DiffTime, Natural) -&gt; STM m ()
+</span><a href="#local-6989586621681077451"><span class="hs-identifier hs-var">idle</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; (DiffTime, Natural) -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078418"><span class="hs-identifier hs-var">lastWindow</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077444"><span class="hs-identifier hs-var">lastWindow</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">STM m () -&gt; STM m () -&gt; STM m ()
 forall a b. STM m a -&gt; STM m b -&gt; STM m b
@@ -315,27 +315,27 @@ forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; m b -&gt; m b
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span>
 </span><span id="line-140"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078433"><span class="hs-identifier hs-var">busy</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
+</span><a href="#local-6989586621681077459"><span class="hs-identifier hs-var">busy</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E%3D"><span class="hs-operator hs-var">&gt;=</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
 </span><a href="Hydra.Node.Outbox.html#serviceWindow"><span class="hs-identifier hs-var">serviceWindow</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; (DiffTime, Natural) -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078418"><span class="hs-identifier hs-var">lastWindow</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078433"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078434"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">STM m () -&gt; STM m () -&gt; STM m ()
+</span><a href="#local-6989586621681077444"><span class="hs-identifier hs-var">lastWindow</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077459"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077460"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">STM m () -&gt; STM m () -&gt; STM m ()
 forall a b. STM m a -&gt; STM m b -&gt; STM m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; m b -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E"><span class="hs-operator hs-var">&gt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; (DiffTime, Natural) -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span>
 </span><span id="line-141"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
@@ -343,45 +343,45 @@ forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078433"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078434"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077459"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077460"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-142"></span><span>        </span><span class="annot"><span class="annottext">TVar m Time -&gt; Time -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078422"><span class="hs-identifier hs-var">completedAt</span></a></span><span>
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077448"><span class="hs-identifier hs-var">completedAt</span></a></span><span>
 </span><span id="line-143"></span><span>
-</span><span id="line-144"></span><span>    </span><span id="local-6989586621681078437"><span class="annot"><span class="annottext">enqueueRetry :: Time -&gt; [m ()] -&gt; STM m ()
-</span><a href="#local-6989586621681078437"><span class="hs-identifier hs-var hs-var">enqueueRetry</span></a></span></span><span> </span><span id="local-6989586621681078438"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078438"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span id="local-6989586621681078439"><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078439"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[m ()] -&gt; (NonEmpty (m ()) -&gt; STM m ()) -&gt; STM m ()
+</span><span id="line-144"></span><span>    </span><span id="local-6989586621681077463"><span class="annot"><span class="annottext">enqueueRetry :: Time -&gt; [m ()] -&gt; STM m ()
+</span><a href="#local-6989586621681077463"><span class="hs-identifier hs-var hs-var">enqueueRetry</span></a></span></span><span> </span><span id="local-6989586621681077464"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077464"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span id="local-6989586621681077465"><span class="annot"><span class="annottext">[m ()]
+</span><a href="#local-6989586621681077465"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[m ()] -&gt; (NonEmpty (m ()) -&gt; STM m ()) -&gt; STM m ()
 forall (f :: * -&gt; *) a.
 Applicative f =&gt;
 [a] -&gt; (NonEmpty a -&gt; f ()) -&gt; f ()
 </span><span class="hs-identifier hs-var">whenNotNull</span></span><span> </span><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078439"><span class="hs-identifier hs-var">actions</span></a></span><span> </span><span class="annot"><span class="annottext">((NonEmpty (m ()) -&gt; STM m ()) -&gt; STM m ())
+</span><a href="#local-6989586621681077465"><span class="hs-identifier hs-var">actions</span></a></span><span> </span><span class="annot"><span class="annottext">((NonEmpty (m ()) -&gt; STM m ()) -&gt; STM m ())
 -&gt; (NonEmpty (m ()) -&gt; STM m ()) -&gt; STM m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681078441"><span class="annot"><span class="annottext">NonEmpty (m ())
-</span><a href="#local-6989586621681078441"><span class="hs-identifier hs-var">batch</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681077467"><span class="annot"><span class="annottext">NonEmpty (m ())
+</span><a href="#local-6989586621681077467"><span class="hs-identifier hs-var">batch</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-145"></span><span>      </span><span class="annot"><span class="annottext">TVar m Bool -&gt; Bool -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Bool
-</span><a href="#local-6989586621681078415"><span class="hs-identifier hs-var">retryPending</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681077441"><span class="hs-identifier hs-var">retryPending</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#True"><span class="hs-identifier hs-var">True</span></a></span><span>
-</span><span id="line-146"></span><span>      </span><span id="local-6989586621681078442"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078442"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
+</span><span id="line-146"></span><span>      </span><span id="local-6989586621681077468"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077468"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
 </span><span id="line-147"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; STM m () -&gt; STM m ()
 forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078442"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077468"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
@@ -392,16 +392,16 @@ forall (m :: * -&gt; *) a.
 MonadSTM m =&gt;
 TVar m a -&gt; (a -&gt; a) -&gt; STM m ()
 </span><span class="hs-identifier hs-var">modifyTVar'</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Time
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Time
 forall a. Ord a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#max"><span class="hs-identifier hs-var">max</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078438"><span class="hs-identifier hs-var">submittedAt</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077464"><span class="hs-identifier hs-var">submittedAt</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-148"></span><span>      </span><span class="annot"><span class="annottext">TVar m Natural -&gt; Natural -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078442"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077468"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Natural
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
@@ -409,7 +409,7 @@ forall a b. (Integral a, Num b) =&gt; a -&gt; b
 forall a. NonEmpty a -&gt; Int
 forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">NonEmpty (m ())
-</span><a href="#local-6989586621681078441"><span class="hs-identifier hs-var">batch</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077467"><span class="hs-identifier hs-var">batch</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
 </span><span id="line-149"></span><span>      </span><span class="annot"><span class="annottext">(m () -&gt; STM m ()) -&gt; [m ()] -&gt; STM m ()
 forall (t :: * -&gt; *) (m :: * -&gt; *) a b.
 (Foldable t, Monad m) =&gt;
@@ -418,18 +418,18 @@ forall (t :: * -&gt; *) (m :: * -&gt; *) a b.
 forall a. TQueue m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TQueue m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTQueue</span></span><span> </span><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NonEmpty (m ()) -&gt; [m ()]
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NonEmpty (m ()) -&gt; [m ()]
 forall (f :: * -&gt; *) a. IsNonEmpty f a [a] &quot;init&quot; =&gt; f a -&gt; [a]
 </span><span class="hs-identifier hs-var">init</span></span><span> </span><span class="annot"><span class="annottext">NonEmpty (m ())
-</span><a href="#local-6989586621681078441"><span class="hs-identifier hs-var">batch</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077467"><span class="hs-identifier hs-var">batch</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-150"></span><span>      </span><span class="annot"><span class="annottext">TQueue m (m ()) -&gt; m () -&gt; STM m ()
 forall a. TQueue m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TQueue m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTQueue</span></span><span> </span><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NonEmpty (m ()) -&gt; m ()
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NonEmpty (m ()) -&gt; m ()
 forall (f :: * -&gt; *) a. IsNonEmpty f a a &quot;last&quot; =&gt; f a -&gt; a
 </span><span class="hs-identifier hs-var">last</span></span><span> </span><span class="annot"><span class="annottext">NonEmpty (m ())
-</span><a href="#local-6989586621681078441"><span class="hs-identifier hs-var">batch</span></a></span><span> </span><span class="annot"><span class="annottext">m () -&gt; m () -&gt; m ()
+</span><a href="#local-6989586621681077467"><span class="hs-identifier hs-var">batch</span></a></span><span> </span><span class="annot"><span class="annottext">m () -&gt; m () -&gt; m ()
 forall a b. m a -&gt; m b -&gt; m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; m b -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E"><span class="hs-operator hs-var">&gt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">STM m () -&gt; m ()
@@ -441,7 +441,7 @@ STM m a -&gt; m a
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Bool
-</span><a href="#local-6989586621681078415"><span class="hs-identifier hs-var">retryPending</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681077441"><span class="hs-identifier hs-var">retryPending</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#False"><span class="hs-identifier hs-var">False</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
 </span><span id="line-151"></span><span>  </span><span class="annot"><span class="annottext">Outbox m -&gt; m (Outbox m)
 forall a. a -&gt; m a
@@ -449,10 +449,10 @@ forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span>
 </span><span id="line-152"></span><span>    </span><span class="annot"><a href="Hydra.Node.Outbox.html#Outbox"><span class="hs-identifier hs-type">Outbox</span></a></span><span>
 </span><span id="line-153"></span><span>      </span><span class="hs-special">{</span><span> </span><span class="annot"><span class="annottext">submit :: m () -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#submit"><span class="hs-identifier hs-var">submit</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681078449"><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078449"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-154"></span><span>          </span><span id="local-6989586621681078450"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078450"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><a href="Hydra.Node.Outbox.html#submit"><span class="hs-identifier hs-var">submit</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681077475"><span class="annot"><span class="annottext">m ()
+</span><a href="#local-6989586621681077475"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-154"></span><span>          </span><span id="local-6989586621681077476"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077476"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
 </span><span id="line-155"></span><span>          </span><span class="annot"><span class="annottext">STM m () -&gt; m ()
@@ -463,19 +463,19 @@ STM m a -&gt; m a
 </span><span class="hs-identifier hs-var">atomically</span></span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; m ()) -&gt; STM m () -&gt; m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-156"></span><span>            </span><span id="local-6989586621681078451"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078451"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
+</span><span id="line-156"></span><span>            </span><span id="local-6989586621681077477"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077477"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
 </span><span id="line-157"></span><span>            </span><span class="hs-comment">-- NOTE: the clock is read before this transaction, so a</span><span>
 </span><span id="line-158"></span><span>            </span><span class="hs-comment">-- completion committing in between would otherwise be rolled back</span><span>
 </span><span id="line-159"></span><span>            </span><span class="hs-comment">-- to an older timestamp and fake a stall. Only ever move forward.</span><span>
 </span><span id="line-160"></span><span>            </span><span class="annot"><span class="annottext">Bool -&gt; STM m () -&gt; STM m ()
 forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078451"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077477"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
@@ -486,16 +486,16 @@ forall (m :: * -&gt; *) a.
 MonadSTM m =&gt;
 TVar m a -&gt; (a -&gt; a) -&gt; STM m ()
 </span><span class="hs-identifier hs-var">modifyTVar'</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Time
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Time
 forall a. Ord a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#max"><span class="hs-identifier hs-var">max</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078450"><span class="hs-identifier hs-var">submittedAt</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077476"><span class="hs-identifier hs-var">submittedAt</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-161"></span><span>            </span><span class="annot"><span class="annottext">TVar m Natural -&gt; Natural -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078451"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077477"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span>
@@ -503,13 +503,13 @@ forall a. Num a =&gt; a -&gt; a -&gt; a
 forall a. TQueue m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TQueue m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTQueue</span></span><span> </span><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span><span> </span><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078449"><span class="hs-identifier hs-var">action</span></a></span><span>
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span><span> </span><span class="annot"><span class="annottext">m ()
+</span><a href="#local-6989586621681077475"><span class="hs-identifier hs-var">action</span></a></span><span>
 </span><span id="line-163"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:submitRetry:Outbox :: [m ()] -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitRetry%3AOutbox"><span class="hs-identifier hs-var">submitRetry</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681078452"><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078452"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-164"></span><span>          </span><span id="local-6989586621681078453"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078453"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitRetry%3AOutbox"><span class="hs-identifier hs-var">submitRetry</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681077478"><span class="annot"><span class="annottext">[m ()]
+</span><a href="#local-6989586621681077478"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-164"></span><span>          </span><span id="local-6989586621681077479"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077479"><span class="hs-identifier hs-var">submittedAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
 </span><span id="line-165"></span><span>          </span><span class="annot"><span class="annottext">STM m () -&gt; m ()
@@ -520,53 +520,53 @@ STM m a -&gt; m a
 </span><span class="hs-identifier hs-var">atomically</span></span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; m ()) -&gt; STM m () -&gt; m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-166"></span><span>            </span><span id="local-6989586621681078454"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078454"><span class="hs-identifier hs-var">alreadyPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Bool -&gt; STM m Bool
+</span><span id="line-166"></span><span>            </span><span id="local-6989586621681077480"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681077480"><span class="hs-identifier hs-var">alreadyPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Bool -&gt; STM m Bool
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Bool
-</span><a href="#local-6989586621681078415"><span class="hs-identifier hs-var">retryPending</span></a></span><span>
+</span><a href="#local-6989586621681077441"><span class="hs-identifier hs-var">retryPending</span></a></span><span>
 </span><span id="line-167"></span><span>            </span><span class="annot"><span class="annottext">Bool -&gt; STM m () -&gt; STM m ()
 forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#unless"><span class="hs-identifier hs-var">unless</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078454"><span class="hs-identifier hs-var">alreadyPending</span></a></span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
+</span><a href="#local-6989586621681077480"><span class="hs-identifier hs-var">alreadyPending</span></a></span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; [m ()] -&gt; STM m ()
-</span><a href="#local-6989586621681078437"><span class="hs-identifier hs-var">enqueueRetry</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078453"><span class="hs-identifier hs-var">submittedAt</span></a></span><span> </span><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078452"><span class="hs-identifier hs-var">actions</span></a></span><span>
+</span><a href="#local-6989586621681077463"><span class="hs-identifier hs-var">enqueueRetry</span></a></span><span> </span><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077479"><span class="hs-identifier hs-var">submittedAt</span></a></span><span> </span><span class="annot"><span class="annottext">[m ()]
+</span><a href="#local-6989586621681077478"><span class="hs-identifier hs-var">actions</span></a></span><span>
 </span><span id="line-168"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:submitStalledRetry:Outbox :: SnapshotNumber -&gt; Natural -&gt; [m ()] -&gt; m ()
-</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitStalledRetry%3AOutbox"><span class="hs-identifier hs-var">submitStalledRetry</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681078456"><span class="annot"><span class="annottext">SnapshotNumber
-</span><a href="#local-6989586621681078456"><span class="hs-identifier hs-var">number</span></a></span></span><span> </span><span id="local-6989586621681078457"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078457"><span class="hs-identifier hs-var">signatures</span></a></span></span><span> </span><span id="local-6989586621681078458"><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078458"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-169"></span><span>          </span><span id="local-6989586621681078459"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078459"><span class="hs-identifier hs-var">offeredAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><a href="Hydra.Node.Outbox.html#%24sel%3AsubmitStalledRetry%3AOutbox"><span class="hs-identifier hs-var">submitStalledRetry</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681077482"><span class="annot"><span class="annottext">SnapshotNumber
+</span><a href="#local-6989586621681077482"><span class="hs-identifier hs-var">number</span></a></span></span><span> </span><span id="local-6989586621681077483"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077483"><span class="hs-identifier hs-var">signatures</span></a></span></span><span> </span><span id="local-6989586621681077484"><span class="annot"><span class="annottext">[m ()]
+</span><a href="#local-6989586621681077484"><span class="hs-identifier hs-var">actions</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-169"></span><span>          </span><span id="local-6989586621681077485"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077485"><span class="hs-identifier hs-var">offeredAt</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
-</span><span id="line-170"></span><span>          </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681078460"><span class="annot"><span class="annottext">progress :: (SnapshotNumber, Natural)
-</span><a href="#local-6989586621681078460"><span class="hs-identifier hs-var hs-var">progress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotNumber
-</span><a href="#local-6989586621681078456"><span class="hs-identifier hs-var">number</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078457"><span class="hs-identifier hs-var">signatures</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-171"></span><span>              </span><span id="local-6989586621681078461"><span class="annot"><span class="annottext">schedule :: DiffTime -&gt; STM m ()
-</span><a href="#local-6989586621681078461"><span class="hs-identifier hs-var hs-var">schedule</span></a></span></span><span> </span><span id="local-6989586621681078462"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078462"><span class="hs-identifier hs-var">wait</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
+</span><span id="line-170"></span><span>          </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681077486"><span class="annot"><span class="annottext">progress :: (SnapshotNumber, Natural)
+</span><a href="#local-6989586621681077486"><span class="hs-identifier hs-var hs-var">progress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotNumber
+</span><a href="#local-6989586621681077482"><span class="hs-identifier hs-var">number</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077483"><span class="hs-identifier hs-var">signatures</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-171"></span><span>              </span><span id="local-6989586621681077487"><span class="annot"><span class="annottext">schedule :: DiffTime -&gt; STM m ()
+</span><a href="#local-6989586621681077487"><span class="hs-identifier hs-var hs-var">schedule</span></a></span></span><span> </span><span id="local-6989586621681077488"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077488"><span class="hs-identifier hs-var">wait</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
 -&gt; Maybe ((SnapshotNumber, Natural), Time, DiffTime) -&gt; STM m ()
 forall a. TVar m a -&gt; a -&gt; STM m ()
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; a -&gt; STM m ()
 </span><span class="hs-identifier hs-var">writeTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
-</span><a href="#local-6989586621681078416"><span class="hs-identifier hs-var">retrySchedule</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe ((SnapshotNumber, Natural), Time, DiffTime) -&gt; STM m ())
+</span><a href="#local-6989586621681077442"><span class="hs-identifier hs-var">retrySchedule</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe ((SnapshotNumber, Natural), Time, DiffTime) -&gt; STM m ())
 -&gt; Maybe ((SnapshotNumber, Natural), Time, DiffTime) -&gt; STM m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">((SnapshotNumber, Natural), Time, DiffTime)
 -&gt; Maybe ((SnapshotNumber, Natural), Time, DiffTime)
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(SnapshotNumber, Natural)
-</span><a href="#local-6989586621681078460"><span class="hs-identifier hs-var">progress</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; Time -&gt; Time
+</span><a href="#local-6989586621681077486"><span class="hs-identifier hs-var">progress</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; Time -&gt; Time
 </span><span class="hs-identifier hs-var">addTime</span></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078462"><span class="hs-identifier hs-var">wait</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078459"><span class="hs-identifier hs-var">offeredAt</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078462"><span class="hs-identifier hs-var">wait</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077488"><span class="hs-identifier hs-var">wait</span></a></span><span> </span><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077485"><span class="hs-identifier hs-var">offeredAt</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077488"><span class="hs-identifier hs-var">wait</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-172"></span><span>          </span><span class="annot"><span class="annottext">STM m () -&gt; m ()
 forall a. HasCallStack =&gt; STM m a -&gt; m a
 forall (m :: * -&gt; *) a.
@@ -580,41 +580,41 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
-</span><a href="#local-6989586621681078416"><span class="hs-identifier hs-var">retrySchedule</span></a></span><span> </span><span class="annot"><span class="annottext">STM m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
+</span><a href="#local-6989586621681077442"><span class="hs-identifier hs-var">retrySchedule</span></a></span><span> </span><span class="annot"><span class="annottext">STM m (Maybe ((SnapshotNumber, Natural), Time, DiffTime))
 -&gt; (Maybe ((SnapshotNumber, Natural), Time, DiffTime) -&gt; STM m ())
 -&gt; STM m ()
 forall a b. STM m a -&gt; (a -&gt; STM m b) -&gt; STM m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
-</span><span id="line-174"></span><span>              </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681078464"><span class="annot"><span class="annottext">(SnapshotNumber, Natural)
-</span><a href="#local-6989586621681078464"><span class="hs-identifier hs-var">scheduled</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078465"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078465"><span class="hs-identifier hs-var">dueAt</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078466"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078466"><span class="hs-identifier hs-var">wait</span></a></span></span><span class="hs-special">)</span><span>
+</span><span id="line-174"></span><span>              </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681077490"><span class="annot"><span class="annottext">(SnapshotNumber, Natural)
+</span><a href="#local-6989586621681077490"><span class="hs-identifier hs-var">scheduled</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077491"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077491"><span class="hs-identifier hs-var">dueAt</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077492"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077492"><span class="hs-identifier hs-var">wait</span></a></span></span><span class="hs-special">)</span><span>
 </span><span id="line-175"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">(SnapshotNumber, Natural)
-</span><a href="#local-6989586621681078464"><span class="hs-identifier hs-var">scheduled</span></a></span><span> </span><span class="annot"><span class="annottext">(SnapshotNumber, Natural) -&gt; (SnapshotNumber, Natural) -&gt; Bool
+</span><a href="#local-6989586621681077490"><span class="hs-identifier hs-var">scheduled</span></a></span><span> </span><span class="annot"><span class="annottext">(SnapshotNumber, Natural) -&gt; (SnapshotNumber, Natural) -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">(SnapshotNumber, Natural)
-</span><a href="#local-6989586621681078460"><span class="hs-identifier hs-var">progress</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-176"></span><span>                    </span><span id="local-6989586621681078467"><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078467"><span class="hs-identifier hs-var">alreadyPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Bool -&gt; STM m Bool
+</span><a href="#local-6989586621681077486"><span class="hs-identifier hs-var">progress</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-176"></span><span>                    </span><span id="local-6989586621681077493"><span class="annot"><span class="annottext">Bool
+</span><a href="#local-6989586621681077493"><span class="hs-identifier hs-var">alreadyPending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Bool -&gt; STM m Bool
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Bool
-</span><a href="#local-6989586621681078415"><span class="hs-identifier hs-var">retryPending</span></a></span><span>
+</span><a href="#local-6989586621681077441"><span class="hs-identifier hs-var">retryPending</span></a></span><span>
 </span><span id="line-177"></span><span>                    </span><span class="annot"><span class="annottext">Bool -&gt; STM m () -&gt; STM m ()
 forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078459"><span class="hs-identifier hs-var">offeredAt</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Bool
+</span><a href="#local-6989586621681077485"><span class="hs-identifier hs-var">offeredAt</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E%3D"><span class="hs-operator hs-var">&gt;=</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078465"><span class="hs-identifier hs-var">dueAt</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
+</span><a href="#local-6989586621681077491"><span class="hs-identifier hs-var">dueAt</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%26%26"><span class="hs-operator hs-var">&amp;&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#not"><span class="hs-identifier hs-var">not</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
-</span><a href="#local-6989586621681078467"><span class="hs-identifier hs-var">alreadyPending</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
+</span><a href="#local-6989586621681077493"><span class="hs-identifier hs-var">alreadyPending</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(STM m () -&gt; STM m ()) -&gt; STM m () -&gt; STM m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-178"></span><span>                      </span><span class="annot"><span class="annottext">DiffTime -&gt; STM m ()
-</span><a href="#local-6989586621681078461"><span class="hs-identifier hs-var">schedule</span></a></span><span> </span><span class="annot"><span class="annottext">(DiffTime -&gt; STM m ()) -&gt; DiffTime -&gt; STM m ()
+</span><a href="#local-6989586621681077487"><span class="hs-identifier hs-var">schedule</span></a></span><span> </span><span class="annot"><span class="annottext">(DiffTime -&gt; STM m ()) -&gt; DiffTime -&gt; STM m ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Ord a =&gt; a -&gt; a -&gt; a
@@ -623,21 +623,21 @@ forall a. Ord a =&gt; a -&gt; a -&gt; a
 </span><span class="hs-number">2</span></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2A"><span class="hs-operator hs-var">*</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078466"><span class="hs-identifier hs-var">wait</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077492"><span class="hs-identifier hs-var">wait</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-179"></span><span>                      </span><span class="annot"><span class="annottext">Time -&gt; [m ()] -&gt; STM m ()
-</span><a href="#local-6989586621681078437"><span class="hs-identifier hs-var">enqueueRetry</span></a></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078459"><span class="hs-identifier hs-var">offeredAt</span></a></span><span> </span><span class="annot"><span class="annottext">[m ()]
-</span><a href="#local-6989586621681078458"><span class="hs-identifier hs-var">actions</span></a></span><span>
+</span><a href="#local-6989586621681077463"><span class="hs-identifier hs-var">enqueueRetry</span></a></span><span> </span><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077485"><span class="hs-identifier hs-var">offeredAt</span></a></span><span> </span><span class="annot"><span class="annottext">[m ()]
+</span><a href="#local-6989586621681077484"><span class="hs-identifier hs-var">actions</span></a></span><span>
 </span><span id="line-180"></span><span>              </span><span class="annot"><span class="annottext">Maybe ((SnapshotNumber, Natural), Time, DiffTime)
 </span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; STM m ()
-</span><a href="#local-6989586621681078461"><span class="hs-identifier hs-var">schedule</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077487"><span class="hs-identifier hs-var">schedule</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
 </span><a href="Hydra.Node.Outbox.html#retryDelay"><span class="hs-identifier hs-var">retryDelay</span></a></span><span>
 </span><span id="line-181"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:outboxStalled:Outbox :: m (Maybe (StallReason, Natural))
 </span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxStalled%3AOutbox"><span class="hs-identifier hs-var">outboxStalled</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-182"></span><span>          </span><span class="hs-comment">-- NOTE: our own clock, deliberately. Callers may be working off</span><span>
 </span><span id="line-183"></span><span>          </span><span class="hs-comment">-- another notion of time, such as chain time.</span><span>
-</span><span id="line-184"></span><span>          </span><span id="local-6989586621681078471"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078471"><span class="hs-identifier hs-var">asOf</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><span id="line-184"></span><span>          </span><span id="local-6989586621681077497"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077497"><span class="hs-identifier hs-var">asOf</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
 </span><span id="line-185"></span><span>          </span><span class="annot"><span class="annottext">STM m (Maybe (StallReason, Natural))
@@ -652,56 +652,56 @@ STM m a -&gt; m a
 -&gt; m (Maybe (StallReason, Natural))
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-186"></span><span>            </span><span id="local-6989586621681078472"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
+</span><span id="line-186"></span><span>            </span><span id="local-6989586621681077498"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
-</span><span id="line-187"></span><span>            </span><span id="local-6989586621681078473"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078473"><span class="hs-identifier hs-var">since</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Time -&gt; STM m Time
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><span id="line-187"></span><span>            </span><span id="local-6989586621681077499"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077499"><span class="hs-identifier hs-var">since</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Time -&gt; STM m Time
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
-</span><span id="line-188"></span><span>            </span><span class="hs-special">(</span><span id="local-6989586621681078474"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078474"><span class="hs-identifier hs-var">lastBusy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078475"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078475"><span class="hs-identifier hs-var">lastCompleted</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; STM m (DiffTime, Natural)
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
+</span><span id="line-188"></span><span>            </span><span class="hs-special">(</span><span id="local-6989586621681077500"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077500"><span class="hs-identifier hs-var">lastBusy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077501"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077501"><span class="hs-identifier hs-var">lastCompleted</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; STM m (DiffTime, Natural)
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078418"><span class="hs-identifier hs-var">lastWindow</span></a></span><span>
-</span><span id="line-189"></span><span>            </span><span class="hs-special">(</span><span id="local-6989586621681078476"><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078476"><span class="hs-identifier hs-var">busy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681078477"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078477"><span class="hs-identifier hs-var">completed</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; STM m (DiffTime, Natural)
+</span><a href="#local-6989586621681077444"><span class="hs-identifier hs-var">lastWindow</span></a></span><span>
+</span><span id="line-189"></span><span>            </span><span class="hs-special">(</span><span id="local-6989586621681077502"><span class="annot"><span class="annottext">DiffTime
+</span><a href="#local-6989586621681077502"><span class="hs-identifier hs-var">busy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681077503"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077503"><span class="hs-identifier hs-var">completed</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural) -&gt; STM m (DiffTime, Natural)
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m (DiffTime, Natural)
-</span><a href="#local-6989586621681078419"><span class="hs-identifier hs-var">window</span></a></span><span>
+</span><a href="#local-6989586621681077445"><span class="hs-identifier hs-var">window</span></a></span><span>
 </span><span id="line-190"></span><span>            </span><span class="hs-comment">-- Zero until a full window has elapsed, so the first few</span><span>
 </span><span id="line-191"></span><span>            </span><span class="hs-comment">-- completions after startup cannot trip it on their own.</span><span>
-</span><span id="line-192"></span><span>            </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681078478"><span class="annot"><span class="annottext">perAction :: DiffTime
-</span><a href="#local-6989586621681078478"><span class="hs-identifier hs-var hs-var">perAction</span></a></span></span><span>
+</span><span id="line-192"></span><span>            </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681077504"><span class="annot"><span class="annottext">perAction :: DiffTime
+</span><a href="#local-6989586621681077504"><span class="hs-identifier hs-var hs-var">perAction</span></a></span></span><span>
 </span><span id="line-193"></span><span>                  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078475"><span class="hs-identifier hs-var">lastCompleted</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077501"><span class="hs-identifier hs-var">lastCompleted</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span>
 </span><span id="line-194"></span><span>                  </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#otherwise"><span class="hs-identifier hs-var">otherwise</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078474"><span class="hs-identifier hs-var">lastBusy</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
+</span><a href="#local-6989586621681077500"><span class="hs-identifier hs-var">lastBusy</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078476"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
+</span><a href="#local-6989586621681077502"><span class="hs-identifier hs-var">busy</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Fractional a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#%2F"><span class="hs-operator hs-var">/</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; DiffTime
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078475"><span class="hs-identifier hs-var">lastCompleted</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
+</span><a href="#local-6989586621681077501"><span class="hs-identifier hs-var">lastCompleted</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Natural
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078477"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077503"><span class="hs-identifier hs-var">completed</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-195"></span><span>            </span><span class="annot"><span class="annottext">Maybe (StallReason, Natural)
 -&gt; STM m (Maybe (StallReason, Natural))
 forall a. a -&gt; STM m a
@@ -714,54 +714,54 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-196"></span><span>              </span><span class="hs-keyword">if</span><span>
 </span><span id="line-197"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Maybe (StallReason, Natural)
 forall a. Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
 </span><span id="line-198"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078471"><span class="hs-identifier hs-var">asOf</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; DiffTime
+</span><a href="#local-6989586621681077497"><span class="hs-identifier hs-var">asOf</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; DiffTime
 </span><span class="hs-operator hs-var">`diffTime`</span></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078473"><span class="hs-identifier hs-var">since</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
+</span><a href="#local-6989586621681077499"><span class="hs-identifier hs-var">since</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078406"><span class="hs-identifier hs-var">noProgressFor</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
+</span><a href="#local-6989586621681077432"><span class="hs-identifier hs-var">noProgressFor</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">StallReason
 </span><a href="Hydra.Network.Types.html#NoProgress"><span class="hs-identifier hs-var">NoProgress</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-199"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E%3D"><span class="hs-operator hs-var">&gt;=</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078407"><span class="hs-identifier hs-var">maxPending</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
+</span><a href="#local-6989586621681077433"><span class="hs-identifier hs-var">maxPending</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">StallReason
 </span><a href="Hydra.Network.Types.html#BacklogFull"><span class="hs-identifier hs-var">BacklogFull</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-200"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Natural -&gt; DiffTime
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; DiffTime
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2A"><span class="hs-operator hs-var">*</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078478"><span class="hs-identifier hs-var">perAction</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
+</span><a href="#local-6989586621681077504"><span class="hs-identifier hs-var">perAction</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime -&gt; DiffTime -&gt; Bool
 forall a. Ord a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">DiffTime
-</span><a href="#local-6989586621681078406"><span class="hs-identifier hs-var">noProgressFor</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
+</span><a href="#local-6989586621681077432"><span class="hs-identifier hs-var">noProgressFor</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">(StallReason, Natural) -&gt; Maybe (StallReason, Natural)
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">StallReason
 </span><a href="Hydra.Network.Types.html#BacklogFull"><span class="hs-identifier hs-var">BacklogFull</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078472"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077498"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-201"></span><span>                </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#otherwise"><span class="hs-identifier hs-var">otherwise</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Maybe (StallReason, Natural)
 forall a. Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
 </span><span id="line-202"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:outboxBacklog:Outbox :: m (Natural, DiffTime)
 </span><a href="Hydra.Node.Outbox.html#%24sel%3AoutboxBacklog%3AOutbox"><span class="hs-identifier hs-var">outboxBacklog</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-203"></span><span>          </span><span id="local-6989586621681078481"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078481"><span class="hs-identifier hs-var">asOf</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
+</span><span id="line-203"></span><span>          </span><span id="local-6989586621681077507"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077507"><span class="hs-identifier hs-var">asOf</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">m Time
 forall (m :: * -&gt; *). MonadMonotonicTime m =&gt; m Time
 </span><span class="hs-identifier hs-var">getMonotonicTime</span></span><span>
 </span><span id="line-204"></span><span>          </span><span class="annot"><span class="annottext">STM m (Natural, DiffTime) -&gt; m (Natural, DiffTime)
@@ -773,37 +773,37 @@ STM m a -&gt; m a
 -&gt; STM m (Natural, DiffTime) -&gt; m (Natural, DiffTime)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-205"></span><span>            </span><span id="local-6989586621681078482"><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078482"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
+</span><span id="line-205"></span><span>            </span><span id="local-6989586621681077508"><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077508"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
-</span><span id="line-206"></span><span>            </span><span id="local-6989586621681078483"><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078483"><span class="hs-identifier hs-var">since</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Time -&gt; STM m Time
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><span id="line-206"></span><span>            </span><span id="local-6989586621681077509"><span class="annot"><span class="annottext">Time
+</span><a href="#local-6989586621681077509"><span class="hs-identifier hs-var">since</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TVar m Time -&gt; STM m Time
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Time
-</span><a href="#local-6989586621681078417"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
+</span><a href="#local-6989586621681077443"><span class="hs-identifier hs-var">progressAt</span></a></span><span>
 </span><span id="line-207"></span><span>            </span><span class="annot"><span class="annottext">(Natural, DiffTime) -&gt; STM m (Natural, DiffTime)
 forall a. a -&gt; STM m a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078482"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">,</span><span> </span><span class="hs-keyword">if</span><span> </span><span class="annot"><span class="annottext">Natural
-</span><a href="#local-6989586621681078482"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
+</span><a href="#local-6989586621681077508"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">,</span><span> </span><span class="hs-keyword">if</span><span> </span><span class="annot"><span class="annottext">Natural
+</span><a href="#local-6989586621681077508"><span class="hs-identifier hs-var">n</span></a></span><span> </span><span class="annot"><span class="annottext">Natural -&gt; Natural -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Natural
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-keyword">then</span><span> </span><span class="annot"><span class="annottext">DiffTime
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-keyword">else</span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078481"><span class="hs-identifier hs-var">asOf</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; DiffTime
+</span><a href="#local-6989586621681077507"><span class="hs-identifier hs-var">asOf</span></a></span><span> </span><span class="annot"><span class="annottext">Time -&gt; Time -&gt; DiffTime
 </span><span class="hs-operator hs-var">`diffTime`</span></span><span> </span><span class="annot"><span class="annottext">Time
-</span><a href="#local-6989586621681078483"><span class="hs-identifier hs-var">since</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681077509"><span class="hs-identifier hs-var">since</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-208"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:pendingActions:Outbox :: STM m Natural
 </span><a href="Hydra.Node.Outbox.html#%24sel%3ApendingActions%3AOutbox"><span class="hs-identifier hs-var">pendingActions</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TVar m Natural -&gt; STM m Natural
 forall a. TVar m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TVar m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTVar</span></span><span> </span><span class="annot"><span class="annottext">TVar m Natural
-</span><a href="#local-6989586621681078413"><span class="hs-identifier hs-var">count</span></a></span><span>
+</span><a href="#local-6989586621681077439"><span class="hs-identifier hs-var">count</span></a></span><span>
 </span><span id="line-209"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">runOutbox :: m ()
 </span><a href="Hydra.Node.Outbox.html#runOutbox"><span class="hs-identifier hs-var">runOutbox</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">m () -&gt; m ()
 forall (f :: * -&gt; *) a b. Applicative f =&gt; f a -&gt; f b
@@ -818,15 +818,15 @@ STM m a -&gt; m a
 forall a. TQueue m a -&gt; STM m a
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TQueue m a -&gt; STM m a
 </span><span class="hs-identifier hs-var">readTQueue</span></span><span> </span><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">m (m ()) -&gt; (m () -&gt; m ()) -&gt; m ()
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">m (m ()) -&gt; (m () -&gt; m ()) -&gt; m ()
 forall a b. m a -&gt; (a -&gt; m b) -&gt; m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="annot"><span class="annottext">m () -&gt; m ()
-</span><a href="#local-6989586621681078420"><span class="hs-identifier hs-var">perform</span></a></span><span>
+</span><a href="#local-6989586621681077446"><span class="hs-identifier hs-var">perform</span></a></span><span>
 </span><span id="line-210"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:drainOutbox:Outbox :: m ()
 </span><a href="Hydra.Node.Outbox.html#%24sel%3AdrainOutbox%3AOutbox"><span class="hs-identifier hs-var">drainOutbox</span></a></span><span> </span><span class="hs-glyph">=</span><span>
-</span><span id="line-211"></span><span>          </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681078485"><span class="annot"><span class="annottext">go :: m ()
-</span><a href="#local-6989586621681078485"><span class="hs-identifier hs-var hs-var">go</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-211"></span><span>          </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681077511"><span class="annot"><span class="annottext">go :: m ()
+</span><a href="#local-6989586621681077511"><span class="hs-identifier hs-var hs-var">go</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-212"></span><span>                </span><span class="annot"><span class="annottext">STM m (Maybe (m ())) -&gt; m (Maybe (m ()))
 forall a. HasCallStack =&gt; STM m a -&gt; m a
 forall (m :: * -&gt; *) a.
@@ -836,7 +836,7 @@ STM m a -&gt; m a
 forall a. TQueue m a -&gt; STM m (Maybe a)
 forall (m :: * -&gt; *) a. MonadSTM m =&gt; TQueue m a -&gt; STM m (Maybe a)
 </span><span class="hs-identifier hs-var">tryReadTQueue</span></span><span> </span><span class="annot"><span class="annottext">TQueue m (m ())
-</span><a href="#local-6989586621681078411"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">m (Maybe (m ())) -&gt; (Maybe (m ()) -&gt; m ()) -&gt; m ()
+</span><a href="#local-6989586621681077437"><span class="hs-identifier hs-var">queue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">m (Maybe (m ())) -&gt; (Maybe (m ()) -&gt; m ()) -&gt; m ()
 forall a b. m a -&gt; (a -&gt; m b) -&gt; m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
@@ -845,19 +845,19 @@ forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 forall a. a -&gt; m a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
-</span><span id="line-214"></span><span>                  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681078486"><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078486"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">m () -&gt; m ()
-</span><a href="#local-6989586621681078420"><span class="hs-identifier hs-var">perform</span></a></span><span> </span><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078486"><span class="hs-identifier hs-var">action</span></a></span><span> </span><span class="annot"><span class="annottext">m () -&gt; m () -&gt; m ()
+</span><span id="line-214"></span><span>                  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681077512"><span class="annot"><span class="annottext">m ()
+</span><a href="#local-6989586621681077512"><span class="hs-identifier hs-var">action</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">m () -&gt; m ()
+</span><a href="#local-6989586621681077446"><span class="hs-identifier hs-var">perform</span></a></span><span> </span><span class="annot"><span class="annottext">m ()
+</span><a href="#local-6989586621681077512"><span class="hs-identifier hs-var">action</span></a></span><span> </span><span class="annot"><span class="annottext">m () -&gt; m () -&gt; m ()
 forall a b. m a -&gt; m b -&gt; m b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; m b -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E"><span class="hs-operator hs-var">&gt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078485"><span class="hs-identifier hs-var">go</span></a></span><span>
+</span><a href="#local-6989586621681077511"><span class="hs-identifier hs-var">go</span></a></span><span>
 </span><span id="line-215"></span><span>           </span><span class="hs-keyword">in</span><span> </span><span class="annot"><span class="annottext">m ()
-</span><a href="#local-6989586621681078485"><span class="hs-identifier hs-var">go</span></a></span><span>
+</span><a href="#local-6989586621681077511"><span class="hs-identifier hs-var">go</span></a></span><span>
 </span><span id="line-216"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:stallBounds:Outbox :: StallBounds
 </span><a href="Hydra.Node.Outbox.html#%24sel%3AstallBounds%3AOutbox"><span class="hs-identifier hs-var">stallBounds</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">StallBounds
-</span><a href="#local-6989586621681078405"><span class="hs-identifier hs-var">bounds</span></a></span><span>
+</span><a href="#local-6989586621681077431"><span class="hs-identifier hs-var">bounds</span></a></span><span>
 </span><span id="line-217"></span><span>      </span><span class="hs-special">}</span><span>
 </span><span id="line-218"></span><span>
 </span><span id="line-219"></span><span class="hs-comment">-- | How long a snapshot may go without a new signature before its first retry.</span><span>

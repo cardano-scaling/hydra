@@ -98,13 +98,13 @@ instance GHC.Classes.Eq Hydra.Cluster.Mithril.MithrilConfig
 
 module Hydra.Cluster.Options
 data Options
-Options :: Maybe KnownNetwork -> Maybe FilePath -> PublishOrReuse -> UseMithril -> Scenario -> Maybe (Positive Natural) -> Options
+Options :: Maybe KnownNetwork -> Maybe FilePath -> PublishOrReuse -> UseMithril -> Scenario -> Maybe RotationConfig -> Options
 [knownNetwork] :: Options -> Maybe KnownNetwork
 [stateDirectory] :: Options -> Maybe FilePath
 [publishHydraScripts] :: Options -> PublishOrReuse
 [useMithril] :: Options -> UseMithril
 [scenario] :: Options -> Scenario
-[persistenceRotateAfter] :: Options -> Maybe (Positive Natural)
+[persistenceRotateAfter] :: Options -> Maybe RotationConfig
 data PublishOrReuse
 Publish :: PublishOrReuse
 Reuse :: [TxId] -> PublishOrReuse
@@ -1057,7 +1057,7 @@ sweepParticipantKeys :: Tracer IO EndToEndLog -> ChainBackendOptions -> FilePath
 
 -- | Open a Hydra Head with only a single participant but some arbitrary
 --   UTxO committed.
-singlePartyOpenAHead :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> Maybe (Positive Natural) -> (HydraClient -> Secret (SigningKey PaymentKey) -> HeadId -> IO a) -> IO a
+singlePartyOpenAHead :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> Maybe RotationConfig -> (HydraClient -> Secret (SigningKey PaymentKey) -> HeadId -> IO a) -> IO a
 
 -- | Single hydra-node where the deposit is done using some wallet UTxO.
 canDeposit :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> IO ()
