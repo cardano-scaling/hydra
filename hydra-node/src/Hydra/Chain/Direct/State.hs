@@ -561,9 +561,8 @@ data ContestTxError
     ContestValidityExpired {currentSlot :: SlotNo, upperValiditySlot :: SlotNo}
   deriving stock (Show)
 
--- | Construct a contest transaction based on the 'ClosedState' and a confirmed
--- snapshot. The given 'PointInTime' will be used as an upper validity bound and
--- needs to be before the deadline.
+-- | Build a contest transaction. The caller must supply an upper validity
+-- bound at or before the contestation deadline.
 contest ::
   ChainContext ->
   -- | Spendable UTxO containing head, initial and commit outputs
@@ -581,7 +580,20 @@ contest ::
   PointInTime ->
   Either ContestTxError Tx
 contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot pointInTime = do
-  closedThreadOutput <- closedThreadOutputOf spendableUTxO headId
+  closedOutput <- closedThreadOutputOf spendableUTxO headId
+  contestWithOutput ctx closedOutput headId contestationPeriod openVersion contestingSnapshot pointInTime
+
+-- | Reuse the closed Head output that supplied the contestation deadline.
+contestWithOutput ::
+  ChainContext ->
+  ClosedThreadOutput ->
+  HeadId ->
+  ContestationPeriod ->
+  SnapshotVersion ->
+  ConfirmedSnapshot Tx ->
+  PointInTime ->
+  Either ContestTxError Tx
+contestWithOutput ctx closedThreadOutput headId contestationPeriod openVersion contestingSnapshot pointInTime = do
   unless (isClosableAt openVersion sn) $
     Left StaleSnapshotInContest{snapshotVersion = contestingVersion, openVersion}
   pure $ contestTx scriptRegistry ownVerificationKey headId contestationPeriod openVersion sn sigs pointInTime closedThreadOutput

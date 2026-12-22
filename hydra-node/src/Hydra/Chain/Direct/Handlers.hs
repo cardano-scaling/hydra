@@ -82,7 +82,7 @@ import Hydra.Chain.Direct.State (
   chainSlotFromPoint,
   close,
   closedThreadOutputOf,
-  contest,
+  contestWithOutput,
   decrement,
   dryRunIncrementTx,
   fanout,
@@ -650,7 +650,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
     ContestTx{headId, headParameters, openVersion, contestingSnapshot} -> do
       (currentSlot, currentTime) <- throwLeft currentPointInTime
       let HeadParameters{contestationPeriod} = headParameters
-      ClosedThreadOutput{closedContestationDeadline} <-
+      closedOutput@ClosedThreadOutput{closedContestationDeadline} <-
         throwContestError $ closedThreadOutputOf spendableUTxO headId
       let effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
           -- A node that observes the close late can be nearer the deadline than the grace time.
@@ -660,7 +660,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
         throwContestError $
           Left ContestValidityExpired{currentSlot, upperValiditySlot = upperBoundSlot}
       throwContestError $
-        contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
+        contestWithOutput ctx closedOutput headId contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
     -- These are handled in mkChain.postTx before reaching this function.
     FanoutTx{} -> throwSTM (FailedToConstructFanoutTx :: PostTxError Tx)
     FinalPartialFanoutTx{} -> throwSTM (FailedToConstructPartialFanoutTx :: PostTxError Tx)

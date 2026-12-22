@@ -23,8 +23,8 @@ import Hydra.Chain (Chain (..), ChainEvent (..), OnChainTx (..), PostChainTx (..
 import Hydra.Chain.ChainState (ChainSlot (..), IsChainState (..))
 import Hydra.HeadLogic (Input (..), StateChanged (..), TTL)
 import Hydra.HeadLogic qualified as Head
-import Hydra.HeadLogic.StateEvent (StateEvent (..))
-import Hydra.HeadLogicSpec (inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
+import Hydra.HeadLogic.StateEvent (StateEvent (..), mkCheckpoint)
+import Hydra.HeadLogicSpec (inFanoutProgressDistributed, inOpenState, receiveMessage, receiveMessageFrom, testSnapshot)
 import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), simpleLedger)
 import Hydra.Network (Network (..), StallReason (..))
 import Hydra.Network qualified as Network
@@ -39,6 +39,7 @@ import Hydra.Node (
   connect,
   hydrate,
   monitorBroadcast,
+  runHydraNode,
   stepHydraNode,
   withNetworkOutbox,
  )
@@ -285,6 +286,41 @@ spec = parallel $ do
                 forAllShrink genEvent shrink $ \incompatibleEvent ->
                   testHydrate (mockEventStore [incompatibleEvent]) []
                     `shouldThrow` \(_ :: ParameterMismatch) -> True
+
+  describe "runHydraNode" $ do
+    it "finalizes after a failed fanout repost on restart with a full input queue" $
+      failAfter 60 $
+        showLogsOnFailure "NodeSpec" $ \tracer -> do
+          let outputs = utxoRefs [1]
+              pendingFanout = inFanoutProgressDistributed [alice, bob, carol] outputs mempty Head.AutoDrain
+              store = mockEventStore [mkCheckpoint pendingFanout 0 initialChainTime]
+              env = testEnvironment{Environment.contestationPeriod = defaultContestationPeriod}
+              expectedError = FailedToPostTx{failureReason = "already spent", failingTx = aValidTx 1}
+          (node, getServerOutputs) <-
+            hydrate tracer env simpleLedger 0 store []
+              >>= notConnect
+              >>= throwExceptionOnPostTx expectedError
+              >>= recordServerOutputs
+
+          -- The fanout landed while the node was down. Chain sync fills the queue
+          -- before startup tries to post the same step again.
+          let InputQueue{enqueue, tryEnqueue} = inputQueue node
+              fillQueue slot = do
+                let tick = Tick (addUTCTime (fromIntegral slot) initialChainTime) (ChainSlot slot)
+                whenM (tryEnqueue $ ChainInput tick) $ fillQueue (slot + 1)
+          enqueue $ observationInput OnFanoutTx{headId = testHeadId, fanoutUTxO = outputs}
+          fillQueue 1
+
+          let awaitFailure = void . awaitRecorded getServerOutputs $ \case
+                Right PostTxOnChainFailed{postChainTx = FanoutTx{}, postTxError} -> postTxError == expectedError
+                _ -> False
+          raceLabelled ("run-hydra-node", runHydraNode node) ("await-fanout-failure", awaitFailure)
+            `shouldReturn` Right ()
+
+          recorded <- getServerOutputs
+          [event | Left event@HeadIsFinalized{} <- recorded] `shouldBe` [HeadIsFinalized testHeadId outputs]
+          let NodeStateHandler{queryNodeState} = nodeStateHandler node
+          headState <$> atomically queryNodeState `shouldReturn` Head.Finalized (Head.FinalizedState testHeadId 0)
 
   describe "stepHydraNode" $ do
     around setupHydrate $ do
