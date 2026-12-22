@@ -71,6 +71,7 @@ import Hydra.Ledger.Simple (SimpleChainState (..), SimpleTx (..), SimpleTxOut (.
 import Hydra.Network (Connectivity)
 import Hydra.Network.Message (Message (..), NetworkEvent (..))
 import Hydra.Node (mkNetworkInput)
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.HeadLogic (ClosedState (..), CoordinatedHeadState (..), Effect (..), FanoutMode (..), HeadState (..), Input (..), LogicError (..), OnChainFanoutDatum (..), OpenState (..), Outcome (..), PartialFanoutState (..), RequirementFailure (..), SettlingCommit (..), SideLoadRequirementFailure (..), SnapshotRequest, StateChanged (..), TTL, WaitReason (..), absorbable, aggregateState, cause, chainedSnapshotRequest, existingDeposit, maxTxsPerSnapshot, namesNoneOf, newState, nextSnapshotRequest, noop, requestDecommitTx, requestDepositTxId, requestTxs, settlingCommitAt, update)
 import Hydra.Node.State (ChainPointTime (..), Deposit (..), DepositStatus (Active, Expired, Inactive), NodeState (..), SyncedStatus (..), initNodeState, initialChainTime, trackedFromPending)
@@ -591,7 +592,7 @@ spec =
             singlePartyEnv =
               aliceEnv
                 { depositPeriod = 60
-                , depositActivation = 60
+                , depositActivation = ActivationDelay.seconds 60
                 , otherParties = []
                 , participants = deriveOnChainId <$> [alice]
                 }
@@ -3092,7 +3093,7 @@ spec =
           let aliceEnv' =
                 aliceEnv
                   { depositPeriod = 60
-                  , depositActivation = 60
+                  , depositActivation = ActivationDelay.seconds 60
                   , contestationPeriod = 60
                   , otherParties = []
                   , participants = deriveOnChainId <$> [alice]
@@ -3246,7 +3247,7 @@ spec =
                   { otherParties = []
                   , participants = deriveOnChainId <$> [alice]
                   , depositPeriod = 60
-                  , depositActivation = 60
+                  , depositActivation = ActivationDelay.seconds 60
                   }
               depositTxId' = 42 :: Integer
               deposited = utxoRef 42
@@ -3282,7 +3283,7 @@ spec =
           let aliceEnv' =
                 aliceEnv
                   { depositPeriod = 60
-                  , depositActivation = 60
+                  , depositActivation = ActivationDelay.seconds 60
                   , contestationPeriod = 60
                   , otherParties = []
                   , participants = deriveOnChainId <$> [alice]
@@ -3363,7 +3364,7 @@ spec =
           let aliceEnv' =
                 aliceEnv
                   { depositPeriod = 60
-                  , depositActivation = 60
+                  , depositActivation = ActivationDelay.seconds 60
                   , contestationPeriod = 60
                   , otherParties = []
                   , participants = deriveOnChainId <$> [alice]
@@ -3448,7 +3449,7 @@ spec =
         let soloAliceEnv =
               aliceEnv
                 { depositPeriod = 60
-                , depositActivation = 60
+                , depositActivation = ActivationDelay.seconds 60
                 , contestationPeriod = 60
                 , otherParties = []
                 , participants = deriveOnChainId <$> [alice]
@@ -3491,7 +3492,7 @@ spec =
                 step (observeTxAtSlot 1 (mkDepositObserved now))
                 step . ChainInput $
                   Tick
-                    { chainTime = addUTCTime (2 + toNominalDiffTime soloAliceEnv.depositActivation) now
+                    { chainTime = addUTCTime (2 + ActivationDelay.toNominalDiffTime soloAliceEnv.depositActivation) now
                     , chainPoint = 2
                     }
                 step . receiveMessage $ ReqSn 0 1 [] Nothing (Just depositTxId')
@@ -3688,7 +3689,7 @@ spec =
           let tick =
                 ChainInput
                   Tick
-                    { chainTime = addUTCTime (2 + toNominalDiffTime soloAliceEnv.depositActivation) now
+                    { chainTime = addUTCTime (2 + ActivationDelay.toNominalDiffTime soloAliceEnv.depositActivation) now
                     , chainPoint = 2
                     }
               outcome = update soloAliceEnv ledger now s1 tick
@@ -3882,7 +3883,7 @@ spec =
             step (observeTxAtSlot 1 (mkDepositObserved now))
             step . ChainInput $
               Tick
-                { chainTime = addUTCTime (2 + toNominalDiffTime soloAliceEnv.depositActivation) now
+                { chainTime = addUTCTime (2 + ActivationDelay.toNominalDiffTime soloAliceEnv.depositActivation) now
                 , chainPoint = 2
                 }
             step . receiveMessage $ ReqSn 0 1 [] Nothing (Just depositTxId')
@@ -3983,7 +3984,7 @@ spec =
             outcome <-
               step . ChainInput $
                 Tick
-                  { chainTime = addUTCTime (2 + toNominalDiffTime soloAliceEnv.depositActivation) now
+                  { chainTime = addUTCTime (2 + ActivationDelay.toNominalDiffTime soloAliceEnv.depositActivation) now
                   , chainPoint = 2
                   }
             s <- getState

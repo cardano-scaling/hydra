@@ -49,7 +49,7 @@ import Hydra.Chain.Backend (ChainBackend (..))
 import Hydra.Cluster.Faucet (FaucetLog (..), publishHydraScriptsAs, returnFundsToFaucet')
 import Hydra.Cluster.Fixture (Actor (..))
 import Hydra.Cluster.HeadLifecycle (closeHead, fanoutHead, fundDataset, openHead)
-import Hydra.Cluster.Util (Timing (..), truncatedDepositPeriod)
+import Hydra.Cluster.Util (Timing (..), activationDelayFor, truncatedDepositPeriod)
 import Hydra.Generator (ClientDataset (..), Dataset (..))
 import Hydra.Ledger.Cardano (mkSimpleTx)
 import Hydra.Network (Host)
@@ -127,7 +127,7 @@ withDatasetCluster startingNodeId timeoutSeconds incrementalOps workDir dataset 
           putStrLn $ "Starting hydra cluster in " <> workDir
           let hydraTracer = contramap FromHydraNode tracer
           let depositPeriod = truncatedDepositPeriod $ 50 * blockTime
-          let timing = Timing{blockTime, contestationPeriod, depositPeriod, depositActivation = depositPeriod}
+          let timing = Timing{blockTime, contestationPeriod, depositPeriod, depositActivation = activationDelayFor depositPeriod}
           putStrLn $ "Timing: " <> show timing
           -- Trim the full snapshot UTxO map from SnapshotConfirmed payloads:
           -- the bench only reads txIds and the snapshot number, and parsing
@@ -183,7 +183,7 @@ benchDemo networkId nodeSocket timeoutSeconds hydraClients pumbaCommand runOptio
               let hydraTracer = contramap FromHydraNode tracer
               -- XXX: Assumes contestation and deposit periods
               let depositPeriod = truncatedDepositPeriod $ 20 * blockTime
-              let timing = Timing{blockTime, contestationPeriod = truncate $ 10 * blockTime, depositPeriod, depositActivation = depositPeriod}
+              let timing = Timing{blockTime, contestationPeriod = truncate $ 10 * blockTime, depositPeriod, depositActivation = activationDelayFor depositPeriod}
               withHydraClientConnections hydraTracer (hydraClients `zip` [1 ..]) [] $ \case
                 [] -> error "no hydra clients provided"
                 (leader : followers) ->

@@ -22,6 +22,7 @@ import Hydra.HeadLogic.Workflow qualified as Workflow
 import Hydra.HeadLogicSpec (withAccumulators)
 import Hydra.Ledger.Simple (SimpleTx (..), simpleLedger)
 import Hydra.Network.Message (Message (ReqSn))
+import Hydra.Node.ActivationDelay qualified as ActivationDelay
 import Hydra.Node.Environment (Environment (depositActivation, depositPeriod))
 import Hydra.Node.HeadLogic (CoordinatedHeadState (..), Effect (..), Input (..), OpenState (..), Outcome (..), StateChanged (..), aggregateState, mkSeenSnapshot, ruleEnvironment)
 import Hydra.Node.State (Deposit (..), DepositStatus (..), NodeState (..), initialChainTime, trackedFromPending)
@@ -104,7 +105,7 @@ spec = describe "operation workflow boundaries" $ do
   it "returns the same deposit statuses that replay retains, including backwards time" $
     forM_ [(old, computed) | old <- [Inactive, Active, Expired], computed <- [Inactive, Active, Expired]] $ \(old, computed) -> do
       let now = initialChainTime
-          activation = DepositPeriod.toNominalDiffTime env.depositActivation
+          activation = ActivationDelay.toNominalDiffTime env.depositActivation
           expiry = DepositPeriod.toNominalDiffTime env.depositPeriod
           created = addUTCTime (if computed == Active then negate activation - 1 else 0) now
           deadline = addUTCTime (if computed == Expired then expiry - 1 else expiry + 100) now
