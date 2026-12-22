@@ -1043,6 +1043,7 @@ DuplicateCommitInput :: DepositMutation
 --   so every hash derived from the off-chain UTxO differs from the one the
 --   validators compute.
 CommitWithReferenceScript :: DepositMutation
+CommitWithNegativeValue :: DepositMutation
 genDepositMutation :: (Tx, UTxO) -> Gen SomeMutation
 instance GHC.Enum.Enum Hydra.Tx.Contract.Deposit.DepositMutation
 instance GHC.Enum.Bounded Hydra.Tx.Contract.Deposit.DepositMutation

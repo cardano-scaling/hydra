@@ -13,7 +13,7 @@ Please note that these results are approximate  as they are currently produced f
 
 :::
 
-_Generated at_  2026-12-22 14:56:35.093875685 UTC
+_Generated at_  2026-12-22 16:12:50.427747423 UTC
 
 
 ## Baseline Scenario
@@ -24,17 +24,17 @@ _Generated at_  2026-12-22 14:56:35.093875685 UTC
 | -- | -- |
 | _Number of txs_ | 300 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 143.1 |
-| _P99_ | 144.4ms |
-| _P95_ | 144.3ms |
-| _P50_ | 143.4ms |
-| _Tx validation time p50 (ms)_ | 51.3 |
-| _End-to-end TPS_ | 2074.43 tx/s |
-| _Backlog drain time (s)_ | 0.1 |
+| _Avg. Confirmation Time (ms)_ | 329.7 |
+| _P99_ | 332.8ms |
+| _P95_ | 332.5ms |
+| _P50_ | 330.4ms |
+| _Tx validation time p50 (ms)_ | 142.8 |
+| _End-to-end TPS_ | 900.62 tx/s |
+| _Backlog drain time (s)_ | 0.3 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 13.83 /s |
+| _Snapshots per second_ | 6.00 /s |
 | _Avg txs per snapshot_ | 150.0 |
-| _Peak node RSS (MB)_ | 180.2 |
+| _Peak node RSS (MB)_ | 179.0 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1 |
@@ -48,17 +48,17 @@ _Generated at_  2026-12-22 14:56:35.093875685 UTC
 | -- | -- |
 | _Number of txs_ | 900 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 601.0 |
-| _P99_ | 610.9ms |
-| _P95_ | 610.6ms |
-| _P50_ | 599.6ms |
-| _Tx validation time p50 (ms)_ | 256.8 |
-| _End-to-end TPS_ | 1472.31 tx/s |
-| _Backlog drain time (s)_ | 0.6 |
-| _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 3.27 /s |
-| _Avg txs per snapshot_ | 450.0 |
-| _Peak node RSS (MB)_ | 175.8 |
+| _Avg. Confirmation Time (ms)_ | 726.3 |
+| _P99_ | 737.2ms |
+| _P95_ | 736.6ms |
+| _P50_ | 730.9ms |
+| _Tx validation time p50 (ms)_ | 327.3 |
+| _End-to-end TPS_ | 1186.15 tx/s |
+| _Backlog drain time (s)_ | 0.7 |
+| _Snapshots observed_ | 3 |
+| _Snapshots per second_ | 3.95 /s |
+| _Avg txs per snapshot_ | 300.0 |
+| _Peak node RSS (MB)_ | 174.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 3 |
@@ -72,17 +72,17 @@ Each client splits its funds into 1000 outputs (1-in 10-out), then holds that pl
 | -- | -- |
 | _Number of txs_ | 600 |
 | _Load mode_ | open-loop |
-| _Avg. Confirmation Time (ms)_ | 578.0 |
-| _P99_ | 582.0ms |
-| _P95_ | 581.7ms |
-| _P50_ | 578.2ms |
-| _Tx validation time p50 (ms)_ | 177.9 |
-| _End-to-end TPS_ | 1030.21 tx/s |
-| _Backlog drain time (s)_ | 0.6 |
+| _Avg. Confirmation Time (ms)_ | 764.5 |
+| _P99_ | 770.5ms |
+| _P95_ | 769.8ms |
+| _P50_ | 764.9ms |
+| _Tx validation time p50 (ms)_ | 315.0 |
+| _End-to-end TPS_ | 778.08 tx/s |
+| _Backlog drain time (s)_ | 0.8 |
 | _Snapshots observed_ | 2 |
-| _Snapshots per second_ | 3.43 /s |
+| _Snapshots per second_ | 2.59 /s |
 | _Avg txs per snapshot_ | 300.0 |
-| _Peak node RSS (MB)_ | 184.9 |
+| _Peak node RSS (MB)_ | 185.7 |
 | _Number of Invalid txs_ | 0 |
 | _Refused submissions_ | 0 |
 | _Fanout outputs_        | 1000 |
