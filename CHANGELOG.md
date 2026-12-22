@@ -32,6 +32,10 @@ changes.
   connection changes, not on every retry.
   [#3014](https://github.com/cardano-scaling/hydra/issues/3014)
 
+- Fixed `hydra-node` hanging after a restart far behind the chain, and failing
+  to contest when it observes the close near the contestation deadline.
+  [#3028](https://github.com/cardano-scaling/hydra/issues/3028)
+
 ## [2.5.0] - 2026-12-04
 
 - Added `--monitoring-host` to configure the Prometheus metrics listen address.

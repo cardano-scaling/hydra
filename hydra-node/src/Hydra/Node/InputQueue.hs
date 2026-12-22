@@ -20,6 +20,8 @@ data InputQueue m e = InputQueue
   { enqueue :: e -> m ()
   , tryEnqueue :: e -> m Bool
   -- ^ Admit an advisory input only if there is room, without blocking its producer.
+  , enqueueDetached :: e -> m ()
+  -- ^ Write immediately when there is room. Only a full queue needs a separate writer.
   , queueStats :: m (Natural, Int)
   -- ^ Queued items and parked items, including those awaiting readmission.
   , reenqueue :: DiffTime -> Queued e -> m ()
@@ -56,6 +58,9 @@ createInputQueue = do
         queuedId <- readTVar nextId
         writeTBQueue q Queued{queuedId, queuedItem, queuedAt}
         modifyTVar' nextId succ
+      tryWrite now item = do
+        full <- isFullTBQueue q
+        if full then pure False else True <$ write now item
   pure
     InputQueue
       { enqueue = \item -> do
@@ -63,9 +68,18 @@ createInputQueue = do
           atomically $ write now item
       , tryEnqueue = \item -> do
           now <- getMonotonicTime
-          atomically $ do
-            full <- isFullTBQueue q
-            if full then pure False else True <$ write now item
+          atomically $ tryWrite now item
+      , enqueueDetached = \item -> do
+          now <- getMonotonicTime
+          admitted <- atomically $ do
+            written <- tryWrite now item
+            unless written $ modifyTVar' numThreads succ
+            pure written
+          unless admitted $
+            void . asyncLabelled "input-queue-enqueue-detached" $
+              atomically $ do
+                modifyTVar' numThreads pred
+                write now item
       , queueStats = atomically $ do
           queued <- lengthTBQueue q
           held <- readTVar parked

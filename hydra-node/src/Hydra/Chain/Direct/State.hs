@@ -557,11 +557,12 @@ data ContestTxError
     -- head value, so the head could never be fanned out. Not contesting leaves
     -- the close, which may well be fanned out.
     StaleSnapshotInContest {snapshotVersion :: SnapshotVersion, openVersion :: SnapshotVersion}
+  | -- | The contestation deadline leaves no future slot to contest in.
+    ContestValidityExpired {currentSlot :: SlotNo, upperValiditySlot :: SlotNo}
   deriving stock (Show)
 
--- | Construct a contest transaction based on the 'ClosedState' and a confirmed
--- snapshot. The given 'PointInTime' will be used as an upper validity bound and
--- needs to be before the deadline.
+-- | Build a contest transaction. The caller must supply an upper validity
+-- bound at or before the contestation deadline.
 contest ::
   ChainContext ->
   -- | Spendable UTxO containing head, initial and commit outputs
@@ -579,37 +580,25 @@ contest ::
   PointInTime ->
   Either ContestTxError Tx
 contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot pointInTime = do
-  pid <- headIdToPolicyId headId ?> InvalidHeadIdInContest{headId}
-  headUTxO <-
-    UTxO.find (isScriptTxOut Head.validatorScript) (utxoOfThisHead pid spendableUTxO)
-      ?> CannotFindHeadOutputToContest
-  closedThreadOutput <- extractProgressDatum headUTxO
+  closedOutput <- closedThreadOutputOf spendableUTxO headId
+  contestWithOutput ctx closedOutput headId contestationPeriod openVersion contestingSnapshot pointInTime
+
+-- | Reuse the closed Head output that supplied the contestation deadline.
+contestWithOutput ::
+  ChainContext ->
+  ClosedThreadOutput ->
+  HeadId ->
+  ContestationPeriod ->
+  SnapshotVersion ->
+  ConfirmedSnapshot Tx ->
+  PointInTime ->
+  Either ContestTxError Tx
+contestWithOutput ctx closedThreadOutput headId contestationPeriod openVersion contestingSnapshot pointInTime = do
   unless (isClosableAt openVersion sn) $
     Left StaleSnapshotInContest{snapshotVersion = contestingVersion, openVersion}
   pure $ contestTx scriptRegistry ownVerificationKey headId contestationPeriod openVersion sn sigs pointInTime closedThreadOutput
  where
   Snapshot{version = contestingVersion} = sn
-
-  extractProgressDatum headUTxO@(_, headOutput) = do
-    headDatum <- txOutScriptData (fromCtxUTxOTxOut headOutput) ?> MissingHeadDatumInContest
-    datum <- fromScriptData headDatum ?> FailedToConvertFromScriptDataInContest
-
-    case datum of
-      Head.Closed Head.ClosedDatum{contesters, parties, contestationDeadline, headAdaOverhead, depositPeriod} -> do
-        let closedThreadUTxO = headUTxO
-            closedParties = parties
-            closedContestationDeadline = contestationDeadline
-            closedContesters = contesters
-        pure $
-          ClosedThreadOutput
-            { closedThreadUTxO
-            , closedParties
-            , closedContestationDeadline
-            , closedContesters
-            , closedHeadAdaOverhead = headAdaOverhead
-            , closedDepositPeriod = depositPeriod
-            }
-      _ -> Left WrongDatumInContest
 
   (sn, sigs) =
     case contestingSnapshot of
@@ -620,6 +609,28 @@ contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapsh
       _ -> (getSnapshot contestingSnapshot, mempty)
 
   ChainContext{ownVerificationKey, scriptRegistry} = ctx
+
+-- | Find the closed head output of the given head in the spendable UTxO.
+closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError ClosedThreadOutput
+closedThreadOutputOf spendableUTxO headId = do
+  pid <- headIdToPolicyId headId ?> InvalidHeadIdInContest{headId}
+  headUTxO@(_, headOutput) <-
+    UTxO.find (isScriptTxOut Head.validatorScript) (utxoOfThisHead pid spendableUTxO)
+      ?> CannotFindHeadOutputToContest
+  headDatum <- txOutScriptData (fromCtxUTxOTxOut headOutput) ?> MissingHeadDatumInContest
+  datum <- fromScriptData headDatum ?> FailedToConvertFromScriptDataInContest
+  case datum of
+    Head.Closed Head.ClosedDatum{contesters, parties, contestationDeadline, headAdaOverhead, depositPeriod} ->
+      pure
+        ClosedThreadOutput
+          { closedThreadUTxO = headUTxO
+          , closedParties = parties
+          , closedContestationDeadline = contestationDeadline
+          , closedContesters = contesters
+          , closedHeadAdaOverhead = headAdaOverhead
+          , closedDepositPeriod = depositPeriod
+          }
+    _ -> Left WrongDatumInContest
 
 data FanoutTxError
   = CannotFindHeadOutputToFanout
