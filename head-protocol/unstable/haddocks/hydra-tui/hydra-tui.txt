@@ -230,6 +230,18 @@ renderMessage :: UTCTime -> ApiMessage Tx -> RenderedMessage
 -- | Convert a <a>RenderedMessage</a> to a <a>LogMessage</a>.
 toLogMessage :: RenderedMessage -> LogMessage
 
+
+-- | Exact positive ADA amounts, parsed against the selected output's
+--   balance.
+module Hydra.TUI.TransferAmount
+data TransferAmount
+parseAmount :: Integer -> Text -> Maybe TransferAmount
+fromLovelace :: Integer -> Maybe TransferAmount
+lovelace :: TransferAmount -> Integer
+renderAmount :: TransferAmount -> Text
+instance GHC.Show.Show Hydra.TUI.TransferAmount.TransferAmount
+instance GHC.Classes.Eq Hydra.TUI.TransferAmount.TransferAmount
+
 module Hydra.TUI.Options
 data Options
 Options :: Host -> Either FilePath SocketPath -> NetworkId -> FilePath -> Maybe FilePath -> ApiEncoding -> Options
@@ -374,16 +386,16 @@ SelectingUTxOToDecommit :: UTxORadioFieldForm (HydraEvent Tx) Name -> OpenScreen
 [$sel:selectingUTxOToDecommitForm:OpenHome] :: OpenScreen -> UTxORadioFieldForm (HydraEvent Tx) Name
 SelectingUTxOToIncrement :: UTxORadioFieldForm (HydraEvent Tx) Name -> OpenScreen
 [$sel:selectingUTxOToIncrementForm:OpenHome] :: OpenScreen -> UTxORadioFieldForm (HydraEvent Tx) Name
-EnteringAmount :: (TxIn, TxOut CtxUTxO) -> Form Double (HydraEvent Tx) Name -> OpenScreen
+EnteringAmount :: (TxIn, TxOut CtxUTxO) -> Form TransferAmount (HydraEvent Tx) Name -> OpenScreen
 [$sel:utxoSelected:OpenHome] :: OpenScreen -> (TxIn, TxOut CtxUTxO)
-[$sel:enteringAmountForm:OpenHome] :: OpenScreen -> Form Double (HydraEvent Tx) Name
-SelectingRecipient :: (TxIn, TxOut CtxUTxO) -> Double -> Form SelectAddressItem (HydraEvent Tx) Name -> OpenScreen
+[$sel:enteringAmountForm:OpenHome] :: OpenScreen -> Form TransferAmount (HydraEvent Tx) Name
+SelectingRecipient :: (TxIn, TxOut CtxUTxO) -> TransferAmount -> Form SelectAddressItem (HydraEvent Tx) Name -> OpenScreen
 [$sel:utxoSelected:OpenHome] :: OpenScreen -> (TxIn, TxOut CtxUTxO)
-[$sel:amountEntered:OpenHome] :: OpenScreen -> Double
+[$sel:amountEntered:OpenHome] :: OpenScreen -> TransferAmount
 [$sel:selectingRecipientForm:OpenHome] :: OpenScreen -> Form SelectAddressItem (HydraEvent Tx) Name
-EnteringRecipientAddress :: (TxIn, TxOut CtxUTxO) -> Double -> Form AddressInEra (HydraEvent Tx) Name -> OpenScreen
+EnteringRecipientAddress :: (TxIn, TxOut CtxUTxO) -> TransferAmount -> Form AddressInEra (HydraEvent Tx) Name -> OpenScreen
 [$sel:utxoSelected:OpenHome] :: OpenScreen -> (TxIn, TxOut CtxUTxO)
-[$sel:amountEntered:OpenHome] :: OpenScreen -> Double
+[$sel:amountEntered:OpenHome] :: OpenScreen -> TransferAmount
 [$sel:enteringRecipientAddressForm:OpenHome] :: OpenScreen -> Form AddressInEra (HydraEvent Tx) Name
 ConfirmingClose :: ConfirmingRadioFieldForm (HydraEvent Tx) Name -> OpenScreen
 [$sel:confirmingCloseForm:OpenHome] :: OpenScreen -> ConfirmingRadioFieldForm (HydraEvent Tx) Name
@@ -443,7 +455,7 @@ selectingUTxOToDecommitFormL :: Traversal' OpenScreen (UTxORadioFieldForm (Hydra
 selectingUTxOFormL :: Traversal' OpenScreen (UTxORadioFieldForm (HydraEvent Tx) Name)
 selectingRecipientFormL :: Traversal' OpenScreen (Form SelectAddressItem (HydraEvent Tx) Name)
 enteringRecipientAddressFormL :: Traversal' OpenScreen (Form AddressInEra (HydraEvent Tx) Name)
-enteringAmountFormL :: Traversal' OpenScreen (Form Double (HydraEvent Tx) Name)
+enteringAmountFormL :: Traversal' OpenScreen (Form TransferAmount (HydraEvent Tx) Name)
 confirmingCloseFormL :: Traversal' OpenScreen (ConfirmingRadioFieldForm (HydraEvent Tx) Name)
 openStateL :: Traversal' ActiveHeadState OpenScreen
 closedStateL :: Traversal' ActiveHeadState ClosedState
@@ -545,15 +557,6 @@ mkMyAddress :: CardanoClient -> Client Tx IO -> Address ShelleyAddr
 -- | Derive the node's internal-wallet (fuel) address from its verification
 --   key.
 mkFuelAddress :: CardanoClient -> VerificationKey PaymentKey -> Address ShelleyAddr
-
--- | Convert a user-entered ADA amount to lovelace. The TUI accepts amounts
---   as <a>Double</a> for usability (typing decimals), so any precision
---   finer than one lovelace is silently rounded. <a>Double</a> represents
---   integers exactly up to 2^53 lovelace (~9e15), well above any realistic
---   UTxO value, so the only practical loss is sub-lovelace fractional
---   input from the user. The <a>min</a> clamp defends against
---   floating-point overshoot of the form validator's upper bound.
-adaToLovelace :: Double -> Integer -> Integer
 setPendingAction :: Event -> EventM Name RootState ()
 
 -- | Read the current <a>OpenScreen</a>, if the head is currently
