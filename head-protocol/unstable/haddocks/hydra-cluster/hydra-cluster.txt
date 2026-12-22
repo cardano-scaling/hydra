@@ -82,13 +82,19 @@ StdErr :: Value -> MithrilLog
 StdErrLine :: Text -> MithrilLog
 [raw] :: MithrilLog -> Text
 
--- | Downloads and unpacks latest snapshot for given network in db/ of
---   given directory.
-downloadLatestSnapshotTo :: Tracer IO MithrilLog -> KnownNetwork -> FilePath -> IO ()
+-- | All endpoints for a supported direct-chain network, selected together.
+data MithrilConfig
+mithrilConfig :: KnownNetwork -> Either String MithrilConfig
+
+-- | Downloads and unpacks the latest snapshot into db/ in the given
+--   directory.
+downloadLatestSnapshotTo :: Tracer IO MithrilLog -> MithrilConfig -> FilePath -> IO ()
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Cluster.Mithril.MithrilLog
 instance GHC.Generics.Generic Hydra.Cluster.Mithril.MithrilLog
 instance GHC.Show.Show Hydra.Cluster.Mithril.MithrilLog
 instance GHC.Classes.Eq Hydra.Cluster.Mithril.MithrilLog
+instance GHC.Show.Show Hydra.Cluster.Mithril.MithrilConfig
+instance GHC.Classes.Eq Hydra.Cluster.Mithril.MithrilConfig
 
 module Hydra.Cluster.Options
 data Options
