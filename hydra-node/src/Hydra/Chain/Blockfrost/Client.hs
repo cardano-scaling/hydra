@@ -442,7 +442,10 @@ providerFailure :: MonadIO m => Text -> m a
 providerFailure = liftIO . throwIO . BlockfrostClientError . DeserialiseError
 
 toCardanoPoolId :: MonadIO m => Blockfrost.PoolId -> m (Hash StakePoolKey)
-toCardanoPoolId (Blockfrost.PoolId pool) = parseProviderHex pool
+toCardanoPoolId (Blockfrost.PoolId pool) =
+  case deserialiseFromBech32 pool of
+    Right poolId -> pure poolId
+    Left _ -> parseProviderHex pool
 
 toCardanoTxIn :: MonadIO m => Text -> Integer -> m TxIn
 toCardanoTxIn hash index = do

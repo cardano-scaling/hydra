@@ -36,6 +36,11 @@ spec = do
         Blockfrost.toCardanoTxIn (T.replicate 64 "0") index `shouldThrow` providerDecodeError
     it "rejects malformed transaction hashes" $
       Blockfrost.toCardanoTxIn "bad" 0 `shouldThrow` providerDecodeError
+    it "decodes the same stake pool from Blockfrost Bech32 and raw hex IDs" $ do
+      let poolId = "pool1pu5jlj4q9w9jlxeu370a3c9myx47md5j5m2str0naunn2q3lkdy"
+          poolHash = "0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef2735"
+      forM_ [poolId, poolHash] $ \identifier ->
+        serialiseToRawBytesHexText <$> Blockfrost.toCardanoPoolId (Client.PoolId identifier) `shouldReturn` poolHash
     it "rejects malformed stake pool hashes" $
       Blockfrost.toCardanoPoolId (Client.PoolId "bad") `shouldThrow` providerDecodeError
 
