@@ -68,8 +68,7 @@ data MultiAction tx
   | ForParty Party (Action tx)
   deriving stock (Generic)
 
-mkMultiModel :: [PartySpec tx] -> MultiModel tx
-mkMultiModel [] = error "HydraVis.Multi.mkMultiModel: empty party list"
+mkMultiModel :: NonEmpty (PartySpec tx) -> MultiModel tx
 mkMultiModel specs =
   let entry s =
         ( party (specEnvironment s)
@@ -87,10 +86,10 @@ mkMultiModel specs =
             0
             []
         )
-      entries = map entry specs
+      entries = map entry $ toList specs
    in MultiModel
         { partyModels = Map.fromList entries
-        , focus = fst (case entries of (e : _) -> e; [] -> error "impossible")
+        , focus = party (specEnvironment (head specs))
         , partyOrder = map fst entries
         , networkTtl = 5
         }
