@@ -1,10 +1,11 @@
 module Hydra.API.ClientInput where
 
 import Hydra.HeadLogic.Cardano (cardanoSnapshotLimits)
-import Hydra.HeadLogic.Limits (SnapshotLimits, checkOutputCount)
+import Hydra.HeadLogic.Limits (SnapshotLimits)
+import Hydra.HeadLogic.Snapshot.Capacity (checkSnapshotCapacity)
 import Hydra.Prelude
 
-import Hydra.Tx (ConfirmedSnapshot (..), IsTx (..), Snapshot (..), TxIdType, combinedUTxO, getSnapshot)
+import Hydra.Tx (ConfirmedSnapshot (..), IsTx (..), Snapshot (..), TxIdType, getSnapshot)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge)
 import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError, admitSnapshot)
 
@@ -64,8 +65,5 @@ validateClientInputWith :: forall tx. IsTx tx => SnapshotLimits -> ClientInput t
 validateClientInputWith limits = \case
   input@SideLoadSnapshot{snapshot} ->
     let Snapshot{utxo, utxoToCommit, utxoToDecommit} = getSnapshot snapshot
-     in input
-          <$ traverse_
-            (checkOutputCount limits . length . outputsOfUTxO @tx)
-            [combinedUTxO utxo Nothing utxoToDecommit, combinedUTxO utxo utxoToCommit Nothing]
+     in input <$ checkSnapshotCapacity @tx limits utxo utxoToCommit utxoToDecommit
   input -> Right input

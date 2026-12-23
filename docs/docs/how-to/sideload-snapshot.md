@@ -12,7 +12,7 @@ import TabItem from '@theme/TabItem';
 
 Use `POST /snapshot` to reset local state to a confirmed snapshot when an open head cannot make progress. This example deliberately gives one node different ledger parameters, then fixes the configuration and resets all three nodes.
 
-A submitted snapshot must fit the accumulator capacity in both possible settlement states. A pending commit requires its `depositTxId`; a snapshot cannot carry both a commit and a decommit. Every output must also have an on-chain representation; Byron addresses are rejected. Invalid submissions receive an error before they enter the node’s input queue. Existing event logs still use the historical decoder during replay.
+Before queueing a snapshot, the node checks that it fits the accumulator capacity in both possible settlement states and that every output has an on-chain representation. A pending commit and its `depositTxId` must appear together. A snapshot cannot carry both a commit and a decommit. The node checks the signatures and compatibility with the current head state after queueing. Historical replay still accepts snapshots recorded before `depositTxId` was introduced.
 
 **Prerequisites**
 

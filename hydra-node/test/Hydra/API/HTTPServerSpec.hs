@@ -45,7 +45,7 @@ import Hydra.Chain (Chain, PostTxError (..), draftDepositTx, submitTx)
 import Hydra.Chain.Direct.Handlers (rejectLowDeposits)
 import Hydra.HeadLogic.Error (SideLoadRequirementFailure (..))
 import Hydra.HeadLogic.State (ClosedState (..), HeadState (..), SeenSnapshot (..))
-import Hydra.HeadLogicSpec (inIdleState, inUnsyncedIdleState, withAccumulators, zeroChainPointTime)
+import Hydra.HeadLogicSpec (inIdleState, inUnsyncedIdleState, testSnapshot, withAccumulators, zeroChainPointTime)
 import Hydra.JSONSchema (SchemaSelector, prop_validateJSONSchema, validateJSON, withJsonSpecifications)
 import Hydra.Ledger (ValidationError (..))
 import Hydra.Ledger.Cardano (Tx)
@@ -428,6 +428,18 @@ apiServerSpec = do
                     }
 
     describe "POST /snapshot" $ do
+      it "rejects a deposit id without a commit before queueing" $ do
+        responseChannel <- newTChanIO
+        enqueued <- newIORef []
+        let orphan = (testSnapshot @SimpleTx 1 0 [] mempty){Snapshot.depositTxId = Just 1}
+            request = SideLoadSnapshotRequest (ConfirmedSnapshot orphan mempty)
+            recordInput input = modifyIORef' enqueued (input :)
+        withApplication
+          (httpApp @SimpleTx nullTracer Aeson.Null dummyChainHandle testEnvironment defaultPParams getNodeState cantCommit getPendingDeposits recordInput 0 responseChannel)
+          $ post "/snapshot" (encode request)
+            `shouldRespondWith` 400{matchBody = matchJSON ("Snapshot must carry either a paired commit and deposit id, a decommit, or neither" :: Text)}
+        readIORef enqueued `shouldReturn` []
+
       it "returns 202 on timeout" $ do
         responseChannel <- newTChanIO
         let reqGen = generate genLiveSideLoadSnapshotRequest

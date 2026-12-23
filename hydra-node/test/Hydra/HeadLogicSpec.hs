@@ -304,6 +304,23 @@ spec =
             _ -> False
 
       describe "transaction payload recovery" $ do
+        it "resolves a snapshot from both the registry and local transactions" $ do
+          let parent = SimpleTx 1 (utxoRef 1) (utxoRef 2)
+              child = SimpleTx 2 (utxoRef 2) (utxoRef 3)
+              initial =
+                inOpenState' threeParties $
+                  coordinatedHeadState
+                    { confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty
+                    , localTxs = Seq.singleton parent
+                    , localUTxO = utxoRef 2
+                    , allTxs = Map.singleton (txId child) child
+                    }
+              request = ReqSn 0 1 [txId parent, txId child] Nothing Nothing
+              expected = testSnapshot 1 0 [parent, child] (utxoRef 3)
+          now <- nowFromSlot initial.chainPointTime.currentSlot
+          update bobEnv ledger now initial (receiveMessage request)
+            `hasEffect` NetworkEffect (AckSn (sign bobSk expected) 1)
+
         it "releases conflicting payloads pruned by repeated snapshots" $ do
           let st = inOpenState' [alice] coordinatedHeadState{localUTxO = utxoRef 1, confirmedSnapshot = ConfirmedSnapshot (testSnapshot 0 0 [] $ utxoRef 1) mempty}
           states <- runHeadLogic aliceEnv{otherParties = []} ledger st $ forM [1 .. 20] $ \sn -> do
@@ -5224,7 +5241,7 @@ spec =
           pendingDecommitOf pruned `shouldBe` Nothing
 
         -- This is the head logic's backstop; the primary defence is at the API
-        -- boundary, see 'validateClientInput' and the HTTPServer/WSServer specs.
+        -- boundary, see 'parseClientInput' and the HTTP and WebSocket tests.
         -- Note the deliberate reuse of 'multisig1': reaching this must not
         -- require a valid signature, and signing the oversized snapshot here
         -- would itself force the accumulator and throw inside the test.

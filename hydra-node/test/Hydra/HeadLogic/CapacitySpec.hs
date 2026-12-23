@@ -48,6 +48,12 @@ import Test.Hydra.Tx.Fixture (alice, testHeadId)
 
 spec :: Spec
 spec = describe "snapshot capacity" $ do
+  it "accepts configured limits from zero through the physical capacity" $ do
+    Limits.snapshotLimits (-1) `shouldBe` Nothing
+    fmap Limits.maxSnapshotOutputs (Limits.snapshotLimits 0) `shouldBe` Just 0
+    Limits.snapshotLimits maxAccumulatorSize `shouldBe` Just cardanoSnapshotLimits
+    Limits.snapshotLimits (maxAccumulatorSize + 1) `shouldBe` Nothing
+
   describe "snapshot admission" $ do
     it "agrees with Agda for all pending field combinations" $
       forM_ [(commit, deposit, decommit) | commit <- [False, True], deposit <- [False, True], decommit <- [False, True]] $ \(commit, deposit, decommit) -> do
