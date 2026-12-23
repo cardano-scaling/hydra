@@ -1,0 +1,423 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE OverloadedRecordDot #-}</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="annot"><span class="hs-comment">-- | Operational settings parsed after YAML and CLI overrides are combined.</span></span><span>
+</span><span id="line-4"></span><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Node.RunConfig</span><span> </span><span class="hs-special">(</span><span>
+</span><span id="line-5"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier">RunConfig</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-6"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#parseRunConfig"><span class="hs-identifier">parseRunConfig</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-7"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#runOptions"><span class="hs-identifier">runOptions</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-8"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#tlsCredentials"><span class="hs-identifier">tlsCredentials</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-9"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#peerKeyFiles"><span class="hs-identifier">peerKeyFiles</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-10"></span><span>  </span><span class="annot"><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier">TLSCredentials</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span>
+</span><span id="line-11"></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-12"></span><span>
+</span><span id="line-13"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.List.html"><span class="hs-identifier">Data.List</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.OldList.html#nub"><span class="hs-identifier">nub</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-14"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Chain.html"><span class="hs-identifier">Hydra.Chain</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Chain.Types.html#maximumNumberOfParties"><span class="hs-identifier">maximumNumberOfParties</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-15"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Node.ApiTransactionTimeout.html"><span class="hs-identifier">Hydra.Node.ApiTransactionTimeout</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.ApiTransactionTimeout.html#%24sel%3AapiTransactionTimeoutNominalDiffTime%3AApiTransactionTimeout"><span class="hs-identifier">apiTransactionTimeoutNominalDiffTime</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-16"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Node.UnsyncedPeriod.html"><span class="hs-identifier">Hydra.Node.UnsyncedPeriod</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.UnsyncedPeriod.html#defaultUnsyncedPeriodFor"><span class="hs-identifier">defaultUnsyncedPeriodFor</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Node.UnsyncedPeriod.html#%24sel%3AunsyncedPeriodToNominalDiffTime%3AUnsyncedPeriod"><span class="hs-identifier">unsyncedPeriodToNominalDiffTime</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-17"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Options.html"><span class="hs-identifier">Hydra.Options</span></a></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-19"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Tx.ContestationPeriod</span></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">ContestationPeriod</span></span><span>
+</span><span id="line-20"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Tx.DepositPeriod</span></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">DepositPeriod</span></span><span>
+</span><span id="line-21"></span><span>
+</span><span id="line-22"></span><span class="annot"><span class="hs-comment">-- | The server always receives both credential paths together.</span></span><span>
+</span><span id="line-23"></span><span class="hs-keyword">data</span><span> </span><span id="TLSCredentials"><span class="annot"><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier hs-var">TLSCredentials</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="TLSCredentials"><span class="annot"><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier hs-var">TLSCredentials</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span>
+</span><span id="line-24"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681134459"><span id="local-6989586621681134463"><span class="annot"><span class="annottext">TLSCredentials -&gt; TLSCredentials -&gt; Bool
+(TLSCredentials -&gt; TLSCredentials -&gt; Bool)
+-&gt; (TLSCredentials -&gt; TLSCredentials -&gt; Bool) -&gt; Eq TLSCredentials
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: TLSCredentials -&gt; TLSCredentials -&gt; Bool
+== :: TLSCredentials -&gt; TLSCredentials -&gt; Bool
+$c/= :: TLSCredentials -&gt; TLSCredentials -&gt; Bool
+/= :: TLSCredentials -&gt; TLSCredentials -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681134468"><span id="local-6989586621681134475"><span id="local-6989586621681134479"><span class="annot"><span class="annottext">Int -&gt; TLSCredentials -&gt; ShowS
+[TLSCredentials] -&gt; ShowS
+TLSCredentials -&gt; FilePath
+(Int -&gt; TLSCredentials -&gt; ShowS)
+-&gt; (TLSCredentials -&gt; FilePath)
+-&gt; ([TLSCredentials] -&gt; ShowS)
+-&gt; Show TLSCredentials
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; FilePath) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; TLSCredentials -&gt; ShowS
+showsPrec :: Int -&gt; TLSCredentials -&gt; ShowS
+$cshow :: TLSCredentials -&gt; FilePath
+show :: TLSCredentials -&gt; FilePath
+$cshowList :: [TLSCredentials] -&gt; ShowS
+showList :: [TLSCredentials] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-25"></span><span>
+</span><span id="line-26"></span><span class="hs-comment">-- No record fields: callers cannot change the settings after admission.</span><span>
+</span><span id="line-27"></span><span class="hs-keyword">data</span><span> </span><span id="RunConfig"><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-var">RunConfig</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="RunConfig"><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-var">RunConfig</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Options.html#RunOptions"><span class="hs-identifier hs-type">RunOptions</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier hs-type">TLSCredentials</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><span id="line-28"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681134485"><span id="local-6989586621681134494"><span class="annot"><span class="annottext">RunConfig -&gt; RunConfig -&gt; Bool
+(RunConfig -&gt; RunConfig -&gt; Bool)
+-&gt; (RunConfig -&gt; RunConfig -&gt; Bool) -&gt; Eq RunConfig
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: RunConfig -&gt; RunConfig -&gt; Bool
+== :: RunConfig -&gt; RunConfig -&gt; Bool
+$c/= :: RunConfig -&gt; RunConfig -&gt; Bool
+/= :: RunConfig -&gt; RunConfig -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681134499"><span id="local-6989586621681134509"><span id="local-6989586621681134513"><span class="annot"><span class="annottext">Int -&gt; RunConfig -&gt; ShowS
+[RunConfig] -&gt; ShowS
+RunConfig -&gt; FilePath
+(Int -&gt; RunConfig -&gt; ShowS)
+-&gt; (RunConfig -&gt; FilePath)
+-&gt; ([RunConfig] -&gt; ShowS)
+-&gt; Show RunConfig
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; FilePath) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; RunConfig -&gt; ShowS
+showsPrec :: Int -&gt; RunConfig -&gt; ShowS
+$cshow :: RunConfig -&gt; FilePath
+show :: RunConfig -&gt; FilePath
+$cshowList :: [RunConfig] -&gt; ShowS
+showList :: [RunConfig] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-29"></span><span>
+</span><span id="line-30"></span><span class="annot"><a href="Hydra.Node.RunConfig.html#runOptions"><span class="hs-identifier hs-type">runOptions</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Hydra.Options.html#RunOptions"><span class="hs-identifier hs-type">RunOptions</span></a></span><span>
+</span><span id="line-31"></span><span id="runOptions"><span class="annot"><span class="annottext">runOptions :: RunConfig -&gt; RunOptions
+</span><a href="Hydra.Node.RunConfig.html#runOptions"><span class="hs-identifier hs-var hs-var">runOptions</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span id="local-6989586621681134519"><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134519"><span class="hs-identifier hs-var">options</span></a></span></span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134519"><span class="hs-identifier hs-var">options</span></a></span><span>
+</span><span id="line-32"></span><span>
+</span><span id="line-33"></span><span class="annot"><a href="Hydra.Node.RunConfig.html#tlsCredentials"><span class="hs-identifier hs-type">tlsCredentials</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier hs-type">TLSCredentials</span></a></span><span>
+</span><span id="line-34"></span><span id="tlsCredentials"><span class="annot"><span class="annottext">tlsCredentials :: RunConfig -&gt; Maybe TLSCredentials
+</span><a href="Hydra.Node.RunConfig.html#tlsCredentials"><span class="hs-identifier hs-var hs-var">tlsCredentials</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681134520"><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><a href="#local-6989586621681134520"><span class="hs-identifier hs-var">credentials</span></a></span></span><span> </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><a href="#local-6989586621681134520"><span class="hs-identifier hs-var">credentials</span></a></span><span>
+</span><span id="line-35"></span><span>
+</span><span id="line-36"></span><span class="annot"><span class="hs-comment">-- | Hydra and Cardano verification key files for each signing peer, in order.</span></span><span>
+</span><span id="line-37"></span><span class="annot"><a href="Hydra.Node.RunConfig.html#peerKeyFiles"><span class="hs-identifier hs-type">peerKeyFiles</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><span id="line-38"></span><span id="peerKeyFiles"><span class="annot"><span class="annottext">peerKeyFiles :: RunConfig -&gt; [(FilePath, FilePath)]
+</span><a href="Hydra.Node.RunConfig.html#peerKeyFiles"><span class="hs-identifier hs-var hs-var">peerKeyFiles</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681134521"><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><a href="#local-6989586621681134521"><span class="hs-identifier hs-var">files</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><a href="#local-6989586621681134521"><span class="hs-identifier hs-var">files</span></a></span><span>
+</span><span id="line-39"></span><span>
+</span><span id="line-40"></span><span class="annot"><a href="Hydra.Node.RunConfig.html#parseRunConfig"><span class="hs-identifier hs-type">parseRunConfig</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Options.html#RunOptions"><span class="hs-identifier hs-type">RunOptions</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Options.html#InvalidOptions"><span class="hs-identifier hs-type">InvalidOptions</span></a></span><span> </span><span class="annot"><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-type">RunConfig</span></a></span><span>
+</span><span id="line-41"></span><span id="parseRunConfig"><span class="annot"><span class="annottext">parseRunConfig :: RunOptions -&gt; Either InvalidOptions RunConfig
+</span><a href="Hydra.Node.RunConfig.html#parseRunConfig"><span class="hs-identifier hs-var hs-var">parseRunConfig</span></a></span></span><span> </span><span id="local-6989586621681134522"><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-42"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681134523"><span class="annot"><span class="annottext">hydraKeys :: [FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var hs-var">hydraKeys</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">hydraVerificationKeys</span><span>
+</span><span id="line-43"></span><span>  </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[FilePath] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var">hydraKeys</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Int
+forall a. Num a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">1</span></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="Hydra.Chain.Types.html#maximumNumberOfParties"><span class="hs-identifier hs-var">maximumNumberOfParties</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#MaximumNumberOfPartiesExceeded"><span class="hs-identifier hs-var">MaximumNumberOfPartiesExceeded</span></a></span><span>
+</span><span id="line-44"></span><span>  </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[FilePath] -&gt; [FilePath]
+forall a. Eq a =&gt; [a] -&gt; [a]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.OldList.html#nub"><span class="hs-identifier hs-var">nub</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var">hydraKeys</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath] -&gt; [FilePath] -&gt; Bool
+forall a. Eq a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%2F%3D"><span class="hs-operator hs-var">/=</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var">hydraKeys</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#DuplicatePeerKeys"><span class="hs-identifier hs-var">DuplicatePeerKeys</span></a></span><span>
+</span><span id="line-45"></span><span>  </span><span id="local-6989586621681134531"><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><a href="#local-6989586621681134531"><span class="hs-identifier hs-var">pairedKeys</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">chainConfig</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-46"></span><span>    </span><span class="annot"><a href="Hydra.Options.html#Offline"><span class="hs-identifier hs-type">Offline</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+-&gt; Either InvalidOptions [(FilePath, FilePath)]
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
+</span><span id="line-47"></span><span>    </span><span class="annot"><a href="Hydra.Options.html#Cardano"><span class="hs-identifier hs-type">Cardano</span></a></span><span> </span><span id="local-6989586621681134534"><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-48"></span><span>      </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">chainBackendOptions</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-49"></span><span>        </span><span class="annot"><a href="Hydra.Options.html#Direct"><span class="hs-identifier hs-type">Direct</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">() -&gt; Either InvalidOptions ()
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-50"></span><span>        </span><span class="annot"><a href="Hydra.Options.html#Blockfrost"><span class="hs-identifier hs-type">Blockfrost</span></a></span><span> </span><span class="annot"><a href="Hydra.Options.html#BlockfrostOptions"><span class="hs-identifier hs-type">BlockfrostOptions</span></a></span><span class="hs-special">{</span><span id="local-6989586621681134538"><span class="annot"><span class="annottext">FilePath
+baseUrl :: FilePath
+$sel:baseUrl:BlockfrostOptions :: BlockfrostOptions -&gt; FilePath
+</span><a href="#local-6989586621681134538"><span class="hs-identifier hs-var hs-var">baseUrl</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">FilePath -&gt; Bool
+forall a. [a] -&gt; Bool
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#null"><span class="hs-identifier hs-var">null</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681134538"><span class="hs-identifier hs-var">baseUrl</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#BlockfrostUrlMissing"><span class="hs-identifier hs-var">BlockfrostUrlMissing</span></a></span><span>
+</span><span id="line-51"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[FilePath] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">cardanoVerificationKeys</span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Int
+forall a. Num a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-number">1</span></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="Hydra.Chain.Types.html#maximumNumberOfParties"><span class="hs-identifier hs-var">maximumNumberOfParties</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#MaximumNumberOfPartiesExceeded"><span class="hs-identifier hs-var">MaximumNumberOfPartiesExceeded</span></a></span><span>
+</span><span id="line-52"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[TxId] -&gt; Bool
+forall a. [a] -&gt; Bool
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#null"><span class="hs-identifier hs-var">null</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">hydraScriptsTxId</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#MissingHydraScriptsTxId"><span class="hs-identifier hs-var">MissingHydraScriptsTxId</span></a></span><span>
+</span><span id="line-53"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[FilePath] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">cardanoVerificationKeys</span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+forall a. Eq a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%2F%3D"><span class="hs-operator hs-var">/=</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var">hydraKeys</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#CardanoAndHydraKeysMismatch"><span class="hs-identifier hs-var">CardanoAndHydraKeysMismatch</span></a></span><span>
+</span><span id="line-54"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[TxId] -&gt; ChainBackendOptions -&gt; Bool
+</span><a href="Hydra.Options.html#publishedScriptsNetworkMismatch"><span class="hs-identifier hs-var">publishedScriptsNetworkMismatch</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">hydraScriptsTxId</span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">chainBackendOptions</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#NetworkMismatch"><span class="hs-identifier hs-var">NetworkMismatch</span></a></span><span>
+</span><span id="line-55"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[FilePath] -&gt; [FilePath]
+forall a. Eq a =&gt; [a] -&gt; [a]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.OldList.html#nub"><span class="hs-identifier hs-var">nub</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">cardanoVerificationKeys</span><span> </span><span class="annot"><span class="annottext">[FilePath] -&gt; [FilePath] -&gt; Bool
+forall a. Eq a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%2F%3D"><span class="hs-operator hs-var">/=</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">cardanoVerificationKeys</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#DuplicatePeerKeys"><span class="hs-identifier hs-var">DuplicatePeerKeys</span></a></span><span>
+</span><span id="line-56"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ContestationPeriod -&gt; NominalDiffTime
+</span><span class="hs-identifier hs-var">ContestationPeriod.toNominalDiffTime</span></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">contestationPeriod</span><span> </span><span class="annot"><span class="annottext">NominalDiffTime -&gt; NominalDiffTime -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3C%3D"><span class="hs-operator hs-var">&lt;=</span></a></span><span> </span><span class="annot"><span class="annottext">NominalDiffTime
+</span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-57"></span><span>        </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(InvalidOptions -&gt; Either InvalidOptions ())
+-&gt; InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-58"></span><span>          </span><span class="annot"><span class="annottext">FilePath -&gt; InvalidOptions
+</span><a href="Hydra.Options.html#InvalidConfiguredPeriod"><span class="hs-identifier hs-var">InvalidConfiguredPeriod</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><span class="hs-string">&quot;contestation-period must be positive&quot;</span></span><span>
+</span><span id="line-59"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe DepositPeriod -&gt; Bool
+forall a. Maybe a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#isNothing"><span class="hs-identifier hs-var">isNothing</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NominalDiffTime -&gt; Maybe DepositPeriod
+forall (m :: * -&gt; *).
+MonadFail m =&gt;
+NominalDiffTime -&gt; m DepositPeriod
+</span><span class="hs-identifier hs-var">DepositPeriod.fromNominalDiffTime</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">DepositPeriod -&gt; NominalDiffTime
+</span><span class="hs-identifier hs-var">DepositPeriod.toNominalDiffTime</span></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">depositPeriod</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">DepositPeriod.DepositPeriod</span></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-60"></span><span>        </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(InvalidOptions -&gt; Either InvalidOptions ())
+-&gt; InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-61"></span><span>          </span><span class="annot"><span class="annottext">FilePath -&gt; InvalidOptions
+</span><a href="Hydra.Options.html#InvalidConfiguredPeriod"><span class="hs-identifier hs-var">InvalidConfiguredPeriod</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><span class="hs-string">&quot;deposit-period must be a non-negative whole number of milliseconds&quot;</span></span><span>
+</span><span id="line-62"></span><span>      </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(UnsyncedPeriod -&gt; Bool) -&gt; Maybe UnsyncedPeriod -&gt; Bool
+forall (t :: * -&gt; *) a. Foldable t =&gt; (a -&gt; Bool) -&gt; t a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#any"><span class="hs-identifier hs-var">any</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">(</span><span class="annot"><span class="annottext">NominalDiffTime -&gt; NominalDiffTime -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3C"><span class="hs-operator hs-var">&lt;</span></a></span><span> </span><span class="annot"><span class="annottext">NominalDiffTime
+</span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(NominalDiffTime -&gt; Bool)
+-&gt; (UnsyncedPeriod -&gt; NominalDiffTime) -&gt; UnsyncedPeriod -&gt; Bool
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">UnsyncedPeriod -&gt; NominalDiffTime
+</span><a href="Hydra.Node.UnsyncedPeriod.html#%24sel%3AunsyncedPeriodToNominalDiffTime%3AUnsyncedPeriod"><span class="hs-identifier hs-var">unsyncedPeriodToNominalDiffTime</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">unsyncedPeriod</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-63"></span><span>        </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(InvalidOptions -&gt; Either InvalidOptions ())
+-&gt; InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-64"></span><span>          </span><span class="annot"><span class="annottext">FilePath -&gt; InvalidOptions
+</span><a href="Hydra.Options.html#InvalidConfiguredPeriod"><span class="hs-identifier hs-var">InvalidConfiguredPeriod</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><span class="hs-string">&quot;unsynced-period must be non-negative&quot;</span></span><span>
+</span><span id="line-65"></span><span>      </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+-&gt; Either InvalidOptions [(FilePath, FilePath)]
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">([(FilePath, FilePath)]
+ -&gt; Either InvalidOptions [(FilePath, FilePath)])
+-&gt; [(FilePath, FilePath)]
+-&gt; Either InvalidOptions [(FilePath, FilePath)]
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath] -&gt; [FilePath] -&gt; [(FilePath, FilePath)]
+forall a b. [a] -&gt; [b] -&gt; [(a, b)]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#zip"><span class="hs-identifier hs-var">zip</span></a></span><span> </span><span class="annot"><span class="annottext">[FilePath]
+</span><a href="#local-6989586621681134523"><span class="hs-identifier hs-var">hydraKeys</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134534"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">cardanoVerificationKeys</span><span>
+</span><span id="line-66"></span><span>  </span><span class="annot"><span class="annottext">Bool -&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ApiTransactionTimeout -&gt; NominalDiffTime
+</span><a href="Hydra.Node.ApiTransactionTimeout.html#%24sel%3AapiTransactionTimeoutNominalDiffTime%3AApiTransactionTimeout"><span class="hs-identifier hs-var">apiTransactionTimeoutNominalDiffTime</span></a></span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">apiTransactionTimeout</span><span> </span><span class="annot"><span class="annottext">NominalDiffTime -&gt; NominalDiffTime -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3C"><span class="hs-operator hs-var">&lt;</span></a></span><span> </span><span class="annot"><span class="annottext">NominalDiffTime
+</span><span class="hs-number">0</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either InvalidOptions () -&gt; Either InvalidOptions ())
+-&gt; Either InvalidOptions () -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-67"></span><span>    </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(InvalidOptions -&gt; Either InvalidOptions ())
+-&gt; InvalidOptions -&gt; Either InvalidOptions ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-68"></span><span>      </span><span class="annot"><span class="annottext">FilePath -&gt; InvalidOptions
+</span><a href="Hydra.Options.html#InvalidConfiguredPeriod"><span class="hs-identifier hs-var">InvalidConfiguredPeriod</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><span class="hs-string">&quot;api-transaction-timeout must be non-negative&quot;</span></span><span>
+</span><span id="line-69"></span><span>  </span><span id="local-6989586621681134555"><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><a href="#local-6989586621681134555"><span class="hs-identifier hs-var">credentials</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">tlsCertPath</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span class="hs-operator">.</span><span class="hs-identifier">tlsKeyPath</span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-70"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe FilePath
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe FilePath
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+-&gt; Either InvalidOptions (Maybe TLSCredentials)
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
+</span><span id="line-71"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681134556"><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681134556"><span class="hs-identifier hs-var">cert</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681134557"><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681134557"><span class="hs-identifier hs-var">key</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+-&gt; Either InvalidOptions (Maybe TLSCredentials)
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe TLSCredentials
+ -&gt; Either InvalidOptions (Maybe TLSCredentials))
+-&gt; Maybe TLSCredentials
+-&gt; Either InvalidOptions (Maybe TLSCredentials)
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">TLSCredentials -&gt; Maybe TLSCredentials
+forall a. a -&gt; Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">(TLSCredentials -&gt; Maybe TLSCredentials)
+-&gt; TLSCredentials -&gt; Maybe TLSCredentials
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath -&gt; FilePath -&gt; TLSCredentials
+</span><a href="Hydra.Node.RunConfig.html#TLSCredentials"><span class="hs-identifier hs-var">TLSCredentials</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681134556"><span class="hs-identifier hs-var">cert</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681134557"><span class="hs-identifier hs-var">key</span></a></span><span>
+</span><span id="line-72"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe FilePath
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions (Maybe TLSCredentials)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#InvalidTLSCredentials"><span class="hs-identifier hs-var">InvalidTLSCredentials</span></a></span><span>
+</span><span id="line-73"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe FilePath
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">InvalidOptions -&gt; Either InvalidOptions (Maybe TLSCredentials)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">InvalidOptions
+</span><a href="Hydra.Options.html#InvalidTLSCredentials"><span class="hs-identifier hs-var">InvalidTLSCredentials</span></a></span><span>
+</span><span id="line-74"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681134559"><span class="annot"><span class="annottext">effective :: RunOptions
+</span><a href="#local-6989586621681134559"><span class="hs-identifier hs-var hs-var">effective</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-75"></span><span>        </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134522"><span class="hs-identifier hs-var">options</span></a></span><span>
+</span><span id="line-76"></span><span>          </span><span class="hs-special">{</span><span> </span><span class="annot"><a href="Hydra.Options.html#%24sel%3AchainConfig%3ARunOptions"><span class="hs-identifier hs-var">chainConfig</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="hs-identifier">options</span></span><span class="hs-operator">.</span><span class="hs-identifier">chainConfig</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-77"></span><span>              </span><span class="annot"><a href="Hydra.Options.html#Offline"><span class="hs-identifier hs-type">Offline</span></a></span><span> </span><span id="local-6989586621681134561"><span class="annot"><span class="annottext">OfflineChainConfig
+</span><a href="#local-6989586621681134561"><span class="hs-identifier hs-var">cfg</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">OfflineChainConfig -&gt; ChainConfig
+</span><a href="Hydra.Options.html#Offline"><span class="hs-identifier hs-var">Offline</span></a></span><span> </span><span class="annot"><span class="annottext">OfflineChainConfig
+</span><a href="#local-6989586621681134561"><span class="hs-identifier hs-var">cfg</span></a></span><span>
+</span><span id="line-78"></span><span>              </span><span class="annot"><a href="Hydra.Options.html#Cardano"><span class="hs-identifier hs-type">Cardano</span></a></span><span> </span><span id="local-6989586621681134562"><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134562"><span class="hs-identifier hs-var">cfg</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig -&gt; ChainConfig
+</span><a href="Hydra.Options.html#Cardano"><span class="hs-identifier hs-var">Cardano</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoChainConfig
+</span><a href="#local-6989586621681134562"><span class="hs-identifier hs-var">cfg</span></a></span><span class="hs-special">{</span><span class="annot"><a href="Hydra.Options.html#%24sel%3AunsyncedPeriod%3ACardanoChainConfig"><span class="hs-identifier hs-var">unsyncedPeriod</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-type">$</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#fromMaybe"><span class="hs-identifier hs-type">fromMaybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Node.UnsyncedPeriod.html#defaultUnsyncedPeriodFor"><span class="hs-identifier hs-type">defaultUnsyncedPeriodFor</span></a></span><span> </span><span class="annot"><span class="hs-identifier">cfg</span></span><span class="hs-operator">.</span><span class="hs-identifier">contestationPeriod</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="hs-identifier">cfg</span></span><span class="hs-operator">.</span><span class="hs-identifier">unsyncedPeriod</span><span class="hs-special">}</span><span>
+</span><span id="line-79"></span><span>          </span><span class="hs-special">}</span><span>
+</span><span id="line-80"></span><span>  </span><span class="annot"><span class="annottext">RunConfig -&gt; Either InvalidOptions RunConfig
+forall a. a -&gt; Either InvalidOptions a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">(RunConfig -&gt; Either InvalidOptions RunConfig)
+-&gt; RunConfig -&gt; Either InvalidOptions RunConfig
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">RunOptions
+-&gt; Maybe TLSCredentials -&gt; [(FilePath, FilePath)] -&gt; RunConfig
+</span><a href="Hydra.Node.RunConfig.html#RunConfig"><span class="hs-identifier hs-var">RunConfig</span></a></span><span> </span><span class="annot"><span class="annottext">RunOptions
+</span><a href="#local-6989586621681134559"><span class="hs-identifier hs-var">effective</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe TLSCredentials
+</span><a href="#local-6989586621681134555"><span class="hs-identifier hs-var">credentials</span></a></span><span> </span><span class="annot"><span class="annottext">[(FilePath, FilePath)]
+</span><a href="#local-6989586621681134531"><span class="hs-identifier hs-var">pairedKeys</span></a></span><span>
+</span><span id="line-81"></span></pre></body></html>

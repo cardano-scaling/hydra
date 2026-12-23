@@ -6845,7 +6845,7 @@ BlockfrostOptions :: FilePath -> String -> BlockfrostOptions
 --   <tt><a>https://cardano-preprod.blockfrost.io</a></tt>.
 [$sel:baseUrl:BlockfrostOptions] :: BlockfrostOptions -> String
 data CardanoChainConfig
-CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> UnsyncedPeriod -> ChainBackendOptions -> CardanoChainConfig
+CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> ContestationPeriod -> DepositPeriod -> ActivationDelay -> Maybe UnsyncedPeriod -> ChainBackendOptions -> CardanoChainConfig
 
 -- | Identifier of transaction holding the hydra scripts to use.
 [$sel:hydraScriptsTxId:CardanoChainConfig] :: CardanoChainConfig -> [TxId]
@@ -6869,7 +6869,7 @@ CardanoChainConfig :: [TxId] -> FilePath -> [FilePath] -> Maybe ChainPoint -> Co
 -- | Period of time after which we consider the node becoming unsynced with
 --   the chain. Defaults to half of the contestation period if not
 --   specified via CLI.
-[$sel:unsyncedPeriod:CardanoChainConfig] :: CardanoChainConfig -> UnsyncedPeriod
+[$sel:unsyncedPeriod:CardanoChainConfig] :: CardanoChainConfig -> Maybe UnsyncedPeriod
 [$sel:chainBackendOptions:CardanoChainConfig] :: CardanoChainConfig -> ChainBackendOptions
 data ChainBackendOptions
 Direct :: DirectOptions -> ChainBackendOptions
@@ -6901,12 +6901,40 @@ Cardano :: CardanoChainConfig -> ChainConfig
 newtype LedgerConfig
 CardanoLedgerConfig :: FilePath -> LedgerConfig
 [$sel:cardanoLedgerProtocolParametersFile:CardanoLedgerConfig] :: LedgerConfig -> FilePath
+
+-- | Command-line overrides retain presence independently of the supplied
+--   value. Lists append in order; key lists are never deduplicated
+--   independently.
+data RunOptionsOverrides
+RunOptionsOverrides :: Bool -> Maybe NodeId -> Maybe Host -> Maybe Host -> [Host] -> Maybe IP -> Maybe PortNumber -> Maybe FilePath -> Maybe FilePath -> Maybe IP -> Maybe PortNumber -> Maybe FilePath -> [FilePath] -> Maybe FilePath -> Maybe RotationConfig -> Maybe FilePath -> Bool -> Maybe ApiTransactionTimeout -> ChainOverrides -> RunOptionsOverrides
+[$sel:overrideQuiet:RunOptionsOverrides] :: RunOptionsOverrides -> Bool
+[$sel:overrideNodeId:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe NodeId
+[$sel:overrideListen:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe Host
+[$sel:overrideAdvertise:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe Host
+[$sel:overridePeers:RunOptionsOverrides] :: RunOptionsOverrides -> [Host]
+[$sel:overrideApiHost:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe IP
+[$sel:overrideApiPort:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe PortNumber
+[$sel:overrideTlsCert:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe FilePath
+[$sel:overrideTlsKey:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe FilePath
+[$sel:overrideMonitoringHost:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe IP
+[$sel:overrideMonitoringPort:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe PortNumber
+[$sel:overrideSigningKey:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe FilePath
+[$sel:overrideVerificationKeys:RunOptionsOverrides] :: RunOptionsOverrides -> [FilePath]
+[$sel:overridePersistenceDir:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe FilePath
+[$sel:overrideRotation:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe RotationConfig
+[$sel:overrideLedger:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe FilePath
+[$sel:overrideSystemEtcd:RunOptionsOverrides] :: RunOptionsOverrides -> Bool
+[$sel:overrideTimeout:RunOptionsOverrides] :: RunOptionsOverrides -> Maybe ApiTransactionTimeout
+[$sel:overrideChain:RunOptionsOverrides] :: RunOptionsOverrides -> ChainOverrides
 data InvalidOptions
 MaximumNumberOfPartiesExceeded :: InvalidOptions
 CardanoAndHydraKeysMismatch :: InvalidOptions
 MissingHydraScriptsTxId :: InvalidOptions
 NetworkMismatch :: InvalidOptions
 BlockfrostUrlMissing :: InvalidOptions
+InvalidTLSCredentials :: InvalidOptions
+DuplicatePeerKeys :: InvalidOptions
+InvalidConfiguredPeriod :: String -> InvalidOptions
 newtype GenerateKeyPair
 GenerateKeyPair :: FilePath -> GenerateKeyPair
 [$sel:outputFile:GenerateKeyPair] :: GenerateKeyPair -> FilePath
@@ -6914,6 +6942,23 @@ data PublishOptions
 PublishOptions :: ChainBackendOptions -> FilePath -> PublishOptions
 [$sel:chainBackendOptions:PublishOptions] :: PublishOptions -> ChainBackendOptions
 [$sel:publishSigningKey:PublishOptions] :: PublishOptions -> FilePath
+data ChainOverrides
+ChainOverrides :: Maybe HeadSeed -> Maybe FilePath -> Maybe FilePath -> Maybe [TxId] -> Maybe FilePath -> [FilePath] -> Maybe ChainPoint -> Maybe ContestationPeriod -> Maybe DepositPeriod -> Maybe ActivationDelay -> Maybe UnsyncedPeriod -> Maybe NetworkId -> Maybe SocketPath -> Maybe FilePath -> Maybe String -> ChainOverrides
+[$sel:overrideSeed:ChainOverrides] :: ChainOverrides -> Maybe HeadSeed
+[$sel:overrideInitialUTxO:ChainOverrides] :: ChainOverrides -> Maybe FilePath
+[$sel:overrideGenesis:ChainOverrides] :: ChainOverrides -> Maybe FilePath
+[$sel:overrideScripts:ChainOverrides] :: ChainOverrides -> Maybe [TxId]
+[$sel:overrideCardanoSigningKey:ChainOverrides] :: ChainOverrides -> Maybe FilePath
+[$sel:overrideCardanoVerificationKeys:ChainOverrides] :: ChainOverrides -> [FilePath]
+[$sel:overrideStart:ChainOverrides] :: ChainOverrides -> Maybe ChainPoint
+[$sel:overrideContestation:ChainOverrides] :: ChainOverrides -> Maybe ContestationPeriod
+[$sel:overrideDeposit:ChainOverrides] :: ChainOverrides -> Maybe DepositPeriod
+[$sel:overrideActivation:ChainOverrides] :: ChainOverrides -> Maybe ActivationDelay
+[$sel:overrideUnsynced:ChainOverrides] :: ChainOverrides -> Maybe UnsyncedPeriod
+[$sel:overrideNetwork:ChainOverrides] :: ChainOverrides -> Maybe NetworkId
+[$sel:overrideSocket:ChainOverrides] :: ChainOverrides -> Maybe SocketPath
+[$sel:overrideBlockfrost:ChainOverrides] :: ChainOverrides -> Maybe FilePath
+[$sel:overrideBlockfrostUrl:ChainOverrides] :: ChainOverrides -> Maybe String
 
 -- | Convert an <tt>Options</tt> instance into the corresponding list of
 --   command-line arguments.
@@ -6930,11 +6975,12 @@ toArgs :: RunOptions -> [String]
 --   <a>https://github.com/cardano-scaling/hydra/issues/2389</a>
 defaultContestationPeriod :: ContestationPeriod
 defaultDepositPeriod :: DepositPeriod
+applyRunOptionsOverrides :: RunOptions -> RunOptionsOverrides -> Either String RunOptions
 
 -- | The base URL has no default. It is empty here, which stands for a URL
 --   set neither by <tt>--blockfrost-url</tt> nor by <tt>base-url</tt> in a
---   config file. For <tt>run</tt>, <a>validateRunOptions</a> rejects it on
---   the effective options, after a config file and the command line are
+--   config file. For <tt>run</tt>, Operational parsing rejects it on the
+--   effective options, after a config file and the command line are
 --   merged; for <tt>publish-scripts</tt>, <a>parseHydraCommandFromArgs</a>
 --   rejects it.
 defaultBlockfrostOptions :: BlockfrostOptions
@@ -6948,17 +6994,6 @@ defaultRunOptions :: RunOptions
 -- | The error for a Blockfrost backend without a base URL in <tt>run</tt>
 --   options.
 blockfrostUrlMissingMessage :: String
-
--- | Validate cmd line arguments for hydra-node and check if they make
---   sense before actually running the node. Rules we apply: - Check that a
---   Blockfrost backend has a base URL (which may come from the command
---   line or from a config file, so this runs on the options after the two
---   are merged) - Check if number of parties is bigger than our hardcoded
---   limit (by looking at loaded hydra or cardano keys and comparing it to
---   the <a>maximumNumberOfParties</a>) - Check that number of loaded hydra
---   keys match with the number of loaded cardano keys (by comparing
---   lengths of the two lists)
-validateRunOptions :: RunOptions -> Either InvalidOptions ()
 
 -- | Subcommand names recognized by <a>commandParser</a>.
 --   
@@ -6978,33 +7013,6 @@ defaultDirectOptions :: DirectOptions
 chainBackendOptionsParser :: Parser ChainBackendOptions
 cardanoSigningKeyFileParser :: Parser FilePath
 defaultLedgerConfig :: LedgerConfig
-
--- | Use <tt>cli</tt> if it differs from <tt>def</tt>, otherwise keep
---   <tt>base</tt>.
---   
---   Note: if the user explicitly passes a CLI flag whose value happens to
---   equal the default (e.g. <tt>--api-port 4001</tt> when 4001 is the
---   default), the config file value wins. This is a known limitation of
---   inferring intent from equality with the default; a proper fix would
---   require tracking which flags were explicitly set (e.g. via
---   <tt>Maybe</tt>-wrapped parser results).
-overrideField :: Eq a => a -> a -> a -> a
-
--- | Merge <a>RunOptions</a> from a config file with those parsed from the
---   command-line arguments <tt>args</tt>, the command line taking
---   precedence.
---   
---   A command line without chain backend flags parses as the default
---   <a>Direct</a> backend, which <a>&lt;&gt;</a> cannot tell apart from
---   explicit flags whose values equal the defaults. So the config file's
---   backend is the command line's fallback: it stands in for the parsed
---   backend unless <tt>args</tt> contain one of <a>chainBackendFlags</a>,
---   as <tt>--flag value</tt> or <tt>--flag=value</tt>.
-mergeRunOptions :: [String] -> RunOptions -> RunOptions -> RunOptions
-
--- | The command-line flags that select a chain backend or set one of its
---   options.
-chainBackendFlags :: [String]
 verbosityParser :: Parser Verbosity
 nodeIdParser :: Parser NodeId
 listenParser :: Parser Host
@@ -7032,13 +7040,11 @@ nodeSocketParser :: Parser SocketPath
 blockfrostProjectPathParser :: Parser FilePath
 blockfrostBaseUrlParser :: Parser String
 cardanoLedgerProtocolParametersParser :: Parser FilePath
-
--- | Default unsynced period, computed as half of the default contestation
---   period.
-defaultUnsyncedPeriod :: UnsyncedPeriod
+providedCardanoLedgerProtocolParametersParser :: Parser FilePath
 offlineHeadSeedParser :: Parser HeadSeed
 initialUTxOFileParser :: Parser FilePath
 ledgerGenesisFileParser :: Parser (Maybe FilePath)
+providedInitialUTxOFileParser :: Parser FilePath
 hydraScriptsTxIdsParser :: Parser [TxId]
 hydraScriptsTxIdParser :: Parser TxId
 hydraScriptsDefaultParser :: Parser [TxId]
@@ -7048,8 +7054,27 @@ contestationPeriodParser :: Parser ContestationPeriod
 depositPeriodParser :: Parser DepositPeriod
 depositActivationParser :: Parser ActivationDelay
 unsyncedPeriodParser :: Parser UnsyncedPeriod
+providedBlockfrostProjectPathParser :: Parser FilePath
+providedBlockfrostBaseUrlParser :: Parser String
+providedNodeSocketParser :: Parser SocketPath
+providedCardanoSigningKeyFileParser :: Parser FilePath
+providedHydraSigningKeyFileParser :: Parser FilePath
+providedNodeIdParser :: Parser NodeId
+providedListenParser :: Parser Host
+providedApiHostParser :: Parser IP
+providedApiPortParser :: Parser PortNumber
+providedMonitoringHostParser :: Parser IP
 defaultApiTransactionTimeout :: ApiTransactionTimeout
+providedApiTransactionTimeoutParser :: Parser ApiTransactionTimeout
+providedPersistenceDirParser :: Parser FilePath
 hydraNodeCommand :: ParserInfo Command
+
+-- | Default unsynced period, computed as half of the default contestation
+--   period.
+defaultUnsyncedPeriod :: UnsyncedPeriod
+providedContestationPeriodParser :: Parser ContestationPeriod
+providedDepositPeriodParser :: Parser DepositPeriod
+providedDepositActivationParser :: Parser ActivationDelay
 depositActivationFromNominalDiffTime :: MonadFail m => NominalDiffTime -> m ActivationDelay
 publishedScriptsNetworkMismatch :: [TxId] -> ChainBackendOptions -> Bool
 sameHydraScriptsTxIds :: [TxId] -> [TxId] -> Bool
@@ -7060,8 +7085,8 @@ sameHydraScriptsTxIds :: [TxId] -> [TxId] -> Bool
 --   parses as empty when absent. <tt>publish-scripts</tt> takes no config
 --   file, so <tt>--blockfrost</tt> without <tt>--blockfrost-url</tt> fails
 --   here, with a message that names the fix. For <tt>run</tt>, the URL may
---   come from a config file instead, so <a>validateRunOptions</a> checks
---   it after the config file and the command line are merged.
+--   come from a config file instead, so operational parsing checks it
+--   after the config file and the command line are merged.
 parseHydraCommandFromArgs :: [String] -> ParserResult Command
 
 -- | Parse the given list of arguments, exiting on failure.
@@ -7069,6 +7094,10 @@ parseHydraCommandFromArgsWith :: [String] -> IO Command
 toArgApiPort :: PortNumber -> [String]
 toArgNetworkId :: NetworkId -> [String]
 toArgNodeSocket :: SocketPath -> [String]
+runOptionsOverridesParser :: Parser RunOptionsOverrides
+parseRunOptionsOverrides :: [String] -> ParserResult RunOptionsOverrides
+parseRunOptionsOverridesWith :: [String] -> IO RunOptionsOverrides
+applyChainOverrides :: ChainConfig -> ChainOverrides -> Either String ChainConfig
 data () => ParserResult a
 Success :: a -> ParserResult a
 Failure :: ParserFailure ParserHelp -> ParserResult a
@@ -7124,19 +7153,36 @@ instance GHC.Classes.Eq Hydra.Options.Command
 instance GHC.Show.Show Hydra.Options.Command
 instance GHC.Show.Show Hydra.Options.InvalidOptions
 instance GHC.Classes.Eq Hydra.Options.InvalidOptions
-instance GHC.Base.Semigroup Hydra.Options.RunOptions
-instance GHC.Base.Semigroup Hydra.Options.ChainConfig
+instance GHC.Show.Show Hydra.Options.ChainOverrides
+instance GHC.Classes.Eq Hydra.Options.ChainOverrides
+instance GHC.Show.Show Hydra.Options.RunOptionsOverrides
+instance GHC.Classes.Eq Hydra.Options.RunOptionsOverrides
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Options.ChainConfig
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Options.ChainConfig
-instance GHC.Base.Semigroup Hydra.Options.CardanoChainConfig
-instance GHC.Base.Semigroup Hydra.Options.LedgerConfig
-instance GHC.Base.Semigroup Hydra.Options.ChainBackendOptions
-instance GHC.Base.Semigroup Hydra.Options.BlockfrostOptions
-instance GHC.Base.Semigroup Hydra.Options.DirectOptions
 
 module Hydra.Utils
 genHydraKeys :: GenerateKeyPair -> IO (Either (FileError ()) ())
 readJsonFileThrow :: (Value -> Parser a) -> FilePath -> IO a
+
+
+-- | Operational settings parsed after YAML and CLI overrides are combined.
+module Hydra.Node.RunConfig
+data RunConfig
+parseRunConfig :: RunOptions -> Either InvalidOptions RunConfig
+runOptions :: RunConfig -> RunOptions
+tlsCredentials :: RunConfig -> Maybe TLSCredentials
+
+-- | Hydra and Cardano verification key files for each signing peer, in
+--   order.
+peerKeyFiles :: RunConfig -> [(FilePath, FilePath)]
+
+-- | The server always receives both credential paths together.
+data TLSCredentials
+TLSCredentials :: FilePath -> FilePath -> TLSCredentials
+instance GHC.Show.Show Hydra.Node.RunConfig.TLSCredentials
+instance GHC.Classes.Eq Hydra.Node.RunConfig.TLSCredentials
+instance GHC.Show.Show Hydra.Node.RunConfig.RunConfig
+instance GHC.Classes.Eq Hydra.Node.RunConfig.RunConfig
 
 module Hydra.Chain.Offline
 
@@ -7319,6 +7365,10 @@ module Hydra.Config
 --   directory.
 loadConfig :: FilePath -> IO RunOptions
 
+-- | Resolve YAML paths before applying CLI options, then select the remote
+--   peers.
+loadConfigWithOverrides :: FilePath -> RunOptionsOverrides -> IO RunOptions
+
 -- | Make all relative <a>FilePath</a> fields in <a>RunOptions</a> absolute
 --   by resolving them against <tt>dir</tt> (the directory containing the
 --   config file). Absolute paths are left unchanged.
@@ -7404,11 +7454,10 @@ Server :: (ClientMessage tx -> m ()) -> Server tx m
 -- | Send some output to all connected clients.
 [$sel:sendMessage:Server] :: Server tx m -> ClientMessage tx -> m ()
 data APIServerConfig
-APIServerConfig :: IP -> PortNumber -> Maybe FilePath -> Maybe FilePath -> ApiTransactionTimeout -> Maybe Socket -> APIServerConfig
+APIServerConfig :: IP -> PortNumber -> Maybe TLSCredentials -> ApiTransactionTimeout -> Maybe Socket -> APIServerConfig
 [$sel:host:APIServerConfig] :: APIServerConfig -> IP
 [$sel:port:APIServerConfig] :: APIServerConfig -> PortNumber
-[$sel:tlsCertPath:APIServerConfig] :: APIServerConfig -> Maybe FilePath
-[$sel:tlsKeyPath:APIServerConfig] :: APIServerConfig -> Maybe FilePath
+[$sel:tlsCredentials:APIServerConfig] :: APIServerConfig -> Maybe TLSCredentials
 [$sel:apiTransactionTimeout:APIServerConfig] :: APIServerConfig -> ApiTransactionTimeout
 
 -- | Serve on this already-bound socket instead of binding
@@ -7566,7 +7615,7 @@ NodeStateHandler :: (forall a. (NodeState tx -> (a, NodeState tx)) -> STM m a) -
 [$sel:getNextEventId:NodeStateHandler] :: NodeStateHandler tx m -> STM m EventId
 
 -- | Initialize the <a>Environment</a> from command line options.
-initEnvironment :: RunOptions -> IO Environment
+initEnvironment :: RunConfig -> IO Environment
 
 -- | Connect chain, network and API to a hydrated <a>DraftHydraNode</a> to
 --   get a fully connected <a>HydraNode</a>.
@@ -7752,6 +7801,7 @@ InvalidOptionException :: InvalidOptions -> ConfigurationException
 TrustedSetupException :: KZGSetupError -> ConfigurationException
 PersistenceFormatException :: PersistenceException -> ConfigurationException
 run :: RunOptions -> IO ()
+runConfigured :: RunConfig -> IO ()
 getGlobalsForChain :: Tracer IO CardanoChainLog -> ChainConfig -> IO Globals
 data GlobalsTranslationException
 GlobalsTranslationException :: GlobalsTranslationException
