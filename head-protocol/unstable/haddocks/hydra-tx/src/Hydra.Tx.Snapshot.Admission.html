@@ -1,0 +1,367 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE UndecidableInstances #-}</span><span>
+</span><span id="line-2"></span><span>
+</span><span id="line-3"></span><span class="annot"><span class="hs-comment">-- | Admission of live snapshots is separate from historical snapshot decoding.</span></span><span>
+</span><span id="line-4"></span><span class="hs-keyword">module</span><span> </span><span class="hs-identifier">Hydra.Tx.Snapshot.Admission</span><span> </span><span class="hs-special">(</span><span>
+</span><span id="line-5"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingAction"><span class="hs-identifier">PendingAction</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span>
+</span><span id="line-6"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#SnapshotAdmissionError"><span class="hs-identifier">SnapshotAdmissionError</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span>
+</span><span id="line-7"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#admitSnapshot"><span class="hs-identifier">admitSnapshot</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-8"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#pendingActionFields"><span class="hs-identifier">pendingActionFields</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-9"></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-10"></span><span>
+</span><span id="line-11"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-12"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.html"><span class="hs-identifier">Hydra.Tx.Accumulator</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#AccumulatorTooLarge"><span class="hs-identifier">AccumulatorTooLarge</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">maxAccumulatorSize</span></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#parseFromUTxO"><span class="hs-identifier">parseFromUTxO</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-13"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.IsTx.html"><span class="hs-identifier">Hydra.Tx.IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier">IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier">combinedUTxO</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-14"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Snapshot.html"><span class="hs-identifier">Hydra.Tx.Snapshot</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Snapshot.html#Snapshot"><span class="hs-identifier">Snapshot</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-15"></span><span>
+</span><span id="line-16"></span><span class="hs-keyword">data</span><span> </span><span id="PendingAction"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingAction"><span class="hs-identifier hs-var">PendingAction</span></a></span></span><span> </span><span id="local-6989586621679491131"><span class="annot"><a href="#local-6989586621679491131"><span class="hs-identifier hs-type">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="NoPendingAction"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#NoPendingAction"><span class="hs-identifier hs-var">NoPendingAction</span></a></span></span><span> </span><span class="hs-glyph">|</span><span> </span><span id="PendingCommit"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingCommit"><span class="hs-identifier hs-var">PendingCommit</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#TxIdType"><span class="hs-identifier hs-type">TxIdType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491131"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491131"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">|</span><span> </span><span id="PendingDecommit"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingDecommit"><span class="hs-identifier hs-var">PendingDecommit</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491131"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-17"></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">data</span><span> </span><span id="SnapshotAdmissionError"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#SnapshotAdmissionError"><span class="hs-identifier hs-var">SnapshotAdmissionError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="SnapshotCapacityExceeded"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#SnapshotCapacityExceeded"><span class="hs-identifier hs-var">SnapshotCapacityExceeded</span></a></span></span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#AccumulatorTooLarge"><span class="hs-identifier hs-type">AccumulatorTooLarge</span></a></span><span> </span><span class="hs-glyph">|</span><span> </span><span id="InconsistentPendingAction"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span></span><span> </span><span class="hs-glyph">|</span><span> </span><span id="UnsupportedSnapshotOutputs"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#UnsupportedSnapshotOutputs"><span class="hs-identifier hs-var">UnsupportedSnapshotOutputs</span></a></span></span><span>
+</span><span id="line-19"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679491164"><span id="local-6989586621679491168"><span class="annot"><span class="annottext">SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool
+(SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool)
+-&gt; (SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool)
+-&gt; Eq SnapshotAdmissionError
+forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
+$c== :: SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool
+== :: SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool
+$c/= :: SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool
+/= :: SnapshotAdmissionError -&gt; SnapshotAdmissionError -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679491173"><span id="local-6989586621679491179"><span id="local-6989586621679491183"><span class="annot"><span class="annottext">Int -&gt; SnapshotAdmissionError -&gt; ShowS
+[SnapshotAdmissionError] -&gt; ShowS
+SnapshotAdmissionError -&gt; String
+(Int -&gt; SnapshotAdmissionError -&gt; ShowS)
+-&gt; (SnapshotAdmissionError -&gt; String)
+-&gt; ([SnapshotAdmissionError] -&gt; ShowS)
+-&gt; Show SnapshotAdmissionError
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; String) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; SnapshotAdmissionError -&gt; ShowS
+showsPrec :: Int -&gt; SnapshotAdmissionError -&gt; ShowS
+$cshow :: SnapshotAdmissionError -&gt; String
+show :: SnapshotAdmissionError -&gt; String
+$cshowList :: [SnapshotAdmissionError] -&gt; ShowS
+showList :: [SnapshotAdmissionError] -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
+</span><span id="line-20"></span><span>
+</span><span id="line-21"></span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#admitSnapshot"><span class="hs-identifier hs-type">admitSnapshot</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621679491102"><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span></span><span class="hs-operator">.</span><span> </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier hs-type">IsTx</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Hydra.Tx.Snapshot.html#Snapshot"><span class="hs-identifier hs-type">Snapshot</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#SnapshotAdmissionError"><span class="hs-identifier hs-type">SnapshotAdmissionError</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Snapshot.html#Snapshot"><span class="hs-identifier hs-type">Snapshot</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-22"></span><span id="admitSnapshot"><span class="annot"><span class="annottext">admitSnapshot :: forall tx.
+IsTx tx =&gt;
+Snapshot tx -&gt; Either SnapshotAdmissionError (Snapshot tx)
+</span><a href="Hydra.Tx.Snapshot.Admission.html#admitSnapshot"><span class="hs-identifier hs-var hs-var">admitSnapshot</span></a></span></span><span> </span><span id="local-6989586621679491218"><span class="annot"><span class="annottext">raw :: Snapshot tx
+</span><a href="#local-6989586621679491218"><span class="hs-identifier hs-var">raw</span></a></span></span><span class="hs-glyph">@</span><span class="annot"><a href="Hydra.Tx.Snapshot.html#Snapshot"><span class="hs-identifier hs-type">Snapshot</span></a></span><span class="hs-special">{</span><span id="local-6989586621679491220"><span class="annot"><span class="annottext">UTxOType tx
+utxo :: UTxOType tx
+$sel:utxo:Snapshot :: forall tx. Snapshot tx -&gt; UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var hs-var">utxo</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679491222"><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+utxoToCommit :: Maybe (UTxOType tx)
+$sel:utxoToCommit:Snapshot :: forall tx. Snapshot tx -&gt; Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var hs-var">utxoToCommit</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679491224"><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+depositTxId :: Maybe (TxIdType tx)
+$sel:depositTxId:Snapshot :: forall tx. Snapshot tx -&gt; Maybe (TxIdType tx)
+</span><a href="#local-6989586621679491224"><span class="hs-identifier hs-var hs-var">depositTxId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679491226"><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+utxoToDecommit :: Maybe (UTxOType tx)
+$sel:utxoToDecommit:Snapshot :: forall tx. Snapshot tx -&gt; Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491226"><span class="hs-identifier hs-var hs-var">utxoToDecommit</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-23"></span><span>  </span><span class="hs-comment">-- Count source outputs before inspecting or constructing any commitment.</span><span>
+</span><span id="line-24"></span><span>  </span><span class="annot"><span class="annottext">[UTxOType tx]
+-&gt; (UTxOType tx -&gt; Either SnapshotAdmissionError ())
+-&gt; Either SnapshotAdmissionError ()
+forall (t :: * -&gt; *) (m :: * -&gt; *) a b.
+(Foldable t, Monad m) =&gt;
+t a -&gt; (a -&gt; m b) -&gt; m ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#forM_"><span class="hs-identifier hs-var">forM_</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">UTxOType tx
+-&gt; Maybe (UTxOType tx) -&gt; Maybe (UTxOType tx) -&gt; UTxOType tx
+forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
+</span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491226"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+-&gt; Maybe (UTxOType tx) -&gt; Maybe (UTxOType tx) -&gt; UTxOType tx
+forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
+</span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">((UTxOType tx -&gt; Either SnapshotAdmissionError ())
+ -&gt; Either SnapshotAdmissionError ())
+-&gt; (UTxOType tx -&gt; Either SnapshotAdmissionError ())
+-&gt; Either SnapshotAdmissionError ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621679491229"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491229"><span class="hs-identifier hs-var">outputs</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-25"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679491230"><span class="annot"><span class="annottext">count :: Int
+</span><a href="#local-6989586621679491230"><span class="hs-identifier hs-var hs-var">count</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[TxOutType tx] -&gt; Int
+forall a. [a] -&gt; Int
+forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; [TxOutType tx]
+</span><a href="Hydra.Tx.IsTx.Core.html#outputsOfUTxO"><span class="hs-identifier hs-var">outputsOfUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491229"><span class="hs-identifier hs-var">outputs</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-26"></span><span>    </span><span class="annot"><span class="annottext">Bool
+-&gt; Either SnapshotAdmissionError ()
+-&gt; Either SnapshotAdmissionError ()
+forall (f :: * -&gt; *). Applicative f =&gt; Bool -&gt; f () -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#when"><span class="hs-identifier hs-var">when</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679491230"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+forall a. Ord a =&gt; a -&gt; a -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3E"><span class="hs-operator hs-var">&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-identifier hs-var">maxAccumulatorSize</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(Either SnapshotAdmissionError ()
+ -&gt; Either SnapshotAdmissionError ())
+-&gt; Either SnapshotAdmissionError ()
+-&gt; Either SnapshotAdmissionError ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError -&gt; Either SnapshotAdmissionError ()
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">(SnapshotAdmissionError -&gt; Either SnapshotAdmissionError ())
+-&gt; SnapshotAdmissionError -&gt; Either SnapshotAdmissionError ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">AccumulatorTooLarge -&gt; SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#SnapshotCapacityExceeded"><span class="hs-identifier hs-var">SnapshotCapacityExceeded</span></a></span><span> </span><span class="annot"><span class="annottext">(AccumulatorTooLarge -&gt; SnapshotAdmissionError)
+-&gt; AccumulatorTooLarge -&gt; SnapshotAdmissionError
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; AccumulatorTooLarge
+</span><a href="Hydra.Tx.Accumulator.Core.html#AccumulatorTooLarge"><span class="hs-identifier hs-var">AccumulatorTooLarge</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679491230"><span class="hs-identifier hs-var">count</span></a></span><span> </span><span class="annot"><span class="annottext">Int
+</span><span class="hs-identifier hs-var">maxAccumulatorSize</span></span><span>
+</span><span id="line-27"></span><span>  </span><span id="local-6989586621679491236"><span class="annot"><span class="annottext">PendingAction tx
+</span><a href="#local-6989586621679491236"><span class="hs-identifier hs-var">pending</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+</span><a href="#local-6989586621679491224"><span class="hs-identifier hs-var">depositTxId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491226"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-28"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">PendingAction tx
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">PendingAction tx
+forall tx. PendingAction tx
+</span><a href="Hydra.Tx.Snapshot.Admission.html#NoPendingAction"><span class="hs-identifier hs-var">NoPendingAction</span></a></span><span>
+</span><span id="line-29"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679491237"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491237"><span class="hs-identifier hs-var">committed</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679491238"><span class="annot"><span class="annottext">TxIdType tx
+</span><a href="#local-6989586621679491238"><span class="hs-identifier hs-var">deposit</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">PendingAction tx
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(PendingAction tx
+ -&gt; Either SnapshotAdmissionError (PendingAction tx))
+-&gt; PendingAction tx
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">TxIdType tx -&gt; UTxOType tx -&gt; PendingAction tx
+forall tx. TxIdType tx -&gt; UTxOType tx -&gt; PendingAction tx
+</span><a href="Hydra.Tx.Snapshot.Admission.html#PendingCommit"><span class="hs-identifier hs-var">PendingCommit</span></a></span><span> </span><span class="annot"><span class="annottext">TxIdType tx
+</span><a href="#local-6989586621679491238"><span class="hs-identifier hs-var">deposit</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491237"><span class="hs-identifier hs-var">committed</span></a></span><span>
+</span><span id="line-30"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679491239"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491239"><span class="hs-identifier hs-var">decommitted</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">PendingAction tx
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(PendingAction tx
+ -&gt; Either SnapshotAdmissionError (PendingAction tx))
+-&gt; PendingAction tx
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx -&gt; PendingAction tx
+forall tx. UTxOType tx -&gt; PendingAction tx
+</span><a href="Hydra.Tx.Snapshot.Admission.html#PendingDecommit"><span class="hs-identifier hs-var">PendingDecommit</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491239"><span class="hs-identifier hs-var">decommitted</span></a></span><span>
+</span><span id="line-31"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span><span>
+</span><span id="line-32"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span><span>
+</span><span id="line-33"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span><span>
+</span><span id="line-34"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span><span>
+</span><span id="line-35"></span><span>    </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError (PendingAction tx)
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#InconsistentPendingAction"><span class="hs-identifier hs-var">InconsistentPendingAction</span></a></span><span>
+</span><span id="line-36"></span><span>  </span><span class="hs-comment">-- Pending sets are signed separately; a union can hide their outputs under</span><span>
+</span><span id="line-37"></span><span>  </span><span class="hs-comment">-- references already present in the active UTxO.</span><span>
+</span><span id="line-38"></span><span>  </span><span class="annot"><span class="annottext">(TxOutType tx -&gt; Either SnapshotAdmissionError ByteString)
+-&gt; [TxOutType tx] -&gt; Either SnapshotAdmissionError ()
+forall (t :: * -&gt; *) (f :: * -&gt; *) a b.
+(Foldable t, Applicative f) =&gt;
+(a -&gt; f b) -&gt; t a -&gt; f ()
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#traverse_"><span class="hs-identifier hs-var">traverse_</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Either SnapshotAdmissionError ByteString
+-&gt; (ByteString -&gt; Either SnapshotAdmissionError ByteString)
+-&gt; Maybe ByteString
+-&gt; Either SnapshotAdmissionError ByteString
+forall b a. b -&gt; (a -&gt; b) -&gt; Maybe a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#maybe"><span class="hs-identifier hs-var">maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotAdmissionError -&gt; Either SnapshotAdmissionError ByteString
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#UnsupportedSnapshotOutputs"><span class="hs-identifier hs-var">UnsupportedSnapshotOutputs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; Either SnapshotAdmissionError ByteString
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe ByteString -&gt; Either SnapshotAdmissionError ByteString)
+-&gt; (TxOutType tx -&gt; Maybe ByteString)
+-&gt; TxOutType tx
+-&gt; Either SnapshotAdmissionError ByteString
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; TxOutType tx -&gt; Maybe ByteString
+</span><a href="Hydra.Tx.IsTx.Core.html#parseUTxOElement"><span class="hs-identifier hs-var">parseUTxOElement</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">([TxOutType tx] -&gt; Either SnapshotAdmissionError ())
+-&gt; [TxOutType tx] -&gt; Either SnapshotAdmissionError ()
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-39"></span><span>    </span><span class="annot"><span class="annottext">(UTxOType tx -&gt; [TxOutType tx]) -&gt; [UTxOType tx] -&gt; [TxOutType tx]
+forall (t :: * -&gt; *) a b. Foldable t =&gt; (a -&gt; [b]) -&gt; t a -&gt; [b]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#concatMap"><span class="hs-identifier hs-var">concatMap</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; [TxOutType tx]
+</span><a href="Hydra.Tx.IsTx.Core.html#outputsOfUTxO"><span class="hs-identifier hs-var">outputsOfUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">([UTxOType tx] -&gt; [TxOutType tx])
+-&gt; [UTxOType tx] -&gt; [TxOutType tx]
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-40"></span><span>      </span><span class="annot"><span class="annottext">[Maybe (UTxOType tx)] -&gt; [UTxOType tx]
+forall a. [Maybe a] -&gt; [a]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#catMaybes"><span class="hs-identifier hs-var">catMaybes</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491226"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span class="hs-special">]</span><span>
+</span><span id="line-41"></span><span>  </span><span id="local-6989586621679491246"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679491246"><span class="hs-identifier hs-var">accumulator</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Either SnapshotAdmissionError HydraAccumulator
+-&gt; (HydraAccumulator
+    -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall b a. b -&gt; (a -&gt; b) -&gt; Maybe a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#maybe"><span class="hs-identifier hs-var">maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#UnsupportedSnapshotOutputs"><span class="hs-identifier hs-var">UnsupportedSnapshotOutputs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe HydraAccumulator
+ -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; Maybe HydraAccumulator
+</span><a href="Hydra.Tx.Accumulator.Core.html#parseFromUTxO"><span class="hs-identifier hs-var">parseFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxOType tx
+-&gt; Maybe (UTxOType tx) -&gt; Maybe (UTxOType tx) -&gt; UTxOType tx
+forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
+</span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491226"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-42"></span><span>  </span><span id="local-6989586621679491247"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679491247"><span class="hs-identifier hs-var">appliedAccumulator</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">PendingAction tx
+</span><a href="#local-6989586621679491236"><span class="hs-identifier hs-var">pending</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-43"></span><span>    </span><span class="annot"><span class="annottext">PendingAction tx
+</span><a href="Hydra.Tx.Snapshot.Admission.html#NoPendingAction"><span class="hs-identifier hs-var">NoPendingAction</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a. a -&gt; Either SnapshotAdmissionError a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679491246"><span class="hs-identifier hs-var">accumulator</span></a></span><span>
+</span><span id="line-44"></span><span>    </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingCommit"><span class="hs-identifier hs-type">PendingCommit</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Either SnapshotAdmissionError HydraAccumulator
+-&gt; (HydraAccumulator
+    -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall b a. b -&gt; (a -&gt; b) -&gt; Maybe a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#maybe"><span class="hs-identifier hs-var">maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#UnsupportedSnapshotOutputs"><span class="hs-identifier hs-var">UnsupportedSnapshotOutputs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe HydraAccumulator
+ -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; Maybe HydraAccumulator
+</span><a href="Hydra.Tx.Accumulator.Core.html#parseFromUTxO"><span class="hs-identifier hs-var">parseFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxOType tx
+-&gt; Maybe (UTxOType tx) -&gt; Maybe (UTxOType tx) -&gt; UTxOType tx
+forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
+</span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-45"></span><span>    </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingDecommit"><span class="hs-identifier hs-type">PendingDecommit</span></a></span><span class="hs-special">{</span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Either SnapshotAdmissionError HydraAccumulator
+-&gt; (HydraAccumulator
+    -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall b a. b -&gt; (a -&gt; b) -&gt; Maybe a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#maybe"><span class="hs-identifier hs-var">maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SnapshotAdmissionError
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">SnapshotAdmissionError
+</span><a href="Hydra.Tx.Snapshot.Admission.html#UnsupportedSnapshotOutputs"><span class="hs-identifier hs-var">UnsupportedSnapshotOutputs</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe HydraAccumulator
+ -&gt; Either SnapshotAdmissionError HydraAccumulator)
+-&gt; Maybe HydraAccumulator
+-&gt; Either SnapshotAdmissionError HydraAccumulator
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; Maybe HydraAccumulator
+</span><a href="Hydra.Tx.Accumulator.Core.html#parseFromUTxO"><span class="hs-identifier hs-var">parseFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679491102"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxOType tx
+-&gt; Maybe (UTxOType tx) -&gt; Maybe (UTxOType tx) -&gt; UTxOType tx
+forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
+</span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+</span><a href="#local-6989586621679491222"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-46"></span><span>  </span><span class="annot"><span class="annottext">Snapshot tx -&gt; Either SnapshotAdmissionError (Snapshot tx)
+forall a. a -&gt; Either SnapshotAdmissionError a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">Snapshot tx
+</span><a href="#local-6989586621679491218"><span class="hs-identifier hs-var">raw</span></a></span><span class="hs-special">{</span><span class="annot"><a href="#local-6989586621679491246"><span class="hs-identifier hs-type hs-var">accumulator</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="#local-6989586621679491247"><span class="hs-identifier hs-type hs-var">appliedAccumulator</span></a></span><span class="hs-special">}</span><span>
+</span><span id="line-47"></span><span>
+</span><span id="line-48"></span><span class="annot"><span class="hs-comment">-- | Project the live operation into the historical wire fields.</span></span><span>
+</span><span id="line-49"></span><span id="local-6989586621679491150"><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#pendingActionFields"><span class="hs-identifier hs-type">pendingActionFields</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingAction"><span class="hs-identifier hs-type">PendingAction</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491150"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491150"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#TxIdType"><span class="hs-identifier hs-type">TxIdType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491150"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679491150"><span class="hs-identifier hs-type">tx</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span></span><span>
+</span><span id="line-50"></span><span id="pendingActionFields"><span class="annot"><span class="annottext">pendingActionFields :: forall tx.
+PendingAction tx
+-&gt; (Maybe (UTxOType tx), Maybe (TxIdType tx), Maybe (UTxOType tx))
+</span><a href="Hydra.Tx.Snapshot.Admission.html#pendingActionFields"><span class="hs-identifier hs-var hs-var">pendingActionFields</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
+</span><span id="line-51"></span><span>  </span><span class="annot"><span class="annottext">PendingAction tx
+</span><a href="Hydra.Tx.Snapshot.Admission.html#NoPendingAction"><span class="hs-identifier hs-var">NoPendingAction</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-52"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingCommit"><span class="hs-identifier hs-type">PendingCommit</span></a></span><span> </span><span id="local-6989586621679491250"><span class="annot"><span class="annottext">TxIdType tx
+</span><a href="#local-6989586621679491250"><span class="hs-identifier hs-var">deposit</span></a></span></span><span> </span><span id="local-6989586621679491251"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491251"><span class="hs-identifier hs-var">outputs</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxOType tx -&gt; Maybe (UTxOType tx)
+forall a. a -&gt; Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491251"><span class="hs-identifier hs-var">outputs</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIdType tx -&gt; Maybe (TxIdType tx)
+forall a. a -&gt; Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">TxIdType tx
+</span><a href="#local-6989586621679491250"><span class="hs-identifier hs-var">deposit</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-53"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Snapshot.Admission.html#PendingDecommit"><span class="hs-identifier hs-type">PendingDecommit</span></a></span><span> </span><span id="local-6989586621679491252"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491252"><span class="hs-identifier hs-var">outputs</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe (UTxOType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Maybe (TxIdType tx)
+forall a. Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxOType tx -&gt; Maybe (UTxOType tx)
+forall a. a -&gt; Maybe a
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679491252"><span class="hs-identifier hs-var">outputs</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-54"></span></pre></body></html>

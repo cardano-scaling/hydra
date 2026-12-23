@@ -1153,6 +1153,25 @@ instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Tx.Snapshot.SnapshotVersion
 instance Cardano.Binary.ToCBOR.ToCBOR Hydra.Tx.Snapshot.SnapshotNumber
 instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Tx.Snapshot.SnapshotNumber
 
+
+-- | Admission of live snapshots is separate from historical snapshot
+--   decoding.
+module Hydra.Tx.Snapshot.Admission
+data PendingAction tx
+NoPendingAction :: PendingAction tx
+PendingCommit :: TxIdType tx -> UTxOType tx -> PendingAction tx
+PendingDecommit :: UTxOType tx -> PendingAction tx
+data SnapshotAdmissionError
+SnapshotCapacityExceeded :: AccumulatorTooLarge -> SnapshotAdmissionError
+InconsistentPendingAction :: SnapshotAdmissionError
+UnsupportedSnapshotOutputs :: SnapshotAdmissionError
+admitSnapshot :: forall tx. IsTx tx => Snapshot tx -> Either SnapshotAdmissionError (Snapshot tx)
+
+-- | Project the live operation into the historical wire fields.
+pendingActionFields :: PendingAction tx -> (Maybe (UTxOType tx), Maybe (TxIdType tx), Maybe (UTxOType tx))
+instance GHC.Show.Show Hydra.Tx.Snapshot.Admission.SnapshotAdmissionError
+instance GHC.Classes.Eq Hydra.Tx.Snapshot.Admission.SnapshotAdmissionError
+
 module Hydra.Tx
 
 module Hydra.Chain.ChainState

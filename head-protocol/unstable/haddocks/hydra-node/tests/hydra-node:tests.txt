@@ -1309,6 +1309,7 @@ matchCBOR :: (Eq a, Show a, FromCBOR a) => a -> MatchBody
 --   against a schema. NOTE: This raises impure exceptions, so only use it
 --   in this test suite.
 matchValidJSON :: FilePath -> SchemaSelector -> MatchBody
+genLiveSideLoadSnapshotRequest :: Gen (SideLoadSnapshotRequest SimpleTx)
 
 module Hydra.CryptoSpec
 spec :: Spec

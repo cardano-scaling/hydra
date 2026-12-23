@@ -16,7 +16,7 @@
 </span><span id="line-16"></span><span class="hs-keyword">data</span><span> </span><span id="BuildTransactionError"><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-var">BuildTransactionError</span></a></span></span><span>
 </span><span id="line-17"></span><span>  </span><span class="hs-glyph">=</span><span> </span><span id="BuildTransactionBodyError"><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBodyError"><span class="hs-identifier hs-var">BuildTransactionBodyError</span></a></span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">TxBodyError</span></span><span>
 </span><span id="line-18"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span id="BuildTransactionBalanceError"><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBalanceError"><span class="hs-identifier hs-var">BuildTransactionBalanceError</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.TxBodyErrorAutoBalance</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span class="hs-special">)</span><span>
-</span><span id="line-19"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681051388"><span id="local-6989586621681051397"><span id="local-6989586621681051401"><span class="annot"><span class="annottext">Int -&gt; BuildTransactionError -&gt; ShowS
+</span><span id="line-19"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681052265"><span id="local-6989586621681052274"><span id="local-6989586621681052278"><span class="annot"><span class="annottext">Int -&gt; BuildTransactionError -&gt; ShowS
 [BuildTransactionError] -&gt; ShowS
 BuildTransactionError -&gt; String
 (Int -&gt; BuildTransactionError -&gt; ShowS)
@@ -34,63 +34,63 @@ showList :: [BuildTransactionError] -&gt; ShowS
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-20"></span><span>
 </span><span id="line-21"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Error</span></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-22"></span><span>  </span><span id="local-6989586621681051411"><span class="annot"><span class="annottext">prettyError :: forall ann. BuildTransactionError -&gt; Doc ann
-</span><a href="#local-6989586621681051411"><span class="hs-identifier hs-var hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
-</span><span id="line-23"></span><span>    </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBodyError"><span class="hs-identifier hs-type">BuildTransactionBodyError</span></a></span><span> </span><span id="local-6989586621681051413"><span class="annot"><span class="annottext">TxBodyError
-</span><a href="#local-6989586621681051413"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxBodyError -&gt; Doc ann
+</span><span id="line-22"></span><span>  </span><span id="local-6989586621681052288"><span class="annot"><span class="annottext">prettyError :: forall ann. BuildTransactionError -&gt; Doc ann
+</span><a href="#local-6989586621681052288"><span class="hs-identifier hs-var hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
+</span><span id="line-23"></span><span>    </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBodyError"><span class="hs-identifier hs-type">BuildTransactionBodyError</span></a></span><span> </span><span id="local-6989586621681052290"><span class="annot"><span class="annottext">TxBodyError
+</span><a href="#local-6989586621681052290"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxBodyError -&gt; Doc ann
 forall e ann. Error e =&gt; e -&gt; Doc ann
 forall ann. TxBodyError -&gt; Doc ann
 </span><span class="hs-identifier hs-var">prettyError</span></span><span> </span><span class="annot"><span class="annottext">TxBodyError
-</span><a href="#local-6989586621681051413"><span class="hs-identifier hs-var">err</span></a></span><span>
-</span><span id="line-24"></span><span>    </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBalanceError"><span class="hs-identifier hs-type">BuildTransactionBalanceError</span></a></span><span> </span><span id="local-6989586621681051414"><span class="annot"><span class="annottext">TxBodyErrorAutoBalance LedgerEra
-</span><a href="#local-6989586621681051414"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxBodyErrorAutoBalance ConwayEra -&gt; Doc ann
+</span><a href="#local-6989586621681052290"><span class="hs-identifier hs-var">err</span></a></span><span>
+</span><span id="line-24"></span><span>    </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionBalanceError"><span class="hs-identifier hs-type">BuildTransactionBalanceError</span></a></span><span> </span><span id="local-6989586621681052291"><span class="annot"><span class="annottext">TxBodyErrorAutoBalance LedgerEra
+</span><a href="#local-6989586621681052291"><span class="hs-identifier hs-var">err</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxBodyErrorAutoBalance ConwayEra -&gt; Doc ann
 forall e ann. Error e =&gt; e -&gt; Doc ann
 forall ann. TxBodyErrorAutoBalance ConwayEra -&gt; Doc ann
 </span><span class="hs-identifier hs-var">prettyError</span></span><span> </span><span class="annot"><span class="annottext">TxBodyErrorAutoBalance LedgerEra
 TxBodyErrorAutoBalance ConwayEra
-</span><a href="#local-6989586621681051414"><span class="hs-identifier hs-var">err</span></a></span><span>
+</span><a href="#local-6989586621681052291"><span class="hs-identifier hs-var">err</span></a></span><span>
 </span><span id="line-25"></span><span>
 </span><span id="line-26"></span><span class="annot"><a href="Hydra.Chain.Backend.html#blockfrostProjectPath"><span class="hs-identifier hs-type">blockfrostProjectPath</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IO.html#FilePath"><span class="hs-identifier hs-type">FilePath</span></a></span><span>
 </span><span id="line-27"></span><span id="blockfrostProjectPath"><span class="annot"><span class="annottext">blockfrostProjectPath :: String
 </span><a href="Hydra.Chain.Backend.html#blockfrostProjectPath"><span class="hs-identifier hs-var hs-var">blockfrostProjectPath</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;blockfrost-project.txt&quot;</span></span><span>
 </span><span id="line-28"></span><span>
-</span><span id="line-29"></span><span class="hs-keyword">class</span><span> </span><span id="ChainBackend"><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-var">ChainBackend</span></a></span></span><span> </span><span id="local-6989586621681051257"><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-30"></span><span>  </span><span id="queryGenesisParameters"><span class="annot"><a href="Hydra.Chain.Backend.html#queryGenesisParameters"><span class="hs-identifier hs-type">queryGenesisParameters</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">GenesisParameters</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ShelleyEra</span></span><span class="hs-special">)</span><span>
-</span><span id="line-31"></span><span>  </span><span id="queryScriptRegistry"><span class="annot"><a href="Hydra.Chain.Backend.html#queryScriptRegistry"><span class="hs-identifier hs-type">queryScriptRegistry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxId</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ScriptRegistry</span></span><span>
-</span><span id="line-32"></span><span>  </span><span id="queryNetworkId"><span class="annot"><a href="Hydra.Chain.Backend.html#queryNetworkId"><span class="hs-identifier hs-type">queryNetworkId</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span>
-</span><span id="line-33"></span><span>  </span><span id="queryTip"><span class="annot"><a href="Hydra.Chain.Backend.html#queryTip"><span class="hs-identifier hs-type">queryTip</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ChainPoint</span></span><span>
-</span><span id="line-34"></span><span>  </span><span id="queryUTxO"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxO"><span class="hs-identifier hs-type">queryUTxO</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Address</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ShelleyAddr</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
-</span><span id="line-35"></span><span>  </span><span id="queryUTxOByTxIn"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxOByTxIn"><span class="hs-identifier hs-type">queryUTxOByTxIn</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
-</span><span id="line-36"></span><span>  </span><span id="queryEraHistory"><span class="annot"><a href="Hydra.Chain.Backend.html#queryEraHistory"><span class="hs-identifier hs-type">queryEraHistory</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">EraHistory</span></span><span>
-</span><span id="line-37"></span><span>  </span><span id="querySystemStart"><span class="annot"><a href="Hydra.Chain.Backend.html#querySystemStart"><span class="hs-identifier hs-type">querySystemStart</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">SystemStart</span></span><span>
-</span><span id="line-38"></span><span>  </span><span id="queryProtocolParameters"><span class="annot"><a href="Hydra.Chain.Backend.html#queryProtocolParameters"><span class="hs-identifier hs-type">queryProtocolParameters</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PParams</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span class="hs-special">)</span><span>
-</span><span id="line-39"></span><span>  </span><span id="queryStakePools"><span class="annot"><a href="Hydra.Chain.Backend.html#queryStakePools"><span class="hs-identifier hs-type">queryStakePools</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PoolId</span></span><span class="hs-special">)</span><span>
-</span><span id="line-40"></span><span>  </span><span id="queryUTxOFor"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxOFor"><span class="hs-identifier hs-type">queryUTxOFor</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PaymentKey</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
-</span><span id="line-41"></span><span>  </span><span id="submitTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#submitTransaction"><span class="hs-identifier hs-type">submitTransaction</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
-</span><span id="line-42"></span><span>  </span><span id="awaitTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#awaitTransaction"><span class="hs-identifier hs-type">awaitTransaction</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PaymentKey</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
-</span><span id="line-43"></span><span>  </span><span id="getBlockTime"><span class="annot"><a href="Hydra.Chain.Backend.html#getBlockTime"><span class="hs-identifier hs-type">getBlockTime</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681051257"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.NominalDiffTime.html#NominalDiffTime"><span class="hs-identifier hs-type">NominalDiffTime</span></a></span><span>
+</span><span id="line-29"></span><span class="hs-keyword">class</span><span> </span><span id="ChainBackend"><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-var">ChainBackend</span></a></span></span><span> </span><span id="local-6989586621681052134"><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-30"></span><span>  </span><span id="queryGenesisParameters"><span class="annot"><a href="Hydra.Chain.Backend.html#queryGenesisParameters"><span class="hs-identifier hs-type">queryGenesisParameters</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">GenesisParameters</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ShelleyEra</span></span><span class="hs-special">)</span><span>
+</span><span id="line-31"></span><span>  </span><span id="queryScriptRegistry"><span class="annot"><a href="Hydra.Chain.Backend.html#queryScriptRegistry"><span class="hs-identifier hs-type">queryScriptRegistry</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxId</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ScriptRegistry</span></span><span>
+</span><span id="line-32"></span><span>  </span><span id="queryNetworkId"><span class="annot"><a href="Hydra.Chain.Backend.html#queryNetworkId"><span class="hs-identifier hs-type">queryNetworkId</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span>
+</span><span id="line-33"></span><span>  </span><span id="queryTip"><span class="annot"><a href="Hydra.Chain.Backend.html#queryTip"><span class="hs-identifier hs-type">queryTip</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ChainPoint</span></span><span>
+</span><span id="line-34"></span><span>  </span><span id="queryUTxO"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxO"><span class="hs-identifier hs-type">queryUTxO</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Address</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">ShelleyAddr</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
+</span><span id="line-35"></span><span>  </span><span id="queryUTxOByTxIn"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxOByTxIn"><span class="hs-identifier hs-type">queryUTxOByTxIn</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
+</span><span id="line-36"></span><span>  </span><span id="queryEraHistory"><span class="annot"><a href="Hydra.Chain.Backend.html#queryEraHistory"><span class="hs-identifier hs-type">queryEraHistory</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">EraHistory</span></span><span>
+</span><span id="line-37"></span><span>  </span><span id="querySystemStart"><span class="annot"><a href="Hydra.Chain.Backend.html#querySystemStart"><span class="hs-identifier hs-type">querySystemStart</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">SystemStart</span></span><span>
+</span><span id="line-38"></span><span>  </span><span id="queryProtocolParameters"><span class="annot"><a href="Hydra.Chain.Backend.html#queryProtocolParameters"><span class="hs-identifier hs-type">queryProtocolParameters</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PParams</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span class="hs-special">)</span><span>
+</span><span id="line-39"></span><span>  </span><span id="queryStakePools"><span class="annot"><a href="Hydra.Chain.Backend.html#queryStakePools"><span class="hs-identifier hs-type">queryStakePools</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PoolId</span></span><span class="hs-special">)</span><span>
+</span><span id="line-40"></span><span>  </span><span id="queryUTxOFor"><span class="annot"><a href="Hydra.Chain.Backend.html#queryUTxOFor"><span class="hs-identifier hs-type">queryUTxOFor</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Chain.CardanoClient.html#QueryPoint"><span class="hs-identifier hs-type">CardanoClient.QueryPoint</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PaymentKey</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
+</span><span id="line-41"></span><span>  </span><span id="submitTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#submitTransaction"><span class="hs-identifier hs-type">submitTransaction</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-42"></span><span>  </span><span id="awaitTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#awaitTransaction"><span class="hs-identifier hs-type">awaitTransaction</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">VerificationKey</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">PaymentKey</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
+</span><span id="line-43"></span><span>  </span><span id="getBlockTime"><span class="annot"><a href="Hydra.Chain.Backend.html#getBlockTime"><span class="hs-identifier hs-type">getBlockTime</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="#local-6989586621681052134"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.NominalDiffTime.html#NominalDiffTime"><span class="hs-identifier hs-type">NominalDiffTime</span></a></span><span>
 </span><span id="line-44"></span><span>
-</span><span id="line-45"></span><span id="local-6989586621681051245"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransaction"><span class="hs-identifier hs-type">buildTransaction</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-46"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051245"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
-</span><span id="line-47"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051245"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-45"></span><span id="local-6989586621681052122"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransaction"><span class="hs-identifier hs-type">buildTransaction</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-46"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052122"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-47"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052122"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-48"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Change address to send</span></span><span>
 </span><span id="line-49"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">AddressInEra</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-50"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Unspent transaction outputs to spend.</span></span><span>
 </span><span id="line-51"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-52"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Outputs to create.</span></span><span>
 </span><span id="line-53"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxTx</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-54"></span><span>  </span><span class="annot"><a href="#local-6989586621681051245"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
+</span><span id="line-54"></span><span>  </span><span class="annot"><a href="#local-6989586621681052122"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
 </span><span id="line-55"></span><span id="buildTransaction"><span class="annot"><span class="annottext">buildTransaction :: forall (m :: * -&gt; *).
 (ChainBackend m, MonadIO m) =&gt;
 AddressInEra
 -&gt; UTxO -&gt; [TxOut CtxTx] -&gt; m (Either BuildTransactionError Tx)
-</span><a href="Hydra.Chain.Backend.html#buildTransaction"><span class="hs-identifier hs-var hs-var">buildTransaction</span></a></span></span><span> </span><span id="local-6989586621681051450"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051450"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051451"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051451"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681051452"><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051452"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-56"></span><span>  </span><span id="local-6989586621681051453"><span class="annot"><span class="annottext">PParams ConwayEra
-</span><a href="#local-6989586621681051453"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (PParams LedgerEra)
+</span><a href="Hydra.Chain.Backend.html#buildTransaction"><span class="hs-identifier hs-var hs-var">buildTransaction</span></a></span></span><span> </span><span id="local-6989586621681052327"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052327"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052328"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052328"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681052329"><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052329"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-56"></span><span>  </span><span id="local-6989586621681052330"><span class="annot"><span class="annottext">PParams ConwayEra
+</span><a href="#local-6989586621681052330"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (PParams LedgerEra)
 forall (m :: * -&gt; *).
 ChainBackend m =&gt;
 QueryPoint -&gt; m (PParams LedgerEra)
@@ -112,16 +112,16 @@ PParams LedgerEra
 -&gt; m (Either BuildTransactionError Tx)
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-var">buildTransactionWithPParams</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
 PParams ConwayEra
-</span><a href="#local-6989586621681051453"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051450"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051451"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051452"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052330"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052327"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052328"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052329"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
 forall a. Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
 </span><span id="line-58"></span><span>
-</span><span id="line-59"></span><span id="local-6989586621681051262"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithMintingScript"><span class="hs-identifier hs-type">buildTransactionWithMintingScript</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-60"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051262"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
-</span><span id="line-61"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051262"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-59"></span><span id="local-6989586621681052139"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithMintingScript"><span class="hs-identifier hs-type">buildTransactionWithMintingScript</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-60"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052139"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-61"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052139"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-62"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Change address to send</span></span><span>
 </span><span id="line-63"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">AddressInEra</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-64"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Unspent transaction outputs to spend.</span></span><span>
@@ -130,7 +130,7 @@ forall a. Maybe a
 </span><span id="line-67"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxTx</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-68"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Optional minting script and its collateral inputs.</span></span><span>
 </span><span id="line-69"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PlutusScript</span></span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">]</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-70"></span><span>  </span><span class="annot"><a href="#local-6989586621681051262"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
+</span><span id="line-70"></span><span>  </span><span class="annot"><a href="#local-6989586621681052139"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
 </span><span id="line-71"></span><span id="buildTransactionWithMintingScript"><span class="annot"><span class="annottext">buildTransactionWithMintingScript :: forall (m :: * -&gt; *).
 (ChainBackend m, MonadIO m) =&gt;
 AddressInEra
@@ -138,13 +138,13 @@ AddressInEra
 -&gt; [TxOut CtxTx]
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; m (Either BuildTransactionError Tx)
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithMintingScript"><span class="hs-identifier hs-var hs-var">buildTransactionWithMintingScript</span></a></span></span><span> </span><span id="local-6989586621681051464"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051464"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051465"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051465"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681051466"><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051466"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681051467"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051467"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-72"></span><span>  </span><span id="local-6989586621681051468"><span class="annot"><span class="annottext">PParams ConwayEra
-</span><a href="#local-6989586621681051468"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (PParams LedgerEra)
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithMintingScript"><span class="hs-identifier hs-var hs-var">buildTransactionWithMintingScript</span></a></span></span><span> </span><span id="local-6989586621681052341"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052341"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052342"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052342"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681052343"><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052343"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681052344"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052344"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-72"></span><span>  </span><span id="local-6989586621681052345"><span class="annot"><span class="annottext">PParams ConwayEra
+</span><a href="#local-6989586621681052345"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (PParams LedgerEra)
 forall (m :: * -&gt; *).
 ChainBackend m =&gt;
 QueryPoint -&gt; m (PParams LedgerEra)
@@ -166,20 +166,20 @@ PParams LedgerEra
 -&gt; m (Either BuildTransactionError Tx)
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-var">buildTransactionWithPParams</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
 PParams ConwayEra
-</span><a href="#local-6989586621681051468"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051464"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051465"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051466"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051467"><span class="hs-identifier hs-var">minting</span></a></span><span>
+</span><a href="#local-6989586621681052345"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052341"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052342"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052343"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052344"><span class="hs-identifier hs-var">minting</span></a></span><span>
 </span><span id="line-74"></span><span>
 </span><span id="line-75"></span><span class="hs-comment">-- | Construct a simple payment consuming some inputs and producing some</span><span>
 </span><span id="line-76"></span><span class="hs-comment">-- outputs (no certificates or withdrawals involved).</span><span>
 </span><span id="line-77"></span><span class="hs-comment">--</span><span>
 </span><span id="line-78"></span><span class="hs-comment">-- On success, the returned transaction is fully balanced. On error, return</span><span>
 </span><span id="line-79"></span><span class="hs-comment">-- `TxBodyErrorAutoBalance`.</span><span>
-</span><span id="line-80"></span><span id="local-6989586621681051260"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-type">buildTransactionWithPParams</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-81"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051260"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
-</span><span id="line-82"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681051260"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-80"></span><span id="local-6989586621681052137"><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-type">buildTransactionWithPParams</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-81"></span><span>  </span><span class="annot"><a href="Hydra.Chain.Backend.html#ChainBackend"><span class="hs-identifier hs-type">ChainBackend</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052137"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-82"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.IO.Class.html#MonadIO"><span class="hs-identifier hs-type">MonadIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681052137"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-83"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Protocol parameters</span></span><span>
 </span><span id="line-84"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">PParams</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-85"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Change address to send</span></span><span>
@@ -190,7 +190,7 @@ PParams ConwayEra
 </span><span id="line-90"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxTx</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-91"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Optional minting script and its collateral inputs.</span></span><span>
 </span><span id="line-92"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">PlutusScript</span></span><span class="hs-special">,</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">]</span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-93"></span><span>  </span><span class="annot"><a href="#local-6989586621681051260"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
+</span><span id="line-93"></span><span>  </span><span class="annot"><a href="#local-6989586621681052137"><span class="hs-identifier hs-type">m</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><a href="Hydra.Chain.Backend.html#BuildTransactionError"><span class="hs-identifier hs-type">BuildTransactionError</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span class="hs-special">)</span></span><span>
 </span><span id="line-94"></span><span id="buildTransactionWithPParams"><span class="annot"><span class="annottext">buildTransactionWithPParams :: forall (m :: * -&gt; *).
 (ChainBackend m, MonadIO m) =&gt;
 PParams LedgerEra
@@ -199,24 +199,24 @@ PParams LedgerEra
 -&gt; [TxOut CtxTx]
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; m (Either BuildTransactionError Tx)
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-var hs-var">buildTransactionWithPParams</span></a></span></span><span> </span><span id="local-6989586621681051482"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051482"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681051483"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051483"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051484"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051484"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681051485"><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051485"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681051486"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051486"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-95"></span><span>  </span><span id="local-6989586621681051487"><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051487"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m SystemStart
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams"><span class="hs-identifier hs-var hs-var">buildTransactionWithPParams</span></a></span></span><span> </span><span id="local-6989586621681052359"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621681052359"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681052360"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052360"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052361"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052361"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681052362"><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052362"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681052363"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052363"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-95"></span><span>  </span><span id="local-6989586621681052364"><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052364"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m SystemStart
 forall (m :: * -&gt; *). ChainBackend m =&gt; QueryPoint -&gt; m SystemStart
 </span><a href="Hydra.Chain.Backend.html#querySystemStart"><span class="hs-identifier hs-var">querySystemStart</span></a></span><span> </span><span class="annot"><span class="annottext">QueryPoint
 </span><a href="Hydra.Chain.CardanoClient.html#QueryTip"><span class="hs-identifier hs-var">CardanoClient.QueryTip</span></a></span><span>
-</span><span id="line-96"></span><span>  </span><span id="local-6989586621681051488"><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051488"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m EraHistory
+</span><span id="line-96"></span><span>  </span><span id="local-6989586621681052365"><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052365"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m EraHistory
 forall (m :: * -&gt; *). ChainBackend m =&gt; QueryPoint -&gt; m EraHistory
 </span><a href="Hydra.Chain.Backend.html#queryEraHistory"><span class="hs-identifier hs-var">queryEraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">QueryPoint
 </span><a href="Hydra.Chain.CardanoClient.html#QueryTip"><span class="hs-identifier hs-var">CardanoClient.QueryTip</span></a></span><span>
-</span><span id="line-97"></span><span>  </span><span id="local-6989586621681051489"><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051489"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (Set PoolId)
+</span><span id="line-97"></span><span>  </span><span id="local-6989586621681052366"><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052366"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">QueryPoint -&gt; m (Set PoolId)
 forall (m :: * -&gt; *).
 ChainBackend m =&gt;
 QueryPoint -&gt; m (Set PoolId)
@@ -241,14 +241,14 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; Either BuildTransactionError Tx
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams%27"><span class="hs-identifier hs-var">buildTransactionWithPParams'</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051482"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051487"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051488"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051489"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051483"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051484"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051485"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051486"><span class="hs-identifier hs-var">minting</span></a></span><span>
+</span><a href="#local-6989586621681052359"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052364"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052365"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052366"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052360"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052361"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052362"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052363"><span class="hs-identifier hs-var">minting</span></a></span><span>
 </span><span id="line-99"></span><span>
 </span><span id="line-100"></span><span class="hs-comment">-- | Mint the non-ADA assets in the outputs when a minting script is supplied.</span><span>
 </span><span id="line-101"></span><span class="hs-comment">-- The script and its collateral are used only when those assets are non-empty.</span><span>
@@ -276,15 +276,15 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 -&gt; [TxOut CtxTx]
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; Either BuildTransactionError Tx
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams%27"><span class="hs-identifier hs-var hs-var">buildTransactionWithPParams'</span></a></span></span><span> </span><span id="local-6989586621681051491"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051491"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681051492"><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051492"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681051493"><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051493"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681051494"><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051494"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681051495"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051495"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051496"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051496"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681051497"><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051497"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681051498"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051498"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithPParams%27"><span class="hs-identifier hs-var hs-var">buildTransactionWithPParams'</span></a></span></span><span> </span><span id="local-6989586621681052368"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621681052368"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681052369"><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052369"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681052370"><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052370"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681052371"><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052371"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681052372"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052372"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052373"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052373"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681052374"><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052374"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681052375"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052375"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-118"></span><span>  </span><span class="annot"><span class="annottext">BuiltTransaction -&gt; Tx
 </span><a href="Hydra.Chain.Backend.html#%24sel%3AbuiltTransaction%3ABuiltTransaction"><span class="hs-identifier hs-var">builtTransaction</span></a></span><span> </span><span class="annot"><span class="annottext">(BuiltTransaction -&gt; Tx)
 -&gt; Either BuildTransactionError BuiltTransaction
@@ -300,14 +300,14 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; Either BuildTransactionError BuiltTransaction
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithChange"><span class="hs-identifier hs-var">buildTransactionWithChange</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051491"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051492"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051493"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051494"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051495"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051496"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051497"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051498"><span class="hs-identifier hs-var">minting</span></a></span><span>
+</span><a href="#local-6989586621681052368"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052369"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052370"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052371"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052372"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052373"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052374"><span class="hs-identifier hs-var">outs</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052375"><span class="hs-identifier hs-var">minting</span></a></span><span>
 </span><span id="line-119"></span><span>
 </span><span id="line-120"></span><span class="annot"><span class="hs-comment">-- | The balancer retains the change output and its reference for subsequent spends.</span></span><span>
 </span><span id="line-121"></span><span class="hs-keyword">data</span><span> </span><span id="BuiltTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#BuiltTransaction"><span class="hs-identifier hs-var">BuiltTransaction</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="BuiltTransaction"><span class="annot"><a href="Hydra.Chain.Backend.html#BuiltTransaction"><span class="hs-identifier hs-var">BuiltTransaction</span></a></span></span><span>
@@ -341,15 +341,15 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 -&gt; [TxOut CtxTx]
 -&gt; Maybe (PlutusScript, [TxIn])
 -&gt; Either BuildTransactionError BuiltTransaction
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithChange"><span class="hs-identifier hs-var hs-var">buildTransactionWithChange</span></a></span></span><span> </span><span id="local-6989586621681051504"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051504"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681051505"><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051505"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681051506"><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051506"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681051507"><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051507"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681051508"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051508"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051509"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051509"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681051510"><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051510"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681051511"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051511"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithChange"><span class="hs-identifier hs-var hs-var">buildTransactionWithChange</span></a></span></span><span> </span><span id="local-6989586621681052381"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621681052381"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681052382"><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052382"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681052383"><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052383"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681052384"><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052384"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681052385"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052385"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052386"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052386"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span id="local-6989586621681052387"><span class="annot"><span class="annottext">[TxOut CtxTx]
+</span><a href="#local-6989586621681052387"><span class="hs-identifier hs-var">outs</span></a></span></span><span> </span><span id="local-6989586621681052388"><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052388"><span class="hs-identifier hs-var">minting</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-142"></span><span>  </span><span class="annot"><span class="annottext">(TxOutputError -&gt; BuildTransactionError)
 -&gt; Either TxOutputError () -&gt; Either BuildTransactionError ()
 forall a b c. (a -&gt; b) -&gt; Either a c -&gt; Either b c
@@ -368,9 +368,9 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx] -&gt; Either TxOutputError ()
 </span><span class="hs-identifier hs-var">Builder.validateReferenceScripts</span></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051510"><span class="hs-identifier hs-var">outs</span></a></span><span>
-</span><span id="line-143"></span><span>  </span><span id="local-6989586621681051516"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051516"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(TxBodyError -&gt; BuildTransactionError)
+</span><a href="#local-6989586621681052387"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><span id="line-143"></span><span>  </span><span id="local-6989586621681052393"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
+</span><a href="#local-6989586621681052393"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(TxBodyError -&gt; BuildTransactionError)
 -&gt; Either TxBodyError (TxBodyContent LedgerEra)
 -&gt; Either BuildTransactionError (TxBodyContent LedgerEra)
 forall a b c. (a -&gt; b) -&gt; Either a c -&gt; Either b c
@@ -385,9 +385,9 @@ Bifunctor p =&gt;
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 -&gt; Either TxBodyError (TxBodyContent LedgerEra)
-</span><a href="#local-6989586621681051517"><span class="hs-identifier hs-var">withMinting</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052394"><span class="hs-identifier hs-var">withMinting</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051518"><span class="hs-identifier hs-var">bodyContent</span></a></span><span>
+</span><a href="#local-6989586621681052395"><span class="hs-identifier hs-var">bodyContent</span></a></span><span>
 </span><span id="line-144"></span><span>  </span><span class="annot"><span class="annottext">PParams LedgerEra
 -&gt; SystemStart
 -&gt; EraHistory
@@ -397,17 +397,17 @@ TxBodyContent ConwayEra
 -&gt; UTxO
 -&gt; Either BuildTransactionError BuiltTransaction
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithBodyAndChange"><span class="hs-identifier hs-var">buildTransactionWithBodyAndChange</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051504"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051505"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051506"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051507"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051508"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052381"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052382"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052383"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052384"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052385"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051516"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051509"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span>
+</span><a href="#local-6989586621681052393"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052386"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span>
 </span><span id="line-145"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-146"></span><span>  </span><span id="local-6989586621681051520"><span class="annot"><span class="annottext">assetsToMint :: Map PolicyId PolicyAssets
-</span><a href="#local-6989586621681051520"><span class="hs-identifier hs-var hs-var">assetsToMint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Map PolicyId PolicyAssets
+</span><span id="line-146"></span><span>  </span><span id="local-6989586621681052397"><span class="annot"><span class="annottext">assetsToMint :: Map PolicyId PolicyAssets
+</span><a href="#local-6989586621681052397"><span class="hs-identifier hs-var hs-var">assetsToMint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Map PolicyId PolicyAssets
 </span><span class="hs-identifier hs-var">valueToPolicyAssets</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">(TxOut CtxTx -&gt; Value) -&gt; [TxOut CtxTx] -&gt; Value
 forall m a. Monoid m =&gt; (a -&gt; m) -&gt; [a] -&gt; m
 forall (t :: * -&gt; *) m a.
@@ -416,25 +416,25 @@ forall (t :: * -&gt; *) m a.
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#foldMap"><span class="hs-identifier hs-var">foldMap</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx -&gt; Value
 forall ctx. TxOut ctx -&gt; Value
 </span><span class="hs-identifier hs-var">txOutValue</span></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051510"><span class="hs-identifier hs-var">outs</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-147"></span><span>  </span><span class="annot"><a href="#local-6989586621681051517"><span class="hs-identifier hs-type">withMinting</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Exp.TxBodyContent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">TxBodyError</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.TxBodyContent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span class="hs-special">)</span><span>
-</span><span id="line-148"></span><span>  </span><span id="local-6989586621681051517"><span class="annot"><span class="annottext">withMinting :: TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052387"><span class="hs-identifier hs-var">outs</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-147"></span><span>  </span><span class="annot"><a href="#local-6989586621681052394"><span class="hs-identifier hs-type">withMinting</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Exp.TxBodyContent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">TxBodyError</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.TxBodyContent</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">LedgerEra</span></span><span class="hs-special">)</span><span>
+</span><span id="line-148"></span><span>  </span><span id="local-6989586621681052394"><span class="annot"><span class="annottext">withMinting :: TxBodyContent LedgerEra
 -&gt; Either TxBodyError (TxBodyContent LedgerEra)
-</span><a href="#local-6989586621681051517"><span class="hs-identifier hs-var hs-var">withMinting</span></a></span></span><span> </span><span id="local-6989586621681051524"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
-</span><a href="#local-6989586621681051524"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
-</span><a href="#local-6989586621681051511"><span class="hs-identifier hs-var">minting</span></a></span><span> </span><span class="hs-keyword">of</span><span>
-</span><span id="line-149"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681051525"><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621681051525"><span class="hs-identifier hs-var">script</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681051526"><span class="annot"><span class="annottext">[TxIn]
-</span><a href="#local-6989586621681051526"><span class="hs-identifier hs-var">collateral</span></a></span></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052394"><span class="hs-identifier hs-var hs-var">withMinting</span></a></span></span><span> </span><span id="local-6989586621681052401"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052401"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
+</span><a href="#local-6989586621681052388"><span class="hs-identifier hs-var">minting</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-149"></span><span>    </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681052402"><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621681052402"><span class="hs-identifier hs-var">script</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681052403"><span class="annot"><span class="annottext">[TxIn]
+</span><a href="#local-6989586621681052403"><span class="hs-identifier hs-var">collateral</span></a></span></span><span class="hs-special">)</span><span>
 </span><span id="line-150"></span><span>      </span><span class="hs-glyph">|</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#not"><span class="hs-identifier hs-var">not</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Map PolicyId PolicyAssets -&gt; Bool
 forall k a. Map k a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#null"><span class="hs-identifier hs-var">Map.null</span></a></span><span> </span><span class="annot"><span class="annottext">Map PolicyId PolicyAssets
-</span><a href="#local-6989586621681051520"><span class="hs-identifier hs-var">assetsToMint</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="#local-6989586621681052397"><span class="hs-identifier hs-var">assetsToMint</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-151"></span><span>          </span><span class="annot"><span class="annottext">[TxIn] -&gt; TxBodyContent ConwayEra -&gt; TxBodyContent ConwayEra
 forall era. [TxIn] -&gt; TxBodyContent era -&gt; TxBodyContent era
 </span><span class="hs-identifier hs-var">Exp.setTxInsCollateral</span></span><span> </span><span class="annot"><span class="annottext">[TxIn]
-</span><a href="#local-6989586621681051526"><span class="hs-identifier hs-var">collateral</span></a></span><span>
+</span><a href="#local-6989586621681052403"><span class="hs-identifier hs-var">collateral</span></a></span><span>
 </span><span id="line-152"></span><span>            </span><span class="annot"><span class="annottext">(TxBodyContent ConwayEra -&gt; TxBodyContent ConwayEra)
 -&gt; Either TxBodyError (TxBodyContent ConwayEra)
 -&gt; Either TxBodyError (TxBodyContent ConwayEra)
@@ -448,10 +448,10 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 forall (t :: * -&gt; *) (m :: * -&gt; *) b a.
 (Foldable t, Monad m) =&gt;
 (b -&gt; a -&gt; m b) -&gt; b -&gt; t a -&gt; m b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#foldM"><span class="hs-identifier hs-var">foldM</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span id="local-6989586621681051530"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051530"><span class="hs-identifier hs-var">b</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681051531"><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621681051531"><span class="hs-identifier hs-var">policy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681051532"><span class="annot"><span class="annottext">PolicyAssets
-</span><a href="#local-6989586621681051532"><span class="hs-identifier hs-var">assets</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">PolicyId
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#foldM"><span class="hs-identifier hs-var">foldM</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span id="local-6989586621681052407"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
+</span><a href="#local-6989586621681052407"><span class="hs-identifier hs-var">b</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681052408"><span class="annot"><span class="annottext">PolicyId
+</span><a href="#local-6989586621681052408"><span class="hs-identifier hs-var">policy</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681052409"><span class="annot"><span class="annottext">PolicyAssets
+</span><a href="#local-6989586621681052409"><span class="hs-identifier hs-var">assets</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">PolicyId
 -&gt; PlutusScript
 -&gt; ()
 -&gt; PolicyAssets
@@ -466,26 +466,26 @@ PolicyId
 -&gt; TxBodyContent LedgerEra
 -&gt; Either TxBodyError (TxBodyContent LedgerEra)
 </span><span class="hs-identifier hs-var">Builder.mintAssetsWithPolicy</span></span><span> </span><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621681051531"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621681051525"><span class="hs-identifier hs-var">script</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">PolicyAssets
-</span><a href="#local-6989586621681051532"><span class="hs-identifier hs-var">assets</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052408"><span class="hs-identifier hs-var">policy</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621681052402"><span class="hs-identifier hs-var">script</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">PolicyAssets
+</span><a href="#local-6989586621681052409"><span class="hs-identifier hs-var">assets</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051530"><span class="hs-identifier hs-var">b</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052407"><span class="hs-identifier hs-var">b</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051524"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Map PolicyId PolicyAssets -&gt; [(PolicyId, PolicyAssets)]
+</span><a href="#local-6989586621681052401"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Map PolicyId PolicyAssets -&gt; [(PolicyId, PolicyAssets)]
 forall k a. Map k a -&gt; [(k, a)]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Map.Internal.html#toList"><span class="hs-identifier hs-var">Map.toList</span></a></span><span> </span><span class="annot"><span class="annottext">Map PolicyId PolicyAssets
-</span><a href="#local-6989586621681051520"><span class="hs-identifier hs-var">assetsToMint</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052397"><span class="hs-identifier hs-var">assetsToMint</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-153"></span><span>    </span><span class="annot"><span class="annottext">Maybe (PlutusScript, [TxIn])
 </span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxBodyContent ConwayEra
 -&gt; Either TxBodyError (TxBodyContent ConwayEra)
 forall a b. b -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051524"><span class="hs-identifier hs-var">body</span></a></span><span>
+</span><a href="#local-6989586621681052401"><span class="hs-identifier hs-var">body</span></a></span><span>
 </span><span id="line-154"></span><span>
-</span><span id="line-155"></span><span>  </span><span id="local-6989586621681051518"><span class="annot"><span class="annottext">bodyContent :: TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051518"><span class="hs-identifier hs-var hs-var">bodyContent</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-155"></span><span>  </span><span id="local-6989586621681052395"><span class="annot"><span class="annottext">bodyContent :: TxBodyContent ConwayEra
+</span><a href="#local-6989586621681052395"><span class="hs-identifier hs-var hs-var">bodyContent</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-156"></span><span>    </span><span class="annot"><span class="annottext">TxBodyContent ConwayEra
 forall era. TxBodyContent era
 </span><span class="hs-identifier hs-var">Exp.defaultTxBodyContent</span></span><span>
@@ -502,14 +502,14 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Set TxIn
 forall era. UTxO era -&gt; Set TxIn
 </span><span class="hs-identifier hs-var">UTxO.inputSet</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051509"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052386"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-158"></span><span>      </span><span class="annot"><span class="annottext">TxBodyContent ConwayEra
 -&gt; (TxBodyContent ConwayEra -&gt; TxBodyContent ConwayEra)
 -&gt; TxBodyContent ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Function.html#%26"><span class="hs-operator hs-var">&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx] -&gt; TxBodyContent LedgerEra -&gt; TxBodyContent LedgerEra
 </span><span class="hs-identifier hs-var">Builder.addOutputs</span></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx]
-</span><a href="#local-6989586621681051510"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><a href="#local-6989586621681052387"><span class="hs-identifier hs-var">outs</span></a></span><span>
 </span><span id="line-159"></span><span>      </span><span class="annot"><span class="annottext">TxBodyContent ConwayEra
 -&gt; (TxBodyContent ConwayEra -&gt; TxBodyContent ConwayEra)
 -&gt; TxBodyContent ConwayEra
@@ -520,7 +520,7 @@ forall era (l :: TxLevel).
 PParams era -&gt; BodyContent l era -&gt; BodyContent l era
 </span><span class="hs-identifier hs-var">Exp.setTxProtocolParams</span></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
 PParams ConwayEra
-</span><a href="#local-6989586621681051504"><span class="hs-identifier hs-var">pparams</span></a></span><span>
+</span><a href="#local-6989586621681052381"><span class="hs-identifier hs-var">pparams</span></a></span><span>
 </span><span id="line-160"></span><span>
 </span><span id="line-161"></span><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithBody"><span class="hs-identifier hs-type">buildTransactionWithBody</span></a></span><span> </span><span class="hs-glyph">::</span><span>
 </span><span id="line-162"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Protocol parameters</span></span><span>
@@ -544,14 +544,14 @@ PParams ConwayEra
 -&gt; TxBodyContent LedgerEra
 -&gt; UTxO
 -&gt; Either BuildTransactionError Tx
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithBody"><span class="hs-identifier hs-var hs-var">buildTransactionWithBody</span></a></span></span><span> </span><span id="local-6989586621681051543"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051543"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681051544"><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051544"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681051545"><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051545"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681051546"><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051546"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681051547"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051547"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051548"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
-</span><a href="#local-6989586621681051548"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span id="local-6989586621681051549"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051549"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithBody"><span class="hs-identifier hs-var hs-var">buildTransactionWithBody</span></a></span></span><span> </span><span id="local-6989586621681052420"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621681052420"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681052421"><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052421"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681052422"><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052422"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681052423"><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052423"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681052424"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052424"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052425"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052425"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span id="local-6989586621681052426"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052426"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-176"></span><span>  </span><span class="annot"><span class="annottext">BuiltTransaction -&gt; Tx
 </span><a href="Hydra.Chain.Backend.html#%24sel%3AbuiltTransaction%3ABuiltTransaction"><span class="hs-identifier hs-var">builtTransaction</span></a></span><span> </span><span class="annot"><span class="annottext">(BuiltTransaction -&gt; Tx)
 -&gt; Either BuildTransactionError BuiltTransaction
@@ -566,13 +566,13 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 -&gt; UTxO
 -&gt; Either BuildTransactionError BuiltTransaction
 </span><a href="Hydra.Chain.Backend.html#buildTransactionWithBodyAndChange"><span class="hs-identifier hs-var">buildTransactionWithBodyAndChange</span></a></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051543"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051544"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051545"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051546"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051547"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
-</span><a href="#local-6989586621681051548"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051549"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span>
+</span><a href="#local-6989586621681052420"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052421"><span class="hs-identifier hs-var">systemStart</span></a></span><span> </span><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052422"><span class="hs-identifier hs-var">eraHistory</span></a></span><span> </span><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052423"><span class="hs-identifier hs-var">stakePools</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052424"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052425"><span class="hs-identifier hs-var">body</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052426"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span>
 </span><span id="line-177"></span><span>
 </span><span id="line-178"></span><span class="annot"><a href="Hydra.Chain.Backend.html#buildTransactionWithBodyAndChange"><span class="hs-identifier hs-type">buildTransactionWithBodyAndChange</span></a></span><span> </span><span class="hs-glyph">::</span><span>
 </span><span id="line-179"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Protocol parameters</span></span><span>
@@ -596,17 +596,17 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 -&gt; TxBodyContent LedgerEra
 -&gt; UTxO
 -&gt; Either BuildTransactionError BuiltTransaction
-</span><a href="Hydra.Chain.Backend.html#buildTransactionWithBodyAndChange"><span class="hs-identifier hs-var hs-var">buildTransactionWithBodyAndChange</span></a></span></span><span> </span><span id="local-6989586621681051550"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621681051550"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681051551"><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051551"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681051552"><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051552"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681051553"><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051553"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681051554"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051554"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681051555"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
-</span><a href="#local-6989586621681051555"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span id="local-6989586621681051556"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051556"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-193"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.UnsignedTx</span></span><span> </span><span id="local-6989586621681051565"><span class="annot"><span class="annottext">Tx TopTx ConwayEra
-</span><a href="#local-6989586621681051565"><span class="hs-identifier hs-var">tx</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681051566"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051566"><span class="hs-identifier hs-var">balanced</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span>
+</span><a href="Hydra.Chain.Backend.html#buildTransactionWithBodyAndChange"><span class="hs-identifier hs-var hs-var">buildTransactionWithBodyAndChange</span></a></span></span><span> </span><span id="local-6989586621681052427"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621681052427"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621681052428"><span class="annot"><span class="annottext">SystemStart
+</span><a href="#local-6989586621681052428"><span class="hs-identifier hs-var">systemStart</span></a></span></span><span> </span><span id="local-6989586621681052429"><span class="annot"><span class="annottext">EraHistory
+</span><a href="#local-6989586621681052429"><span class="hs-identifier hs-var">eraHistory</span></a></span></span><span> </span><span id="local-6989586621681052430"><span class="annot"><span class="annottext">Set PoolId
+</span><a href="#local-6989586621681052430"><span class="hs-identifier hs-var">stakePools</span></a></span></span><span> </span><span id="local-6989586621681052431"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621681052431"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span id="local-6989586621681052432"><span class="annot"><span class="annottext">TxBodyContent LedgerEra
+</span><a href="#local-6989586621681052432"><span class="hs-identifier hs-var">body</span></a></span></span><span> </span><span id="local-6989586621681052433"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621681052433"><span class="hs-identifier hs-var">utxoToSpend</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-193"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.UnsignedTx</span></span><span> </span><span id="local-6989586621681052442"><span class="annot"><span class="annottext">Tx TopTx ConwayEra
+</span><a href="#local-6989586621681052442"><span class="hs-identifier hs-var">tx</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681052443"><span class="annot"><span class="annottext">TxBodyContent ConwayEra
+</span><a href="#local-6989586621681052443"><span class="hs-identifier hs-var">balanced</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span>
 </span><span id="line-194"></span><span>    </span><span class="annot"><span class="annottext">(TxBodyErrorAutoBalance (LedgerEra Era) -&gt; BuildTransactionError)
 -&gt; Either
      (TxBodyErrorAutoBalance (LedgerEra Era))
@@ -650,15 +650,15 @@ SystemStart
      (UnsignedTx (LedgerEra era), TxBodyContent (LedgerEra era))
 </span><span class="hs-identifier hs-var">Exp.makeTransactionBodyAutoBalance</span></span><span> </span><span class="hs-glyph">@</span><span class="annot"><span class="hs-identifier hs-type">Era</span></span><span>
 </span><span id="line-196"></span><span>        </span><span class="annot"><span class="annottext">SystemStart
-</span><a href="#local-6989586621681051551"><span class="hs-identifier hs-var">systemStart</span></a></span><span>
+</span><a href="#local-6989586621681052428"><span class="hs-identifier hs-var">systemStart</span></a></span><span>
 </span><span id="line-197"></span><span>        </span><span class="hs-special">(</span><span class="annot"><span class="annottext">EraHistory -&gt; LedgerEpochInfo
 </span><span class="hs-identifier hs-var">toLedgerEpochInfo</span></span><span> </span><span class="annot"><span class="annottext">EraHistory
-</span><a href="#local-6989586621681051552"><span class="hs-identifier hs-var">eraHistory</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052429"><span class="hs-identifier hs-var">eraHistory</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-198"></span><span>        </span><span class="annot"><span class="annottext">PParams LedgerEra
 PParams (LedgerEra Era)
-</span><a href="#local-6989586621681051550"><span class="hs-identifier hs-var">pparams</span></a></span><span>
+</span><a href="#local-6989586621681052427"><span class="hs-identifier hs-var">pparams</span></a></span><span>
 </span><span id="line-199"></span><span>        </span><span class="annot"><span class="annottext">Set PoolId
-</span><a href="#local-6989586621681051553"><span class="hs-identifier hs-var">stakePools</span></a></span><span>
+</span><a href="#local-6989586621681052430"><span class="hs-identifier hs-var">stakePools</span></a></span><span>
 </span><span id="line-200"></span><span>        </span><span class="annot"><span class="annottext">Map StakeCredential Coin
 forall a. Monoid a =&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#mempty"><span class="hs-identifier hs-var">mempty</span></a></span><span>
@@ -668,47 +668,47 @@ ShelleyBasedEra era -&gt; UTxO era -&gt; UTxO (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerUTxO</span></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra Era
 forall era. IsShelleyBasedEra era =&gt; ShelleyBasedEra era
 </span><span class="hs-identifier hs-var">shelleyBasedEra</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621681051556"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052433"><span class="hs-identifier hs-var">utxoToSpend</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-202"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent (LedgerEra Era)
-</span><a href="#local-6989586621681051555"><span class="hs-identifier hs-var">body</span></a></span><span>
+</span><a href="#local-6989586621681052432"><span class="hs-identifier hs-var">body</span></a></span><span>
 </span><span id="line-203"></span><span>        </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621681051554"><span class="hs-identifier hs-var">changeAddress</span></a></span><span>
+</span><a href="#local-6989586621681052431"><span class="hs-identifier hs-var">changeAddress</span></a></span><span>
 </span><span id="line-204"></span><span>        </span><span class="annot"><span class="annottext">Maybe Word
 forall a. Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span>
-</span><span id="line-205"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681051571"><span class="annot"><span class="annottext">builtTransaction :: Tx
-</span><a href="#local-6989586621681051571"><span class="hs-identifier hs-var hs-var">builtTransaction</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Tx TopTx LedgerEra -&gt; Tx
+</span><span id="line-205"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681052448"><span class="annot"><span class="annottext">builtTransaction :: Tx
+</span><a href="#local-6989586621681052448"><span class="hs-identifier hs-var hs-var">builtTransaction</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Tx TopTx LedgerEra -&gt; Tx
 forall era.
 IsShelleyBasedEra era =&gt;
 Tx TopTx (ShelleyLedgerEra era) -&gt; Tx era
 </span><span class="hs-identifier hs-var">fromLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx TopTx LedgerEra
 Tx TopTx ConwayEra
-</span><a href="#local-6989586621681051565"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><a href="#local-6989586621681052442"><span class="hs-identifier hs-var">tx</span></a></span><span>
 </span><span id="line-206"></span><span>      </span><span class="hs-comment">-- The balancer appends non-empty change after the requested outputs.</span><span>
-</span><span id="line-207"></span><span>      </span><span id="local-6989586621681051573"><span class="annot"><span class="annottext">changeUTxO :: UTxO
-</span><a href="#local-6989586621681051573"><span class="hs-identifier hs-var hs-var">changeUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-207"></span><span>      </span><span id="local-6989586621681052450"><span class="annot"><span class="annottext">changeUTxO :: UTxO
+</span><a href="#local-6989586621681052450"><span class="hs-identifier hs-var hs-var">changeUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-208"></span><span>        </span><span class="annot"><span class="annottext">[(TxIn, TxOut CtxUTxO Era)] -&gt; UTxO
 forall era. [(TxIn, TxOut CtxUTxO era)] -&gt; UTxO era
 </span><span class="hs-identifier hs-var">UTxO.fromList</span></span><span>
 </span><span id="line-209"></span><span>          </span><span class="hs-special">[</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Tx -&gt; Word -&gt; TxIn
 forall era. Tx era -&gt; Word -&gt; TxIn
 </span><span class="hs-identifier hs-var">mkTxIn</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621681051571"><span class="hs-identifier hs-var">builtTransaction</span></a></span><span> </span><span class="annot"><span class="annottext">(Word -&gt; TxIn) -&gt; Word -&gt; TxIn
+</span><a href="#local-6989586621681052448"><span class="hs-identifier hs-var">builtTransaction</span></a></span><span> </span><span class="annot"><span class="annottext">(Word -&gt; TxIn) -&gt; Word -&gt; TxIn
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Word
 forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621681051578"><span class="hs-identifier hs-var">index</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra -&gt; TxOut CtxUTxO Era
+</span><a href="#local-6989586621681052455"><span class="hs-identifier hs-var">index</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra -&gt; TxOut CtxUTxO Era
 forall era ctx.
 IsShelleyBasedEra era =&gt;
 TxOut (ShelleyLedgerEra era) -&gt; TxOut ctx era
 </span><span class="hs-identifier hs-var">fromLedgerTxOut</span></span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
 TxOut ConwayEra
-</span><a href="#local-6989586621681051581"><span class="hs-identifier hs-var">output</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-210"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span id="local-6989586621681051578"><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621681051578"><span class="hs-identifier hs-var">index</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Exp.TxOut</span></span><span> </span><span id="local-6989586621681051581"><span class="annot"><span class="annottext">TxOut ConwayEra
-</span><a href="#local-6989586621681051581"><span class="hs-identifier hs-var">output</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [(Int, TxOut ConwayEra)] -&gt; [(Int, TxOut ConwayEra)]
+</span><a href="#local-6989586621681052458"><span class="hs-identifier hs-var">output</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-210"></span><span>          </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span id="local-6989586621681052455"><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621681052455"><span class="hs-identifier hs-var">index</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Exp.TxOut</span></span><span> </span><span id="local-6989586621681052458"><span class="annot"><span class="annottext">TxOut ConwayEra
+</span><a href="#local-6989586621681052458"><span class="hs-identifier hs-var">output</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [(Int, TxOut ConwayEra)] -&gt; [(Int, TxOut ConwayEra)]
 forall a. Int -&gt; [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#drop"><span class="hs-identifier hs-var">drop</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[TxOut ConwayEra] -&gt; Int
 forall a. [a] -&gt; Int
@@ -719,7 +719,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 forall era. TxBodyContent era -&gt; [TxOut era]
 </span><span class="hs-identifier hs-var">Exp.txOuts</span></span><span> </span><span class="annot"><span class="annottext">TxBodyContent LedgerEra
 TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051555"><span class="hs-identifier hs-var">body</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">([(Int, TxOut ConwayEra)] -&gt; [(Int, TxOut ConwayEra)])
+</span><a href="#local-6989586621681052432"><span class="hs-identifier hs-var">body</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">([(Int, TxOut ConwayEra)] -&gt; [(Int, TxOut ConwayEra)])
 -&gt; [(Int, TxOut ConwayEra)] -&gt; [(Int, TxOut ConwayEra)]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">[Int] -&gt; [TxOut ConwayEra] -&gt; [(Int, TxOut ConwayEra)]
@@ -728,7 +728,7 @@ forall a b. [a] -&gt; [b] -&gt; [(a, b)]
 </span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span> </span><span class="hs-glyph">..</span><span class="hs-special">]</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxBodyContent ConwayEra -&gt; [TxOut ConwayEra]
 forall era. TxBodyContent era -&gt; [TxOut era]
 </span><span class="hs-identifier hs-var">Exp.txOuts</span></span><span> </span><span class="annot"><span class="annottext">TxBodyContent ConwayEra
-</span><a href="#local-6989586621681051566"><span class="hs-identifier hs-var">balanced</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621681052443"><span class="hs-identifier hs-var">balanced</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-211"></span><span>          </span><span class="hs-special">]</span><span>
 </span><span id="line-212"></span><span>  </span><span class="annot"><span class="annottext">BuiltTransaction -&gt; Either BuildTransactionError BuiltTransaction
 forall a. a -&gt; Either BuildTransactionError a

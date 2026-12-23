@@ -10,7 +10,7 @@
  over-capacity accumulator calls <code><a href="Hydra-HeadLogic.html#t:RequirementFailure" title="Hydra.HeadLogic">RequirementFailure</a></code> (see
  <code><a href="Hydra-HeadLogic-Cardano.html#v:checkCommitmentCapacity" title="Hydra.HeadLogic.Cardano">checkCommitmentCapacity</a></code>), and by the time the head
  logic sees an input the node has already traced it, which forces it. See
- <code><a href="Hydra-API-ClientInput.html#v:validateClientInput" title="Hydra.API.ClientInput">validateClientInput</a></code>.</p><p><code><a href="Hydra-HeadLogic.html#v:update" title="Hydra.HeadLogic">update</a></code> keeps an independent check for any future
+ <code><a href="Hydra-API-ClientInput.html#v:parseClientInput" title="Hydra.API.ClientInput">parseClientInput</a></code>.</p><p><code><a href="Hydra-HeadLogic.html#v:update" title="Hydra.HeadLogic">update</a></code> keeps an independent check for any future
  producer that skips the boundary, reported as
  <code><a href="Hydra-HeadLogic.html#v:SideLoadSnapshotFailed" title="Hydra.HeadLogic">SideLoadSnapshotFailed</a></code>. That route deliberately does not go through
  <code>sideLoadFailed</code>: a <code>SideLoadSnapshotRejected</code> client message echoes the
