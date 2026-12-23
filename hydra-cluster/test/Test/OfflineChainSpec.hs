@@ -5,24 +5,44 @@ module Test.OfflineChainSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api.UTxO qualified as UTxO
 import Control.Concurrent.Class.MonadSTM (modifyTVar', newTChanIO, readTChan, readTVarIO, writeTChan)
 import Control.Lens ((^?))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Lens (key, _Number)
-import Hydra.Cardano.Api (Tx, UTxO)
+import Hydra.Cardano.Api (Tx, UTxO, txOutAddress, pattern ByronAddressInEra)
 import Hydra.Chain (ChainCallback, ChainEvent (..), ChainStateHistory, OnChainTx (..), initHistory)
 import Hydra.Chain.ChainState (chainPointSlot)
 import Hydra.Chain.Direct.State (initialChainState)
-import Hydra.Chain.Offline (withOfflineChain)
+import Hydra.Chain.Offline (InitialUTxOParseException (..), withOfflineChain)
 import Hydra.Cluster.Fixture (alice)
 import Hydra.Cluster.Util (readConfigFile)
 import Hydra.Options (OfflineChainConfig (..))
 import System.FilePath ((</>))
-import Test.Hydra.Tx.Gen (genUTxO)
+import Test.Hydra.Tx.Gen (genTxOut, genTxOutWithReferenceScript, genUTxO)
 import Test.QuickCheck (generate)
 
 spec :: Spec
 spec = do
+  forM_ [True, False] $ \byron ->
+    it (if byron then "rejects initial Byron outputs before emitting events" else "rejects initial reference scripts before emitting events") $
+      withTempDir "hydra-cluster" $ \tmpDir -> do
+        input <- generate arbitrary
+        output <-
+          if byron
+            then do
+              address <- generate arbitrary
+              out <- generate genTxOut
+              pure out{txOutAddress = ByronAddressInEra address}
+            else generate genTxOutWithReferenceScript
+        let initialUTxOFile = tmpDir </> "utxo.json"
+            config = OfflineChainConfig{offlineHeadSeed = "test", initialUTxOFile, ledgerGenesisFile = Nothing}
+        Aeson.encodeFile initialUTxOFile (UTxO.singleton input output)
+        observed <- newIORef ([] :: [ChainEvent Tx])
+        withOfflineChain config alice [] noHistory (\event -> modifyIORef' observed (event :)) (const $ pure ())
+          `shouldThrow` \InitialUTxOParseException{} -> True
+        readIORef observed `shouldReturn` []
+
   it "does derive head id from provided seed" $ do
     withTempDir "hydra-cluster" $ \tmpDir -> do
       Aeson.encodeFile (tmpDir </> "utxo.json") (mempty @UTxO)

@@ -56,6 +56,7 @@ if false then _ else y = y
 --   on (tick, t):  if  t > deadline − T_deposit     then Expired
 --                  else if t > created + T_activate then Active
 --                  else Inactive
+-- The deadline is an absolute timestamp, independent of the creation time.
 -- T_deposit (expiry) and T_activate (activation) are the node's `depositPeriod` and
 -- `depositActivation`, which are configured independently, so they are separate arguments here.
 -- (`_<_`/`_-_`/`_+_` are the `Agda.Builtin.Nat` Bool-valued / arithmetic builtins; `t > x` is `x < t`.)
@@ -1059,3 +1060,7 @@ safe-close-rejects-native-assets _ = refl
 safe-close-retains-selected-snapshot : ∀ snapshot →
   selectCloseSnapshotRef true true snapshot ≡ just snapshot
 safe-close-retains-selected-snapshot _ = refl
+
+-- Output representability is a ledger-specific premise. The Haskell parser
+-- checks the outputs actually produced, including any collateral return
+-- on phase-2 failure.

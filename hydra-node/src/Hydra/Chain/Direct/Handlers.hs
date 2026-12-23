@@ -110,12 +110,13 @@ import Hydra.Tx (
   HeadParameters (..),
   IsTx (..),
   UTxOType,
+  headIdToPolicyId,
   headSeedToTxIn,
  )
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Contest (ClosedThreadOutput (..))
 import Hydra.Tx.ContestationPeriod (toNominalDiffTime)
-import Hydra.Tx.Deposit (DepositObservation (..), decodeDepositDatum, depositAddress, depositTx, observeDepositTx)
+import Hydra.Tx.Deposit (DepositDeadline (..), DepositObservation (..), decodeDepositDatum, depositAddress, depositTx, observeDepositTx)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
 import Hydra.Tx.IsTx (combinedUTxO)
@@ -215,7 +216,7 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
         -- a chain rejection.
         postTx' tx `catch` \(ErrorCallWithLocation reason location) ->
           throwIO (UnexpectedPostTxError{failureReason = toText $ reason <> "\n" <> location} :: PostTxError Tx)
-    , draftDepositTx = \headId pparams currentSnapshot commitBlueprintTx deadline changeAddress -> do
+    , draftDepositTx = \headId pparams currentSnapshot commitBlueprintTx deadline@(DepositDeadline deadlineTime) changeAddress -> do
         let CommitBlueprintTx{lookupUTxO} = commitBlueprintTx
         ChainStateAt{spendableUTxO} <- atomically getLatest
         TimeHandle{currentPointInTime} <- queryTimeHandle
@@ -234,11 +235,15 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
             -- deposit period keeps at least the other half as active window;
             -- the deadline term guards against deadlines closer than the
             -- @depositActivation + 2 * depositPeriod@ the API server uses.
-            let untilDeadline = diffUTCTime deadline currentTime
+            let untilDeadline = diffUTCTime deadlineTime currentTime
             let graceTime = min maxGraceTime $ min (untilDeadline / 2) (DepositPeriod.toNominalDiffTime depositPeriod / 2)
             -- NOTE: But also not make it smaller than 10 slots.
             let validBeforeSlot = currentSlot + fromInteger (truncate graceTime `max` 10)
-            let depositDraftTx = depositTx (networkId ctx) pparams headId commitBlueprintTx validBeforeSlot deadline changeAddress
+            policyId <- maybe (throwError InvalidHeadId{headId}) pure (headIdToPolicyId headId)
+            depositDraftTx <-
+              liftEither $
+                first (\input -> FailedToConstructDepositTx{failureReason = "Unsupported output in deposit: " <> show input}) $
+                  depositTx (networkId ctx) pparams policyId commitBlueprintTx validBeforeSlot deadline changeAddress
             l1PParams <- lift $ getPParams wallet
             liftEither $ rejectOversizedDeposit l1PParams ctx spendableUTxO headId currentSnapshot depositDraftTx validBeforeSlot
             finalizedTx <- lift $ finalizeTx wallet ctx spendableUTxO lookupUTxO depositDraftTx
@@ -647,7 +652,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
     ContestTx{headId, headParameters, openVersion, contestingSnapshot} -> do
       (currentSlot, currentTime) <- throwLeft currentPointInTime
       let HeadParameters{contestationPeriod} = headParameters
-      closedOutput@ClosedThreadOutput{closedContestationDeadline} <-
+      target@(_, ClosedThreadOutput{closedContestationDeadline}) <-
         throwContestError $ closedThreadOutputOf spendableUTxO headId
       let effectiveDelay = min (toNominalDiffTime contestationPeriod) maxGraceTime
           -- A node that observes the close late can be nearer the deadline than the grace time.
@@ -657,7 +662,7 @@ prepareTxToPost timeHandle ctx spendableUTxO tx =
         throwContestError $
           Left ContestValidityExpired{currentSlot, upperValiditySlot = upperBoundSlot}
       throwContestError $
-        contestWithOutput ctx closedOutput headId contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
+        contestWithOutput ctx target contestationPeriod openVersion contestingSnapshot (upperBoundSlot, upperBoundTime)
     -- These are handled in mkChain.postTx before reaching this function.
     FanoutTx{} -> throwSTM (FailedToConstructFanoutTx :: PostTxError Tx)
     FinalPartialFanoutTx{} -> throwSTM (FailedToConstructPartialFanoutTx :: PostTxError Tx)

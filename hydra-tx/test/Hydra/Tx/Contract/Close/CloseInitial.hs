@@ -43,12 +43,12 @@ import Hydra.Tx.Contract.Close.Healthy (
   healthySplitUTxOInHead,
   somePartyCardanoVerificationKey,
  )
-import Hydra.Tx.Deposit (mkDepositOutput)
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.Snapshot (getSnapshot)
 import Hydra.Tx.Utils (IncrementalAction (..), setIncrementalActionMaybe)
 import PlutusLedgerApi.V1.Time (DiffMilliSeconds (..), fromMilliSeconds)
 import PlutusLedgerApi.V3 (POSIXTime, PubKeyHash (PubKeyHash), toBuiltin)
+import Test.Hydra.Tx.Deposit (mkDepositOutput)
 import Test.Hydra.Tx.Fixture qualified as Fixture
 import Test.Hydra.Tx.Gen (genHash, genMintedOrBurnedValue, genScriptRegistry, genUTxOSized, genValue, genVerificationKey)
 import Test.Hydra.Tx.Mutation (
@@ -117,7 +117,7 @@ mkCloseInitialTx openVersion openDatum =
     closeTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      headId
+      Fixture.testPolicyId
       openVersion
       closingSnapshot
       healthyCloseLowerBoundSlot

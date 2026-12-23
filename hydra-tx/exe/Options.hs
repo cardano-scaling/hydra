@@ -7,6 +7,7 @@ import Data.Attoparsec.ByteString.Char8 qualified as Atto
 import Data.ByteString.Char8 qualified as BSC
 import Data.Char qualified as Char
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
+import Hydra.Tx.Deposit (DepositDeadline (..))
 import Hydra.Tx.HeadId (HeadId (..))
 import Options.Applicative
 
@@ -22,7 +23,7 @@ data DepositOptions = DepositOptions
   , networkId :: NetworkId
   , pparamsFilePath :: FilePath
   , depositSlotNo :: SlotNo
-  , depositDeadline :: UTCTime
+  , depositDeadline :: DepositDeadline
   }
   deriving stock (Show, Eq)
 
@@ -170,10 +171,10 @@ networkIdParser = pMainnet <|> fmap Testnet pTestnetMagic
               \network. See https://book.world.dev.cardano.org/environments.html for available networks."
         )
 
-deadlineParser :: Parser UTCTime
+deadlineParser :: Parser DepositDeadline
 deadlineParser =
   option
-    (posixSecondsToUTCTime . fromInteger <$> auto)
+    (DepositDeadline . posixSecondsToUTCTime . fromInteger <$> auto)
     $ long "deadline"
       <> metavar "DEADLINE"
       <> help

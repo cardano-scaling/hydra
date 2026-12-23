@@ -153,7 +153,7 @@ healthyCloseCommitPendingTx =
     closeTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      (mkHeadId Fixture.testPolicyId)
+      Fixture.testPolicyId
       healthyCommitPendingSnapshotVersion
       commitPendingSnapshot
       healthyCloseLowerBoundSlot

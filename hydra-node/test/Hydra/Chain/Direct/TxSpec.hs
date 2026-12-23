@@ -42,14 +42,14 @@ import Control.Lens ((.~), (^.))
 import Data.Map.Strict qualified as Map
 import Data.Maybe.Strict (StrictMaybe (..), strictMaybeToMaybe)
 import Data.Set qualified as Set
+import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Hydra.Cardano.Api.Pretty (renderTxWithUTxO)
 import Hydra.Chain.Direct.State (HasKnownUTxO (getKnownUTxO))
 import Hydra.Contract.Dummy (dummyRewardingScript, dummyValidatorScript)
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
-import Hydra.Tx.BlueprintTx (CommitBlueprintTx (..))
-import Hydra.Tx.Deposit (depositTx)
-import Hydra.Tx.HeadId (mkHeadId)
+import Hydra.Tx.BlueprintTx (CommitBlueprintTx (..), mkSimpleBlueprintTx)
+import Hydra.Tx.Deposit qualified as Deposit
 import Hydra.Tx.Observe (HeadObservation (..), observeHeadTx)
 import Test.Cardano.Ledger.Shelley.Arbitrary (genMetadata')
 import Test.Gen.Cardano.Api.Typed qualified as Gen
@@ -293,61 +293,86 @@ spec =
                       FinalPartialFanout{} -> transition === Transition.FinalPartialFanout
 
     describe "depositTx" $ do
+      it "records the recovery deadline independently of the creation slot" $ do
+        let utxo = genUTxOAdaOnlyOfSize 1 `generateWith` 42
+        let deadline = posixSecondsToUTCTime 123.456
+        tx <-
+          either (fail . show) pure $
+            Deposit.depositTx testNetworkId Fixture.pparams Fixture.testPolicyId (mkSimpleBlueprintTx utxo) 17 (Deposit.DepositDeadline deadline) Nothing
+        let observed = Deposit.observeDepositTx testNetworkId tx
+        fmap Deposit.created observed `shouldBe` Just 17
+        fmap Deposit.deadline observed `shouldBe` Just deadline
+
       prop "genBlueprintTx generates interesting txs" prop_interestingBlueprintTx
 
-      prop "creates valid txs from blueprint" prop_validDepositTx
+      prop "creates valid txs from supported blueprints and rejects unsupported outputs" prop_validDepositTx
 
--- | Transactions produced by 'depositTx' provided with arbitrary, valid
--- blueprint txs, are valid.
+-- | Supported blueprints produce valid deposits; unsupported outputs are rejected.
 prop_validDepositTx :: Property
 prop_validDepositTx = do
   -- These are not under test here and known good values
   let depositSlot = 0
       depositDeadline = slotNoToUTCTime Fixture.systemStart Fixture.slotLength 100
-  forAllBlind genBlueprintTxWithUTxO $ \(lookupUTxO, blueprintTx) ->
+  checkCoverage $ forAllBlind genBlueprintTxWithUTxO $ \(lookupUTxO, blueprintTx) ->
     forAllShow arbitrary showChangeAddress $ \mayChangeAddress ->
       counterexample ("Blueprint tx: " <> renderTxWithUTxO lookupUTxO blueprintTx) $ do
-        let createdTx =
-              depositTx
+        let result =
+              Deposit.depositTx
                 testNetworkId
                 Fixture.pparams
-                (mkHeadId Fixture.testPolicyId)
+                Fixture.testPolicyId
                 CommitBlueprintTx{lookupUTxO, blueprintTx}
                 depositSlot
-                depositDeadline
+                (Deposit.DepositDeadline depositDeadline)
                 mayChangeAddress
-        counterexample ("\n\n\nDeposit tx: " <> renderTxWithUTxO lookupUTxO createdTx) $ do
-          let blueprintBody = toLedgerTx blueprintTx ^. bodyTxL
-          let depositTxBody = toLedgerTx createdTx ^. bodyTxL
-          let spendableUTxO = lookupUTxO
-          conjoin
-            [ propTransactionEvaluates (blueprintTx, lookupUTxO)
-                & counterexample "Blueprint transaction failed to evaluate"
-            , propTransactionEvaluates (createdTx, spendableUTxO)
-                & counterexample "Deposit transaction failed to evaluate"
-            , conjoin
-                [ getAuxMetadata blueprintTx `propIsSubmapOf` getAuxMetadata createdTx
-                    & counterexample "Blueprint metadata incomplete"
-                , propHasValidAuxData blueprintTx
-                    & counterexample "Blueprint tx has invalid aux data"
-                , propHasValidAuxData createdTx
-                    & counterexample "Deposit tx has invalid aux data"
+        cover 10 (isRight result) "supported outputs" $ cover 10 (isLeft result) "unsupported outputs" $ case result of
+          Left input ->
+            let deposited = case txOuts' blueprintTx of
+                  [] -> lookupUTxO
+                  outs -> Deposit.constructDepositUTxO (getTxId $ getTxBody blueprintTx) outs
+             in counterexample ("Rejected supported output: " <> show input) $
+                  property $
+                    maybe False unsupportedOutput (UTxO.resolveTxIn input deposited)
+          Right createdTx ->
+            counterexample ("\n\n\nDeposit tx: " <> renderTxWithUTxO lookupUTxO createdTx) $ do
+              let blueprintBody = toLedgerTx blueprintTx ^. bodyTxL
+              let depositTxBody = toLedgerTx createdTx ^. bodyTxL
+              let spendableUTxO = lookupUTxO
+              conjoin
+                [ propTransactionEvaluates (blueprintTx, lookupUTxO)
+                    & counterexample "Blueprint transaction failed to evaluate"
+                , propTransactionEvaluates (createdTx, spendableUTxO)
+                    & counterexample "Deposit transaction failed to evaluate"
+                , conjoin
+                    [ getAuxMetadata blueprintTx `propIsSubmapOf` getAuxMetadata createdTx
+                        & counterexample "Blueprint metadata incomplete"
+                    , propHasValidAuxData blueprintTx
+                        & counterexample "Blueprint tx has invalid aux data"
+                    , propHasValidAuxData createdTx
+                        & counterexample "Deposit tx has invalid aux data"
+                    ]
+                , depositTxBody ^. vldtTxBodyL === ValidityInterval{invalidBefore = SNothing, invalidHereafter = SJust depositSlot}
+                    & counterexample "Validity range overridden by blueprint"
+                , (blueprintBody ^. inputsTxBodyL) `propIsSubsetOf` (depositTxBody ^. inputsTxBodyL)
+                    & counterexample "Blueprint inputs missing"
+                , redeemerCount blueprintTx === redeemerCount createdTx
+                    & counterexample "Blueprint redeemers missing"
+                , property
+                    ((`all` (blueprintBody ^. outputsTxBodyL)) (`notElem` (depositTxBody ^. outputsTxBodyL)))
+                    & counterexample "Blueprint outputs not discarded"
+                , (blueprintBody ^. Cardano.Ledger.Api.reqSignerHashesTxBodyL) `propIsSubsetOf` (depositTxBody ^. Cardano.Ledger.Api.reqSignerHashesTxBodyL)
+                    & counterexample "Blueprint required signatures missing"
+                , (blueprintBody ^. Cardano.Ledger.Api.referenceInputsTxBodyL) `propIsSubsetOf` (depositTxBody ^. Cardano.Ledger.Api.referenceInputsTxBodyL)
+                    & counterexample "Blueprint reference inputs missing"
                 ]
-            , depositTxBody ^. vldtTxBodyL === ValidityInterval{invalidBefore = SNothing, invalidHereafter = SJust depositSlot}
-                & counterexample "Validity range overridden by blueprint"
-            , (blueprintBody ^. inputsTxBodyL) `propIsSubsetOf` (depositTxBody ^. inputsTxBodyL)
-                & counterexample "Blueprint inputs missing"
-            , redeemerCount blueprintTx === redeemerCount createdTx
-                & counterexample "Blueprint redeemers missing"
-            , property
-                ((`all` (blueprintBody ^. outputsTxBodyL)) (`notElem` (depositTxBody ^. outputsTxBodyL)))
-                & counterexample "Blueprint outputs not discarded"
-            , (blueprintBody ^. Cardano.Ledger.Api.reqSignerHashesTxBodyL) `propIsSubsetOf` (depositTxBody ^. Cardano.Ledger.Api.reqSignerHashesTxBodyL)
-                & counterexample "Blueprint required signatures missing"
-            , (blueprintBody ^. Cardano.Ledger.Api.referenceInputsTxBodyL) `propIsSubsetOf` (depositTxBody ^. Cardano.Ledger.Api.referenceInputsTxBodyL)
-                & counterexample "Blueprint reference inputs missing"
-            ]
  where
+  unsupportedOutput (TxOut address _ _ referenceScript) =
+    case address of
+      ByronAddressInEra{} -> True
+      ShelleyAddressInEra{} -> case referenceScript of
+        ReferenceScript{} -> True
+        ReferenceScriptNone -> False
+
   redeemerCount tx = length $ toLedgerTx tx ^. witsTxL . rdmrsTxWitsL & unRedeemers
 
   showChangeAddress Nothing = "No change address"

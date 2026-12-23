@@ -8,6 +8,7 @@ import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api qualified as Ledger
+import Cardano.Ledger.Babbage.Collateral (collOuts)
 import Cardano.Ledger.Binary (decCBOR, decodeFullAnnotator)
 import Cardano.Ledger.Shelley.UTxO qualified as Ledger
 import Codec.CBOR.Decoding qualified as CBOR
@@ -113,7 +114,13 @@ instance IsTx Tx where
 
   txSpendingUTxO = Api.txSpendingUTxO
 
-  utxoFromTx = Api.utxoFromTx
+  -- A phase-2 failure spends only collateral and produces only its return.
+  utxoFromTx tx =
+    case ledgerTx ^. Ledger.isPhase2ValidTxL of
+      Ledger.Phase2Valid -> Api.utxoFromTx tx
+      Ledger.Phase2Invalid -> Api.fromLedgerUTxO $ collOuts (ledgerTx ^. Ledger.bodyTxL)
+   where
+    ledgerTx = Cardano.toLedgerTx tx
 
   outputsOfUTxO = UTxO.txOutputs
 
@@ -130,9 +137,16 @@ instance IsTx Tx where
               <> (body ^. Ledger.collateralInputsTxBodyL)
           )
 
-  withoutTxInputs tx utxo = utxo `UTxO.difference` Api.resolveInputsUTxO utxo tx
+  withoutTxInputs tx (UTxO entries) =
+    UTxO $ Set.foldr (Map.delete . Cardano.fromLedgerTxIn) entries spent
+   where
+    ledgerTx = Cardano.toLedgerTx tx
+    body = ledgerTx ^. Ledger.bodyTxL
+    spent = case ledgerTx ^. Ledger.isPhase2ValidTxL of
+      Ledger.Phase2Valid -> body ^. Ledger.inputsTxBodyL
+      Ledger.Phase2Invalid -> body ^. Ledger.collateralInputsTxBodyL
 
-  applyTxTo tx utxo = withoutTxInputs tx utxo <> Api.utxoFromTx tx
+  applyTxTo tx utxo = withoutTxInputs tx utxo <> utxoFromTx tx
 
   filterUTxOByOutputs utxo outputs = UTxO.filter (`Set.member` outputs) utxo
 
@@ -149,6 +163,8 @@ instance IsTx Tx where
     case toPlutusTxOut txOut of
       Just plutusTxOut -> fromBuiltin (Util.hashTxOuts [plutusTxOut])
       Nothing -> mempty -- Should not happen for valid UTxO
+
+  parseUTxOElement = fmap (fromBuiltin . Util.hashTxOuts . pure) . toPlutusTxOut
 
 instance {-# OVERLAPPING #-} FromJSON UTxO where
   parseJSON = parseUTxOFromJSON

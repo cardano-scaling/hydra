@@ -60,6 +60,10 @@ buildFromUTxO utxo =
   let elements = utxoToElement @tx <$> outputsOfUTxO @tx utxo
    in build elements
 
+-- | Parse every output without omitting unsupported outputs.
+parseFromUTxO :: forall tx. IsTx tx => UTxOType tx -> Maybe HydraAccumulator
+parseFromUTxO utxo = build <$> traverse (parseUTxOElement @tx) (outputsOfUTxO @tx utxo)
+
 -- | Build the two accumulators a snapshot commits to, see 'Hydra.Tx.Snapshot'.
 --
 -- When a snapshot is signed nobody knows yet whether its pending increment or

@@ -263,7 +263,7 @@ prepareIncrement ctx spendableUTxO (headSeed, headId) headParameters incrementin
                 incrementTx
                   scriptRegistry
                   ownVerificationKey
-                  (seedTxIn, headId)
+                  (seedTxIn, pid)
                   headParameters
                   headUTxO
                   sn
@@ -435,7 +435,7 @@ decrement ctx spendableUTxO (headSeed, headId) headParameters decrementingSnapsh
     decrementTx
       scriptRegistry
       ownVerificationKey
-      (seedTxIn, headId)
+      (seedTxIn, pid)
       headParameters
       headUTxO
       sn
@@ -539,7 +539,7 @@ close ctx spendableUTxO headId HeadParameters{parties, contestationPeriod, depos
   incrementalAction <- setIncrementalActionMaybe utxoToCommit utxoToDecommit ?> BothCommitAndDecommitInClose
   unless (isClosableAt openVersion snapshot) $
     Left StaleSnapshotInClose{snapshotVersion = version, openVersion}
-  pure $ closeTx scriptRegistry ownVerificationKey headId openVersion confirmedSnapshot startSlotNo pointInTime openThreadOutput incrementalAction
+  pure $ closeTx scriptRegistry ownVerificationKey pid openVersion confirmedSnapshot startSlotNo pointInTime openThreadOutput incrementalAction
  where
   snapshot@Snapshot{utxoToCommit, utxoToDecommit, version} = getSnapshot confirmedSnapshot
 
@@ -580,23 +580,22 @@ contest ::
   PointInTime ->
   Either ContestTxError Tx
 contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapshot pointInTime = do
-  closedOutput <- closedThreadOutputOf spendableUTxO headId
-  contestWithOutput ctx closedOutput headId contestationPeriod openVersion contestingSnapshot pointInTime
+  target <- closedThreadOutputOf spendableUTxO headId
+  contestWithOutput ctx target contestationPeriod openVersion contestingSnapshot pointInTime
 
 -- | Reuse the closed Head output that supplied the contestation deadline.
 contestWithOutput ::
   ChainContext ->
-  ClosedThreadOutput ->
-  HeadId ->
+  (PolicyId, ClosedThreadOutput) ->
   ContestationPeriod ->
   SnapshotVersion ->
   ConfirmedSnapshot Tx ->
   PointInTime ->
   Either ContestTxError Tx
-contestWithOutput ctx closedThreadOutput headId contestationPeriod openVersion contestingSnapshot pointInTime = do
+contestWithOutput ctx (pid, closedThreadOutput) contestationPeriod openVersion contestingSnapshot pointInTime = do
   unless (isClosableAt openVersion sn) $
     Left StaleSnapshotInContest{snapshotVersion = contestingVersion, openVersion}
-  pure $ contestTx scriptRegistry ownVerificationKey headId contestationPeriod openVersion sn sigs pointInTime closedThreadOutput
+  pure $ contestTx scriptRegistry ownVerificationKey pid contestationPeriod openVersion sn sigs pointInTime closedThreadOutput
  where
   Snapshot{version = contestingVersion} = sn
 
@@ -610,8 +609,8 @@ contestWithOutput ctx closedThreadOutput headId contestationPeriod openVersion c
 
   ChainContext{ownVerificationKey, scriptRegistry} = ctx
 
--- | Find the closed head output of the given head in the spendable UTxO.
-closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError ClosedThreadOutput
+-- | Keep the policy used to find the closed output for transaction construction.
+closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput)
 closedThreadOutputOf spendableUTxO headId = do
   pid <- headIdToPolicyId headId ?> InvalidHeadIdInContest{headId}
   headUTxO@(_, headOutput) <-
@@ -622,14 +621,16 @@ closedThreadOutputOf spendableUTxO headId = do
   case datum of
     Head.Closed Head.ClosedDatum{contesters, parties, contestationDeadline, headAdaOverhead, depositPeriod} ->
       pure
-        ClosedThreadOutput
-          { closedThreadUTxO = headUTxO
-          , closedParties = parties
-          , closedContestationDeadline = contestationDeadline
-          , closedContesters = contesters
-          , closedHeadAdaOverhead = headAdaOverhead
-          , closedDepositPeriod = depositPeriod
-          }
+        ( pid
+        , ClosedThreadOutput
+            { closedThreadUTxO = headUTxO
+            , closedParties = parties
+            , closedContestationDeadline = contestationDeadline
+            , closedContesters = contesters
+            , closedHeadAdaOverhead = headAdaOverhead
+            , closedDepositPeriod = depositPeriod
+            }
+        )
     _ -> Left WrongDatumInContest
 
 data FanoutTxError

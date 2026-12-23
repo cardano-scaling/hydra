@@ -11,6 +11,7 @@ import Cardano.Ledger.Core (PParams)
 import Hydra.Cardano.Api (AddressInEra, LedgerEra)
 import Hydra.Chain.Types
 import Hydra.Tx (CommitBlueprintTx, ConfirmedSnapshot, HeadId)
+import Hydra.Tx.Deposit (DepositDeadline)
 
 -- | Handle to interface with the main chain network
 data Chain tx m = Chain
@@ -28,7 +29,7 @@ data Chain tx m = Chain
       PParams LedgerEra ->
       ConfirmedSnapshot tx ->
       CommitBlueprintTx tx ->
-      UTCTime ->
+      DepositDeadline ->
       Maybe AddressInEra ->
       m (Either (PostTxError tx) tx)
   -- ^ Create a deposit transaction using user provided utxos (zero or many) ,

@@ -88,7 +88,7 @@ healthyCloseCurrentTx =
     closeTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      (mkHeadId Fixture.testPolicyId)
+      Fixture.testPolicyId
       healthyCurrentSnapshotVersion
       closeUnusedSnapshot
       healthyCloseLowerBoundSlot

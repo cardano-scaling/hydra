@@ -21,7 +21,7 @@ import Cardano.Ledger.Alonzo.Rules (
   FailureDescription (..),
   TagMismatchDescription (FailedUnexpectedly),
  )
-import Cardano.Ledger.Api (bodyTxL, outputsTxBodyL, unWithdrawals, withdrawalsTxBodyL)
+import Cardano.Ledger.Api (bodyTxL, unWithdrawals, withdrawalsTxBodyL)
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Coin (CompactForm (CompactCoin))
 import Cardano.Ledger.Conway (ApplyTxError (ConwayApplyTxError))
@@ -100,17 +100,18 @@ cardanoLedger globals ledgerEnv =
                     "transaction produces outputs under names already in the UTxO set: "
                       <> show reusedNames
                 )
+          | any (isNothing . parseUTxOElement @Tx) (outputsOfUTxO @Tx produced) ->
+              Left (tx, ValidationError "transaction creates an output that cannot be represented on chain")
           | otherwise ->
               Right . forceNewEntries utxo . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
    where
-    ledgerTx = toLedgerTx tx
+    produced = utxoFromTx tx
 
     -- One lookup per produced output avoids traversing the head's UTxO set
     -- on every transaction application.
     reusedNames =
       [ txIn
-      | ix <- [0 .. length (ledgerTx ^. bodyTxL . outputsTxBodyL) - 1]
-      , let txIn = TxIn (Hydra.Tx.txId tx) (TxIx (fromIntegral ix))
+      | (txIn, _) <- UTxO.toList produced
       , isJust (UTxO.resolveTxIn txIn utxo)
       ]
 

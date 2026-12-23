@@ -35,6 +35,7 @@ import Hydra.Node.Environment (Environment (..))
 import Hydra.Node.State (NodeState (..))
 import Hydra.Tx (CommitBlueprintTx (..), ConfirmedSnapshot, IsTx (..), Snapshot (..), UTxOType)
 import Hydra.Tx.Accumulator (AccumulatorTooLarge (..))
+import Hydra.Tx.Deposit (DepositDeadline (..))
 import Hydra.Tx.DepositPeriod (toNominalDiffTime)
 import Network.HTTP.Types (ResponseHeaders, Status, hAccept, hContentType, status200, status202, status400, status404, status500, status503)
 import Network.Wai (Application, Request (pathInfo, requestMethod), Response, consumeRequestBodyStrict, rawPathInfo, requestHeaders, responseLBS)
@@ -473,7 +474,7 @@ handleDraftCommitUtxo tracer env pparams directChain getNodeState getCommitInfo 
         -- 'depositPeriod', and can be recovered one 'depositPeriod' before the
         -- deadline. Hence deadline = now + depositActivation + 2 x depositPeriod.
         deadline <-
-          addUTCTime (ActivationDelay.toNominalDiffTime depositActivation + 2 * toNominalDiffTime depositPeriod)
+          DepositDeadline . addUTCTime (ActivationDelay.toNominalDiffTime depositActivation + 2 * toNominalDiffTime depositPeriod)
             <$> getCurrentTime
         result <- observeL1 tracer "draft_deposit" isRight $ draftDepositTx headId pparams currentSnapshot commitBlueprint deadline changeAddress
         case result of

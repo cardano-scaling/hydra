@@ -1,11 +1,12 @@
 module Hydra.Tx.IsTxSpec where
 
 import Hydra.Prelude
-import Test.Hydra.Prelude (Arbitrary (arbitrary), Gen, ReasonablySized, Spec, describe, parallel, prop)
+import Test.Hydra.Prelude (Arbitrary (arbitrary), Gen, ReasonablySized, Spec, describe, it, parallel, prop, shouldBe, shouldSatisfy)
 
 -- NOTE: Arbitrary UTxO and Tx instances
-import Test.Hydra.Tx.Gen ()
+import Test.Hydra.Tx.Gen (genTxOutAdaOnly, genTxOutWithReferenceScript)
 
+import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
 import Cardano.Binary qualified as CB
 import Cardano.Ledger.Api (bodyTxL, certsTxBodyL, inputsTxBodyL, updateTxBodyL)
@@ -16,14 +17,30 @@ import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
-import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, pattern Tx, pattern UTxO)
-import Hydra.Tx.IsTx (txId, txInputsAvailable, withoutTxInputs)
+import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, toLedgerTxOut, txOutAddress, pattern ByronAddressInEra, pattern Tx, pattern UTxO)
+import Hydra.Cardano.Api qualified as Cardano
+import Hydra.Tx.Accumulator qualified as Accumulator
+import Hydra.Tx.CommittedUTxO (parseCommittedUTxO)
+import Hydra.Tx.IsTx (applyTxTo, txId, txInputsAvailable, utxoFromTx, withoutTxInputs)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
-import Test.QuickCheck (Property, conjoin, counterexample, forAll, property, (.&&.), (===))
+import Test.QuickCheck (Property, conjoin, counterexample, forAll, generate, property, (.&&.), (===))
 
 spec :: Spec
 spec =
   parallel $ do
+    describe "supported outputs" $ do
+      it "rejects Byron outputs without hashing or proving a smaller set" $ do
+        input <- generate arbitrary
+        byron <- generate arbitrary
+        output <- generate (genTxOutAdaOnly =<< arbitrary)
+        let unsupported = UTxO.singleton input output{txOutAddress = ByronAddressInEra byron}
+        void (parseCommittedUTxO unsupported) `shouldBe` Left input
+        Accumulator.parseFromUTxO @Tx unsupported `shouldSatisfy` isNothing
+        Accumulator.createMembershipProofFromUTxO @Tx unsupported (Accumulator.build []) [] `shouldSatisfy` isLeft
+      it "rejects reference scripts that a deposit cannot round-trip" $ do
+        input <- generate arbitrary
+        output <- generate genTxOutWithReferenceScript
+        void (parseCommittedUTxO $ UTxO.singleton input output) `shouldBe` Left input
     describe "Tx" $ do
       roundtripAndGoldenSpecs (Proxy @(ReasonablySized Tx))
       prop "requires spending, reference and collateral inputs without consuming references" requiredInputs
@@ -102,16 +119,27 @@ requiredInputs original tid output =
       reference = TxIn tid (TxIx 1)
       collateral = TxIn tid (TxIx 2)
       unrelated = TxIn tid (TxIx 3)
-      tx =
+      tagged validity collateralReturn =
         fromLedgerTx $
           toLedgerTx original
+            & Ledger.isPhase2ValidTxL .~ validity
+            & bodyTxL . Ledger.collateralReturnTxBodyL .~ collateralReturn
             & bodyTxL . inputsTxBodyL .~ Set.singleton (toLedgerTxIn spending)
             & bodyTxL . Ledger.referenceInputsTxBodyL .~ Set.singleton (toLedgerTxIn reference)
             & bodyTxL . Ledger.collateralInputsTxBodyL .~ Set.singleton (toLedgerTxIn collateral)
+      tx = tagged Ledger.Phase2Valid (pure $ toLedgerTxOut output)
+      failed = tagged Ledger.Phase2Invalid (pure $ toLedgerTxOut output)
+      returnIndex = TxIx . fromIntegral . length $ toLedgerTx failed ^. bodyTxL . Ledger.outputsTxBodyL
+      returned = UTxO.singleton (TxIn (txId failed) returnIndex) output
       entries = Map.fromList [(ref, output) | ref <- [spending, reference, collateral, unrelated]]
    in conjoin $
         [ txInputsAvailable tx (UTxO entries) === True
         , withoutTxInputs tx (UTxO entries) === (UTxO (Map.delete spending entries) :: UTxO)
         , withoutTxInputs tx mempty === mempty
+        , utxoFromTx tx === Cardano.utxoFromTx tx
+        , withoutTxInputs failed (UTxO entries) === UTxO (Map.delete collateral entries)
+        , utxoFromTx failed === returned
+        , applyTxTo (tagged Ledger.Phase2Invalid empty) (UTxO entries) === UTxO (Map.delete collateral entries)
+        , applyTxTo failed (UTxO entries) === UTxO (Map.delete collateral entries) <> returned
         ]
           <> [txInputsAvailable tx (UTxO $ Map.delete missing entries) === False | missing <- [spending, reference, collateral]]

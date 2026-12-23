@@ -173,7 +173,7 @@ mkCloseOutdatedTx snapshot =
     closeTx
       scriptRegistry
       somePartyCardanoVerificationKey
-      (mkHeadId Fixture.testPolicyId)
+      Fixture.testPolicyId
       healthyOpenStateVersion
       (healthyConfirmedSnapshot snapshot)
       healthyCloseLowerBoundSlot
