@@ -21,6 +21,11 @@ import PlutusLedgerApi.V3 (POSIXTime)
 
 -- * Construction
 
+-- | Absolute recovery time recorded in the deposit datum.
+newtype DepositDeadline = DepositDeadline UTCTime
+  deriving stock (Eq)
+  deriving newtype (Show)
+
 -- | Builds a deposit transaction to lock funds into the v_deposit script.
 depositTx ::
   HasCallStack =>
@@ -31,7 +36,7 @@ depositTx ::
   -- | Slot to use as upper validity. Will mark the time of creation of the deposit.
   SlotNo ->
   -- | Deposit deadline from which onward the deposit can be recovered.
-  UTCTime ->
+  DepositDeadline ->
   Maybe AddressInEra ->
   Either TxIn Tx
 depositTx networkId pparams headId commitBlueprintTx upperSlot deadline changeAddress = do
@@ -86,9 +91,9 @@ mkDepositOutput ::
   NetworkId ->
   PolicyId ->
   CommittedUTxO ->
-  UTCTime ->
+  DepositDeadline ->
   TxOut ctx
-mkDepositOutput networkId headId depositUTxO deadline =
+mkDepositOutput networkId headId depositUTxO (DepositDeadline deadline) =
   TxOut
     (depositAddress networkId)
     depositValue

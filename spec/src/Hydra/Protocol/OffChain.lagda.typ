@@ -204,7 +204,7 @@ An absent incremental action contributes the empty set.
 - The configured bound $sans("fits")_L$ applies to both fanout alternatives; Cardano uses $L=32767$.
 - Selection, pruning, received requests, decommit admission and side-loading use this bound.
 - Oversized side-loads are rejected before queueing and checked again by the core.
-- Ordinary transactions must also produce representable outputs.
+- Each output added to the ledger must be representable. On phase-2 failure this applies to the collateral return, if present.
 
 Optimistic transaction acceptance does not enforce this bound. The leader's
 $sans("requestable")(T,tx_alpha,tx_omega)$ selects the longest prefix of its
@@ -566,7 +566,8 @@ reqTx-inflight-does-not-propose _ _ _ _ = refl
 each party records the deposit index by deposit transaction id to their local
 deposit registry $cal(D)$ with status $"Inactive"$. The deposit
 contains deposited UTxO $U$, creation time $t_("created")$, and deadline
-$t_("deadline")$. A transaction is only recognised as a deposit if its inline
+$t_("deadline")$. This deadline is an absolute time. The activation delay and
+deposit period are durations. A transaction is only recognised as a deposit if its inline
 datum decodes as $datumDeposit$ and its declared commits total exactly the
 value locked at $nuDeposit$ (the node's deposit observation,
 `observeDepositTx`, drops anything else) — the observation-time gate that

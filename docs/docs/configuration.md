@@ -318,7 +318,7 @@ For short tests, set `--deposit-activation 60s` explicitly on every participant.
 hydra-node --deposit-activation 1800s
 ```
 
-The `hydra-node` picks the deadline `now + DA + 2 * DP` for any deposit transactions created through `POST /commit`. The node measures maturity from the transaction's upper validity bound, which is later than drafting time. The lifecycle has three windows:
+For deposits created through `POST /commit`, the node calculates the absolute recovery deadline as `now + DA + 2 * DP`. The `hydra-tx deposit --deadline` option takes this timestamp in seconds since the Unix epoch. The node measures maturity from the transaction's upper validity bound, which is later than drafting time. The lifecycle has three windows:
 
 - **Maturity**: until the upper validity bound plus `DA`.
 - **Active**: from maturity until `deadline - DP`.

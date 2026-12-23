@@ -42,12 +42,13 @@ import Control.Lens ((.~), (^.))
 import Data.Map.Strict qualified as Map
 import Data.Maybe.Strict (StrictMaybe (..), strictMaybeToMaybe)
 import Data.Set qualified as Set
+import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Hydra.Cardano.Api.Pretty (renderTxWithUTxO)
 import Hydra.Chain.Direct.State (HasKnownUTxO (getKnownUTxO))
 import Hydra.Contract.Dummy (dummyRewardingScript, dummyValidatorScript)
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
-import Hydra.Tx.BlueprintTx (CommitBlueprintTx (..))
+import Hydra.Tx.BlueprintTx (CommitBlueprintTx (..), mkSimpleBlueprintTx)
 import Hydra.Tx.Deposit qualified as Deposit
 import Hydra.Tx.Observe (HeadObservation (..), observeHeadTx)
 import Test.Cardano.Ledger.Shelley.Arbitrary (genMetadata')
@@ -292,6 +293,16 @@ spec =
                       FinalPartialFanout{} -> transition === Transition.FinalPartialFanout
 
     describe "depositTx" $ do
+      it "records the recovery deadline independently of the creation slot" $ do
+        let utxo = genUTxOAdaOnlyOfSize 1 `generateWith` 42
+        let deadline = posixSecondsToUTCTime 123.456
+        tx <-
+          either (fail . show) pure $
+            Deposit.depositTx testNetworkId Fixture.pparams Fixture.testPolicyId (mkSimpleBlueprintTx utxo) 17 (Deposit.DepositDeadline deadline) Nothing
+        let observed = Deposit.observeDepositTx testNetworkId tx
+        fmap Deposit.created observed `shouldBe` Just 17
+        fmap Deposit.deadline observed `shouldBe` Just deadline
+
       prop "genBlueprintTx generates interesting txs" prop_interestingBlueprintTx
 
       prop "creates valid txs from supported blueprints and rejects unsupported outputs" prop_validDepositTx
@@ -312,7 +323,7 @@ prop_validDepositTx = do
                 Fixture.testPolicyId
                 CommitBlueprintTx{lookupUTxO, blueprintTx}
                 depositSlot
-                depositDeadline
+                (Deposit.DepositDeadline depositDeadline)
                 mayChangeAddress
         cover 10 (isRight result) "supported outputs" $ cover 10 (isLeft result) "unsupported outputs" $ case result of
           Left input ->

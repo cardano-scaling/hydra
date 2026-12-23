@@ -78,7 +78,7 @@ import Hydra.NodeSpec (mockServer)
 import Hydra.Tx (txId)
 import Hydra.Tx.BlueprintTx (mkSimpleBlueprintTx)
 import Hydra.Tx.Crypto (HydraKey, getVerificationKey)
-import Hydra.Tx.Deposit (observeDepositTx)
+import Hydra.Tx.Deposit (DepositDeadline (..), observeDepositTx)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.HeadId (HeadId)
 import Hydra.Tx.Party (Party (..), deriveParty)
@@ -322,7 +322,7 @@ mockChainAndNetwork tr seedKeys networkLatencySeed = do
       Just MockHydraNode{node = HydraNode{oc = Chain{submitTx, draftDepositTx}, nodeStateHandler = NodeStateHandler{queryNodeState}}} -> do
         currentSnapshot <-
           fromMaybe InitialSnapshot{headId} . getConfirmedSnapshot . headState <$> atomically queryNodeState
-        draftDepositTx headId defaultPParams currentSnapshot (mkSimpleBlueprintTx utxoToDeposit) deadline Nothing >>= \case
+        draftDepositTx headId defaultPParams currentSnapshot (mkSimpleBlueprintTx utxoToDeposit) (DepositDeadline deadline) Nothing >>= \case
           Left e -> throwIO e
           Right tx -> submitTx tx $> Hydra.Tx.txId tx
 

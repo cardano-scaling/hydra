@@ -17,10 +17,11 @@ import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
-import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, txOutAddress, pattern ByronAddressInEra, pattern Tx, pattern UTxO)
+import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, fromLedgerTx, getTxId, toLedgerTx, toLedgerTxIn, toLedgerTxOut, txOutAddress, pattern ByronAddressInEra, pattern Tx, pattern UTxO)
+import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.CommittedUTxO (parseCommittedUTxO)
-import Hydra.Tx.IsTx (txId, txInputsAvailable, withoutTxInputs)
+import Hydra.Tx.IsTx (applyTxTo, txId, txInputsAvailable, utxoFromTx, withoutTxInputs)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
 import Test.QuickCheck (Property, conjoin, counterexample, forAll, generate, property, (.&&.), (===))
 
@@ -118,16 +119,27 @@ requiredInputs original tid output =
       reference = TxIn tid (TxIx 1)
       collateral = TxIn tid (TxIx 2)
       unrelated = TxIn tid (TxIx 3)
-      tx =
+      tagged validity collateralReturn =
         fromLedgerTx $
           toLedgerTx original
+            & Ledger.isPhase2ValidTxL .~ validity
+            & bodyTxL . Ledger.collateralReturnTxBodyL .~ collateralReturn
             & bodyTxL . inputsTxBodyL .~ Set.singleton (toLedgerTxIn spending)
             & bodyTxL . Ledger.referenceInputsTxBodyL .~ Set.singleton (toLedgerTxIn reference)
             & bodyTxL . Ledger.collateralInputsTxBodyL .~ Set.singleton (toLedgerTxIn collateral)
+      tx = tagged Ledger.Phase2Valid (pure $ toLedgerTxOut output)
+      failed = tagged Ledger.Phase2Invalid (pure $ toLedgerTxOut output)
+      returnIndex = TxIx . fromIntegral . length $ toLedgerTx failed ^. bodyTxL . Ledger.outputsTxBodyL
+      returned = UTxO.singleton (TxIn (txId failed) returnIndex) output
       entries = Map.fromList [(ref, output) | ref <- [spending, reference, collateral, unrelated]]
    in conjoin $
         [ txInputsAvailable tx (UTxO entries) === True
         , withoutTxInputs tx (UTxO entries) === (UTxO (Map.delete spending entries) :: UTxO)
         , withoutTxInputs tx mempty === mempty
+        , utxoFromTx tx === Cardano.utxoFromTx tx
+        , withoutTxInputs failed (UTxO entries) === UTxO (Map.delete collateral entries)
+        , utxoFromTx failed === returned
+        , applyTxTo (tagged Ledger.Phase2Invalid empty) (UTxO entries) === UTxO (Map.delete collateral entries)
+        , applyTxTo failed (UTxO entries) === UTxO (Map.delete collateral entries) <> returned
         ]
           <> [txInputsAvailable tx (UTxO $ Map.delete missing entries) === False | missing <- [spending, reference, collateral]]
