@@ -21,7 +21,7 @@ import Hydra.Cardano.Api (serialiseToRawBytesHex)
 import Hydra.Chain.Blockfrost (runBlockfrostBackend)
 import Hydra.Chain.Direct (runDirectBackend)
 import Hydra.Chain.ScriptRegistry (publishHydraScripts)
-import Hydra.Config (loadConfig)
+import Hydra.Config (loadConfigWithOverrides)
 import Hydra.Node.Run (run)
 import Hydra.Node.Util (readKeyPair)
 import Hydra.Options (
@@ -29,7 +29,6 @@ import Hydra.Options (
   Command (GenHydraKey, Publish, Run),
   PublishOptions (..),
   RunOptions (..),
-  applyRunOptionsOverrides,
   parseHydraCommandFromArgsWith,
   parseRunOptionsOverridesWith,
   subcommandNames,
@@ -53,10 +52,8 @@ main = do
       parseHydraCommandFromArgsWith strippedArgs
     Just configFile -> do
       hPutStrLn stderr $ "Loading configuration from " <> configFile
-      baseOpts <- loadConfig configFile
       overrides <- parseRunOptionsOverridesWith strippedArgs
-      merged <- either die pure $ applyRunOptionsOverrides baseOpts overrides
-      pure $ Run merged
+      Run <$> loadConfigWithOverrides configFile overrides
   case command of
     Run options ->
       run (identifyNode options)

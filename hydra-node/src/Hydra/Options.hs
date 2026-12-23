@@ -22,7 +22,6 @@ import Control.Tracer.JSON (Verbosity (..))
 import Data.ByteString.Char8 qualified as BSC
 import Data.EventSource.Rotation (RotationConfig, mkRotationConfig, rotationInterval)
 import Data.IP (IP (IPv4), toIPv4)
-import Data.List (nub)
 import Data.Set qualified as Set
 import Data.Text (unpack)
 import Data.Text qualified as T
@@ -1291,7 +1290,7 @@ applyRunOptionsOverrides base patch = do
       , nodeId = fromMaybe base.nodeId patch.overrideNodeId
       , listen = fromMaybe base.listen patch.overrideListen
       , advertise = patch.overrideAdvertise <|> base.advertise
-      , peers = nub $ base.peers <> patch.overridePeers
+      , peers = base.peers <> patch.overridePeers
       , apiHost = fromMaybe base.apiHost patch.overrideApiHost
       , apiPort = fromMaybe base.apiPort patch.overrideApiPort
       , tlsCertPath = patch.overrideTlsCert <|> base.tlsCertPath

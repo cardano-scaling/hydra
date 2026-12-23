@@ -32,15 +32,18 @@ A few things to keep in mind:
 
 #### Peer list with co-located keys
 
-The YAML format lets you list each peer's addresses and verification keys together in one block. You can include your own node in the list — the node drops any entry whose address matches its own `listen`/`advertise` address, so a single peer block can be shared across all participants.
+You can share one YAML `peers` list across all participants, including the local node.
+Hydra applies `--listen` and `--advertise` before it filters the YAML entries and any additional `--peer` addresses.
+When a YAML entry matches the local node, Hydra removes the address and both verification keys listed with it.
+For example, if the file advertises `alice:5001` and you pass `--advertise bob:5002`, Hydra keeps Alice's entry and removes Bob's.
 
-**Address matching for self-filtering:**
+**How Hydra identifies the local node**
 
-- If `advertise` is set, the self entry must match it exactly (same host string, same port).
-- If only `listen` is set, a peer on the same port is considered self when:
-  - `listen` is a wildcard (`0.0.0.0`, `::`, `*`) — any peer host on that port is self; or
-  - both sides are loopback (`127.0.0.1`, `localhost`, `::1`) in some combination; or
-  - the host strings match exactly.
+- If `advertise` is set, the host string and port must match it exactly.
+- Otherwise, the port must match `listen` and one of these conditions must hold.
+  - The host strings match exactly.
+  - Both hosts are loopback addresses (`127.0.0.1`, `localhost`, or `::1`).
+  - `listen` uses a wildcard (`0.0.0.0`, `::`, or `*`) and the peer uses a loopback address. A remote host can still use the same port.
 
 If your `listen` uses a DNS name and your peers are written as IP addresses (or vice versa), self-filtering will *not* match — pin the form in both places, or set `advertise` explicitly.
 

@@ -31,7 +31,7 @@
 --     testnet-magic: 2
 --     node-socket: node.socket
 -- @
-module Hydra.Config (loadConfig, resolvePaths, renderConfig, isSelfAddress) where
+module Hydra.Config (loadConfig, loadConfigWithOverrides, resolvePaths, renderConfig, isSelfAddress) where
 
 import Hydra.Prelude
 
@@ -69,6 +69,8 @@ import Hydra.Options (
   LedgerConfig (..),
   OfflineChainConfig (..),
   RunOptions (..),
+  RunOptionsOverrides,
+  applyRunOptionsOverrides,
   defaultBlockfrostOptions,
   defaultCardanoChainConfig,
   defaultContestationPeriod,
@@ -90,7 +92,14 @@ import System.FilePath (isRelative, takeDirectory, (</>))
 -- Relative file paths in the config are resolved relative to the directory
 -- containing the config file, not the current working directory.
 loadConfig :: FilePath -> IO RunOptions
-loadConfig path = do
+loadConfig = loadConfigWith Right
+
+-- | Resolve YAML paths before applying CLI options, then select the remote peers.
+loadConfigWithOverrides :: FilePath -> RunOptionsOverrides -> IO RunOptions
+loadConfigWithOverrides path overrides = loadConfigWith (`applyRunOptionsOverrides` overrides) path
+
+loadConfigWith :: (RunOptions -> Either String RunOptions) -> FilePath -> IO RunOptions
+loadConfigWith merge path = do
   ioOrValue <- E.try (Yaml.decodeFileEither path)
   value <- case ioOrValue of
     Left (ioErr :: IOException) ->
@@ -104,7 +113,15 @@ loadConfig path = do
     Right (Right v) -> pure v
   case parseEither parseRunOptions value of
     Left err -> die $ "Failed to parse config file " <> path <> ":\n  " <> err
-    Right opts -> pure (resolvePaths (takeDirectory path) opts)
+    Right (base, entries) -> do
+      let dir = takeDirectory path
+      merged <- either die pure $ merge $ resolvePaths dir base
+      pure $ addRemotePeers dir entries merged
+
+resolvePath :: FilePath -> FilePath -> FilePath
+resolvePath dir path
+  | isRelative path = dir </> path
+  | otherwise = path
 
 -- | Make all relative 'FilePath' fields in 'RunOptions' absolute by resolving
 -- them against @dir@ (the directory containing the config file).  Absolute
@@ -121,9 +138,7 @@ resolvePaths dir opts =
     , chainConfig = resolveChainConfig opts.chainConfig
     }
  where
-  resolve p
-    | isRelative p = dir </> p
-    | otherwise = p
+  resolve = resolvePath dir
 
   resolveLedgerConfig (CardanoLedgerConfig f) =
     CardanoLedgerConfig (resolve f)
@@ -165,7 +180,7 @@ checkUnknownKeys knownKeys obj =
 -- ---------------------------------------------------------------------------
 -- Top-level parser
 
-parseRunOptions :: Value -> Parser RunOptions
+parseRunOptions :: Value -> Parser (RunOptions, [PeerEntry])
 parseRunOptions = withObject "RunOptions" $ \o -> do
   checkUnknownKeys
     [ "quiet"
@@ -197,12 +212,7 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
   mAdvertiseStr <- o .:? "advertise" :: Parser (Maybe String)
   advertise <- mapM (parseHost "advertise") mAdvertiseStr
   peerEntries <- o .:? "peers" .!= ([] :: [Value]) >>= mapM parsePeerEntry
-  extraHydraVKs <- o .:? "hydra-verification-keys" .!= []
-  let filteredEntries = filter (not . isSelfAddress listen advertise . peerHost) peerEntries
-      peers = map peerHost filteredEntries
-      peerKeys = [(cardano, hydra) | SigningPeer _ cardano hydra <- filteredEntries]
-      peerCardanoVKs = fst <$> peerKeys
-      hydraVerificationKeys = (snd <$> peerKeys) <> extraHydraVKs
+  hydraVerificationKeys <- o .:? "hydra-verification-keys" .!= []
   apiHostStr <- o .:? "api-host" .!= ("127.0.0.1" :: String)
   apiHost <- parseIP "api-host" apiHostStr
   apiPort <- o .:? "api-port" .!= (4001 :: PortNumber)
@@ -215,50 +225,49 @@ parseRunOptions = withObject "RunOptions" $ \o -> do
   persistenceDir <- o .:? "persistence-dir" .!= "./"
   persistenceRotateAfter <- o .:? "persistence-rotate-after"
   mChain <- o .:? "chain"
-  chainConfig <- case mChain of
-    Just v -> parseChainConfig peerCardanoVKs v
-    Nothing -> pure $ applyPeerCardanoVKs peerCardanoVKs defaultRunOptions.chainConfig
+  chainConfig <- maybe (pure defaultRunOptions.chainConfig) parseChainConfig mChain
   ledgerProtocolParams <- o .:? "ledger-protocol-parameters" .!= "protocol-parameters.json"
   let ledgerConfig = CardanoLedgerConfig ledgerProtocolParams
   useSystemEtcd <- o .:? "use-system-etcd" .!= False
   let whichEtcd = if useSystemEtcd then SystemEtcd else EmbeddedEtcd
   apiTransactionTimeout <- o .:? "api-transaction-timeout" .!= ApiTransactionTimeout 300
-  pure
-    RunOptions
-      { verbosity
-      , nodeId
-      , listen
-      , advertise
-      , peers
-      , apiHost
-      , apiPort
-      , tlsCertPath
-      , tlsKeyPath
-      , monitoringHost
-      , monitoringPort
-      , hydraSigningKey
-      , hydraVerificationKeys
-      , persistenceDir
-      , persistenceRotateAfter
-      , chainConfig
-      , ledgerConfig
-      , whichEtcd
-      , apiTransactionTimeout
-      }
+  let options =
+        RunOptions
+          { verbosity
+          , nodeId
+          , listen
+          , advertise
+          , peers = []
+          , apiHost
+          , apiPort
+          , tlsCertPath
+          , tlsKeyPath
+          , monitoringHost
+          , monitoringPort
+          , hydraSigningKey
+          , hydraVerificationKeys
+          , persistenceDir
+          , persistenceRotateAfter
+          , chainConfig
+          , ledgerConfig
+          , whichEtcd
+          , apiTransactionTimeout
+          }
+  pure (options, peerEntries)
 
 -- ---------------------------------------------------------------------------
 -- Chain config
 
-parseChainConfig :: [FilePath] -> Value -> Parser ChainConfig
-parseChainConfig peerCardanoVKs = withObject "chain" $ \o -> do
+parseChainConfig :: Value -> Parser ChainConfig
+parseChainConfig = withObject "chain" $ \o -> do
   mode <- o .:? "mode" .!= ("cardano" :: Text)
   case mode of
-    "cardano" -> Cardano <$> parseCardanoChainConfig peerCardanoVKs o
+    "cardano" -> Cardano <$> parseCardanoChainConfig o
     "offline" -> Offline <$> parseOfflineChainConfig o
     other -> fail $ "Unknown chain mode '" <> toString other <> "'. Expected 'cardano' or 'offline'."
 
-parseCardanoChainConfig :: [FilePath] -> Object -> Parser CardanoChainConfig
-parseCardanoChainConfig peerCardanoVKs o = do
+parseCardanoChainConfig :: Object -> Parser CardanoChainConfig
+parseCardanoChainConfig o = do
   checkUnknownKeys
     [ "mode"
     , "network"
@@ -275,8 +284,7 @@ parseCardanoChainConfig peerCardanoVKs o = do
     o
   hydraScriptsTxId <- parseHydraScripts o
   cardanoSigningKey <- o .:? "cardano-signing-key" .!= defaultCardanoChainConfig.cardanoSigningKey
-  chainVKs <- o .:? "cardano-verification-keys" .!= []
-  let cardanoVerificationKeys = peerCardanoVKs <> chainVKs
+  cardanoVerificationKeys <- o .:? "cardano-verification-keys" .!= []
   mStartChainFrom <- o .:? "start-chain-from" :: Parser (Maybe Text)
   startChainFrom <- mapM parseChainPointText mStartChainFrom
   -- NOTE: The periods are validated here rather than in their 'FromJSON'
@@ -477,6 +485,20 @@ isSelfAddress listenHost mAdvertise peer =
   isWildcard, isLoopback :: Text -> Bool
   isWildcard h = h == "0.0.0.0" || h == "::" || h == "*"
   isLoopback h = h == "127.0.0.1" || h == "localhost" || h == "::1"
+
+-- | Keep signing keys attached to each YAML address until the final listen and
+-- advertise addresses are known. CLI peer addresses carry no inline keys.
+addRemotePeers :: FilePath -> [PeerEntry] -> RunOptions -> RunOptions
+addRemotePeers dir entries opts =
+  opts
+    { peers = ordNub $ map peerHost remote
+    , hydraVerificationKeys = hydraKeys <> opts.hydraVerificationKeys
+    , chainConfig = applyPeerCardanoVKs cardanoKeys opts.chainConfig
+    }
+ where
+  remote = filter (not . isSelfAddress opts.listen opts.advertise . peerHost) (entries <> map ObserverPeer opts.peers)
+  (cardanoKeys, hydraKeys) =
+    unzip [(resolvePath dir cardano, resolvePath dir hydra) | SigningPeer _ cardano hydra <- remote]
 
 -- | Inject peer-sourced cardano VKs into an existing 'ChainConfig'.
 applyPeerCardanoVKs :: [FilePath] -> ChainConfig -> ChainConfig
