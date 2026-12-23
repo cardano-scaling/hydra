@@ -225,8 +225,8 @@ spec :: Spec
 module Hydra.Chain.Direct.TxSpec
 spec :: Spec
 
--- | Transactions produced by <a>depositTx</a> provided with arbitrary,
---   valid blueprint txs, are valid.
+-- | Supported blueprints produce valid deposits; unsupported outputs are
+--   rejected.
 prop_validDepositTx :: Property
 
 -- | Check auxiliary data of a transaction against <a>pparams</a> and

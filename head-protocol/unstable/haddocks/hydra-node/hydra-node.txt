@@ -733,10 +733,11 @@ ContestValidityExpired :: SlotNo -> SlotNo -> ContestTxError
 contest :: ChainContext -> UTxO -> HeadId -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
 
 -- | Reuse the closed Head output that supplied the contestation deadline.
-contestWithOutput :: ChainContext -> ClosedThreadOutput -> HeadId -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
+contestWithOutput :: ChainContext -> (PolicyId, ClosedThreadOutput) -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
 
--- | Find the closed head output of the given head in the spendable UTxO.
-closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError ClosedThreadOutput
+-- | Keep the policy used to find the closed output for transaction
+--   construction.
+closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput)
 data FanoutTxError
 CannotFindHeadOutputToFanout :: FanoutTxError
 MissingHeadDatumInFanout :: FanoutTxError
@@ -1277,7 +1278,7 @@ module Hydra.Chain
 
 -- | Handle to interface with the main chain network
 data Chain tx m
-Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> Chain tx m
+Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> DepositDeadline -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)) -> (MonadThrow m => tx -> m ()) -> Chain tx m
 
 -- | Construct and send a transaction to the main chain corresponding to
 --   the given <a>PostChainTx</a> description. This function is not
@@ -1293,7 +1294,7 @@ Chain :: (MonadThrow m => PostChainTx tx -> m ()) -> (MonadThrow m => HeadId -> 
 --   for their inclusion into L2. The current confirmed snapshot serves as
 --   the basis for a dry-run increment transaction rejecting deposits which
 --   could never be claimed. Errors are handled at the call site.
-[$sel:draftDepositTx:Chain] :: Chain tx m -> MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> UTCTime -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)
+[$sel:draftDepositTx:Chain] :: Chain tx m -> MonadThrow m => HeadId -> PParams LedgerEra -> ConfirmedSnapshot tx -> CommitBlueprintTx tx -> DepositDeadline -> Maybe AddressInEra -> m (Either (PostTxError tx) tx)
 
 -- | Submit a cardano transaction.
 --   

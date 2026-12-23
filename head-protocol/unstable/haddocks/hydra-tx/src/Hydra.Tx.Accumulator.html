@@ -12,36 +12,37 @@
 </span><span id="line-12"></span><span>  </span><span class="annot"><span class="hs-identifier">deployedFanoutBatchSize</span></span><span class="hs-special">,</span><span>
 </span><span id="line-13"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#build"><span class="hs-identifier">build</span></a></span><span class="hs-special">,</span><span>
 </span><span id="line-14"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#buildFromUTxO"><span class="hs-identifier">buildFromUTxO</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-15"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#buildFromSnapshotUTxOs"><span class="hs-identifier">buildFromSnapshotUTxOs</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-16"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#applyUTxODelta"><span class="hs-identifier">applyUTxODelta</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-17"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#removeOutputs"><span class="hs-identifier">removeOutputs</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-18"></span><span>
-</span><span id="line-19"></span><span>  </span><span class="annot"><span class="hs-comment">-- * CRS (Common Reference String)</span></span><span>
-</span><span id="line-20"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG2Points"><span class="hs-identifier">crsG2Points</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-21"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier">crsG1Points</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-22"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#requiredCRSPointCount"><span class="hs-identifier">requiredCRSPointCount</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-23"></span><span>  </span><span class="annot"><span class="hs-identifier">defaultItems</span></span><span class="hs-special">,</span><span>
-</span><span id="line-24"></span><span>
-</span><span id="line-25"></span><span>  </span><span class="annot"><span class="hs-comment">-- * Membership proofs for partial fanout</span></span><span>
-</span><span id="line-26"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier">createMembershipProof</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-27"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier">createMembershipProofFromUTxO</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-28"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier">createCRSG2Datum</span></a></span><span class="hs-special">,</span><span>
-</span><span id="line-29"></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-30"></span><span>
-</span><span id="line-31"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
-</span><span id="line-32"></span><span>
-</span><span id="line-33"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Accumulator</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">Element</span></span><span class="hs-special">)</span><span>
-</span><span id="line-34"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Bindings</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">getPolyCommitOverG1</span></span><span class="hs-special">)</span><span>
-</span><span id="line-35"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Cardano.Api</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">BabbageEraOnwards</span></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">TxOutDatum</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">TxOutDatumInline</span></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
-</span><span id="line-36"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Cardano.Crypto.EllipticCurve.BLS12_381.Internal</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">Point1</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">blsCompress</span></span><span class="hs-special">)</span><span>
-</span><span id="line-37"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Cardano.Api</span></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">HApi</span></span><span>
-</span><span id="line-38"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html"><span class="hs-identifier">Hydra.Tx.Accumulator.Commitment</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier">crsG1Points</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG2Points"><span class="hs-identifier">crsG2Points</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-39"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html"><span class="hs-identifier">Hydra.Tx.Accumulator.Core</span></a></span><span>
-</span><span id="line-40"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.IsTx.html"><span class="hs-identifier">Hydra.Tx.IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier">IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
-</span><span id="line-41"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">PlutusTx.Builtins</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">BuiltinBLS12_381_G1_Element</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">bls12_381_G1_uncompress</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">bls12_381_G2_uncompress</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">toBuiltin</span></span><span class="hs-special">)</span><span>
-</span><span id="line-42"></span><span>
-</span><span id="line-43"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#getAccumulatorCommitment"><span class="hs-identifier hs-type">getAccumulatorCommitment</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">BuiltinBLS12_381_G1_Element</span></span><span>
-</span><span id="line-44"></span><span id="getAccumulatorCommitment"><span class="annot"><span class="annottext">getAccumulatorCommitment :: HydraAccumulator -&gt; BuiltinBLS12_381_G1_Element
+</span><span id="line-15"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#parseFromUTxO"><span class="hs-identifier">parseFromUTxO</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-16"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#buildFromSnapshotUTxOs"><span class="hs-identifier">buildFromSnapshotUTxOs</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-17"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#applyUTxODelta"><span class="hs-identifier">applyUTxODelta</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-18"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#removeOutputs"><span class="hs-identifier">removeOutputs</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-19"></span><span>
+</span><span id="line-20"></span><span>  </span><span class="annot"><span class="hs-comment">-- * CRS (Common Reference String)</span></span><span>
+</span><span id="line-21"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG2Points"><span class="hs-identifier">crsG2Points</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-22"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier">crsG1Points</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-23"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#requiredCRSPointCount"><span class="hs-identifier">requiredCRSPointCount</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-24"></span><span>  </span><span class="annot"><span class="hs-identifier">defaultItems</span></span><span class="hs-special">,</span><span>
+</span><span id="line-25"></span><span>
+</span><span id="line-26"></span><span>  </span><span class="annot"><span class="hs-comment">-- * Membership proofs for partial fanout</span></span><span>
+</span><span id="line-27"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier">createMembershipProof</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-28"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier">createMembershipProofFromUTxO</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-29"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier">createCRSG2Datum</span></a></span><span class="hs-special">,</span><span>
+</span><span id="line-30"></span><span class="hs-special">)</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-31"></span><span>
+</span><span id="line-32"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Prelude</span></span><span>
+</span><span id="line-33"></span><span>
+</span><span id="line-34"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Accumulator</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">Element</span></span><span class="hs-special">)</span><span>
+</span><span id="line-35"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Bindings</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">getPolyCommitOverG1</span></span><span class="hs-special">)</span><span>
+</span><span id="line-36"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Cardano.Api</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">BabbageEraOnwards</span></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">TxOutDatum</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">TxOutDatumInline</span></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-37"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Cardano.Crypto.EllipticCurve.BLS12_381.Internal</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">Point1</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">blsCompress</span></span><span class="hs-special">)</span><span>
+</span><span id="line-38"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Hydra.Cardano.Api</span></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">HApi</span></span><span>
+</span><span id="line-39"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html"><span class="hs-identifier">Hydra.Tx.Accumulator.Commitment</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier">crsG1Points</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Commitment.html#crsG2Points"><span class="hs-identifier">crsG2Points</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-40"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html"><span class="hs-identifier">Hydra.Tx.Accumulator.Core</span></a></span><span>
+</span><span id="line-41"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Hydra.Tx.IsTx.html"><span class="hs-identifier">Hydra.Tx.IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier">IsTx</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">..</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-42"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">PlutusTx.Builtins</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier">BuiltinBLS12_381_G1_Element</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">bls12_381_G1_uncompress</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">bls12_381_G2_uncompress</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier">toBuiltin</span></span><span class="hs-special">)</span><span>
+</span><span id="line-43"></span><span>
+</span><span id="line-44"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#getAccumulatorCommitment"><span class="hs-identifier hs-type">getAccumulatorCommitment</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">BuiltinBLS12_381_G1_Element</span></span><span>
+</span><span id="line-45"></span><span id="getAccumulatorCommitment"><span class="annot"><span class="annottext">getAccumulatorCommitment :: HydraAccumulator -&gt; BuiltinBLS12_381_G1_Element
 </span><a href="Hydra.Tx.Accumulator.html#getAccumulatorCommitment"><span class="hs-identifier hs-var hs-var">getAccumulatorCommitment</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">BuiltinByteString -&gt; BuiltinBLS12_381_G1_Element
 </span><span class="hs-identifier hs-var">bls12_381_G1_uncompress</span></span><span> </span><span class="annot"><span class="annottext">(BuiltinByteString -&gt; BuiltinBLS12_381_G1_Element)
 -&gt; (HydraAccumulator -&gt; BuiltinByteString)
@@ -58,34 +59,34 @@ forall a. HasToBuiltin a =&gt; a -&gt; ToBuiltin a
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; ByteString
 </span><a href="Hydra.Tx.Accumulator.Core.html#%24sel%3A_cachedCommitment%3AHydraAccumulator"><span class="hs-identifier hs-var">_cachedCommitment</span></a></span><span>
-</span><span id="line-45"></span><span>
-</span><span id="line-46"></span><span class="annot"><span class="hs-comment">-- * Cryptographic Proofs for partial fanout</span></span><span>
-</span><span id="line-47"></span><span>
-</span><span id="line-48"></span><span class="hs-comment">-- | Create a membership proof for a subset of UTxO elements.</span><span>
-</span><span id="line-49"></span><span class="hs-comment">--</span><span>
-</span><span id="line-50"></span><span class="hs-comment">-- This function uses getPolyCommitOverG1 from haskell-accumulator's Bindings module:</span><span>
-</span><span id="line-51"></span><span class="hs-comment">-- https://github.com/cardano-scaling/haskell-accumulator/blob/main/haskell-accumulator/lib/Bindings.hs</span><span>
-</span><span id="line-52"></span><span class="hs-comment">--</span><span>
-</span><span id="line-53"></span><span class="hs-comment">-- Given a subset of elements and the full accumulator, it:</span><span>
-</span><span id="line-54"></span><span class="hs-comment">-- 1. Removes the subset elements from the accumulator</span><span>
-</span><span id="line-55"></span><span class="hs-comment">-- 2. Computes a polynomial commitment over G1 for the remaining elements</span><span>
-</span><span id="line-56"></span><span class="hs-comment">-- 3. Returns the proof as a compressed G1 point</span><span>
-</span><span id="line-57"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier hs-type">createMembershipProof</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-58"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The subset of elements to prove membership of (e.g., UTxOs being fanned out)</span></span><span>
-</span><span id="line-59"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Element</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-60"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The full accumulator from the confirmed snapshot</span></span><span>
-</span><span id="line-61"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-62"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Common Reference String (CRS) for the cryptographic proof</span></span><span>
-</span><span id="line-63"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Point1</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-64"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Returns the compressed proof point, or an error if elements are missing or CRS is too short</span></span><span>
-</span><span id="line-65"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
-</span><span id="line-66"></span><span id="createMembershipProof"><span class="annot"><span class="annottext">createMembershipProof :: [ByteString]
+</span><span id="line-46"></span><span>
+</span><span id="line-47"></span><span class="annot"><span class="hs-comment">-- * Cryptographic Proofs for partial fanout</span></span><span>
+</span><span id="line-48"></span><span>
+</span><span id="line-49"></span><span class="hs-comment">-- | Create a membership proof for a subset of UTxO elements.</span><span>
+</span><span id="line-50"></span><span class="hs-comment">--</span><span>
+</span><span id="line-51"></span><span class="hs-comment">-- This function uses getPolyCommitOverG1 from haskell-accumulator's Bindings module:</span><span>
+</span><span id="line-52"></span><span class="hs-comment">-- https://github.com/cardano-scaling/haskell-accumulator/blob/main/haskell-accumulator/lib/Bindings.hs</span><span>
+</span><span id="line-53"></span><span class="hs-comment">--</span><span>
+</span><span id="line-54"></span><span class="hs-comment">-- Given a subset of elements and the full accumulator, it:</span><span>
+</span><span id="line-55"></span><span class="hs-comment">-- 1. Removes the subset elements from the accumulator</span><span>
+</span><span id="line-56"></span><span class="hs-comment">-- 2. Computes a polynomial commitment over G1 for the remaining elements</span><span>
+</span><span id="line-57"></span><span class="hs-comment">-- 3. Returns the proof as a compressed G1 point</span><span>
+</span><span id="line-58"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier hs-type">createMembershipProof</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-59"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The subset of elements to prove membership of (e.g., UTxOs being fanned out)</span></span><span>
+</span><span id="line-60"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Element</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-61"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The full accumulator from the confirmed snapshot</span></span><span>
+</span><span id="line-62"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-63"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Common Reference String (CRS) for the cryptographic proof</span></span><span>
+</span><span id="line-64"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Point1</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-65"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Returns the compressed proof point, or an error if elements are missing or CRS is too short</span></span><span>
+</span><span id="line-66"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
+</span><span id="line-67"></span><span id="createMembershipProof"><span class="annot"><span class="annottext">createMembershipProof :: [ByteString]
 -&gt; HydraAccumulator -&gt; [Point1] -&gt; Either Text ByteString
-</span><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier hs-var hs-var">createMembershipProof</span></a></span></span><span> </span><span id="local-6989586621679485979"><span class="annot"><span class="annottext">[ByteString]
-</span><a href="#local-6989586621679485979"><span class="hs-identifier hs-var">subsetElements</span></a></span></span><span> </span><span id="local-6989586621679485980"><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679485980"><span class="hs-identifier hs-var">fullAcc</span></a></span></span><span> </span><span id="local-6989586621679485981"><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679485981"><span class="hs-identifier hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
-</span><span id="line-67"></span><span>  </span><span class="annot"><span class="annottext">(String -&gt; Text)
+</span><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier hs-var hs-var">createMembershipProof</span></a></span></span><span> </span><span id="local-6989586621679486770"><span class="annot"><span class="annottext">[ByteString]
+</span><a href="#local-6989586621679486770"><span class="hs-identifier hs-var">subsetElements</span></a></span></span><span> </span><span id="local-6989586621679486771"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679486771"><span class="hs-identifier hs-var">fullAcc</span></a></span></span><span> </span><span id="local-6989586621679486772"><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679486772"><span class="hs-identifier hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-68"></span><span>  </span><span class="annot"><span class="annottext">(String -&gt; Text)
 -&gt; (Point1 -&gt; ByteString)
 -&gt; Either String Point1
 -&gt; Either Text ByteString
@@ -102,71 +103,81 @@ forall curve. BLS curve =&gt; Point curve -&gt; ByteString
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">[ByteString] -&gt; Accumulator -&gt; [Point1] -&gt; Either String Point1
 </span><span class="hs-identifier hs-var">getPolyCommitOverG1</span></span><span> </span><span class="annot"><span class="annottext">[ByteString]
-</span><a href="#local-6989586621679485979"><span class="hs-identifier hs-var">subsetElements</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Accumulator
+</span><a href="#local-6989586621679486770"><span class="hs-identifier hs-var">subsetElements</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Accumulator
 </span><a href="Hydra.Tx.Accumulator.Core.html#%24sel%3AunHydraAccumulator%3AHydraAccumulator"><span class="hs-identifier hs-var">unHydraAccumulator</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679485980"><span class="hs-identifier hs-var">fullAcc</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679485981"><span class="hs-identifier hs-var">crs</span></a></span><span>
-</span><span id="line-68"></span><span>
-</span><span id="line-69"></span><span class="hs-comment">-- | Create a membership proof from a UTxO subset.</span><span>
-</span><span id="line-70"></span><span class="hs-comment">--</span><span>
-</span><span id="line-71"></span><span class="hs-comment">-- This function extracts individual TxOut elements from the subset UTxO and proves</span><span>
-</span><span id="line-72"></span><span class="hs-comment">-- they exist in the full accumulator. The full accumulator must be built using</span><span>
-</span><span id="line-73"></span><span class="hs-comment">-- `buildFromUTxO` for this to work correctly.</span><span>
-</span><span id="line-74"></span><span class="hs-comment">--</span><span>
-</span><span id="line-75"></span><span class="hs-comment">-- The proof is verified on-chain via e(commitment_G1, G2) = e(proof_G1, P_S(&#964;)&#183;G2).</span><span>
-</span><span id="line-76"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-type">createMembershipProofFromUTxO</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-77"></span><span>  </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621679485915"><span class="annot"><a href="#local-6989586621679485915"><span class="hs-identifier hs-type">tx</span></a></span></span><span class="hs-operator">.</span><span>
-</span><span id="line-78"></span><span>  </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier hs-type">IsTx</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679485915"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
-</span><span id="line-79"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The subset of UTxO to prove membership of (e.g., UTxOs being fanned out)</span></span><span>
-</span><span id="line-80"></span><span>  </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679485915"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-81"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The full accumulator from the confirmed snapshot (built with buildFromUTxO)</span></span><span>
-</span><span id="line-82"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-83"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Common Reference String (CRS) for the cryptographic proof</span></span><span>
-</span><span id="line-84"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Point1</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-85"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Returns the compressed proof point, or an error if elements are missing or CRS is too short</span></span><span>
-</span><span id="line-86"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
-</span><span id="line-87"></span><span id="createMembershipProofFromUTxO"><span class="annot"><span class="annottext">createMembershipProofFromUTxO :: forall tx.
+</span><a href="#local-6989586621679486771"><span class="hs-identifier hs-var">fullAcc</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679486772"><span class="hs-identifier hs-var">crs</span></a></span><span>
+</span><span id="line-69"></span><span>
+</span><span id="line-70"></span><span class="hs-comment">-- | Create a membership proof from a UTxO subset.</span><span>
+</span><span id="line-71"></span><span class="hs-comment">--</span><span>
+</span><span id="line-72"></span><span class="hs-comment">-- This function extracts individual TxOut elements from the subset UTxO and proves</span><span>
+</span><span id="line-73"></span><span class="hs-comment">-- they exist in the full accumulator. The full accumulator must be built using</span><span>
+</span><span id="line-74"></span><span class="hs-comment">-- `buildFromUTxO` for this to work correctly.</span><span>
+</span><span id="line-75"></span><span class="hs-comment">--</span><span>
+</span><span id="line-76"></span><span class="hs-comment">-- The proof is verified on-chain via e(commitment_G1, G2) = e(proof_G1, P_S(&#964;)&#183;G2).</span><span>
+</span><span id="line-77"></span><span class="annot"><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-type">createMembershipProofFromUTxO</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-78"></span><span>  </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621679486698"><span class="annot"><a href="#local-6989586621679486698"><span class="hs-identifier hs-type">tx</span></a></span></span><span class="hs-operator">.</span><span>
+</span><span id="line-79"></span><span>  </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#IsTx"><span class="hs-identifier hs-type">IsTx</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679486698"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-80"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The subset of UTxO to prove membership of (e.g., UTxOs being fanned out)</span></span><span>
+</span><span id="line-81"></span><span>  </span><span class="annot"><a href="Hydra.Tx.IsTx.Core.html#UTxOType"><span class="hs-identifier hs-type">UTxOType</span></a></span><span> </span><span class="annot"><a href="#local-6989586621679486698"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-82"></span><span>  </span><span class="annot"><span class="hs-comment">-- | The full accumulator from the confirmed snapshot (built with buildFromUTxO)</span></span><span>
+</span><span id="line-83"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-84"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Common Reference String (CRS) for the cryptographic proof</span></span><span>
+</span><span id="line-85"></span><span>  </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">Point1</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-86"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Returns the compressed proof point, or an error if elements are missing or CRS is too short</span></span><span>
+</span><span id="line-87"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/bytestring-0.11.5.4/src/Data.ByteString.Internal.Type.html#ByteString"><span class="hs-identifier hs-type">ByteString</span></a></span><span>
+</span><span id="line-88"></span><span id="createMembershipProofFromUTxO"><span class="annot"><span class="annottext">createMembershipProofFromUTxO :: forall tx.
 IsTx tx =&gt;
 UTxOType tx
 -&gt; HydraAccumulator -&gt; [Point1] -&gt; Either Text ByteString
-</span><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-var hs-var">createMembershipProofFromUTxO</span></a></span></span><span> </span><span id="local-6989586621679485993"><span class="annot"><span class="annottext">UTxOType tx
-</span><a href="#local-6989586621679485993"><span class="hs-identifier hs-var">subsetUTxO</span></a></span></span><span> </span><span id="local-6989586621679485994"><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679485994"><span class="hs-identifier hs-var">fullAcc</span></a></span></span><span> </span><span id="local-6989586621679485995"><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679485995"><span class="hs-identifier hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
-</span><span id="line-88"></span><span>  </span><span class="hs-comment">-- Extract individual TxOut elements from the subset (each TxOut -&gt; hash).</span><span>
-</span><span id="line-89"></span><span>  </span><span class="hs-comment">-- This matches how buildFromUTxO / buildFromSnapshotUTxOs serialize each TxOut.</span><span>
-</span><span id="line-90"></span><span>  </span><span class="hs-comment">-- The underlying accumulator tracks element multiplicity (via Count), so duplicate</span><span>
-</span><span id="line-91"></span><span>  </span><span class="hs-comment">-- elements are handled correctly.</span><span>
-</span><span id="line-92"></span><span>  </span><span class="hs-comment">-- Drop mempty: TxOuts for which toPlutusTxOut returns Nothing yield mempty here;</span><span>
-</span><span id="line-93"></span><span>  </span><span class="hs-comment">-- we only prove membership of outputs that convert successfully.</span><span>
-</span><span id="line-94"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679485996"><span class="annot"><span class="annottext">subsetElements :: [ByteString]
-</span><a href="#local-6989586621679485996"><span class="hs-identifier hs-var hs-var">subsetElements</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">(ByteString -&gt; Bool) -&gt; [ByteString] -&gt; [ByteString]
-forall a. (a -&gt; Bool) -&gt; [a] -&gt; [a]
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#filter"><span class="hs-identifier hs-var">filter</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ByteString -&gt; ByteString -&gt; Bool
-forall a. Eq a =&gt; a -&gt; a -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%2F%3D"><span class="hs-operator hs-var">/=</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString
-forall a. Monoid a =&gt; a
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#mempty"><span class="hs-identifier hs-var">mempty</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">([ByteString] -&gt; [ByteString]) -&gt; [ByteString] -&gt; [ByteString]
-forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; TxOutType tx -&gt; ByteString
-</span><a href="Hydra.Tx.IsTx.Core.html#utxoToElement"><span class="hs-identifier hs-var">utxoToElement</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679485915"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="annot"><span class="annottext">(TxOutType tx -&gt; ByteString) -&gt; [TxOutType tx] -&gt; [ByteString]
-forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; [TxOutType tx]
-</span><a href="Hydra.Tx.IsTx.Core.html#outputsOfUTxO"><span class="hs-identifier hs-var">outputsOfUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679485915"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
-</span><a href="#local-6989586621679485993"><span class="hs-identifier hs-var">subsetUTxO</span></a></span><span>
-</span><span id="line-95"></span><span>   </span><span class="hs-keyword">in</span><span> </span><span class="hs-comment">-- Use the element-based proof function</span><span>
-</span><span id="line-96"></span><span>      </span><span class="annot"><span class="annottext">[ByteString]
+</span><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-var hs-var">createMembershipProofFromUTxO</span></a></span></span><span> </span><span id="local-6989586621679486786"><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679486786"><span class="hs-identifier hs-var">subsetUTxO</span></a></span></span><span> </span><span id="local-6989586621679486787"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679486787"><span class="hs-identifier hs-var">fullAcc</span></a></span></span><span> </span><span id="local-6989586621679486788"><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679486788"><span class="hs-identifier hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-89"></span><span>  </span><span id="local-6989586621679486789"><span class="annot"><span class="annottext">[ByteString]
+</span><a href="#local-6989586621679486789"><span class="hs-identifier hs-var">elements</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">(TxOutType tx -&gt; Either Text ByteString)
+-&gt; [TxOutType tx] -&gt; Either Text [ByteString]
+forall (t :: * -&gt; *) (f :: * -&gt; *) a b.
+(Traversable t, Applicative f) =&gt;
+(a -&gt; f b) -&gt; t a -&gt; f (t b)
+forall (f :: * -&gt; *) a b.
+Applicative f =&gt;
+(a -&gt; f b) -&gt; [a] -&gt; f [b]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Traversable.html#traverse"><span class="hs-identifier hs-var">traverse</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutType tx -&gt; Either Text ByteString
+</span><a href="#local-6989586621679486791"><span class="hs-identifier hs-var">toElement</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; [TxOutType tx]
+</span><a href="Hydra.Tx.IsTx.Core.html#outputsOfUTxO"><span class="hs-identifier hs-var">outputsOfUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679486698"><span class="hs-identifier hs-type">tx</span></a></span><span> </span><span class="annot"><span class="annottext">UTxOType tx
+</span><a href="#local-6989586621679486786"><span class="hs-identifier hs-var">subsetUTxO</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-90"></span><span>  </span><span class="annot"><span class="annottext">[ByteString]
 -&gt; HydraAccumulator -&gt; [Point1] -&gt; Either Text ByteString
 </span><a href="Hydra.Tx.Accumulator.html#createMembershipProof"><span class="hs-identifier hs-var">createMembershipProof</span></a></span><span> </span><span class="annot"><span class="annottext">[ByteString]
-</span><a href="#local-6989586621679485996"><span class="hs-identifier hs-var">subsetElements</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679485994"><span class="hs-identifier hs-var">fullAcc</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679485995"><span class="hs-identifier hs-var">crs</span></a></span><span>
-</span><span id="line-97"></span><span>
-</span><span id="line-98"></span><span id="local-6989586621679485927"><span class="annot"><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier hs-type">createCRSG2Datum</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">HApi.TxOutDatum</span></span><span> </span><span class="annot"><a href="#local-6989586621679485927"><span class="hs-identifier hs-type">ctx</span></a></span></span><span>
-</span><span id="line-99"></span><span id="createCRSG2Datum"><span class="annot"><span class="annottext">createCRSG2Datum :: forall ctx. Int -&gt; TxOutDatum ctx
-</span><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier hs-var hs-var">createCRSG2Datum</span></a></span></span><span> </span><span id="local-6989586621679486009"><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621679486009"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
-</span><span id="line-100"></span><span>  </span><span class="annot"><span class="annottext">BabbageEraOnwards Era -&gt; HashableScriptData -&gt; TxOutDatum ctx Era
+</span><a href="#local-6989586621679486789"><span class="hs-identifier hs-var">elements</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679486787"><span class="hs-identifier hs-var">fullAcc</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679486788"><span class="hs-identifier hs-var">crs</span></a></span><span>
+</span><span id="line-91"></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-92"></span><span>  </span><span id="local-6989586621679486791"><span class="annot"><span class="annottext">toElement :: TxOutType tx -&gt; Either Text ByteString
+</span><a href="#local-6989586621679486791"><span class="hs-identifier hs-var hs-var">toElement</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Either Text ByteString
+-&gt; (ByteString -&gt; Either Text ByteString)
+-&gt; Maybe ByteString
+-&gt; Either Text ByteString
+forall b a. b -&gt; (a -&gt; b) -&gt; Maybe a -&gt; b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Maybe.html#maybe"><span class="hs-identifier hs-var">maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Text -&gt; Either Text ByteString
+forall a b. a -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="annot"><span class="annottext">Text
+</span><span class="hs-string">&quot;Unsupported output in membership proof&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; Either Text ByteString
+forall a b. b -&gt; Either a b
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Right"><span class="hs-identifier hs-var">Right</span></a></span><span> </span><span class="annot"><span class="annottext">(Maybe ByteString -&gt; Either Text ByteString)
+-&gt; (TxOutType tx -&gt; Maybe ByteString)
+-&gt; TxOutType tx
+-&gt; Either Text ByteString
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; TxOutType tx -&gt; Maybe ByteString
+</span><a href="Hydra.Tx.IsTx.Core.html#parseUTxOElement"><span class="hs-identifier hs-var">parseUTxOElement</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679486698"><span class="hs-identifier hs-type">tx</span></a></span><span>
+</span><span id="line-93"></span><span>
+</span><span id="line-94"></span><span id="local-6989586621679486714"><span class="annot"><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier hs-type">createCRSG2Datum</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">HApi.TxOutDatum</span></span><span> </span><span class="annot"><a href="#local-6989586621679486714"><span class="hs-identifier hs-type">ctx</span></a></span></span><span>
+</span><span id="line-95"></span><span id="createCRSG2Datum"><span class="annot"><span class="annottext">createCRSG2Datum :: forall ctx. Int -&gt; TxOutDatum ctx
+</span><a href="Hydra.Tx.Accumulator.html#createCRSG2Datum"><span class="hs-identifier hs-var hs-var">createCRSG2Datum</span></a></span></span><span> </span><span id="local-6989586621679486804"><span class="annot"><span class="annottext">Int
+</span><a href="#local-6989586621679486804"><span class="hs-identifier hs-var">n</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-96"></span><span>  </span><span class="annot"><span class="annottext">BabbageEraOnwards Era -&gt; HashableScriptData -&gt; TxOutDatum ctx Era
 forall era ctx.
 BabbageEraOnwards era -&gt; HashableScriptData -&gt; TxOutDatum ctx era
 </span><span class="hs-identifier hs-var">TxOutDatumInline</span></span><span> </span><span class="annot"><span class="annottext">BabbageEraOnwards Era
@@ -174,10 +185,10 @@ BabbageEraOnwards era -&gt; HashableScriptData -&gt; TxOutDatum ctx era
 -&gt; HashableScriptData -&gt; TxOutDatum ctx Era
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
-</span><span id="line-101"></span><span>    </span><span class="annot"><span class="annottext">[BuiltinBLS12_381_G2_Element] -&gt; HashableScriptData
+</span><span id="line-97"></span><span>    </span><span class="annot"><span class="annottext">[BuiltinBLS12_381_G2_Element] -&gt; HashableScriptData
 forall a. ToScriptData a =&gt; a -&gt; HashableScriptData
 </span><span class="hs-identifier hs-var">HApi.toScriptData</span></span><span>
-</span><span id="line-102"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinByteString -&gt; BuiltinBLS12_381_G2_Element
+</span><span id="line-98"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinByteString -&gt; BuiltinBLS12_381_G2_Element
 </span><span class="hs-identifier hs-var">bls12_381_G2_uncompress</span></span><span> </span><span class="annot"><span class="annottext">(BuiltinByteString -&gt; BuiltinBLS12_381_G2_Element)
 -&gt; (Point Curve2 -&gt; BuiltinByteString)
 -&gt; Point Curve2
@@ -198,5 +209,5 @@ forall curve. BLS curve =&gt; Point curve -&gt; ByteString
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; [Point Curve2]
 </span><a href="Hydra.Tx.Accumulator.Commitment.html#crsG2Points"><span class="hs-identifier hs-var">crsG2Points</span></a></span><span> </span><span class="annot"><span class="annottext">Int
-</span><a href="#local-6989586621679486009"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-103"></span></pre></body></html>
+</span><a href="#local-6989586621679486804"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-99"></span></pre></body></html>

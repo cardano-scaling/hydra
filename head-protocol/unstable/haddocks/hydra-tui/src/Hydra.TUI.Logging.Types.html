@@ -7,7 +7,7 @@
 </span><span id="line-7"></span><span>  </span><span class="hs-glyph">=</span><span> </span><span id="Success"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#Success"><span class="hs-identifier hs-var">Success</span></a></span></span><span>
 </span><span id="line-8"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span id="Info"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#Info"><span class="hs-identifier hs-var">Info</span></a></span></span><span>
 </span><span id="line-9"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span id="Error"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#Error"><span class="hs-identifier hs-var">Error</span></a></span></span><span>
-</span><span id="line-10"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679523984"><span id="local-6989586621679523986"><span class="annot"><span class="annottext">Severity -&gt; Severity -&gt; Bool
+</span><span id="line-10"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524017"><span id="local-6989586621679524019"><span class="annot"><span class="annottext">Severity -&gt; Severity -&gt; Bool
 (Severity -&gt; Severity -&gt; Bool)
 -&gt; (Severity -&gt; Severity -&gt; Bool) -&gt; Eq Severity
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -15,7 +15,7 @@ $c== :: Severity -&gt; Severity -&gt; Bool
 == :: Severity -&gt; Severity -&gt; Bool
 $c/= :: Severity -&gt; Severity -&gt; Bool
 /= :: Severity -&gt; Severity -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679523991"><span id="local-6989586621679523993"><span id="local-6989586621679523997"><span class="annot"><span class="annottext">Int -&gt; Severity -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524024"><span id="local-6989586621679524026"><span id="local-6989586621679524030"><span class="annot"><span class="annottext">Int -&gt; Severity -&gt; ShowS
 [Severity] -&gt; ShowS
 Severity -&gt; String
 (Int -&gt; Severity -&gt; ShowS)
@@ -28,7 +28,7 @@ $cshow :: Severity -&gt; String
 show :: Severity -&gt; String
 $cshowList :: [Severity] -&gt; ShowS
 showList :: [Severity] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524001"><span id="local-6989586621679524003"><span class="annot"><span class="annottext">(forall x. Severity -&gt; Rep Severity x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524034"><span id="local-6989586621679524036"><span class="annot"><span class="annottext">(forall x. Severity -&gt; Rep Severity x)
 -&gt; (forall x. Rep Severity x -&gt; Severity) -&gt; Generic Severity
 forall x. Rep Severity x -&gt; Severity
 forall x. Severity -&gt; Rep Severity x
@@ -53,7 +53,7 @@ to :: forall x. Rep Severity x -&gt; Severity
 </span><span id="line-18"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="rawJson"><span class="annot"><span class="annottext">LogMessage -&gt; Text
 </span><a href="Hydra.TUI.Logging.Types.html#rawJson"><span class="hs-identifier hs-var hs-var">rawJson</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span>
 </span><span id="line-19"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-20"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524013"><span id="local-6989586621679524022"><span class="annot"><span class="annottext">LogMessage -&gt; LogMessage -&gt; Bool
+</span><span id="line-20"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524046"><span id="local-6989586621679524055"><span class="annot"><span class="annottext">LogMessage -&gt; LogMessage -&gt; Bool
 (LogMessage -&gt; LogMessage -&gt; Bool)
 -&gt; (LogMessage -&gt; LogMessage -&gt; Bool) -&gt; Eq LogMessage
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -61,7 +61,7 @@ $c== :: LogMessage -&gt; LogMessage -&gt; Bool
 == :: LogMessage -&gt; LogMessage -&gt; Bool
 $c/= :: LogMessage -&gt; LogMessage -&gt; Bool
 /= :: LogMessage -&gt; LogMessage -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524026"><span id="local-6989586621679524037"><span id="local-6989586621679524041"><span class="annot"><span class="annottext">Int -&gt; LogMessage -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524059"><span id="local-6989586621679524070"><span id="local-6989586621679524074"><span class="annot"><span class="annottext">Int -&gt; LogMessage -&gt; ShowS
 [LogMessage] -&gt; ShowS
 LogMessage -&gt; String
 (Int -&gt; LogMessage -&gt; ShowS)
@@ -76,7 +76,7 @@ $cshow :: LogMessage -&gt; String
 show :: LogMessage -&gt; String
 $cshowList :: [LogMessage] -&gt; ShowS
 showList :: [LogMessage] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524044"><span id="local-6989586621679524046"><span class="annot"><span class="annottext">(forall x. LogMessage -&gt; Rep LogMessage x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524077"><span id="local-6989586621679524079"><span class="annot"><span class="annottext">(forall x. LogMessage -&gt; Rep LogMessage x)
 -&gt; (forall x. Rep LogMessage x -&gt; LogMessage) -&gt; Generic LogMessage
 forall x. Rep LogMessage x -&gt; LogMessage
 forall x. LogMessage -&gt; Rep LogMessage x
@@ -90,7 +90,7 @@ to :: forall x. Rep LogMessage x -&gt; LogMessage
 </span><span id="line-21"></span><span>
 </span><span id="line-22"></span><span class="hs-keyword">type</span><span> </span><span class="annot"><a href="Hydra.TUI.Logging.Types.html#EventHistoryFilter"><span class="hs-identifier hs-type">EventHistoryFilter</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Type"><span class="hs-identifier hs-type">Type</span></a></span><span>
 </span><span id="line-23"></span><span class="hs-keyword">data</span><span> </span><span id="EventHistoryFilter"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#EventHistoryFilter"><span class="hs-identifier hs-var">EventHistoryFilter</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="ShowAll"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#ShowAll"><span class="hs-identifier hs-var">ShowAll</span></a></span></span><span> </span><span class="hs-glyph">|</span><span> </span><span id="ErrorsOnly"><span class="annot"><a href="Hydra.TUI.Logging.Types.html#ErrorsOnly"><span class="hs-identifier hs-var">ErrorsOnly</span></a></span></span><span>
-</span><span id="line-24"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524051"><span id="local-6989586621679524053"><span class="annot"><span class="annottext">EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
+</span><span id="line-24"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524084"><span id="local-6989586621679524086"><span class="annot"><span class="annottext">EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
 (EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool)
 -&gt; (EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool)
 -&gt; Eq EventHistoryFilter
@@ -99,7 +99,7 @@ $c== :: EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
 == :: EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
 $c/= :: EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
 /= :: EventHistoryFilter -&gt; EventHistoryFilter -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524057"><span id="local-6989586621679524059"><span id="local-6989586621679524063"><span class="annot"><span class="annottext">Int -&gt; EventHistoryFilter -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524090"><span id="local-6989586621679524092"><span id="local-6989586621679524096"><span class="annot"><span class="annottext">Int -&gt; EventHistoryFilter -&gt; ShowS
 [EventHistoryFilter] -&gt; ShowS
 EventHistoryFilter -&gt; String
 (Int -&gt; EventHistoryFilter -&gt; ShowS)
@@ -114,7 +114,7 @@ $cshow :: EventHistoryFilter -&gt; String
 show :: EventHistoryFilter -&gt; String
 $cshowList :: [EventHistoryFilter] -&gt; ShowS
 showList :: [EventHistoryFilter] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524066"><span id="local-6989586621679524068"><span class="annot"><span class="annottext">(forall x. EventHistoryFilter -&gt; Rep EventHistoryFilter x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524099"><span id="local-6989586621679524101"><span class="annot"><span class="annottext">(forall x. EventHistoryFilter -&gt; Rep EventHistoryFilter x)
 -&gt; (forall x. Rep EventHistoryFilter x -&gt; EventHistoryFilter)
 -&gt; Generic EventHistoryFilter
 forall x. Rep EventHistoryFilter x -&gt; EventHistoryFilter
@@ -134,7 +134,7 @@ to :: forall x. Rep EventHistoryFilter x -&gt; EventHistoryFilter
 </span><span id="line-29"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="replayedEvents"><span class="annot"><span class="annottext">LogState -&gt; Natural
 </span><a href="Hydra.TUI.Logging.Types.html#replayedEvents"><span class="hs-identifier hs-var hs-var">replayedEvents</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="hs-glyph">!</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Natural.html#Natural"><span class="hs-identifier hs-type">Natural</span></a></span><span>
 </span><span id="line-30"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-31"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524074"><span id="local-6989586621679524081"><span class="annot"><span class="annottext">LogState -&gt; LogState -&gt; Bool
+</span><span id="line-31"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679524107"><span id="local-6989586621679524114"><span class="annot"><span class="annottext">LogState -&gt; LogState -&gt; Bool
 (LogState -&gt; LogState -&gt; Bool)
 -&gt; (LogState -&gt; LogState -&gt; Bool) -&gt; Eq LogState
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -142,7 +142,7 @@ $c== :: LogState -&gt; LogState -&gt; Bool
 == :: LogState -&gt; LogState -&gt; Bool
 $c/= :: LogState -&gt; LogState -&gt; Bool
 /= :: LogState -&gt; LogState -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524085"><span id="local-6989586621679524093"><span id="local-6989586621679524097"><span class="annot"><span class="annottext">Int -&gt; LogState -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524118"><span id="local-6989586621679524126"><span id="local-6989586621679524130"><span class="annot"><span class="annottext">Int -&gt; LogState -&gt; ShowS
 [LogState] -&gt; ShowS
 LogState -&gt; String
 (Int -&gt; LogState -&gt; ShowS)
@@ -155,7 +155,7 @@ $cshow :: LogState -&gt; String
 show :: LogState -&gt; String
 $cshowList :: [LogState] -&gt; ShowS
 showList :: [LogState] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524100"><span id="local-6989586621679524102"><span class="annot"><span class="annottext">(forall x. LogState -&gt; Rep LogState x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679524133"><span id="local-6989586621679524135"><span class="annot"><span class="annottext">(forall x. LogState -&gt; Rep LogState x)
 -&gt; (forall x. Rep LogState x -&gt; LogState) -&gt; Generic LogState
 forall x. Rep LogState x -&gt; LogState
 forall x. LogState -&gt; Rep LogState x

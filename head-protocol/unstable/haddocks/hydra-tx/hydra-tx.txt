@@ -149,6 +149,14 @@ crsG1Points :: Int -> [Point1]
 --   membership proofs: <tt>[G2, τ·G2, ..., τ^(n-1)·G2]</tt>.
 crsG2Points :: Int -> [Point2]
 
+
+-- | Outputs together with their lossless on-chain commit representation.
+module Hydra.Tx.CommittedUTxO
+data CommittedUTxO
+parseCommittedUTxO :: UTxO -> Either TxIn CommittedUTxO
+committedUTxO :: CommittedUTxO -> UTxO
+serializedCommits :: CommittedUTxO -> [Commit]
+
 module Hydra.Tx.ContestationPeriod.Types
 
 -- | A positive, non-zero number of seconds. Use <a>fromInteger</a> on
@@ -452,11 +460,11 @@ instance Cardano.Binary.FromCBOR.FromCBOR Hydra.Tx.HeadId.Types.HeadId
 module Hydra.Tx.HeadId
 pattern AsHeadId :: () => AsType HeadId
 pattern AsHeadSeed :: () => AsType HeadSeed
-headIdToCurrencySymbol :: HeadId -> CurrencySymbol
 currencySymbolToHeadId :: MonadFail m => CurrencySymbol -> m HeadId
 mkHeadId :: PolicyId -> HeadId
 txInToHeadSeed :: TxIn -> HeadSeed
 headIdToPolicyId :: MonadFail m => HeadId -> m PolicyId
+headIdToCurrencySymbol :: HeadId -> CurrencySymbol
 headSeedToTxIn :: MonadFail m => HeadSeed -> m TxIn
 data family AsType t
 instance Cardano.Keys.Serialise.Raw.SerialiseAsRawBytes Hydra.Tx.HeadId.Types.HeadId
@@ -534,6 +542,10 @@ removeOneOutputFromUTxO :: IsTx tx => TxOutType tx -> UTxOType tx -> UTxOType tx
 -- | Convert a TxOut to a ByteString element for the accumulator. This
 --   serializes the TxOut in the same way as the on-chain code does.
 utxoToElement :: IsTx tx => TxOutType tx -> ByteString
+
+-- | Parse an output into its on-chain accumulator element. Ledgers whose
+--   outputs are all representable can use the default implementation.
+parseUTxOElement :: IsTx tx => TxOutType tx -> Maybe ByteString
 
 -- | A snapshot's UTxO together with its pending commit and decommit, if
 --   any.
@@ -624,6 +636,9 @@ accumulatorSize :: HydraAccumulator -> Int
 
 -- | Build an accumulator with one <a>utxoToElement</a> entry per output.
 buildFromUTxO :: forall tx. IsTx tx => UTxOType tx -> HydraAccumulator
+
+-- | Parse every output without omitting unsupported outputs.
+parseFromUTxO :: forall tx. IsTx tx => UTxOType tx -> Maybe HydraAccumulator
 
 -- | Build the two accumulators a snapshot commits to, see <a>Snapshot</a>.
 --   
@@ -741,6 +756,9 @@ build :: [ByteString] -> HydraAccumulator
 
 -- | Build an accumulator with one <a>utxoToElement</a> entry per output.
 buildFromUTxO :: forall tx. IsTx tx => UTxOType tx -> HydraAccumulator
+
+-- | Parse every output without omitting unsupported outputs.
+parseFromUTxO :: forall tx. IsTx tx => UTxOType tx -> Maybe HydraAccumulator
 
 -- | Build the two accumulators a snapshot commits to, see <a>Snapshot</a>.
 --   
@@ -1302,7 +1320,7 @@ module Hydra.Tx.Increment
 
 -- | Construct a _increment_ transaction which takes as input some
 --   <a>UTxO</a> locked at v_deposit and make it available on L2.
-incrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, HeadId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx
+incrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx
 data IncrementObservation
 IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> IncrementObservation
 [$sel:headId:IncrementObservation] :: IncrementObservation -> HeadId
@@ -1373,9 +1391,13 @@ instance GHC.Classes.Eq Hydra.Tx.Fanout.PartialFanoutObservation
 
 module Hydra.Tx.Deposit
 
+-- | Absolute recovery time recorded in the deposit datum.
+newtype DepositDeadline
+DepositDeadline :: UTCTime -> DepositDeadline
+
 -- | Builds a deposit transaction to lock funds into the v_deposit script.
-depositTx :: HasCallStack => NetworkId -> PParams LedgerEra -> HeadId -> CommitBlueprintTx Tx -> SlotNo -> UTCTime -> Maybe AddressInEra -> Tx
-mkDepositOutput :: NetworkId -> HeadId -> UTxO -> UTCTime -> TxOut ctx
+depositTx :: HasCallStack => NetworkId -> PParams LedgerEra -> PolicyId -> CommitBlueprintTx Tx -> SlotNo -> DepositDeadline -> Maybe AddressInEra -> Either TxIn Tx
+mkDepositOutput :: NetworkId -> PolicyId -> CommittedUTxO -> DepositDeadline -> TxOut ctx
 constructDepositUTxO :: TxId -> [TxOut CtxTx] -> UTxO
 depositAddress :: NetworkId -> AddressInEra
 data DepositObservation
@@ -1400,6 +1422,8 @@ observeDepositTx :: NetworkId -> Tx -> Maybe DepositObservation
 decodeDepositDatum :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
 observeDepositTxOut :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
 deserializeRoundTripping :: Network -> Commit -> Maybe (TxIn, TxOut CtxUTxO)
+instance GHC.Show.Show Hydra.Tx.Deposit.DepositDeadline
+instance GHC.Classes.Eq Hydra.Tx.Deposit.DepositDeadline
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Deposit.DepositObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Deposit.DepositObservation
 instance GHC.Generics.Generic Hydra.Tx.Deposit.DepositObservation
@@ -1411,7 +1435,7 @@ module Hydra.Tx.Decrement
 -- | Construct a _decrement_ transaction which takes as input some
 --   <a>UTxO</a> present in the L2 ledger state and makes it available on
 --   L1.
-decrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, HeadId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> Tx
+decrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> Tx
 data DecrementObservation
 DecrementObservation :: HeadId -> SnapshotVersion -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> DecrementObservation
 [$sel:headId:DecrementObservation] :: DecrementObservation -> HeadId
@@ -1458,7 +1482,7 @@ isClosableAt :: SnapshotVersion -> Snapshot tx -> Bool
 
 -- | Create a transaction closing a head with either the initial snapshot
 --   or with a multi-signed confirmed snapshot.
-closeTx :: ScriptRegistry -> VerificationKey PaymentKey -> HeadId -> SnapshotVersion -> ConfirmedSnapshot Tx -> SlotNo -> PointInTime -> OpenThreadOutput -> IncrementalAction -> Tx
+closeTx :: ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> SnapshotVersion -> ConfirmedSnapshot Tx -> SlotNo -> PointInTime -> OpenThreadOutput -> IncrementalAction -> Tx
 data CloseObservation
 CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot Tx) -> CloseObservation
 [$sel:headId:CloseObservation] :: CloseObservation -> HeadId
@@ -1490,7 +1514,7 @@ ClosedThreadOutput :: (TxIn, TxOut CtxUTxO) -> [Party] -> POSIXTime -> [PubKeyHa
 [$sel:closedContesters:ClosedThreadOutput] :: ClosedThreadOutput -> [PubKeyHash]
 [$sel:closedHeadAdaOverhead:ClosedThreadOutput] :: ClosedThreadOutput -> Integer
 [$sel:closedDepositPeriod:ClosedThreadOutput] :: ClosedThreadOutput -> DepositPeriod
-contestTx :: ScriptRegistry -> VerificationKey PaymentKey -> HeadId -> ContestationPeriod -> SnapshotVersion -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> PointInTime -> ClosedThreadOutput -> Tx
+contestTx :: ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> ContestationPeriod -> SnapshotVersion -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> PointInTime -> ClosedThreadOutput -> Tx
 data ContestObservation
 ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> MultiSignature (Snapshot Tx) -> ContestObservation
 [$sel:headId:ContestObservation] :: ContestObservation -> HeadId

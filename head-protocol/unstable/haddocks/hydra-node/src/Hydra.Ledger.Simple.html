@@ -39,7 +39,7 @@
 </span><span id="line-37"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AtxOutputs%3ASimpleTx"><span class="annot"><span class="annottext">SimpleTx -&gt; UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxOutputs%3ASimpleTx"><span class="hs-identifier hs-var hs-var">txOutputs</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxOType</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span>
 </span><span id="line-38"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-39"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075299"><span id="local-6989586621681075307"><span class="annot"><span class="annottext">SimpleTx -&gt; SimpleTx -&gt; Bool
+</span><span id="line-39"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075460"><span id="local-6989586621681075468"><span class="annot"><span class="annottext">SimpleTx -&gt; SimpleTx -&gt; Bool
 (SimpleTx -&gt; SimpleTx -&gt; Bool)
 -&gt; (SimpleTx -&gt; SimpleTx -&gt; Bool) -&gt; Eq SimpleTx
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -47,7 +47,7 @@ $c== :: SimpleTx -&gt; SimpleTx -&gt; Bool
 == :: SimpleTx -&gt; SimpleTx -&gt; Bool
 $c/= :: SimpleTx -&gt; SimpleTx -&gt; Bool
 /= :: SimpleTx -&gt; SimpleTx -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075315"><span id="local-6989586621681075323"><span id="local-6989586621681075329"><span id="local-6989586621681075333"><span id="local-6989586621681075336"><span id="local-6989586621681075339"><span id="local-6989586621681075342"><span class="annot"><span class="annottext">Eq SimpleTx
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075476"><span id="local-6989586621681075484"><span id="local-6989586621681075490"><span id="local-6989586621681075494"><span id="local-6989586621681075497"><span id="local-6989586621681075500"><span id="local-6989586621681075503"><span class="annot"><span class="annottext">Eq SimpleTx
 Eq SimpleTx =&gt;
 (SimpleTx -&gt; SimpleTx -&gt; Ordering)
 -&gt; (SimpleTx -&gt; SimpleTx -&gt; Bool)
@@ -84,7 +84,7 @@ $cmax :: SimpleTx -&gt; SimpleTx -&gt; SimpleTx
 max :: SimpleTx -&gt; SimpleTx -&gt; SimpleTx
 $cmin :: SimpleTx -&gt; SimpleTx -&gt; SimpleTx
 min :: SimpleTx -&gt; SimpleTx -&gt; SimpleTx
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075347"><span id="local-6989586621681075349"><span class="annot"><span class="annottext">(forall x. SimpleTx -&gt; Rep SimpleTx x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075508"><span id="local-6989586621681075510"><span class="annot"><span class="annottext">(forall x. SimpleTx -&gt; Rep SimpleTx x)
 -&gt; (forall x. Rep SimpleTx x -&gt; SimpleTx) -&gt; Generic SimpleTx
 forall x. Rep SimpleTx x -&gt; SimpleTx
 forall x. SimpleTx -&gt; Rep SimpleTx x
@@ -94,7 +94,7 @@ $cfrom :: forall x. SimpleTx -&gt; Rep SimpleTx x
 from :: forall x. SimpleTx -&gt; Rep SimpleTx x
 $cto :: forall x. Rep SimpleTx x -&gt; SimpleTx
 to :: forall x. Rep SimpleTx x -&gt; SimpleTx
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075353"><span id="local-6989586621681075363"><span id="local-6989586621681075367"><span class="annot"><span class="annottext">Int -&gt; SimpleTx -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075514"><span id="local-6989586621681075524"><span id="local-6989586621681075528"><span class="annot"><span class="annottext">Int -&gt; SimpleTx -&gt; ShowS
 [SimpleTx] -&gt; ShowS
 SimpleTx -&gt; String
 (Int -&gt; SimpleTx -&gt; ShowS)
@@ -109,10 +109,10 @@ $cshowList :: [SimpleTx] -&gt; ShowS
 showList :: [SimpleTx] -&gt; ShowS
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-40"></span><span>
-</span><span id="line-41"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075373"><span id="local-6989586621681075377"><span id="local-6989586621681075380"><span id="local-6989586621681075383"><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-42"></span><span>  </span><span id="local-6989586621681075405"><span class="annot"><span class="annottext">toJSON :: SimpleTx -&gt; Value
-</span><a href="#local-6989586621681075405"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSON</span></a></span></span><span> </span><span id="local-6989586621681075407"><span class="annot"><span class="annottext">SimpleTx
-</span><a href="#local-6989586621681075407"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-41"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075534"><span id="local-6989586621681075538"><span id="local-6989586621681075541"><span id="local-6989586621681075544"><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-42"></span><span>  </span><span id="local-6989586621681075566"><span class="annot"><span class="annottext">toJSON :: SimpleTx -&gt; Value
+</span><a href="#local-6989586621681075566"><span class="hs-identifier hs-var hs-var hs-var hs-var">toJSON</span></a></span></span><span> </span><span id="local-6989586621681075568"><span class="annot"><span class="annottext">SimpleTx
+</span><a href="#local-6989586621681075568"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-43"></span><span>    </span><span class="annot"><span class="annottext">[Pair] -&gt; Value
 </span><span class="hs-identifier hs-var">object</span></span><span>
 </span><span id="line-44"></span><span>      </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">Key
@@ -122,33 +122,33 @@ forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
 </span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; TxIdType SimpleTx
 forall tx. IsTx tx =&gt; tx -&gt; TxIdType tx
 </span><span class="hs-identifier hs-var">txId</span></span><span> </span><span class="annot"><span class="annottext">SimpleTx
-</span><a href="#local-6989586621681075407"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><a href="#local-6989586621681075568"><span class="hs-identifier hs-var">tx</span></a></span><span>
 </span><span id="line-45"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
 </span><span class="hs-string">&quot;inputs&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; Set SimpleTxOut -&gt; Pair
 forall v. ToJSON v =&gt; Key -&gt; v -&gt; Pair
 forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
 </span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxInputs%3ASimpleTx"><span class="hs-identifier hs-var">txInputs</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleTx
-</span><a href="#local-6989586621681075407"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><a href="#local-6989586621681075568"><span class="hs-identifier hs-var">tx</span></a></span><span>
 </span><span id="line-46"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
 </span><span class="hs-string">&quot;outputs&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; Set SimpleTxOut -&gt; Pair
 forall v. ToJSON v =&gt; Key -&gt; v -&gt; Pair
 forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
 </span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxOutputs%3ASimpleTx"><span class="hs-identifier hs-var">txOutputs</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleTx
-</span><a href="#local-6989586621681075407"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><a href="#local-6989586621681075568"><span class="hs-identifier hs-var">tx</span></a></span><span>
 </span><span id="line-47"></span><span>      </span><span class="hs-special">]</span><span>
 </span><span id="line-48"></span><span>
-</span><span id="line-49"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075411"><span id="local-6989586621681075415"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-50"></span><span>  </span><span id="local-6989586621681075434"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser SimpleTx
-</span><a href="#local-6989586621681075434"><span class="hs-identifier hs-var hs-var hs-var hs-var">parseJSON</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String -&gt; (Object -&gt; Parser SimpleTx) -&gt; Value -&gt; Parser SimpleTx
+</span><span id="line-49"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075572"><span id="local-6989586621681075576"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-50"></span><span>  </span><span id="local-6989586621681075595"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser SimpleTx
+</span><a href="#local-6989586621681075595"><span class="hs-identifier hs-var hs-var hs-var hs-var">parseJSON</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String -&gt; (Object -&gt; Parser SimpleTx) -&gt; Value -&gt; Parser SimpleTx
 forall a. String -&gt; (Object -&gt; Parser a) -&gt; Value -&gt; Parser a
 </span><span class="hs-identifier hs-var">withObject</span></span><span> </span><span class="annot"><span class="annottext">String
 </span><span class="hs-string">&quot;SimpleTx&quot;</span></span><span> </span><span class="annot"><span class="annottext">((Object -&gt; Parser SimpleTx) -&gt; Value -&gt; Parser SimpleTx)
 -&gt; (Object -&gt; Parser SimpleTx) -&gt; Value -&gt; Parser SimpleTx
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681075436"><span class="annot"><span class="annottext">Object
-</span><a href="#local-6989586621681075436"><span class="hs-identifier hs-var">obj</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681075597"><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621681075597"><span class="hs-identifier hs-var">obj</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-51"></span><span>    </span><span class="annot"><span class="annottext">SimpleId -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; SimpleTx
 SimpleId -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx -&gt; SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-var">SimpleTx</span></a></span><span>
@@ -157,7 +157,7 @@ SimpleId -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx -&gt; SimpleTx
 -&gt; Parser (Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; SimpleTx)
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Object
-</span><a href="#local-6989586621681075436"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser SimpleId
+</span><a href="#local-6989586621681075597"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser SimpleId
 forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
 </span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
 </span><span class="hs-string">&quot;id&quot;</span></span><span class="hs-special">)</span><span>
@@ -166,7 +166,7 @@ forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
 forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
 forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Object
-</span><a href="#local-6989586621681075436"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (Set SimpleTxOut)
+</span><a href="#local-6989586621681075597"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (Set SimpleTxOut)
 forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
 </span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
 </span><span class="hs-string">&quot;inputs&quot;</span></span><span class="hs-special">)</span><span>
@@ -175,27 +175,27 @@ forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
 forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
 forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Object
-</span><a href="#local-6989586621681075436"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (Set SimpleTxOut)
+</span><a href="#local-6989586621681075597"><span class="hs-identifier hs-var">obj</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (Set SimpleTxOut)
 forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
 </span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
 </span><span class="hs-string">&quot;outputs&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-55"></span><span>
-</span><span id="line-56"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075442"><span id="local-6989586621681075446"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-57"></span><span>  </span><span id="local-6989586621681075473"><span class="annot"><span class="annottext">toCBOR :: SimpleTx -&gt; Encoding
-</span><a href="#local-6989586621681075473"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; Encoding
+</span><span id="line-56"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075603"><span id="local-6989586621681075607"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-57"></span><span>  </span><span id="local-6989586621681075634"><span class="annot"><span class="annottext">toCBOR :: SimpleTx -&gt; Encoding
+</span><a href="#local-6989586621681075634"><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-58"></span><span>
-</span><span id="line-59"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075480"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-60"></span><span>  </span><span id="local-6989586621681075508"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleTx
-</span><a href="#local-6989586621681075508"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s SimpleTx
+</span><span id="line-59"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075641"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-60"></span><span>  </span><span id="local-6989586621681075669"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleTx
+</span><a href="#local-6989586621681075669"><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s SimpleTx
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
 </span><span id="line-61"></span><span>
 </span><span id="line-62"></span><span class="annot"><span class="hs-comment">-- | A single output of a 'SimpleTx' having an integer identity and sole value.</span></span><span>
 </span><span id="line-63"></span><span class="hs-keyword">newtype</span><span> </span><span id="SimpleTxOut"><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-var">SimpleTxOut</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="SimpleTxOut"><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-var">SimpleTxOut</span></a></span></span><span> </span><span class="hs-special">{</span><span id="%24sel%3AunSimpleTxOut%3ASimpleTxOut"><span class="annot"><span class="annottext">SimpleTxOut -&gt; SimpleId
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AunSimpleTxOut%3ASimpleTxOut"><span class="hs-identifier hs-var hs-var">unSimpleTxOut</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-bignum-1.3/src/GHC.Num.Integer.html#Integer"><span class="hs-identifier hs-type">Integer</span></a></span><span class="hs-special">}</span><span>
-</span><span id="line-64"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075514"><span id="local-6989586621681075516"><span class="annot"><span class="annottext">(forall x. SimpleTxOut -&gt; Rep SimpleTxOut x)
+</span><span id="line-64"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075675"><span id="local-6989586621681075677"><span class="annot"><span class="annottext">(forall x. SimpleTxOut -&gt; Rep SimpleTxOut x)
 -&gt; (forall x. Rep SimpleTxOut x -&gt; SimpleTxOut)
 -&gt; Generic SimpleTxOut
 forall x. Rep SimpleTxOut x -&gt; SimpleTxOut
@@ -207,7 +207,7 @@ from :: forall x. SimpleTxOut -&gt; Rep SimpleTxOut x
 $cto :: forall x. Rep SimpleTxOut x -&gt; SimpleTxOut
 to :: forall x. Rep SimpleTxOut x -&gt; SimpleTxOut
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-65"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075519"><span id="local-6989586621681075523"><span class="annot"><span class="annottext">SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
+</span><span id="line-65"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075680"><span id="local-6989586621681075684"><span class="annot"><span class="annottext">SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
 (SimpleTxOut -&gt; SimpleTxOut -&gt; Bool)
 -&gt; (SimpleTxOut -&gt; SimpleTxOut -&gt; Bool) -&gt; Eq SimpleTxOut
 forall a. (a -&gt; a -&gt; Bool) -&gt; (a -&gt; a -&gt; Bool) -&gt; Eq a
@@ -215,7 +215,7 @@ $c== :: SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
 == :: SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
 $c/= :: SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
 /= :: SimpleTxOut -&gt; SimpleTxOut -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075529"><span id="local-6989586621681075533"><span id="local-6989586621681075537"><span id="local-6989586621681075541"><span id="local-6989586621681075545"><span id="local-6989586621681075549"><span id="local-6989586621681075553"><span class="annot"><span class="annottext">Eq SimpleTxOut
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075690"><span id="local-6989586621681075694"><span id="local-6989586621681075698"><span id="local-6989586621681075702"><span id="local-6989586621681075706"><span id="local-6989586621681075710"><span id="local-6989586621681075714"><span class="annot"><span class="annottext">Eq SimpleTxOut
 Eq SimpleTxOut =&gt;
 (SimpleTxOut -&gt; SimpleTxOut -&gt; Ordering)
 -&gt; (SimpleTxOut -&gt; SimpleTxOut -&gt; Bool)
@@ -252,7 +252,7 @@ $cmax :: SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut
 max :: SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut
 $cmin :: SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut
 min :: SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075557"><span id="local-6989586621681075561"><span id="local-6989586621681075565"><span class="annot"><span class="annottext">Int -&gt; SimpleTxOut -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Ord"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Ord</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075718"><span id="local-6989586621681075722"><span id="local-6989586621681075726"><span class="annot"><span class="annottext">Int -&gt; SimpleTxOut -&gt; ShowS
 [SimpleTxOut] -&gt; ShowS
 SimpleTxOut -&gt; String
 (Int -&gt; SimpleTxOut -&gt; ShowS)
@@ -267,7 +267,7 @@ $cshow :: SimpleTxOut -&gt; String
 show :: SimpleTxOut -&gt; String
 $cshowList :: [SimpleTxOut] -&gt; ShowS
 showList :: [SimpleTxOut] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075569"><span id="local-6989586621681075574"><span id="local-6989586621681075578"><span id="local-6989586621681075582"><span id="local-6989586621681075586"><span id="local-6989586621681075590"><span id="local-6989586621681075594"><span class="annot"><span class="annottext">SimpleId -&gt; SimpleTxOut
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075730"><span id="local-6989586621681075735"><span id="local-6989586621681075739"><span id="local-6989586621681075743"><span id="local-6989586621681075747"><span id="local-6989586621681075751"><span id="local-6989586621681075755"><span class="annot"><span class="annottext">SimpleId -&gt; SimpleTxOut
 SimpleTxOut -&gt; SimpleTxOut
 SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut
 (SimpleTxOut -&gt; SimpleTxOut -&gt; SimpleTxOut)
@@ -301,7 +301,7 @@ $csignum :: SimpleTxOut -&gt; SimpleTxOut
 signum :: SimpleTxOut -&gt; SimpleTxOut
 $cfromInteger :: SimpleId -&gt; SimpleTxOut
 fromInteger :: SimpleId -&gt; SimpleTxOut
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#Num"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Num</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075600"><span id="local-6989586621681075604"><span id="local-6989586621681075608"><span id="local-6989586621681075612"><span id="local-6989586621681075616"><span class="annot"><span class="annottext">[SimpleTxOut] -&gt; Encoding
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#Num"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Num</span></a></span></span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075761"><span id="local-6989586621681075765"><span id="local-6989586621681075769"><span id="local-6989586621681075773"><span id="local-6989586621681075777"><span class="annot"><span class="annottext">[SimpleTxOut] -&gt; Encoding
 [SimpleTxOut] -&gt; Value
 SimpleTxOut -&gt; Bool
 SimpleTxOut -&gt; Encoding
@@ -329,7 +329,7 @@ $ctoEncodingList :: [SimpleTxOut] -&gt; Encoding
 toEncodingList :: [SimpleTxOut] -&gt; Encoding
 $comitField :: SimpleTxOut -&gt; Bool
 omitField :: SimpleTxOut -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075620"><span id="local-6989586621681075624"><span id="local-6989586621681075628"><span class="annot"><span class="annottext">Maybe SimpleTxOut
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075781"><span id="local-6989586621681075785"><span id="local-6989586621681075789"><span class="annot"><span class="annottext">Maybe SimpleTxOut
 Value -&gt; Parser [SimpleTxOut]
 Value -&gt; Parser SimpleTxOut
 (Value -&gt; Parser SimpleTxOut)
@@ -347,43 +347,43 @@ $comittedField :: Maybe SimpleTxOut
 omittedField :: Maybe SimpleTxOut
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-66"></span><span>
-</span><span id="line-67"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075635"><span id="local-6989586621681075638"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-68"></span><span>  </span><span id="local-6989586621681075648"><span class="annot"><span class="annottext">toCBOR :: SimpleTxOut -&gt; Encoding
+</span><span id="line-67"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075796"><span id="local-6989586621681075799"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-68"></span><span>  </span><span id="local-6989586621681075809"><span class="annot"><span class="annottext">toCBOR :: SimpleTxOut -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleTxOut -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-69"></span><span>
-</span><span id="line-70"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075653"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-71"></span><span>  </span><span id="local-6989586621681075663"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleTxOut
+</span><span id="line-70"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075814"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-71"></span><span>  </span><span id="local-6989586621681075824"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleTxOut
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s SimpleTxOut
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
 </span><span id="line-72"></span><span>
-</span><span id="line-73"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsTx</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-73"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681075921"><span class="annot"><span class="hs-identifier hs-type">IsTx</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
 </span><span id="line-74"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="TxIdType"><span class="annot"><span class="hs-identifier hs-var">TxIdType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleId"><span class="hs-identifier hs-type">SimpleId</span></a></span><span>
 </span><span id="line-75"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="TxOutType"><span class="annot"><span class="hs-identifier hs-var">TxOutType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span>
 </span><span id="line-76"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="UTxOType"><span class="annot"><span class="hs-identifier hs-var">UTxOType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span>
 </span><span id="line-77"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="ValueType"><span class="annot"><span class="hs-identifier hs-var">ValueType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#Int"><span class="hs-identifier hs-type">Int</span></a></span><span>
 </span><span id="line-78"></span><span>
-</span><span id="line-79"></span><span>  </span><span id="local-6989586621681075773"><span class="annot"><span class="annottext">txId :: SimpleTx -&gt; TxIdType SimpleTx
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var">txId</span></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span id="local-6989586621681075774"><span class="annot"><span class="annottext">SimpleId
-</span><a href="#local-6989586621681075774"><span class="hs-identifier hs-var">tid</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><span id="line-79"></span><span>  </span><span id="local-6989586621681075937"><span class="annot"><span class="annottext">txId :: SimpleTx -&gt; TxIdType SimpleTx
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var">txId</span></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span id="local-6989586621681075938"><span class="annot"><span class="annottext">SimpleId
+</span><a href="#local-6989586621681075938"><span class="hs-identifier hs-var">tid</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleId
 TxIdType SimpleTx
-</span><a href="#local-6989586621681075774"><span class="hs-identifier hs-var">tid</span></a></span><span>
-</span><span id="line-80"></span><span>  </span><span id="local-6989586621681075775"><span class="annot"><span class="annottext">balance :: UTxOType SimpleTx -&gt; ValueType SimpleTx
-</span><a href="#local-6989586621681075775"><span class="hs-identifier hs-var hs-var hs-var hs-var">balance</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Int
+</span><a href="#local-6989586621681075938"><span class="hs-identifier hs-var">tid</span></a></span><span>
+</span><span id="line-80"></span><span>  </span><span id="local-6989586621681075939"><span class="annot"><span class="annottext">balance :: UTxOType SimpleTx -&gt; ValueType SimpleTx
+</span><a href="#local-6989586621681075939"><span class="hs-identifier hs-var hs-var hs-var hs-var">balance</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Int
 UTxOType SimpleTx -&gt; ValueType SimpleTx
 forall a. Set a -&gt; Int
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#size"><span class="hs-identifier hs-var">Set.size</span></a></span><span>
-</span><span id="line-81"></span><span>  </span><span id="local-6989586621681075778"><span class="annot"><span class="annottext">isAdaOnly :: UTxOType SimpleTx -&gt; Bool
-</span><a href="#local-6989586621681075778"><span class="hs-identifier hs-var hs-var hs-var hs-var">isAdaOnly</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Set SimpleTxOut -&gt; Bool
+</span><span id="line-81"></span><span>  </span><span id="local-6989586621681075942"><span class="annot"><span class="annottext">isAdaOnly :: UTxOType SimpleTx -&gt; Bool
+</span><a href="#local-6989586621681075942"><span class="hs-identifier hs-var hs-var hs-var hs-var">isAdaOnly</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Set SimpleTxOut -&gt; Bool
 forall a b. a -&gt; b -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#const"><span class="hs-identifier hs-var">const</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#True"><span class="hs-identifier hs-var">True</span></a></span><span>
-</span><span id="line-82"></span><span>  </span><span id="local-6989586621681075789"><span class="annot"><span class="annottext">hashUTxO :: UTxOType SimpleTx -&gt; ByteString
-</span><a href="#local-6989586621681075789"><span class="hs-identifier hs-var hs-var hs-var hs-var">hashUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
+</span><span id="line-82"></span><span>  </span><span id="local-6989586621681075953"><span class="annot"><span class="annottext">hashUTxO :: UTxOType SimpleTx -&gt; ByteString
+</span><a href="#local-6989586621681075953"><span class="hs-identifier hs-var hs-var hs-var hs-var">hashUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
 forall l s. LazyStrict l s =&gt; l -&gt; s
 </span><span class="hs-identifier hs-var">toStrict</span></span><span> </span><span class="annot"><span class="annottext">(ByteString -&gt; ByteString)
 -&gt; (Set SimpleTxOut -&gt; ByteString) -&gt; Set SimpleTxOut -&gt; ByteString
@@ -400,8 +400,8 @@ forall a. Serialise a =&gt; a -&gt; ByteString
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleTxOut -&gt; SimpleId
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AunSimpleTxOut%3ASimpleTxOut"><span class="hs-identifier hs-var">unSimpleTxOut</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-83"></span><span>  </span><span id="local-6989586621681075796"><span class="annot"><span class="annottext">txIdBytes :: TxIdType SimpleTx -&gt; ByteString
-</span><a href="#local-6989586621681075796"><span class="hs-identifier hs-var hs-var hs-var hs-var">txIdBytes</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
+</span><span id="line-83"></span><span>  </span><span id="local-6989586621681075960"><span class="annot"><span class="annottext">txIdBytes :: TxIdType SimpleTx -&gt; ByteString
+</span><a href="#local-6989586621681075960"><span class="hs-identifier hs-var hs-var hs-var hs-var">txIdBytes</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
 forall l s. LazyStrict l s =&gt; l -&gt; s
 </span><span class="hs-identifier hs-var">toStrict</span></span><span> </span><span class="annot"><span class="annottext">(ByteString -&gt; ByteString)
 -&gt; (SimpleId -&gt; ByteString) -&gt; SimpleId -&gt; ByteString
@@ -409,73 +409,73 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId -&gt; ByteString
 forall a. Serialise a =&gt; a -&gt; ByteString
 </span><span class="hs-identifier hs-var">serialise</span></span><span>
-</span><span id="line-84"></span><span>  </span><span id="local-6989586621681075798"><span class="annot"><span class="annottext">utxoFromTx :: SimpleTx -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075798"><span class="hs-identifier hs-var hs-var hs-var hs-var">utxoFromTx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; UTxOType SimpleTx
+</span><span id="line-84"></span><span>  </span><span id="local-6989586621681075962"><span class="annot"><span class="annottext">utxoFromTx :: SimpleTx -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681075962"><span class="hs-identifier hs-var hs-var hs-var hs-var">utxoFromTx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleTx -&gt; UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxOutputs%3ASimpleTx"><span class="hs-identifier hs-var">txOutputs</span></a></span><span>
-</span><span id="line-85"></span><span>  </span><span id="local-6989586621681075801"><span class="annot"><span class="annottext">outputsOfUTxO :: UTxOType SimpleTx -&gt; [TxOutType SimpleTx]
-</span><a href="#local-6989586621681075801"><span class="hs-identifier hs-var hs-var hs-var hs-var">outputsOfUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; [SimpleTxOut]
+</span><span id="line-85"></span><span>  </span><span id="local-6989586621681075965"><span class="annot"><span class="annottext">outputsOfUTxO :: UTxOType SimpleTx -&gt; [TxOutType SimpleTx]
+</span><a href="#local-6989586621681075965"><span class="hs-identifier hs-var hs-var hs-var hs-var">outputsOfUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; [SimpleTxOut]
 UTxOType SimpleTx -&gt; [TxOutType SimpleTx]
 forall a. Set a -&gt; [a]
 forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#toList"><span class="hs-identifier hs-var">toList</span></a></span><span>
-</span><span id="line-86"></span><span>  </span><span id="local-6989586621681075805"><span class="annot"><span class="annottext">withoutUTxO :: UTxOType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075805"><span class="hs-identifier hs-var hs-var hs-var hs-var">withoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><span id="line-86"></span><span>  </span><span id="local-6989586621681075969"><span class="annot"><span class="annottext">withoutUTxO :: UTxOType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681075969"><span class="hs-identifier hs-var hs-var hs-var hs-var">withoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 UTxOType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#difference"><span class="hs-identifier hs-var">Set.difference</span></a></span><span>
 </span><span id="line-87"></span><span>
-</span><span id="line-88"></span><span>  </span><span id="local-6989586621681075809"><span class="annot"><span class="annottext">txInputsAvailable :: SimpleTx -&gt; UTxOType SimpleTx -&gt; Bool
-</span><a href="#local-6989586621681075809"><span class="hs-identifier hs-var hs-var hs-var hs-var">txInputsAvailable</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075811"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075811"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075812"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075812"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
+</span><span id="line-88"></span><span>  </span><span id="local-6989586621681075973"><span class="annot"><span class="annottext">txInputsAvailable :: SimpleTx -&gt; UTxOType SimpleTx -&gt; Bool
+</span><a href="#local-6989586621681075973"><span class="hs-identifier hs-var hs-var hs-var hs-var">txInputsAvailable</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075975"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075975"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075976"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075976"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075811"><span class="hs-identifier hs-var">ins</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
+</span><a href="#local-6989586621681075975"><span class="hs-identifier hs-var">ins</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#isSubsetOf"><span class="hs-operator hs-var">`Set.isSubsetOf`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075812"><span class="hs-identifier hs-var">utxo</span></a></span><span>
-</span><span id="line-89"></span><span>  </span><span id="local-6989586621681075815"><span class="annot"><span class="annottext">withoutTxInputs :: SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075815"><span class="hs-identifier hs-var hs-var hs-var hs-var">withoutTxInputs</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075817"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075817"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075818"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075818"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
+</span><a href="#local-6989586621681075976"><span class="hs-identifier hs-var">utxo</span></a></span><span>
+</span><span id="line-89"></span><span>  </span><span id="local-6989586621681075979"><span class="annot"><span class="annottext">withoutTxInputs :: SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681075979"><span class="hs-identifier hs-var hs-var hs-var hs-var">withoutTxInputs</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075981"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075981"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075982"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075982"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075818"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><a href="#local-6989586621681075982"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#difference"><span class="hs-operator hs-var">`Set.difference`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075817"><span class="hs-identifier hs-var">ins</span></a></span><span>
+</span><a href="#local-6989586621681075981"><span class="hs-identifier hs-var">ins</span></a></span><span>
 </span><span id="line-90"></span><span>
-</span><span id="line-91"></span><span>  </span><span id="local-6989586621681075823"><span class="annot"><span class="annottext">applyTxTo :: SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075823"><span class="hs-identifier hs-var hs-var hs-var hs-var">applyTxTo</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075825"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075825"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span id="local-6989586621681075826"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075826"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075827"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075827"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Set SimpleTxOut
+</span><span id="line-91"></span><span>  </span><span id="local-6989586621681075987"><span class="annot"><span class="annottext">applyTxTo :: SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681075987"><span class="hs-identifier hs-var hs-var hs-var hs-var">applyTxTo</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681075989"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075989"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span id="local-6989586621681075990"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075990"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681075991"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075991"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075827"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><a href="#local-6989586621681075991"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#difference"><span class="hs-operator hs-var">`Set.difference`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075825"><span class="hs-identifier hs-var">ins</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><a href="#local-6989586621681075989"><span class="hs-identifier hs-var">ins</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681075826"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><a href="#local-6989586621681075990"><span class="hs-identifier hs-var">outs</span></a></span><span>
 </span><span id="line-92"></span><span>
-</span><span id="line-93"></span><span>  </span><span id="local-6989586621681075830"><span class="annot"><span class="annottext">txSpendingUTxO :: UTxOType SimpleTx -&gt; SimpleTx
-</span><a href="#local-6989586621681075830"><span class="hs-identifier hs-var hs-var hs-var hs-var">txSpendingUTxO</span></a></span></span><span> </span><span id="local-6989586621681075832"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075832"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-93"></span><span>  </span><span id="local-6989586621681075994"><span class="annot"><span class="annottext">txSpendingUTxO :: UTxOType SimpleTx -&gt; SimpleTx
+</span><a href="#local-6989586621681075994"><span class="hs-identifier hs-var hs-var hs-var hs-var">txSpendingUTxO</span></a></span></span><span> </span><span id="local-6989586621681075996"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681075996"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-94"></span><span>    </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span>
 </span><span id="line-95"></span><span>      </span><span class="hs-special">{</span><span> </span><span class="annot"><span class="annottext">$sel:txSimpleId:SimpleTx :: SimpleId
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxSimpleId%3ASimpleTx"><span class="hs-identifier hs-var">txSimpleId</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleId
 </span><span class="hs-number">0</span></span><span>
 </span><span id="line-96"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:txInputs:SimpleTx :: UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxInputs%3ASimpleTx"><span class="hs-identifier hs-var">txInputs</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681075832"><span class="hs-identifier hs-var">utxo</span></a></span><span>
+</span><a href="#local-6989586621681075996"><span class="hs-identifier hs-var">utxo</span></a></span><span>
 </span><span id="line-97"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:txOutputs:SimpleTx :: UTxOType SimpleTx
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3AtxOutputs%3ASimpleTx"><span class="hs-identifier hs-var">txOutputs</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
@@ -483,20 +483,20 @@ forall a. Monoid a =&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#mempty"><span class="hs-identifier hs-var">mempty</span></a></span><span>
 </span><span id="line-98"></span><span>      </span><span class="hs-special">}</span><span>
 </span><span id="line-99"></span><span>
-</span><span id="line-100"></span><span>  </span><span id="local-6989586621681075834"><span class="annot"><span class="annottext">filterUTxOByOutputs :: UTxOType SimpleTx -&gt; Set (TxOutType SimpleTx) -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075834"><span class="hs-identifier hs-var hs-var hs-var hs-var">filterUTxOByOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><span id="line-100"></span><span>  </span><span id="local-6989586621681075998"><span class="annot"><span class="annottext">filterUTxOByOutputs :: UTxOType SimpleTx -&gt; Set (TxOutType SimpleTx) -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681075998"><span class="hs-identifier hs-var hs-var hs-var hs-var">filterUTxOByOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 UTxOType SimpleTx -&gt; Set (TxOutType SimpleTx) -&gt; UTxOType SimpleTx
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#intersection"><span class="hs-identifier hs-var">Set.intersection</span></a></span><span>
 </span><span id="line-101"></span><span>
-</span><span id="line-102"></span><span>  </span><span id="local-6989586621681075838"><span class="annot"><span class="annottext">removeOneOutputFromUTxO :: TxOutType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
-</span><a href="#local-6989586621681075838"><span class="hs-identifier hs-var hs-var hs-var hs-var">removeOneOutputFromUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOutType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
+</span><span id="line-102"></span><span>  </span><span id="local-6989586621681076002"><span class="annot"><span class="annottext">removeOneOutputFromUTxO :: TxOutType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
+</span><a href="#local-6989586621681076002"><span class="hs-identifier hs-var hs-var hs-var hs-var">removeOneOutputFromUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOutType SimpleTx -&gt; UTxOType SimpleTx -&gt; UTxOType SimpleTx
 SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Ord a =&gt; a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#delete"><span class="hs-identifier hs-var">Set.delete</span></a></span><span>
 </span><span id="line-103"></span><span>
-</span><span id="line-104"></span><span>  </span><span id="local-6989586621681075843"><span class="annot"><span class="annottext">utxoToElement :: TxOutType SimpleTx -&gt; ByteString
-</span><a href="#local-6989586621681075843"><span class="hs-identifier hs-var hs-var hs-var hs-var">utxoToElement</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
+</span><span id="line-104"></span><span>  </span><span id="local-6989586621681076007"><span class="annot"><span class="annottext">utxoToElement :: TxOutType SimpleTx -&gt; ByteString
+</span><a href="#local-6989586621681076007"><span class="hs-identifier hs-var hs-var hs-var hs-var">utxoToElement</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ByteString
 forall l s. LazyStrict l s =&gt; l -&gt; s
 </span><span class="hs-identifier hs-var">toStrict</span></span><span> </span><span class="annot"><span class="annottext">(ByteString -&gt; ByteString)
 -&gt; (SimpleTxOut -&gt; ByteString) -&gt; SimpleTxOut -&gt; ByteString
@@ -513,7 +513,7 @@ forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><span id="line-107"></span><span>
 </span><span id="line-108"></span><span class="hs-keyword">newtype</span><span> </span><span id="SimpleChainState"><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-var">SimpleChainState</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="SimpleChainState"><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-var">SimpleChainState</span></a></span></span><span> </span><span class="hs-special">{</span><span id="%24sel%3Aslot%3ASimpleChainState"><span class="annot"><span class="annottext">SimpleChainState -&gt; ChainSlot
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3Aslot%3ASimpleChainState"><span class="hs-identifier hs-var hs-var">slot</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ChainSlot</span></span><span class="hs-special">}</span><span>
-</span><span id="line-109"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075848"><span id="local-6989586621681075852"><span class="annot"><span class="annottext">SimpleChainState -&gt; SimpleChainState -&gt; Bool
+</span><span id="line-109"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681076012"><span id="local-6989586621681076016"><span class="annot"><span class="annottext">SimpleChainState -&gt; SimpleChainState -&gt; Bool
 (SimpleChainState -&gt; SimpleChainState -&gt; Bool)
 -&gt; (SimpleChainState -&gt; SimpleChainState -&gt; Bool)
 -&gt; Eq SimpleChainState
@@ -522,7 +522,7 @@ $c== :: SimpleChainState -&gt; SimpleChainState -&gt; Bool
 == :: SimpleChainState -&gt; SimpleChainState -&gt; Bool
 $c/= :: SimpleChainState -&gt; SimpleChainState -&gt; Bool
 /= :: SimpleChainState -&gt; SimpleChainState -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075856"><span id="local-6989586621681075861"><span id="local-6989586621681075865"><span class="annot"><span class="annottext">Int -&gt; SimpleChainState -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681076020"><span id="local-6989586621681076025"><span id="local-6989586621681076029"><span class="annot"><span class="annottext">Int -&gt; SimpleChainState -&gt; ShowS
 [SimpleChainState] -&gt; ShowS
 SimpleChainState -&gt; String
 (Int -&gt; SimpleChainState -&gt; ShowS)
@@ -537,7 +537,7 @@ $cshow :: SimpleChainState -&gt; String
 show :: SimpleChainState -&gt; String
 $cshowList :: [SimpleChainState] -&gt; ShowS
 showList :: [SimpleChainState] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075868"><span id="local-6989586621681075870"><span class="annot"><span class="annottext">(forall x. SimpleChainState -&gt; Rep SimpleChainState x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681076032"><span id="local-6989586621681076034"><span class="annot"><span class="annottext">(forall x. SimpleChainState -&gt; Rep SimpleChainState x)
 -&gt; (forall x. Rep SimpleChainState x -&gt; SimpleChainState)
 -&gt; Generic SimpleChainState
 forall x. Rep SimpleChainState x -&gt; SimpleChainState
@@ -549,7 +549,7 @@ from :: forall x. SimpleChainState -&gt; Rep SimpleChainState x
 $cto :: forall x. Rep SimpleChainState x -&gt; SimpleChainState
 to :: forall x. Rep SimpleChainState x -&gt; SimpleChainState
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-110"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681075873"><span id="local-6989586621681075880"><span id="local-6989586621681075883"><span id="local-6989586621681075886"><span id="local-6989586621681075889"><span class="annot"><span class="annottext">[SimpleChainState] -&gt; Encoding
+</span><span id="line-110"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681076037"><span id="local-6989586621681076044"><span id="local-6989586621681076047"><span id="local-6989586621681076050"><span id="local-6989586621681076053"><span class="annot"><span class="annottext">[SimpleChainState] -&gt; Encoding
 [SimpleChainState] -&gt; Value
 SimpleChainState -&gt; Bool
 SimpleChainState -&gt; Encoding
@@ -577,7 +577,7 @@ $ctoEncodingList :: [SimpleChainState] -&gt; Encoding
 toEncodingList :: [SimpleChainState] -&gt; Encoding
 $comitField :: SimpleChainState -&gt; Bool
 omitField :: SimpleChainState -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681075963"><span id="local-6989586621681075970"><span id="local-6989586621681075973"><span class="annot"><span class="annottext">Maybe SimpleChainState
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621681076127"><span id="local-6989586621681076134"><span id="local-6989586621681076137"><span class="annot"><span class="annottext">Maybe SimpleChainState
 Value -&gt; Parser [SimpleChainState]
 Value -&gt; Parser SimpleChainState
 (Value -&gt; Parser SimpleChainState)
@@ -594,7 +594,7 @@ parseJSONList :: Value -&gt; Parser [SimpleChainState]
 $comittedField :: Maybe SimpleChainState
 omittedField :: Maybe SimpleChainState
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">FromJSON</span></span></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-111"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681076028"><span id="local-6989586621681076033"><span id="local-6989586621681076037"><span id="local-6989586621681076041"><span id="local-6989586621681076045"><span id="local-6989586621681076049"><span id="local-6989586621681076053"><span class="annot"><span class="annottext">SimpleId -&gt; SimpleChainState
+</span><span id="line-111"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621681076192"><span id="local-6989586621681076197"><span id="local-6989586621681076201"><span id="local-6989586621681076205"><span id="local-6989586621681076209"><span id="local-6989586621681076213"><span id="local-6989586621681076217"><span class="annot"><span class="annottext">SimpleId -&gt; SimpleChainState
 SimpleChainState -&gt; SimpleChainState
 SimpleChainState -&gt; SimpleChainState -&gt; SimpleChainState
 (SimpleChainState -&gt; SimpleChainState -&gt; SimpleChainState)
@@ -630,14 +630,14 @@ $cfromInteger :: SimpleId -&gt; SimpleChainState
 fromInteger :: SimpleId -&gt; SimpleChainState
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#Num"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Num</span></a></span></span></span></span></span></span></span></span><span class="hs-special">)</span><span>
 </span><span id="line-112"></span><span>
-</span><span id="line-113"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681076061"><span id="local-6989586621681076065"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-type">SimpleChainState</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-114"></span><span>  </span><span id="local-6989586621681076076"><span class="annot"><span class="annottext">toCBOR :: SimpleChainState -&gt; Encoding
+</span><span id="line-113"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681076225"><span id="local-6989586621681076229"><span class="annot"><span class="hs-identifier hs-type">ToCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-type">SimpleChainState</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-114"></span><span>  </span><span id="local-6989586621681076240"><span class="annot"><span class="annottext">toCBOR :: SimpleChainState -&gt; Encoding
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">toCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SimpleChainState -&gt; Encoding
 forall a. (Generic a, GToCBOR (Rep a)) =&gt; a -&gt; Encoding
 </span><span class="hs-identifier hs-var">genericToCBOR</span></span><span>
 </span><span id="line-115"></span><span>
-</span><span id="line-116"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681076081"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-type">SimpleChainState</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-117"></span><span>  </span><span id="local-6989586621681076093"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleChainState
+</span><span id="line-116"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621681076245"><span class="annot"><span class="hs-identifier hs-type">FromCBOR</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-type">SimpleChainState</span></a></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-117"></span><span>  </span><span id="local-6989586621681076257"><span class="annot"><span class="annottext">fromCBOR :: forall s. Decoder s SimpleChainState
 </span><span class="hs-identifier hs-var hs-var hs-var hs-var">fromCBOR</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Decoder s SimpleChainState
 forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span class="hs-identifier hs-var">genericFromCBOR</span></span><span>
@@ -645,12 +645,12 @@ forall a s. (Generic a, GFromCBOR (Rep a)) =&gt; Decoder s a
 </span><span id="line-119"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsChainState</span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-keyword">where</span><span>
 </span><span id="line-120"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="ChainPointType"><span class="annot"><span class="hs-identifier hs-var">ChainPointType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ChainSlot</span></span><span>
 </span><span id="line-121"></span><span>  </span><span class="hs-keyword">type</span><span> </span><span id="ChainStateType"><span class="annot"><span class="hs-identifier hs-var">ChainStateType</span></span></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleChainState"><span class="hs-identifier hs-type">SimpleChainState</span></a></span><span>
-</span><span id="line-122"></span><span>  </span><span id="local-6989586621681076140"><span class="annot"><span class="annottext">chainStatePoint :: ChainStateType SimpleTx -&gt; ChainPointType SimpleTx
-</span><a href="#local-6989586621681076140"><span class="hs-identifier hs-var hs-var hs-var hs-var">chainStatePoint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ChainStateType SimpleTx -&gt; ChainPointType SimpleTx
+</span><span id="line-122"></span><span>  </span><span id="local-6989586621681076304"><span class="annot"><span class="annottext">chainStatePoint :: ChainStateType SimpleTx -&gt; ChainPointType SimpleTx
+</span><a href="#local-6989586621681076304"><span class="hs-identifier hs-var hs-var hs-var hs-var">chainStatePoint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ChainStateType SimpleTx -&gt; ChainPointType SimpleTx
 SimpleChainState -&gt; ChainSlot
 </span><a href="Hydra.Ledger.Simple.html#%24sel%3Aslot%3ASimpleChainState"><span class="hs-identifier hs-var">slot</span></a></span><span>
-</span><span id="line-123"></span><span>  </span><span id="local-6989586621681076142"><span class="annot"><span class="annottext">chainPointSlot :: ChainPointType SimpleTx -&gt; ChainSlot
-</span><a href="#local-6989586621681076142"><span class="hs-identifier hs-var hs-var hs-var hs-var">chainPointSlot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ChainSlot -&gt; ChainSlot
+</span><span id="line-123"></span><span>  </span><span id="local-6989586621681076306"><span class="annot"><span class="annottext">chainPointSlot :: ChainPointType SimpleTx -&gt; ChainSlot
+</span><a href="#local-6989586621681076306"><span class="hs-identifier hs-var hs-var hs-var hs-var">chainPointSlot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ChainSlot -&gt; ChainSlot
 ChainPointType SimpleTx -&gt; ChainSlot
 forall a. a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#id"><span class="hs-identifier hs-var">id</span></a></span><span>
@@ -684,18 +684,18 @@ $sel:applyTransactions:Ledger :: ChainSlot
 -&gt; UTxOType SimpleTx
 -&gt; [SimpleTx]
 -&gt; Either (SimpleTx, ValidationError) (UTxOType SimpleTx)
-</span><a href="#local-6989586621681076147"><span class="hs-identifier hs-var hs-var">applyTransactions</span></a></span><span class="hs-special">}</span><span>
+</span><a href="#local-6989586621681076311"><span class="hs-identifier hs-var hs-var">applyTransactions</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-130"></span><span> </span><span class="hs-keyword">where</span><span>
 </span><span id="line-131"></span><span>  </span><span class="hs-comment">-- NOTE: _slot is unused as SimpleTx transactions don't have a notion of time.</span><span>
-</span><span id="line-132"></span><span>  </span><span id="local-6989586621681075275"><span id="local-6989586621681075276"><span class="annot"><a href="#local-6989586621681076147"><span class="hs-identifier hs-type">applyTransactions</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#Foldable"><span class="hs-identifier hs-type">Foldable</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681075275"><span class="hs-identifier hs-type">t</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681075276"><span class="hs-identifier hs-type">p</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681075275"><span class="hs-identifier hs-type">t</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Ledger.html#ValidationError"><span class="hs-identifier hs-type">ValidationError</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span class="hs-special">)</span></span></span><span>
-</span><span id="line-133"></span><span>  </span><span id="local-6989586621681076147"><span class="annot"><span class="annottext">applyTransactions :: forall (t :: * -&gt; *) p.
+</span><span id="line-132"></span><span>  </span><span id="local-6989586621681075436"><span id="local-6989586621681075437"><span class="annot"><a href="#local-6989586621681076311"><span class="hs-identifier hs-type">applyTransactions</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#Foldable"><span class="hs-identifier hs-type">Foldable</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681075436"><span class="hs-identifier hs-type">t</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681075437"><span class="hs-identifier hs-type">p</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681075436"><span class="hs-identifier hs-type">t</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Hydra.Ledger.html#ValidationError"><span class="hs-identifier hs-type">ValidationError</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#Set"><span class="hs-identifier hs-type">Set</span></a></span><span> </span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTxOut"><span class="hs-identifier hs-type">SimpleTxOut</span></a></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-133"></span><span>  </span><span id="local-6989586621681076311"><span class="annot"><span class="annottext">applyTransactions :: forall (t :: * -&gt; *) p.
 Foldable t =&gt;
 p
 -&gt; Set SimpleTxOut
 -&gt; t SimpleTx
 -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut)
-</span><a href="#local-6989586621681076147"><span class="hs-identifier hs-var hs-var">applyTransactions</span></a></span></span><span> </span><span id="local-6989586621681076159"><span class="annot"><span class="annottext">p
-</span><a href="#local-6989586621681076159"><span class="hs-identifier hs-var">_slot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="#local-6989586621681076311"><span class="hs-identifier hs-var hs-var">applyTransactions</span></a></span></span><span> </span><span id="local-6989586621681076323"><span class="annot"><span class="annottext">p
+</span><a href="#local-6989586621681076323"><span class="hs-identifier hs-var">_slot</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-134"></span><span>    </span><span class="annot"><span class="annottext">(Set SimpleTxOut
  -&gt; SimpleTx
  -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut))
@@ -718,24 +718,24 @@ forall (t :: * -&gt; *) (m :: * -&gt; *) b a.
 -&gt; t SimpleTx
 -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681076161"><span class="annot"><span class="annottext">Set SimpleTxOut
-</span><a href="#local-6989586621681076161"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621681076162"><span class="annot"><span class="annottext">tx :: SimpleTx
-</span><a href="#local-6989586621681076162"><span class="hs-identifier hs-var">tx</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681076163"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681076163"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span id="local-6989586621681076164"><span class="annot"><span class="annottext">UTxOType SimpleTx
-</span><a href="#local-6989586621681076164"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681076325"><span class="annot"><span class="annottext">Set SimpleTxOut
+</span><a href="#local-6989586621681076325"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621681076326"><span class="annot"><span class="annottext">tx :: SimpleTx
+</span><a href="#local-6989586621681076326"><span class="hs-identifier hs-var">tx</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Ledger.Simple.html#SimpleTx"><span class="hs-identifier hs-type">SimpleTx</span></a></span><span> </span><span class="annot"><span class="annottext">SimpleId
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681076327"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681076327"><span class="hs-identifier hs-var">ins</span></a></span></span><span> </span><span id="local-6989586621681076328"><span class="annot"><span class="annottext">UTxOType SimpleTx
+</span><a href="#local-6989586621681076328"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-135"></span><span>      </span><span class="hs-keyword">if</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681076163"><span class="hs-identifier hs-var">ins</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
+</span><a href="#local-6989586621681076327"><span class="hs-identifier hs-var">ins</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#isSubsetOf"><span class="hs-operator hs-var">`Set.isSubsetOf`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
-</span><a href="#local-6989586621681076161"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
+</span><a href="#local-6989586621681076325"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Bool -&gt; Bool -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%26%26"><span class="hs-operator hs-var">&amp;&amp;</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
-</span><a href="#local-6989586621681076161"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
+</span><a href="#local-6989586621681076325"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Bool
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#disjoint"><span class="hs-operator hs-var">`Set.disjoint`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681076164"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><a href="#local-6989586621681076328"><span class="hs-identifier hs-var">outs</span></a></span><span>
 </span><span id="line-136"></span><span>        </span><span class="hs-keyword">then</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut)
 forall a b. b -&gt; Either a b
@@ -745,20 +745,20 @@ forall a b. b -&gt; Either a b
 -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut)
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Set SimpleTxOut
-</span><a href="#local-6989586621681076161"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><a href="#local-6989586621681076325"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#%5C%5C"><span class="hs-operator hs-var">Set.\\</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681076163"><span class="hs-identifier hs-var">ins</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
+</span><a href="#local-6989586621681076327"><span class="hs-identifier hs-var">ins</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut -&gt; Set SimpleTxOut -&gt; Set SimpleTxOut
 forall a. Ord a =&gt; Set a -&gt; Set a -&gt; Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#union"><span class="hs-operator hs-var">`Set.union`</span></a></span><span> </span><span class="annot"><span class="annottext">Set SimpleTxOut
 UTxOType SimpleTx
-</span><a href="#local-6989586621681076164"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><a href="#local-6989586621681076328"><span class="hs-identifier hs-var">outs</span></a></span><span>
 </span><span id="line-137"></span><span>        </span><span class="hs-keyword">else</span><span> </span><span class="annot"><span class="annottext">(SimpleTx, ValidationError)
 -&gt; Either (SimpleTx, ValidationError) (Set SimpleTxOut)
 forall a b. a -&gt; Either a b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Left"><span class="hs-identifier hs-var">Left</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SimpleTx
-</span><a href="#local-6989586621681076162"><span class="hs-identifier hs-var">tx</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Text -&gt; ValidationError
+</span><a href="#local-6989586621681076326"><span class="hs-identifier hs-var">tx</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Text -&gt; ValidationError
 </span><a href="Hydra.Ledger.html#ValidationError"><span class="hs-identifier hs-var">ValidationError</span></a></span><span> </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;cannot apply transaction&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-138"></span></pre></body></html>
