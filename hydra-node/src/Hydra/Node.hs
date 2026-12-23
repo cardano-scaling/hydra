@@ -8,6 +8,7 @@
 -- for some details about the overall architecture of the `Node`.
 module Hydra.Node (module Hydra.Node, module Hydra.Node.Input) where
 
+import Data.List (nub)
 import Hydra.Prelude
 
 import Conduit (MonadUnliftIO, ZipSink (..), awaitForever, foldMapC, foldlC, mapC, runConduitRes, (.|))
@@ -54,9 +55,10 @@ import Hydra.Node.Input
 import Hydra.Node.InputQueue (InputQueue (..), Queued (..), createInputQueue)
 import Hydra.Node.Outbox (Outbox (..), StallBounds (..), newOutbox)
 import Hydra.Node.ParameterMismatch (ParamMismatch (..), ParameterMismatch (..))
+import Hydra.Node.RunConfig (RunConfig, peerKeyFiles, runOptions)
 import Hydra.Node.State (NodeState (..), initNodeState)
 import Hydra.Node.Stats (NodeStats, nodeStats)
-import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..))
+import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
 import Hydra.Tx (HeadParameters (..), Party (..), deriveParty)
@@ -65,13 +67,18 @@ import Hydra.Tx.Utils (verificationKeyToOnChainId)
 -- * Environment Handling
 
 -- | Initialize the 'Environment' from command line options.
-initEnvironment :: RunOptions -> IO Environment
-initEnvironment options = do
+initEnvironment :: RunConfig -> IO Environment
+initEnvironment config = do
   -- Wrap the raw key as soon as it leaves disk: every in-process holder
   -- after this point sees only a 'Secret'.
   sk <- mkSecret <$> readFileTextEnvelopeThrow hydraSigningKey
-  otherParties <- mapM loadParty hydraVerificationKeys
+  otherParties <- mapM loadParty $ case chainConfig of
+    Offline{} -> hydraVerificationKeys
+    Cardano{} -> fst <$> peerKeyFiles config
   participants <- getParticipants
+  let allParties = deriveParty sk : otherParties
+  when (length (nub allParties) /= length allParties || length (nub participants) /= length participants) $
+    fail "Each signing peer must have distinct Hydra and Cardano verification keys"
   pure $
     Environment
       { party = deriveParty sk
@@ -85,6 +92,8 @@ initEnvironment options = do
       , configuredPeers
       }
  where
+  options = runOptions config
+
   -- XXX: This is mostly a cardano-specific initialization step of loading
   -- --cardano-verification-key options and deriving 'OnChainId's from it. We should be able to call out to the various chain layer
   getParticipants =
@@ -92,11 +101,10 @@ initEnvironment options = do
       Offline{} -> pure []
       Cardano
         CardanoChainConfig
-          { cardanoVerificationKeys
-          , cardanoSigningKey
+          { cardanoSigningKey
           } -> do
           ownSigningKey <- readSigningKey cardanoSigningKey
-          otherVerificationKeys <- mapM readVerificationKey cardanoVerificationKeys
+          otherVerificationKeys <- mapM readVerificationKey $ snd <$> peerKeyFiles config
           pure $ verificationKeyToOnChainId <$> (getCardanoPaymentVerificationKey ownSigningKey : otherVerificationKeys)
 
   contestationPeriod = case chainConfig of
@@ -112,7 +120,7 @@ initEnvironment options = do
   -- unsynced period to effectively disable the unsynced check.
   unsyncedPeriod = case chainConfig of
     Offline{} -> UnsyncedPeriod (fromIntegral (maxBound :: Int))
-    Cardano CardanoChainConfig{unsyncedPeriod = up} -> up
+    Cardano CardanoChainConfig{unsyncedPeriod = up, contestationPeriod = cp} -> fromMaybe (defaultUnsyncedPeriodFor cp) up
 
   loadParty p =
     Party <$> readFileTextEnvelopeThrow p

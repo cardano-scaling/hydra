@@ -48,6 +48,7 @@ import Hydra.HeadLogic.StateEvent (StateEvent (..))
 import Hydra.Network (IP, PortNumber, StallReason)
 import Hydra.Node.ApiTransactionTimeout (ApiTransactionTimeout)
 import Hydra.Node.Environment (Environment)
+import Hydra.Node.RunConfig (TLSCredentials (..))
 import Hydra.Node.State (Deposit (..), NodeState (..), initNodeState, pendingDeposits)
 import Hydra.Options (RunOptions)
 import Hydra.Tx (IsTx (..), Party, Snapshot, txId, utxoFromTx)
@@ -81,8 +82,7 @@ newtype Server tx m = Server
 data APIServerConfig = APIServerConfig
   { host :: IP
   , port :: PortNumber
-  , tlsCertPath :: Maybe FilePath
-  , tlsKeyPath :: Maybe FilePath
+  , tlsCredentials :: Maybe TLSCredentials
   , apiTransactionTimeout :: ApiTransactionTimeout
   , listenSocket :: Maybe Socket
   -- ^ Serve on this already-bound socket instead of binding 'port'. The node
@@ -206,22 +206,17 @@ withAPIServer config runOptions env party eventSource tracer initialChainState c
             )
       )
  where
-  APIServerConfig{host, port, tlsCertPath, tlsKeyPath, listenSocket} = config
+  APIServerConfig{host, port, tlsCredentials, listenSocket} = config
 
   EventSource{sourceEvents} = eventSource
 
   startServer settings app =
-    case (tlsCertPath, tlsKeyPath) of
-      (Just cert, Just key) ->
+    case tlsCredentials of
+      Just (TLSCredentials cert key) ->
         case listenSocket of
           Just sock -> runTLSSocket (tlsSettings cert key) settings sock app
           Nothing -> runTLS (tlsSettings cert key) settings app
-      -- TODO: better error handling
-      (Just _, Nothing) ->
-        die "TLS certificate provided without key"
-      (Nothing, Just _) ->
-        die "TLS key provided without certificate"
-      _ ->
+      Nothing ->
         case listenSocket of
           Just sock -> runSettingsSocket settings sock app
           Nothing -> runSettings settings app
