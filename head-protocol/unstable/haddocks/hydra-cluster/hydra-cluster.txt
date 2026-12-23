@@ -755,6 +755,10 @@ HydraNodePorts :: PortNumber -> PortNumber -> PortNumber -> HydraNodePorts
 [$sel:listenPort:HydraNodePorts] :: HydraNodePorts -> PortNumber
 [$sel:monitoringPort:HydraNodePorts] :: HydraNodePorts -> PortNumber
 
+-- | The two identities for one cluster node travel together.
+data NodeKeys
+NodeKeys :: (VerificationKey PaymentKey, Secret (SigningKey PaymentKey)) -> Secret (SigningKey HydraKey) -> NodeKeys
+
 -- | Get the latest snapshot UTxO from the hydra-node. NOTE: While we
 --   usually avoid parsing responses using the same data types as the
 --   system under test, this parses the response as a <a>UTxO</a> type as
@@ -927,6 +931,7 @@ waitForAll :: HasCallStack => Tracer IO HydraNodeLog -> NominalDiffTime -> [Hydr
 -- | Like <a>waitMatch</a> but with the given wall-clock budget, unscaled.
 waitMatchWith :: HasCallStack => NominalDiffTime -> HydraClient -> (Value -> Maybe a) -> IO a
 getMetrics :: HasCallStack => HydraClient -> IO ByteString
+parseNodeKeys :: [(VerificationKey PaymentKey, Secret (SigningKey PaymentKey))] -> [Secret (SigningKey HydraKey)] -> Either String (NonEmpty NodeKeys)
 
 -- | Like <a>withHydraCluster</a> but connecting each node's API client
 --   with the given query string (e.g.
