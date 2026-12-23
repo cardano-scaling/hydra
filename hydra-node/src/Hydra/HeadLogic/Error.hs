@@ -116,7 +116,7 @@ data SideLoadRequirementFailure tx
     -- over-capacity accumulator calls 'error' (see
     -- 'Hydra.HeadLogic.Cardano.checkCommitmentCapacity'), and by the time the head
     -- logic sees an input the node has already traced it, which forces it. See
-    -- 'Hydra.API.ClientInput.validateClientInput'.
+    -- 'Hydra.API.ClientInput.parseClientInput'.
     --
     -- 'Hydra.HeadLogic.update' keeps an independent check for any future
     -- producer that skips the boundary, reported as

@@ -30,7 +30,7 @@ import Data.Text.Encoding (decodeUtf8)
 import Data.Text.IO (hPutStrLn)
 import Data.Version (showVersion)
 import Hydra.API.APIServerLog (APIServerLog)
-import Hydra.API.ClientInput (ClientInput (Init))
+import Hydra.API.ClientInput (ClientInput (Init, SideLoadSnapshot))
 import Hydra.API.Server (APIServerConfig (..), RunServerException (..), Server, mkTimedServerOutputFromStateEvent, projectCommitInfo, projectNetworkInfo, sendMessage, withAPIServer)
 import Hydra.API.ServerOutput (ApiEncoding (..), ApiMessage (..), ClientMessage (..), CommitInfo (..), InvalidInput (..), NetworkInfo (..), ServerOutput (..), ServerOutputConfig (..), TimedServerOutput (..), WithAddressedTx (..), WithUTxO (..), input)
 import Hydra.API.ServerOutputFilter (ServerOutputFilter (..))
@@ -54,7 +54,8 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.Crypto (MultiSignature)
 import Hydra.Tx.IsTx (txId, utxoFromTx)
 import Hydra.Tx.Party (Party)
-import Hydra.Tx.Snapshot (Snapshot (Snapshot, utxo, utxoToCommit))
+import Hydra.Tx.Snapshot (ConfirmedSnapshot (ConfirmedSnapshot), Snapshot (Snapshot, utxo, utxoToCommit))
+import Hydra.Tx.Snapshot qualified as Snapshot
 import Network.Simple.WSS qualified as WSS
 import Network.Socket (Socket, close)
 import Network.TLS (ClientHooks (onServerCertificate), ClientParams (clientHooks), defaultParamsClient)
@@ -453,6 +454,23 @@ spec =
                   _greeting :: ByteString <- receiveData conn
                   sendBinaryData conn $ serialize' (Init :: ClientInput SimpleTx)
                   failAfter 10 $ atomically (readTQueue inputs) `shouldReturn` Init
+
+      it "rejects a snapshot with a deposit id but no commit before queueing" $
+        failAfter 5 $
+          showLogsOnFailure "ServerSpec" $ \tracer ->
+            withFreeServerSocket $ \sock port -> do
+              inputs <- newLabelledTQueueIO "snapshot-inputs"
+              let recordInput = atomically . writeTQueue inputs
+                  orphan = (testSnapshot @SimpleTx 1 0 [] mempty){Snapshot.depositTxId = Just 1}
+              withTestAPIServerWithCallback (Just sock) port alice (mockSource []) tracer recordInput $ \_ ->
+                withClient port "/?encoding=cbor&history=no" $ \conn -> do
+                  _greeting :: ByteString <- receiveData conn
+                  sendBinaryData conn $ serialize' $ SideLoadSnapshot $ ConfirmedSnapshot orphan mempty
+                  bytes <- receiveData conn
+                  case decodeFull' @(ApiMessage SimpleTx) bytes of
+                    Right (ApiInvalidInput InvalidInput{reason}) -> reason `shouldContain` "paired commit and deposit id"
+                    other -> failure $ "Expected InvalidInput, got " <> show other
+                  atomically (tryReadTQueue inputs) `shouldReturn` Nothing
 
       it "sends a CBOR-encoded InvalidInput when input is not valid CBOR" $
         failAfter 5 $

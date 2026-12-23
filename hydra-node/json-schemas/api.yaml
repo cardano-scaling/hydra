@@ -300,10 +300,10 @@ channels:
 
         Possible responses of this endpoint are:
           * 200: OK
-          * 400: when head is not open, or when the snapshot commits to more
-            outputs than the accumulator's trusted setup supports (its
-            commitment could never be computed, so the request is refused
-            before it reaches the head logic)
+          * 400: when the head is not open or the snapshot is rejected.
+            Before queueing, the node checks both settlement states for capacity,
+            rejects outputs without an on-chain representation, and checks that
+            a pending commit and depositTxId occur together and without a decommit.
           * 404: when head was never open
           * 503: when head is out of sync with chain
       operationId: sideLoadSnapshotRequest
@@ -580,7 +580,10 @@ components:
       title: SideLoadSnapshot
       description: |
         Request to adopt the provided confirmed snapshot, which must be enforceable and valid against the current protocol state on L1.
-        The snapshot number and version must be equal to or greater than the previously known values and must be signed by all participants.
+        The snapshot number must be at least the last seen number. The version must match the current version. All participants must sign the snapshot.
+        The node returns InvalidInput before queueing if either settlement state exceeds
+        capacity, an output lacks an on-chain representation, or the pending action is
+        inconsistent. A commit and depositTxId must occur together and exclude a decommit.
         Adopting a side-loaded snapshot is particularly useful when the head becomes stuck. It clears pending transactions in the local state, resets the local UTxO, and restarts the snapshot signing round by pruning the latest seen snapshot, which also resets the current leader.
       payload:
         type: object
