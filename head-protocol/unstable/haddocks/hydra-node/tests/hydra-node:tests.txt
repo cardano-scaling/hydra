@@ -105,6 +105,8 @@ withStubApi :: (Int -> Response) -> (Project -> IO Int -> IO a) -> IO a
 stubTooManyRequests :: Response
 stubServerError :: Response
 stubHealthy :: Response
+providerDecodeError :: APIBlockfrostError -> Bool
+providerGenesis :: Genesis
 
 module Hydra.Chain.Direct.HandlersSpec
 genTimeHandleWithSlotInsideHorizon :: Gen (TimeHandle, SlotNo)

@@ -109,7 +109,7 @@ BlockfrostClientT :: ExceptT BlockfrostError (ReaderT BlockfrostClientEnv m) a -
 data BlockfrostClientEnv
 BlockfrostClientEnv :: ClientEnv -> ClientConfig -> IO () -> RetryPolicyM IO -> BlockfrostClientEnv
 data BlockfrostConversion
-BlockfrostConversion :: NonNegativeInterval -> UnitInterval -> UnitInterval -> NonNegativeInterval -> NonNegativeInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> Quantity -> Quantity -> Quantity -> Coin -> Integer -> Quantity -> NonNegativeInterval -> BlockfrostConversion
+BlockfrostConversion :: NonNegativeInterval -> UnitInterval -> UnitInterval -> NonNegativeInterval -> NonNegativeInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> Quantity -> Quantity -> Quantity -> Integer -> Integer -> Quantity -> NonNegativeInterval -> BlockfrostConversion
 [$sel:a0:BlockfrostConversion] :: BlockfrostConversion -> NonNegativeInterval
 [$sel:rho:BlockfrostConversion] :: BlockfrostConversion -> UnitInterval
 [$sel:tau:BlockfrostConversion] :: BlockfrostConversion -> UnitInterval
@@ -133,7 +133,7 @@ BlockfrostConversion :: NonNegativeInterval -> UnitInterval -> UnitInterval -> N
 [$sel:committeeMinSize:BlockfrostConversion] :: BlockfrostConversion -> Quantity
 [$sel:committeeMaxTermLength:BlockfrostConversion] :: BlockfrostConversion -> Quantity
 [$sel:govActionLifetime:BlockfrostConversion] :: BlockfrostConversion -> Quantity
-[$sel:govActionDeposit:BlockfrostConversion] :: BlockfrostConversion -> Coin
+[$sel:govActionDeposit:BlockfrostConversion] :: BlockfrostConversion -> Integer
 [$sel:drepDeposit:BlockfrostConversion] :: BlockfrostConversion -> Integer
 [$sel:drepActivity:BlockfrostConversion] :: BlockfrostConversion -> Quantity
 [$sel:minFeeRefScriptCostPerByte:BlockfrostConversion] :: BlockfrostConversion -> NonNegativeInterval
@@ -242,22 +242,33 @@ runBlockfrost :: Project -> BlockfrostClientT IO a -> IO (Either BlockfrostError
 --   before giving up with <a>FailedUTxOForHash</a>.
 queryUTxOByTxIn :: NetworkId -> [TxIn] -> BlockfrostClientT IO UTxO
 queryProtocolParameters :: MonadIO m => BlockfrostClientT m (PParams LedgerEra)
+
+-- | Non-negative integral fields include both bounded words and Naturals.
+--   Compare after conversion to reject wraparound, before a value reaches
+--   ledger code.
+nonNegativeProviderInteger :: (Integral a, MonadIO m) => Text -> Integer -> m a
+toCardanoCostModels :: MonadIO m => CostModelsRaw -> m CostModels
+providerFailure :: MonadIO m => Text -> m a
 scriptTypeToPlutusVersion :: ScriptType -> Maybe Language
+boundedProviderInteger :: forall a m. (Integral a, Bounded a, MonadIO m) => Text -> Integer -> m a
 toCardanoUTxO :: NetworkId -> TxIn -> Address -> Maybe ScriptHash -> Maybe DatumHash -> [Amount] -> Maybe InlineDatum -> BlockfrostClientT IO UTxO
 toCardanoValue :: [Amount] -> BlockfrostClientT IO Value
 queryScript :: Text -> BlockfrostClientT IO (Maybe PlutusScript)
 toCardanoTxOut :: NetworkId -> Text -> Value -> Maybe Text -> Maybe Text -> Maybe PlutusScript -> BlockfrostClientT IO (TxOut ctx)
-toCardanoPoolId :: PoolId -> Hash StakePoolKey
-toCardanoTxIn :: Text -> Integer -> TxIn
+
+-- | Decode at the provider boundary, before constructing ledger values.
+parseProviderHex :: (MonadIO m, SerialiseAsRawBytes a) => Text -> m a
+toCardanoPoolId :: MonadIO m => PoolId -> m (Hash StakePoolKey)
+toCardanoTxIn :: MonadIO m => Text -> Integer -> m TxIn
 toCardanoAddress :: Text -> Maybe AddressInEra
 toCardanoPolicyIdAndAssetName :: Text -> BlockfrostClientT IO (PolicyId, AssetName)
 
 -- | Blockfrost represents a valid empty asset name as null in asset
 --   details.
 toCardanoAssetName :: MonadIO m => Maybe Text -> m AssetName
-toCardanoNetworkId :: Integer -> NetworkId
+toCardanoNetworkId :: MonadIO m => Integer -> m NetworkId
 toCardanoSystemStart :: Genesis -> SystemStart
-toCardanoGenesisParameters :: Genesis -> GenesisParameters ShelleyEra
+toCardanoGenesisParameters :: MonadIO m => Genesis -> m (GenesisParameters ShelleyEra)
 submitTransaction :: MonadIO m => Tx -> BlockfrostClientT m TxHash
 
 -- | Run an action with <a>awaitPolicy</a> until the projection yields a
@@ -267,9 +278,9 @@ submitTransaction :: MonadIO m => Tx -> BlockfrostClientT m TxHash
 awaitOrThrow :: (a -> Maybe b) -> BlockfrostException -> BlockfrostClientT IO a -> BlockfrostClientT IO b
 
 -- | Query the Blockfrost API for address UTxO and convert to cardano
---   <a>UTxO</a>. NOTE: We accept the address list here to be compatible
---   with cardano-api but in fact this is a single address query always.
+--   <a>UTxO</a>.
 queryUTxO :: NetworkId -> [Address ShelleyAddr] -> BlockfrostClientT IO UTxO
+queryAddressUTxO :: NetworkId -> Address ShelleyAddr -> BlockfrostClientT IO UTxO
 queryUTxOFor :: NetworkId -> VerificationKey PaymentKey -> BlockfrostClientT IO UTxO
 
 -- | Query the Blockfrost API for <a>Genesis</a> and convert to cardano
