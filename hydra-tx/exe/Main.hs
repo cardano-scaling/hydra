@@ -4,7 +4,7 @@ import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
 import Data.Aeson (eitherDecodeFileStrict)
-import Hydra.Cardano.Api (LedgerEra, PParams, TxIx (..), UTxO, textEnvelopeToJSON, toShelleyNetwork, pattern TxIn)
+import Hydra.Cardano.Api (Era, LedgerEra, PParams, TxIx (..), UTxO, textEnvelopeToJSON, toShelleyNetwork, pattern TxIn)
 import Hydra.Tx (headIdToPolicyId)
 import Hydra.Tx.BlueprintTx (mkSimpleBlueprintTx)
 import Hydra.Tx.Deposit (decodeDepositDatum, depositTx)
@@ -39,6 +39,6 @@ main =
               case decodeDepositDatum network depositedTxOut of
                 Nothing -> die "Failed to decode deposit UTxO"
                 Just (_, deposited, _) -> do
-                  let recoverTransaction = recoverTx recoverTxId deposited recoverSlotNo
+                  let recoverTransaction = recoverTx @Era recoverTxId deposited recoverSlotNo
                   writeFileLBS outFile $ textEnvelopeToJSON Nothing recoverTransaction
                   putStrLn $ "Wrote deposit transaction to " <> outFile

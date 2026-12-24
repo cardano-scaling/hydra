@@ -2,6 +2,8 @@ module Hydra.Tx.Contest where
 
 import Hydra.Cardano.Api
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Data.Set qualified as Set
 import Hydra.Prelude
@@ -29,8 +31,8 @@ import Hydra.Plutus.Orphans ()
 
 -- * Construction
 
-data ClosedThreadOutput = ClosedThreadOutput
-  { closedThreadUTxO :: (TxIn, TxOut CtxUTxO)
+data ClosedThreadOutput era = ClosedThreadOutput
+  { closedThreadUTxO :: (TxIn, Api.TxOut CtxUTxO era)
   , closedParties :: [OnChain.Party]
   , closedContestationDeadline :: Plutus.POSIXTime
   , closedContesters :: [Plutus.PubKeyHash]
@@ -45,6 +47,7 @@ data ClosedThreadOutput = ClosedThreadOutput
 -- something more principled at the protocol level itself and "merge" close and
 -- contest as one operation.
 contestTx ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
   -- | Published Hydra scripts to reference.
   ScriptRegistry ->
   -- | Party who's authorizing this transaction
@@ -59,8 +62,8 @@ contestTx ::
   -- | Current slot and posix time to be used as the contestation time.
   PointInTime ->
   -- | Everything needed to spend the Head state-machine output.
-  ClosedThreadOutput ->
-  Tx
+  ClosedThreadOutput era ->
+  Api.Tx era
 contestTx scriptRegistry vk headId contestationPeriod openVersion snapshot sig (slotNo, _) closedThreadOutput =
   Builder.buildPartialTransaction $
     Exp.defaultTxBodyContent
@@ -83,9 +86,7 @@ contestTx scriptRegistry vk headId contestationPeriod openVersion snapshot sig (
     } = closedThreadOutput
 
   headWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptReference headScriptRef Head.validatorScript InlineScriptDatum headRedeemer
+    Builder.spendingWitness (PReferenceScript headScriptRef) headRedeemer
 
   headScriptRef =
     fst (headReference scriptRegistry)

@@ -17,6 +17,7 @@ import Hydra.Cardano.Api (
   AssetId (..),
   ChainPoint (..),
   CtxUTxO,
+  Era,
   Key (SigningKey, VerificationKey),
   LedgerEra,
   NetworkId,
@@ -586,7 +587,7 @@ contest ctx spendableUTxO headId contestationPeriod openVersion contestingSnapsh
 -- | Reuse the closed Head output that supplied the contestation deadline.
 contestWithOutput ::
   ChainContext ->
-  (PolicyId, ClosedThreadOutput) ->
+  (PolicyId, ClosedThreadOutput Era) ->
   ContestationPeriod ->
   SnapshotVersion ->
   ConfirmedSnapshot Tx ->
@@ -610,7 +611,7 @@ contestWithOutput ctx (pid, closedThreadOutput) contestationPeriod openVersion c
   ChainContext{ownVerificationKey, scriptRegistry} = ctx
 
 -- | Keep the policy used to find the closed output for transaction construction.
-closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput)
+closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput Era)
 closedThreadOutputOf spendableUTxO headId = do
   pid <- headIdToPolicyId headId ?> InvalidHeadIdInContest{headId}
   headUTxO@(_, headOutput) <-

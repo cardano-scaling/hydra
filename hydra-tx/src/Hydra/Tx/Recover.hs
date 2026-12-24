@@ -5,6 +5,8 @@ import Hydra.Prelude
 import Cardano.Api.UTxO qualified as UTxO
 import Hydra.Cardano.Api
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
@@ -16,13 +18,14 @@ import Hydra.Tx.Utils (mkHydraHeadV2TxName)
 
 -- | Builds a recover transaction to recover locked funds from the v_deposit script.
 recoverTx ::
+  (Exp.IsEra era, IsShelleyBasedEra era) =>
   -- | Deposit input
   TxId ->
   -- | Deposited UTxO to recover
   UTxO ->
   -- | Lower bound slot number
   SlotNo ->
-  Tx
+  Api.Tx era
 recoverTx depositTxId deposited lowerBoundSlot =
   Builder.buildPartialTransaction $
     Exp.defaultTxBodyContent
@@ -36,12 +39,10 @@ recoverTx depositTxId deposited lowerBoundSlot =
   redeemer = toScriptData $ Deposit.redeemer $ Deposit.Recover $ fromIntegral $ length depositOutputs
 
   depositWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptWitness depositValidatorScript InlineScriptDatum redeemer
+    Builder.spendingWitness (PScript depositValidatorScript) redeemer
 
   depositOutputs =
-    fromCtxUTxOTxOut <$> UTxO.txOutputs deposited
+    Builder.fromHeadOutput <$> UTxO.txOutputs deposited
 
 data RecoverObservation = RecoverObservation
   { headId :: HeadId

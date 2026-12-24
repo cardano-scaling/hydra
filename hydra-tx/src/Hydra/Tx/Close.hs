@@ -2,6 +2,8 @@
 
 module Hydra.Tx.Close where
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Data.Set qualified as Set
 import Hydra.Cardano.Api hiding (utxo)
@@ -42,8 +44,8 @@ import PlutusLedgerApi.V3 (toBuiltin)
 type PointInTime = (SlotNo, UTCTime)
 
 -- | Representation of the head thread UTxO while the head is in the Open state.
-data OpenThreadOutput = OpenThreadOutput
-  { openThreadUTxO :: (TxIn, TxOut CtxUTxO)
+data OpenThreadOutput era = OpenThreadOutput
+  { openThreadUTxO :: (TxIn, Api.TxOut CtxUTxO era)
   , openContestationPeriod :: OnChain.ContestationPeriod
   , openDepositPeriod :: OnChain.DepositPeriod
   , openParties :: [OnChain.Party]
@@ -73,6 +75,7 @@ isClosableAt openVersion snapshot@Snapshot{version} =
 -- | Create a transaction closing a head with either the initial snapshot or
 -- with a multi-signed confirmed snapshot.
 closeTx ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
   -- | Published Hydra scripts to reference.
   ScriptRegistry ->
   -- | Party who's authorizing this transaction
@@ -88,9 +91,9 @@ closeTx ::
   -- | Upper validity slot and UTC time to compute the contestation deadline time.
   PointInTime ->
   -- | Everything needed to spend the Head state-machine output.
-  OpenThreadOutput ->
+  OpenThreadOutput era ->
   IncrementalAction ->
-  Tx
+  Api.Tx era
 closeTx scriptRegistry vk headId openVersion confirmedSnapshot startSlotNo (endSlotNo, utcTime) openThreadOutput incrementalAction =
   Builder.buildPartialTransaction $
     Exp.defaultTxBodyContent
@@ -103,16 +106,14 @@ closeTx scriptRegistry vk headId openVersion confirmedSnapshot startSlotNo (endS
       & Exp.setTxMetadata (mkHydraHeadV2TxName "CloseTx")
  where
   OpenThreadOutput
-    { openThreadUTxO = (headInput, headOutputBefore)
+    { openThreadUTxO = (headInput, headOutputBefore@(Api.TxOut _ headValue _ _))
     , openContestationPeriod
     , openDepositPeriod
     , openParties
     } = openThreadOutput
 
   headWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptReference headScriptRef Head.validatorScript InlineScriptDatum headRedeemer
+    Builder.spendingWitness (PReferenceScript headScriptRef) headRedeemer
 
   headScriptRef =
     fst (headReference scriptRegistry)
@@ -154,7 +155,7 @@ closeTx scriptRegistry vk headId openVersion confirmedSnapshot startSlotNo (endS
   -- Contest and partial fanout steps so the on-chain conservation check can use
   -- strict equality rather than >=.
   headAdaOverhead =
-    let Coin headLovelace = selectLovelace (txOutValue headOutputBefore)
+    let Coin headLovelace = selectLovelace (txOutValueToValue headValue)
         Coin utxoLovelace = selectLovelace (UTxO.totalValue utxoInHead)
      in headLovelace - utxoLovelace
 

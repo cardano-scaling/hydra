@@ -30,7 +30,6 @@ import PlutusLedgerApi.V3 (POSIXTime (..), PubKeyHash (..))
 -- | Create the init transaction from some 'HeadParameters' and a single TxIn
 -- which will be used as unique parameter for minting NFTs.
 initTx ::
-  forall era.
   (Exp.IsEra era, IsBabbageBasedEra era) =>
   NetworkId ->
   -- | Current protocol parameters, used to compute worst-case min-UTxO.
@@ -42,9 +41,8 @@ initTx ::
   HeadParameters ->
   Api.Tx era
 initTx networkId pparams seedTxIn participants parameters =
-  Exp.obtainCommonConstraints (Exp.useEra @era) $
-    Builder.buildPartialTransaction $
-      initTxBody networkId pparams seedTxIn participants parameters
+  Builder.buildPartialTransaction $
+    initTxBody networkId pparams seedTxIn participants parameters
 
 -- | Build the Init body in the L1 era. The accumulator still commits to
 -- Conway outputs inside the Head.

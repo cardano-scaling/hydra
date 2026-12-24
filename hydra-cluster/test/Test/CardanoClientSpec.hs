@@ -3,6 +3,7 @@ module Test.CardanoClientSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api qualified as Cardano
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import CardanoClient (QueryPoint (..), buildAddress)
@@ -25,12 +26,26 @@ import Data.Set qualified as Set
 import Hydra.Cardano.Api (GenesisParameters (..), InAnyShelleyBasedEra (..), ShelleyBasedEra (..))
 import Hydra.Cardano.Api qualified as Api
 import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithBodyAndChange)
+import Hydra.Chain.Direct.TimeHandle (slotFromUTCTimeWith, slotToUTCTimeWith)
+import Hydra.Chain.Direct.Wallet qualified as Wallet
+import Hydra.Cluster.Faucet (publishHydraScriptsAs)
 import Hydra.Cluster.Fixture (Actor (Faucet))
 import Hydra.Cluster.Util (keysFor)
+import Hydra.Contract (headScriptSize, hydraScriptCatalogue)
+import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..))
-import Hydra.Tx.HeadParameters (HeadParameters (parties))
+import Hydra.Tx.Close (OpenThreadOutput (..), closeTx)
+import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
+import Hydra.Tx.DepositPeriod qualified as DepositPeriod
+import Hydra.Tx.Fanout (fanoutTx)
+import Hydra.Tx.HeadId (mkHeadId)
+import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Init (initTxBody)
+import Hydra.Tx.Party (partyToChain)
+import Hydra.Tx.ScriptRegistry (registryUTxO)
+import Hydra.Tx.Snapshot (ConfirmedSnapshot (InitialSnapshot))
+import Hydra.Tx.Utils (IncrementalAction (NoThing), verificationKeyToOnChainId)
 import Hydra.Utils (readJsonFileThrow)
 import System.FilePath ((</>))
 import Test.EndToEndSpec (withClusterTempDir)
@@ -70,25 +85,35 @@ spec =
             UTxO.size outputs `shouldBe` 1
             Client.queryUTxOByTxIn client QueryTip (toList $ UTxO.inputSet outputs) `shouldReturn` outputs
 
-    it "reads Conway history and submits an Init after the Dijkstra hard fork" $ \tracer ->
+    it "uses Conway reference scripts to open, close and fan out a Head on Dijkstra" $ \tracer ->
       failAfter 60 $
         withClusterTempDir $ \tmpDir -> do
           args <- setupCardanoDevnet tmpDir
           let configFile = tmpDir </> nodeConfigFile args
           config <- readJsonFileThrow (Aeson.withObject "node config" pure) configFile
-          Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 1) config
-          expectedLimit <- readJsonFileThrow parseMaxRefScriptSizePerTx $ tmpDir </> nodeDijkstraGenesisFile args
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} (const $ checkDijkstraQueries expectedLimit)
+          -- Leave ten seconds to publish both reference scripts in Conway.
+          Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 20) config
+          -- Put just the last byte of the Head script in the second price tier.
+          let genesisFile = tmpDir </> nodeDijkstraGenesisFile args
+          genesis <- readJsonFileThrow (Aeson.withObject "Dijkstra genesis" pure) genesisFile
+          Aeson.encodeFile genesisFile $
+            KeyMap.insert "refScriptCostStride" (toJSON $ headScriptSize hydraScriptCatalogue - 1) $
+              KeyMap.insert "refScriptCostMultiplier" (Aeson.Number 2) genesis
+          expectedLimit <- readJsonFileThrow parseMaxRefScriptSizePerTx genesisFile
+          withCardanoNode tracer tmpDir args{nodePort = Just 0} (const $ checkDijkstraLifecycle expectedLimit)
 
 parseMaxRefScriptSizePerTx :: Aeson.Value -> Parser Word32
 parseMaxRefScriptSizePerTx = Aeson.withObject "Dijkstra protocol parameters" (.: "maxRefScriptSizePerTx")
 
-checkDijkstraQueries :: Word32 -> DirectOptions -> Expectation
-checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
+checkDijkstraLifecycle :: Word32 -> DirectOptions -> Expectation
+checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} = do
   let client = Client.localNodeConnectInfo networkId nodeSocket
   (vk, sk) <- keysFor Faucet
   let address = buildAddress vk networkId
   let byAddress = Api.QueryUTxOByAddress $ Set.singleton $ Api.AddressShelley address
+  scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
+  registry <- runBackend (Direct opts) $ queryScriptRegistry scriptIds
+  conwayPoint <- QueryAt <$> Client.queryTip client
   waitForDijkstra client
   InAnyShelleyBasedEra ShelleyBasedEraDijkstra (Api.LedgerProtocolParameters params) <- Client.queryL1ProtocolParameters client QueryTip
   parseEither parseMaxRefScriptSizePerTx (toJSON params) `shouldBe` Right expectedLimit
@@ -104,9 +129,8 @@ checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   Client.queryUTxO client QueryTip [address] `shouldThrow` requiresConway
   Client.queryUTxOByTxIn client QueryTip (toList inputs) `shouldThrow` requiresConway
 
-  let genesis = QueryAt Api.ChainPointAtGenesis
-  InAnyShelleyBasedEra ShelleyBasedEraConway _ <- Client.queryL1ProtocolParameters client genesis
-  previous <- Client.queryUTxO client genesis [address]
+  InAnyShelleyBasedEra ShelleyBasedEraConway _ <- Client.queryL1ProtocolParameters client conwayPoint
+  previous <- Client.queryUTxO client conwayPoint [address]
   UTxO.inputSet previous `shouldBe` inputs
 
   -- Use the faucet's only output as both seed and collateral.
@@ -116,7 +140,7 @@ checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   let changeAddress = Api.shelleyAddressInEra ShelleyBasedEraDijkstra address
       headParams = Fixture.testHeadParameters{parties = [Fixture.alice]}
       body =
-        initTxBody networkId params seed [Fixture.deriveOnChainId Fixture.alice] headParams
+        initTxBody networkId params seed [verificationKeyToOnChainId vk] headParams
           & Exp.setTxInsCollateral [seed]
   BuiltTransaction{builtTransaction, changeUTxO} <-
     either (failure . show) pure $
@@ -129,12 +153,67 @@ checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   let estimate = estimateMinFeeWith params outputs signed
   estimate report `shouldSatisfy` (> estimate mempty)
   UTxO.size changeUTxO `shouldBe` 1
-  Client.submitTransaction client signed
-  let queryChange = Api.QueryUTxOByTxIn $ UTxO.inputSet changeUTxO
-      waitForChange = do
-        InAnyShelleyBasedEra ShelleyBasedEraDijkstra confirmed <- Client.queryL1UTxO client QueryTip queryChange
-        if UTxO.null confirmed then threadDelay 0.1 >> waitForChange else pure confirmed
-  waitForChange `shouldReturn` changeUTxO
+  opened <- submitAndWait client signed
+  let openInput = Api.mkTxIn signed 0
+  Just openOutput <- pure $ UTxO.resolveTxIn openInput opened
+  opened `UTxO.difference` UTxO.singleton openInput openOutput `shouldBe` changeUTxO
+
+  -- Resolve the pre-fork scripts in the current era for wallet evaluation.
+  let refs = UTxO.inputSet $ registryUTxO registry
+  InAnyShelleyBasedEra ShelleyBasedEraDijkstra scripts <- Client.queryL1UTxO client QueryTip (Api.QueryUTxOByTxIn refs)
+  let balance headUTxO fuel partial = do
+        tx <-
+          either (failure . show) pure $
+            Wallet.coverFeeWith params systemStart epochInfo (scripts <> headUTxO) (Wallet.toLedgerMap fuel) partial
+        pure $ withSecret sk (`Api.signTx` tx)
+      policy = HeadTokens.headPolicyId seed
+      period = contestationPeriod headParams
+      openThread =
+        OpenThreadOutput
+          { openThreadUTxO = (openInput, openOutput)
+          , openContestationPeriod = ContestationPeriod.toChain period
+          , openDepositPeriod = DepositPeriod.toChain (depositPeriod headParams)
+          , openParties = partyToChain <$> parties headParams
+          }
+  Api.ChainPoint start _ <- Client.queryTip client
+  let end = start + 20
+  endTime <- either (failure . toString) pure $ slotToUTCTimeWith systemStart history end
+  let close = closeTx registry vk policy 0 (InitialSnapshot $ mkHeadId policy) start (end, endTime) openThread NoThing
+  signedClose <- balance (UTxO.singleton openInput openOutput) changeUTxO close
+  -- The devnet charges 15 lovelace per byte, twice that for the last byte.
+  let Api.Coin withRefs = estimateMinFeeWith params scripts signedClose mempty
+      Api.Coin withoutRefs = estimateMinFeeWith params mempty signedClose mempty
+  (withRefs - withoutRefs) `shouldBe` 15 * (fromIntegral (headScriptSize hydraScriptCatalogue) + 1)
+  closed <- submitAndWait client signedClose
+
+  let closedInput = Api.mkTxIn signedClose 0
+  Just closedOutput <- pure $ UTxO.resolveTxIn closedInput closed
+  let closedHead = UTxO.singleton closedInput closedOutput
+      deadline = addUTCTime (ContestationPeriod.toNominalDiffTime period) endTime
+  deadlineSlot <- either (failure . toString) pure $ slotFromUTCTimeWith systemStart history deadline
+  fanout <-
+    either (failure . toString) pure $
+      fanoutTx registry mempty Nothing Nothing (closedInput, closedOutput) deadlineSlot (HeadTokens.mkHeadTokenScript seed)
+  signedFanout <- balance closedHead (UTxO.difference closed closedHead) fanout
+  let waitForDeadline = do
+        Api.ChainPoint tip _ <- Client.queryTip client
+        when (tip <= deadlineSlot) $ threadDelay 0.1 >> waitForDeadline
+  waitForDeadline
+  paid <- submitAndWait client signedFanout
+  UTxO.size paid `shouldBe` 1
+
+-- | Wait for all outputs of a valid transaction to appear on the devnet.
+submitAndWait :: Api.LocalNodeConnectInfo -> Cardano.Tx Api.DijkstraEra -> IO (UTxO.UTxO Api.DijkstraEra)
+submitAndWait client tx = do
+  Client.submitTransaction client tx
+  let expected = UTxO.fromList $ zip (Api.mkTxIn tx <$> [0 ..]) (Api.toCtxUTxOTxOut <$> Api.txOuts' tx)
+      query = Api.QueryUTxOByTxIn $ UTxO.inputSet expected
+      waitForOutputs = do
+        InAnyShelleyBasedEra ShelleyBasedEraDijkstra confirmed <- Client.queryL1UTxO client QueryTip query
+        if UTxO.null confirmed then threadDelay 0.1 >> waitForOutputs else pure confirmed
+  confirmed <- waitForOutputs
+  confirmed `shouldBe` expected
+  pure confirmed
 
 waitForDijkstra :: Api.LocalNodeConnectInfo -> IO ()
 waitForDijkstra client = do

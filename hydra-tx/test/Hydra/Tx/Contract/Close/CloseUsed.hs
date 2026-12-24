@@ -196,7 +196,7 @@ healthyOutdatedLookupUTxO =
   UTxO.singleton healthyOpenHeadTxIn (healthyOpenHeadTxOut healthyOutdatedDatum)
     <> registryUTxO scriptRegistry
 
-healthyOutdatedOpenThreadOutput :: OpenThreadOutput
+healthyOutdatedOpenThreadOutput :: OpenThreadOutput Era
 healthyOutdatedOpenThreadOutput =
   OpenThreadOutput
     { openThreadUTxO = (healthyOpenHeadTxIn, healthyOpenHeadTxOut healthyOutdatedDatum)

@@ -139,7 +139,7 @@ mkCloseInitialTx openVersion openDatum =
 
   scriptRegistry = genScriptRegistry `generateWith` 42
 
-  openThreadOutput :: OpenThreadOutput
+  openThreadOutput :: OpenThreadOutput Era
   openThreadOutput =
     OpenThreadOutput
       { openThreadUTxO = (healthyOpenHeadTxIn, healthyOpenHeadTxOut initialDatum)
