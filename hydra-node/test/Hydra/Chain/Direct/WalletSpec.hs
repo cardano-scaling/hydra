@@ -144,7 +144,7 @@ spec = parallel $ do
       Just seedInput <- atomically $ getSeedInput wallet
       let headParameters = Fixture.testHeadParameters{parties = [Fixture.alice]}
           partialTx = initTx Fixture.testNetworkId fuelPParams seedInput [Fixture.deriveOnChainId Fixture.alice] headParameters
-      balancedTx <- coverFee wallet mempty partialTx >>= either (fail . show) pure
+      balancedTx <- coverFee wallet fuelPParams mempty partialTx >>= either (fail . show) pure
       let signedTx = sign wallet balancedTx
           utxo = UTxO.fromShelleyUTxO shelleyBasedEra (Ledger.UTxO mixedWalletUTxO)
           ledger = cardanoLedger defaultGlobals (newLedgerEnv fuelPParams)
@@ -157,7 +157,7 @@ spec = parallel $ do
 
     it "reports missing fuel when the wallet contains only token-bearing outputs" $ do
       wallet <- newFuelWallet $ Map.restrictKeys mixedWalletUTxO (Set.singleton tokenInput)
-      coverFee wallet mempty (fromLedgerTx $ mkBasicTx mkBasicTxBody) >>= \case
+      coverFee wallet fuelPParams mempty (fromLedgerTx $ mkBasicTx mkBasicTxBody) >>= \case
         Left ErrNoFuelUTxOFound -> pure ()
         other -> expectationFailure $ "Expected ErrNoFuelUTxOFound, got " <> show other
 
