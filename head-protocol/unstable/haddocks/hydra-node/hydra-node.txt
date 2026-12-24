@@ -803,7 +803,7 @@ preparePartialFanout :: UTxO -> TxIn -> UTxO -> UTxO -> Either PartialFanoutErro
 --   Removing exactly the distributed outputs is what the on-chain split
 --   identity <tt>A = P_K * A'</tt> checks, so it holds by construction
 --   whenever those outputs are in <tt>A</tt>.
-partialFanoutFromPlan :: ChainContext -> PartialFanoutPlan -> Int -> SlotNo -> Either PartialFanoutError Tx
+partialFanoutFromPlan :: ChainContext -> PartialFanoutPlan -> Int -> SlotNo -> Either PartialFanoutError (Int, Tx)
 
 -- | Construct the final partial fanout transaction that distributes all
 --   remaining UTxOs and burns all head tokens. Reads FanoutProgressDatum
@@ -2072,7 +2072,7 @@ type TxOut = TxOut LedgerEra
 --   <a>$sel:reset:TinyWallet</a>. Otherwise it can be fed blocks via
 --   <a>$sel:update:TinyWallet</a> as the chain rolls forward.
 data TinyWallet m
-TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (UTxO -> Tx -> m (Either ErrCoverFee Tx)) -> (Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> (Tx -> m Bool) -> m (PParams LedgerEra) -> m () -> (BlockHeader -> [Tx] -> m ()) -> TinyWallet m
+TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)) -> (PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> (PParams LedgerEra -> Tx -> m Bool) -> m (PParams LedgerEra) -> m () -> (BlockHeader -> [Tx] -> m ()) -> TinyWallet m
 
 -- | Return all known UTxO addressed to this wallet.
 [$sel:getUTxO:TinyWallet] :: TinyWallet m -> STM m (Map TxIn TxOut)
@@ -2081,16 +2081,17 @@ TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (UTx
 --   <tt>Direct</tt> chain component to initialise a head
 [$sel:getSeedInput:TinyWallet] :: TinyWallet m -> STM m (Maybe TxIn)
 [$sel:sign:TinyWallet] :: TinyWallet m -> Tx -> Tx
-[$sel:coverFee:TinyWallet] :: TinyWallet m -> UTxO -> Tx -> m (Either ErrCoverFee Tx)
 
--- | Evaluate script execution costs for a transaction using current
---   protocol parameters from the node. Returns Right if all scripts
---   succeed within budget, Left otherwise.
-[$sel:evaluateScriptCosts:TinyWallet] :: TinyWallet m -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)
+-- | Balance with the layer 1 parameters refreshed by the caller.
+[$sel:coverFee:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)
+
+-- | Evaluate script execution costs using the supplied protocol
+--   parameters.
+[$sel:evaluateScriptCosts:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)
 
 -- | Check whether the serialised transaction fits within the maximum
---   transaction size permitted by the current protocol parameters.
-[$sel:isTxWithinSizeLimits:TinyWallet] :: TinyWallet m -> Tx -> m Bool
+--   transaction size permitted by the supplied protocol parameters.
+[$sel:isTxWithinSizeLimits:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> Tx -> m Bool
 
 -- | Query current protocol parameters.
 [$sel:getPParams:TinyWallet] :: TinyWallet m -> m (PParams LedgerEra)
@@ -2189,14 +2190,20 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Wallet.TinyWalletLog
 --   and <a>OnChainTx</a>, and maintenance of on-chain relevant state.
 module Hydra.Chain.Direct.Handlers
 
+-- | Only a transaction spending this batch's continuing head output can
+--   reuse its size. Keep neither the transaction nor its UTxO alive.
+data FanoutBatch tx
+FanoutBatch :: !TxIdType tx -> !Int -> FanoutBatch tx
+
 -- | Handle of a mutable local chain state that is kept in the direct chain
 --   layer.
 data LocalChainState m tx
-LocalChainState :: STM m (ChainStateType tx) -> (ChainStateType tx -> STM m ()) -> (ChainSlot -> STM m (ChainStateType tx)) -> STM m (ChainStateHistory tx) -> LocalChainState m tx
+LocalChainState :: STM m (ChainStateType tx) -> (ChainStateType tx -> STM m ()) -> (ChainSlot -> STM m (ChainStateType tx)) -> STM m (ChainStateHistory tx) -> TVar m (Maybe (FanoutBatch tx)) -> LocalChainState m tx
 [$sel:getLatest:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateType tx)
 [$sel:pushNew:LocalChainState] :: LocalChainState m tx -> ChainStateType tx -> STM m ()
 [$sel:rollback:LocalChainState] :: LocalChainState m tx -> ChainSlot -> STM m (ChainStateType tx)
 [$sel:history:LocalChainState] :: LocalChainState m tx -> STM m (ChainStateHistory tx)
+[$sel:lastFanoutBatch:LocalChainState] :: LocalChainState m tx -> TVar m (Maybe (FanoutBatch tx))
 
 -- | Initialize a new local chain state from a given chain state history.
 newLocalChainState :: forall m tx. (IsChainState tx, MonadLabelledSTM m) => ChainStateHistory tx -> m (LocalChainState m tx)
@@ -2263,6 +2270,11 @@ incrementTxBalancingMargin :: Natural
 
 -- | Balance and sign the given partial transaction.
 finalizeTx :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> Tx -> m Tx
+
+-- | Fanout already refreshes the parameters when it checks the search
+--   result. Balance with that same set so there is no intervening
+--   parameter query.
+finalizeTxWith :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> PParams LedgerEra -> Tx -> m Tx
 
 -- | A <i>handler</i> that takes care of following the chain.
 data ChainSyncHandler m
@@ -2335,10 +2347,12 @@ RemainingUTxO :: Maybe Tx -> FanoutChunkSource
 SelectedUTxO :: UTxO -> FanoutChunkSource
 [$sel:utxoForProof:RemainingUTxO] :: FanoutChunkSource -> UTxO
 
--- | Try the preferred transaction first; if it doesn't fit within the
---   script execution budget or exceeds the maximum transaction size, fall
---   back to a binary search over partial fanout chunk sizes. Returns the
---   largest chunk that fits, minimising the number of fanout steps.
+-- | Try to finish first. Otherwise reuse the last batch size if it still
+--   fits, or search for the largest smaller batch. Without a matching
+--   batch search the full allowed range. Return the refreshed parameters,
+--   the number of outputs distributed and the transaction. If parameters
+--   change, retry once with the new parameters. A second change aborts
+--   this step without posting.
 --   
 --   Error mapping: * <a>StaleChainState</a> from
 --   <a>preparePartialFanout</a> → <a>StalePartialFanoutTx</a> (race
@@ -2348,7 +2362,7 @@ SelectedUTxO :: UTxO -> FanoutChunkSource
 --   (structural mismatch that will not resolve on retry). * No chunk fits
 --   within budget → <a>FailedToConstructPartialFanoutTx</a> (budget
 --   exhaustion; also not a race condition).
-findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> FanoutChunkSource -> UTxO -> SlotNo -> m Tx
+findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> Maybe (FanoutBatch Tx) -> FanoutChunkSource -> UTxO -> SlotNo -> m (PParams LedgerEra, Int, Tx)
 
 -- | Maximum delay we put on the upper bound of transactions to fit into a
 --   block. NOTE: This is highly depending on the network. If the security

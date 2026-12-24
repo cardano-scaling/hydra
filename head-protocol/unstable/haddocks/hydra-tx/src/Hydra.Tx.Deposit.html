@@ -900,7 +900,7 @@ forall (m :: * -&gt; *). MonadFail m =&gt; CurrencySymbol -&gt; m HeadId
 </span><a href="#local-6989586621679496975"><span class="hs-identifier hs-var">headCurrencySymbol</span></a></span><span>
 </span><span id="line-175"></span><span>  </span><span class="hs-comment">-- Fully evaluate the decoded UTxO. Everywhere else a 'UTxO' enters the node</span><span>
 </span><span id="line-176"></span><span>  </span><span class="hs-comment">-- ('FromJSON', 'FromCBOR') it is forced on arrival, and downstream code such</span><span>
-</span><span id="line-177"></span><span>  </span><span class="hs-comment">-- as 'forceNewEntries' relies on that. This decode from plutus 'Data' is the</span><span>
+</span><span id="line-177"></span><span>  </span><span class="hs-comment">-- as 'applyTxTo' relies on that. This decode from plutus 'Data' is the</span><span>
 </span><span id="line-178"></span><span>  </span><span class="hs-comment">-- one entry point those instances do not cover. The round-trip check in</span><span>
 </span><span id="line-179"></span><span>  </span><span class="hs-comment">-- 'deserializeRoundTripping' currently forces the entries as a side effect,</span><span>
 </span><span id="line-180"></span><span>  </span><span class="hs-comment">-- but we force them explicitly so the guarantee does not depend on it.</span><span>

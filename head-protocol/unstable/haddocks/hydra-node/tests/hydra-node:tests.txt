@@ -141,8 +141,7 @@ chunkSizeOf :: Tx -> Int
 --   script evaluation, real size limit - while counting the candidate
 --   transactions it is asked about.
 --   
---   The count is exact: the chunk search reaches the outside world only
---   through these two fields, and <a>fitsTx</a> calls
+--   The count is exact: <a>fitsTx</a> calls
 --   <a>$sel:isTxWithinSizeLimits:TinyWallet</a> once per constructed
 --   candidate before anything else, so one increment is one candidate
 --   built. Building a candidate rebuilds the head's accumulators, which is
@@ -750,6 +749,12 @@ shouldParseJSONAs :: forall a. (HasCallStack, FromJSON a) => LByteString -> Expe
 -- | Test that the <a>PParams</a> To/FromJSON instances to roundtrip.
 roundtripPParams :: PParams LedgerEra -> Property
 applyTransactionsEquivalence :: Property
+
+-- | Run cardano-ledger on the entire set and use its resulting state
+--   directly. These fixtures have no withdrawals or Hydra-specific output
+--   errors.
+applyWithFullUTxO :: UTxO -> Tx -> Either (Tx, ValidationError) UTxO
+checkScriptPayment :: IsPhase2Valid -> PlutusScript -> Expectation
 
 -- | On layer 1 an output's name derives from the transaction producing it,
 --   so it can never be in the set already. In a head it can: a deposit
