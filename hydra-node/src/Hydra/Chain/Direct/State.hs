@@ -765,12 +765,13 @@ partialFanoutFromPlan ::
   Int ->
   -- | Contestation deadline as SlotNo
   SlotNo ->
-  Either PartialFanoutError Tx
+  -- | Actual number of outputs covered by the head value, and the transaction.
+  Either PartialFanoutError (Int, Tx)
 partialFanoutFromPlan ctx plan chunkSize deadlineSlotNo = do
   let utxoToDistribute = UTxO.fromList (fannable (txOutValue (snd headUTxO)) chunkSize orderedRemaining)
   when (UTxO.null utxoToDistribute) $ Left (CannotCreateProof "utxoToDistribute must not be empty")
   let remainingAccumulator = Accumulator.removeOutputs @Tx fullAccumulator utxoToDistribute
-  pure $ partialFanoutTx scriptRegistry utxoToDistribute headUTxO deadlineSlotNo progressDatum remainingAccumulator
+  pure (UTxO.size utxoToDistribute, partialFanoutTx scriptRegistry utxoToDistribute headUTxO deadlineSlotNo progressDatum remainingAccumulator)
  where
   PartialFanoutPlan{headUTxO, progressDatum, fullAccumulator, orderedRemaining} = plan
 

@@ -15,7 +15,7 @@ import Cardano.Ledger.BaseTypes (ProtVer (..))
 import Cardano.Ledger.Binary (serialize)
 import Cardano.Ledger.Core (PParams, ppMaxTxSizeL, ppProtocolVersionL)
 import Cardano.Slotting.Slot (SlotNo (..))
-import Control.Concurrent.Class.MonadSTM (modifyTVar, writeTVar)
+import Control.Concurrent.Class.MonadSTM (modifyTVar, readTVarIO, writeTVar)
 import Control.Exception (ErrorCall (ErrorCallWithLocation))
 import Control.Lens ((^.))
 import Control.Monad.Class.MonadSTM (throwSTM)
@@ -55,6 +55,7 @@ import Hydra.Cardano.Api (
   txOutValue,
   txOuts',
   pattern ByronAddressInEra,
+  pattern TxIn,
  )
 import Hydra.Chain (
   Chain (..),
@@ -79,6 +80,7 @@ import Hydra.Chain.Direct.State (
   ContestTxError (..),
   IncrementTxError (..),
   PartialFanoutError (..),
+  PartialFanoutPlan (..),
   chainSlotFromPoint,
   close,
   closedThreadOutputOf,
@@ -135,12 +137,17 @@ import Hydra.Tx.Observe (
 import Hydra.Tx.Recover (RecoverObservation (..))
 import System.IO.Error (userError)
 
+-- | Only a transaction spending this batch's continuing head output can
+-- reuse its size. Keep neither the transaction nor its UTxO alive.
+data FanoutBatch tx = FanoutBatch !(TxIdType tx) !Int
+
 -- | Handle of a mutable local chain state that is kept in the direct chain layer.
 data LocalChainState m tx = LocalChainState
   { getLatest :: STM m (ChainStateType tx)
   , pushNew :: ChainStateType tx -> STM m ()
   , rollback :: ChainSlot -> STM m (ChainStateType tx)
   , history :: STM m (ChainStateHistory tx)
+  , lastFanoutBatch :: TVar m (Maybe (FanoutBatch tx))
   }
 
 -- | Initialize a new local chain state from a given chain state history.
@@ -151,12 +158,14 @@ newLocalChainState ::
   m (LocalChainState m tx)
 newLocalChainState chainState = do
   tv <- newLabelledTVarIO "local-chain-state" chainState
+  lastFanoutBatch <- newLabelledTVarIO "last-fanout-batch" Nothing
   pure
     LocalChainState
       { getLatest = getLatest tv
       , pushNew = pushNew tv
       , rollback = rollback tv
       , history = readTVar tv
+      , lastFanoutBatch
       }
  where
   -- REVIEW: why using `currentState` instead of `lastKnown` ???
@@ -207,7 +216,7 @@ mkChain ::
   LocalChainState m Tx ->
   SubmitTx m ->
   Chain Tx m
-mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLatest} submitTx =
+mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLatest, lastFanoutBatch} submitTx =
   Chain
     { postTx = \tx -> do
         -- Assertions in the ledger libraries (calls to 'error', e.g. on a
@@ -259,9 +268,16 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
     traceWith tracer $ ToPost{toPost = tx}
     timeHandle <- queryTimeHandle
     let TimeHandle{slotFromUTCTime} = timeHandle
-        finalizeFanout seedTxIn source outputs deadlineSlot = do
-          (pparams, candidate) <- findFittingFanoutTx tracer wallet ctx spendableUTxO seedTxIn source outputs deadlineSlot
-          finalizeTxWith wallet ctx spendableUTxO mempty pparams candidate
+        submitFanout seedTxIn source outputs deadlineSlot = do
+          previous <- readTVarIO lastFanoutBatch
+          (pparams, count, candidate) <- findFittingFanoutTx tracer wallet ctx spendableUTxO seedTxIn previous source outputs deadlineSlot
+          signed <- finalizeTxWith wallet ctx spendableUTxO mempty pparams candidate
+          submitTx signed
+          -- Finishing a selection must not constrain a later user request.
+          let next
+                | count < UTxO.size outputs = Just $! FanoutBatch (getTxId $ getTxBody signed) count
+                | otherwise = Nothing
+          atomically $ writeTVar lastFanoutBatch $! next
         resolveHeadInfo headSeed deadline = do
           slot <-
             either
@@ -270,7 +286,7 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
               (slotFromUTCTime deadline)
           tin <- maybe (throwIO (InvalidSeed{headSeed} :: PostTxError Tx)) pure (headSeedToTxIn headSeed)
           pure (slot, tin)
-    vtx <- case tx of
+    case tx of
       FanoutTx{utxo, utxoToCommit, utxoToDecommit, headSeed, contestationDeadline} -> do
         (deadlineSlot, seedTxIn) <- resolveHeadInfo headSeed contestationDeadline
         -- 'combinedUTxO' is the set 'Hydra.Tx.Fanout.fanoutTx' counts in its
@@ -283,28 +299,28 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
               | canBeVerifiedOnChain (UTxO.size fullUTxO) =
                   rightToMaybe $ fanout ctx spendableUTxO seedTxIn utxo utxoToCommit utxoToDecommit deadlineSlot
               | otherwise = Nothing
-        finalizeFanout seedTxIn (RemainingUTxO preferred) fullUTxO deadlineSlot
+        submitFanout seedTxIn (RemainingUTxO preferred) fullUTxO deadlineSlot
       FinalPartialFanoutTx{utxoToDistribute, headSeed, contestationDeadline} -> do
         (deadlineSlot, seedTxIn) <- resolveHeadInfo headSeed contestationDeadline
         let preferred
               | canBeVerifiedOnChain (UTxO.size utxoToDistribute) =
                   rightToMaybe $ finalPartialFanout ctx spendableUTxO seedTxIn utxoToDistribute deadlineSlot
               | otherwise = Nothing
-        finalizeFanout seedTxIn (RemainingUTxO preferred) utxoToDistribute deadlineSlot
+        submitFanout seedTxIn (RemainingUTxO preferred) utxoToDistribute deadlineSlot
       PartialFanoutTx{utxoToDistribute, utxoForProof, headSeed, contestationDeadline} -> do
         (deadlineSlot, seedTxIn) <- resolveHeadInfo headSeed contestationDeadline
-        finalizeFanout seedTxIn SelectedUTxO{utxoForProof} utxoToDistribute deadlineSlot
+        submitFanout seedTxIn SelectedUTxO{utxoForProof} utxoToDistribute deadlineSlot
       InitTx{participants, headParameters} -> do
         seedInput <-
           atomically $
             getSeedInput wallet >>= maybe (throwSTM (NoSeedInput @Tx)) pure
         pparams <- getPParams wallet
-        finalizeTx wallet ctx spendableUTxO mempty $
-          initialize ctx pparams seedInput participants headParameters
+        finalizeTx wallet ctx spendableUTxO mempty (initialize ctx pparams seedInput participants headParameters)
+          >>= submitTx
       _ ->
         atomically (prepareTxToPost timeHandle ctx spendableUTxO tx)
           >>= finalizeTx wallet ctx spendableUTxO mempty
-    submitTx vtx
+          >>= submitTx
 
 -- | Reject a drafted deposit the node would never observe on chain.
 --
@@ -748,11 +764,10 @@ data FanoutChunkSource
     -- set the on-chain datum commits to.
     SelectedUTxO {utxoForProof :: UTxO}
 
--- | Try the preferred transaction first; if it doesn't fit within the script
--- execution budget or exceeds the maximum transaction size, fall back to a
--- binary search over partial fanout chunk sizes. Returns the largest chunk that
--- fits, minimising the number of fanout steps. Return the parameters checked
--- just before balancing. If they change during the search, retry once with
+-- | Try to finish first. Otherwise reuse the last batch size if it still
+-- fits, or search for the largest smaller batch. Without a matching batch
+-- search the full allowed range. Return the refreshed parameters, the number
+-- of outputs distributed and the transaction. If parameters change, retry once with
 -- the new parameters. A second change aborts this step without posting.
 --
 -- Error mapping:
@@ -773,13 +788,14 @@ findFittingFanoutTx ::
   UTxO ->
   -- | Seed TxIn
   TxIn ->
+  Maybe (FanoutBatch Tx) ->
   FanoutChunkSource ->
   -- | UTxOs to distribute
   UTxO ->
   -- | Contestation deadline as SlotNo
   SlotNo ->
-  m (PParams LedgerEra, Tx)
-findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithinSizeLimits} ctx spendableUTxO seedTxIn source fullUTxO deadlineSlot =
+  m (PParams LedgerEra, Int, Tx)
+findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithinSizeLimits} ctx spendableUTxO seedTxIn previous source fullUTxO deadlineSlot =
   getPParams >>= search (1 :: Int)
  where
   -- All candidates must use the same limits for binary search to work.
@@ -789,7 +805,7 @@ findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithi
     current <- getPParams
     if
       | current == pparams -> case best of
-          Just tx -> pure (current, tx)
+          Just (count, tx) -> pure (current, count, tx)
           Nothing -> throwIO (FailedToConstructPartialFanoutTx @Tx)
       | retries > 0 -> search (retries - 1) current
       | otherwise -> do
@@ -802,7 +818,7 @@ findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithi
 
   findBest pparams = maybe (findFallback pparams) tryPreferred ePreferred
    where
-    tryPreferred tx = fits pparams tx >>= bool (findFallback pparams) (pure (Just tx))
+    tryPreferred tx = fits pparams tx >>= bool (findFallback pparams) (pure (Just (UTxO.size fullUTxO, tx)))
 
   -- Reading the head output and verifying its accumulator does not depend on the
   -- chunk size, so it happens once here rather than per candidate. There is
@@ -816,8 +832,15 @@ findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithi
   findFallback pparams
     | searchRange < 1 = pure Nothing
     | otherwise = do
-        plan <- orThrow $ preparePartialFanout spendableUTxO seedTxIn proofUTxO fullUTxO
-        findLargestFitting (tryChunk plan) searchRange
+        plan@PartialFanoutPlan{headUTxO = (TxIn parent _, _)} <- orThrow $ preparePartialFanout spendableUTxO seedTxIn proofUTxO fullUTxO
+        let trySize = tryChunk plan
+        case previous of
+          Just (FanoutBatch previousId count) | previousId == parent -> do
+            let n = min count searchRange
+            trySize n >>= \case
+              Just candidate -> pure $ Just candidate
+              Nothing -> findLargestFitting trySize (n - 1)
+          _ -> findLargestFitting trySize searchRange
    where
     searchRange = min maxChunkSize Accumulator.deployedFanoutBatchSize
 
@@ -825,8 +848,8 @@ findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithi
     -- smaller one may still fit. Throwing here abandons the whole search and
     -- distributes nothing, see issue #2334.
     tryChunk plan n = do
-      tx <- orThrow $ partialFanoutFromPlan ctx plan n deadlineSlot
-      bool Nothing (Just tx) <$> fits pparams tx
+      candidate@(_, tx) <- orThrow $ partialFanoutFromPlan ctx plan n deadlineSlot
+      bool Nothing (Just candidate) <$> fits pparams tx
 
   orThrow :: Either PartialFanoutError a -> m a
   orThrow = either handleErr pure

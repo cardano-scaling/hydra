@@ -77,6 +77,7 @@ import Hydra.Chain.Direct.Handlers (
   mkChain,
   newLocalChainState,
   prepareTxToPost,
+  pushNew,
   rejectOversizedDeposit,
   rejectUnobservableDeposit,
  )
@@ -720,6 +721,62 @@ spec = do
       readIORef balancedWith `shouldReturn` [updated]
 
   describe "findFittingFanoutTx" $ do
+    it "reuses the last confirmed size, searches below a miss and remembers the smaller batch" $ do
+      (ctx, ClosedState{seedTxIn, contestationDeadline}, spendableUTxO, deadlineSlot, outputs) <-
+        generate $ genClosedStateForFanoutOfSize 3 50
+      chainState <- newLocalChainState (initHistory ChainStateAt{spendableUTxO, recordedAt = Nothing})
+      limit <- newIORef 5
+      checks <- newIORef []
+      submitted <- newIORef []
+      let wallet =
+            permissiveWallet
+              { isTxWithinSizeLimits = \_ tx -> do
+                  let n = chunkSizeOf tx
+                  modifyIORef' checks (n :)
+                  (n <=) <$> readIORef limit
+              }
+          timeHandle = mkTimeHandle deadlineSlot Fixture.systemStart eraHistoryWithoutHorizon
+          submit tx = do
+            modifyIORef' submitted (chunkSizeOf tx :)
+            atomically $ pushNew chainState ChainStateAt{spendableUTxO = utxoFromTx tx, recordedAt = Nothing}
+          chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState submit
+          headSeed = txInToHeadSeed seedTxIn
+          continue distributed newLimit = do
+            writeIORef checks []
+            writeIORef limit newLimit
+            let utxoToDistribute = UTxO.fromList $ drop distributed $ UTxO.toList outputs
+            postTx chain FinalPartialFanoutTx{utxoToDistribute, headSeed, contestationDeadline}
+            reverse <$> readIORef checks
+          start = postTx chain FanoutTx{utxo = outputs, utxoToCommit = Nothing, utxoToDecommit = Nothing, headSeed, contestationDeadline}
+      start
+      continue 5 8 `shouldReturn` [5]
+      smaller <- continue 10 2
+      take 1 smaller `shouldBe` [5]
+      drop 1 smaller `shouldSatisfy` all (\n -> n > 0 && n < 5)
+      continue 12 8 `shouldReturn` [2]
+      -- Back at the original closed output, the last batch no longer applies.
+      atomically $ pushNew chainState ChainStateAt{spendableUTxO, recordedAt = Nothing}
+      start
+      readIORef submitted `shouldReturn` [8, 2, 2, 5, 5]
+
+    it "does not carry the last batch of a completed selection into the next request" $ do
+      (ctx, ClosedState{seedTxIn, contestationDeadline}, spendableUTxO, deadlineSlot, outputs) <-
+        generate $ genClosedStateForFanoutOfSize 3 12
+      chainState <- newLocalChainState (initHistory ChainStateAt{spendableUTxO, recordedAt = Nothing})
+      submitted <- newIORef []
+      let timeHandle = mkTimeHandle deadlineSlot Fixture.systemStart eraHistoryWithoutHorizon
+          submit tx = do
+            modifyIORef' submitted (chunkSizeOf tx :)
+            atomically $ pushNew chainState ChainStateAt{spendableUTxO = utxoFromTx tx, recordedAt = Nothing}
+          chain = mkChain nullTracer (pure timeHandle) permissiveWallet ctx dperiod chainState submit
+          headSeed = txInToHeadSeed seedTxIn
+          select count utxoForProof = do
+            let utxoToDistribute = UTxO.fromList $ take count $ UTxO.toList utxoForProof
+            postTx chain PartialFanoutTx{utxoToDistribute, utxoForProof, headSeed, contestationDeadline}
+      select 1 outputs
+      select 7 (UTxO.fromList $ drop 1 $ UTxO.toList outputs)
+      readIORef submitted `shouldReturn` [7, 1]
+
     it "rechecks the preferred transaction when only the script budget changes" $ do
       (ctx, ClosedState{seedTxIn}, spendableUTxO, deadlineSlot, outputs) <-
         generate $ genClosedStateForFanoutOfSize 3 4
@@ -738,7 +795,7 @@ spec = do
                       then Left $ TransactionBudgetOverspent (ExecutionUnits 2 2) reducedBudget
                       else Right Map.empty
               }
-      (checked, selected) <- findFittingFanoutTx nullTracer wallet ctx spendableUTxO seedTxIn (RemainingUTxO (Just preferred)) outputs deadlineSlot
+      (checked, _, selected) <- findFittingFanoutTx nullTracer wallet ctx spendableUTxO seedTxIn Nothing (RemainingUTxO (Just preferred)) outputs deadlineSlot
       reverse <$> readIORef preferredChecks `shouldReturn` [defaultPParams, reduced]
       checked `shouldBe` reduced
       selected `shouldNotBe` preferred
@@ -803,7 +860,7 @@ spec = do
             -- datum → partialFanout returns Left StaleChainState → StalePartialFanoutTx
             mismatchedUTxO <- run $ generate $ genUTxOAdaOnlyOfSize 5
             run $
-              findFittingFanoutTx nullTracer permissiveWallet cctx spendableUTxO seedTxIn (RemainingUTxO Nothing) mismatchedUTxO deadlineSlot
+              findFittingFanoutTx nullTracer permissiveWallet cctx spendableUTxO seedTxIn Nothing (RemainingUTxO Nothing) mismatchedUTxO deadlineSlot
                 `shouldThrow` \(e :: PostTxError Tx) -> e == StalePartialFanoutTx
 
     prop "throws FailedToConstructPartialFanoutTx when no chunk size is in range" $
@@ -818,7 +875,7 @@ spec = do
             -- the head wedged in FanoutProgress.
             mismatchedUTxO <- run $ generate $ genUTxOAdaOnlyOfSize 1
             run $
-              findFittingFanoutTx nullTracer permissiveWallet cctx spendableUTxO seedTxIn (RemainingUTxO Nothing) mismatchedUTxO deadlineSlot
+              findFittingFanoutTx nullTracer permissiveWallet cctx spendableUTxO seedTxIn Nothing (RemainingUTxO Nothing) mismatchedUTxO deadlineSlot
                 `shouldThrow` \(e :: PostTxError Tx) -> e == FailedToConstructPartialFanoutTx
 
     prop "throws FailedToConstructPartialFanoutTx on non-stale structural failure" $
@@ -828,7 +885,7 @@ spec = do
         -- Empty spendableUTxO → CannotFindHeadOutput on every chunk size, which is
         -- a structural error (not a race condition) → FailedToConstructPartialFanoutTx
         run $
-          findFittingFanoutTx nullTracer permissiveWallet ctx mempty seedTxIn (RemainingUTxO Nothing) fullUTxO 1
+          findFittingFanoutTx nullTracer permissiveWallet ctx mempty seedTxIn Nothing (RemainingUTxO Nothing) fullUTxO 1
             `shouldThrow` \(e :: PostTxError Tx) -> e == FailedToConstructPartialFanoutTx
 
     prop "throws FailedToConstructPartialFanoutTx when no chunk fits within budget" $
@@ -839,7 +896,7 @@ spec = do
             -- → findLargestFitting returns Nothing → FailedToConstructPartialFanoutTx
             let wallet = permissiveWallet{isTxWithinSizeLimits = \_ _ -> pure False}
             run $
-              findFittingFanoutTx nullTracer wallet cctx spendableUTxO seedTxIn (RemainingUTxO Nothing) u0 deadlineSlot
+              findFittingFanoutTx nullTracer wallet cctx spendableUTxO seedTxIn Nothing (RemainingUTxO Nothing) u0 deadlineSlot
                 `shouldThrow` \(e :: PostTxError Tx) -> e == FailedToConstructPartialFanoutTx
 
     prop "falls back to partial fanout when preferred tx doesn't fit" $
@@ -858,7 +915,7 @@ spec = do
                         pure (not first')
                     }
             -- Any exception thrown here will fail the test automatically.
-            _ <- run $ findFittingFanoutTx nullTracer wallet cctx spendableUTxO seedTxIn (RemainingUTxO (Just dummyTx)) u0 deadlineSlot
+            _ <- run $ findFittingFanoutTx nullTracer wallet cctx spendableUTxO seedTxIn Nothing (RemainingUTxO (Just dummyTx)) u0 deadlineSlot
             assert True
 
     -- These two run the real chunk search over large heads, so each case costs
@@ -1081,13 +1138,14 @@ countingWallet counter =
 searchForChunk :: (ChainContext, ClosedState, UTxO, SlotNo, UTxO) -> IO (Int, Tx)
 searchForChunk (cctx, ClosedState{seedTxIn}, spendableUTxO, deadlineSlot, u0) = do
   counter <- newIORef 0
-  (_, tx) <-
+  (_, _, tx) <-
     findFittingFanoutTx
       nullTracer
       (countingWallet counter)
       cctx
       spendableUTxO
       seedTxIn
+      Nothing
       SelectedUTxO{utxoForProof = u0}
       u0
       deadlineSlot

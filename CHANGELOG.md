@@ -10,8 +10,10 @@ changes.
 
 ## [UNRELEASED]
 
-- Improve transaction validation and snapshot processing performance,
-  especially in Heads with large UTxO sets.
+- Improved transaction validation and snapshot processing performance
+  especially in Heads with large UTxO sets. Improved partial fanout performance
+  by reusing protocol parameters across candidate transactions and reusing the
+  previous successful batch size.
 
 - Reject malformed transaction, snapshot and deposit inputs before processing.
 
