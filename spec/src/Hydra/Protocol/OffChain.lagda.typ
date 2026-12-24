@@ -520,6 +520,7 @@ created after each transaction.\
 
 - Ignore transaction IDs in the latest confirmed snapshot or retained candidate, and IDs already present in both the local sequence and registry.
 - Otherwise apply $tx$ to the local ledger $hatmL$; wait if inapplicable, then mark invalid when retries expire.
+- For a missing input, the node can wait for its output and retry on arrival. The deadline covers all missing inputs of the transaction. At expiry the node validates once more with zero retries left. This local scheduling policy is outside the one-attempt model.
 - Never mark invalid a body that a pending snapshot request is missing.
 - After application, the next leader requests a snapshot when no round is in flight ($hats = macron(mc(S)).s$).
 
@@ -553,6 +554,12 @@ reqTx-timeout-finishes : ∀ inFlight m nextSn partyIndex →
     (ReqTxRef.reqTxOutcomeᶜ ReqTxRef.reqTxFinishedᶜ
       (ReqTxRef.reqTxReceivedᶜ ∷ ReqTxRef.reqTxInvalidᶜ ∷ []) [])
 reqTx-timeout-finishes _ _ _ _ = refl
+
+-- An input that arrives before the final check can still make the transaction valid.
+reqTx-applicable-at-expiry : ∀ ttl inFlight m nextSn partyIndex →
+  ReqTxRef.reqTxOutcomeRef true zero inFlight m nextSn partyIndex ≡
+    ReqTxRef.reqTxOutcomeRef true ttl inFlight m nextSn partyIndex
+reqTx-applicable-at-expiry _ _ _ _ _ = refl
 
 reqTx-inflight-does-not-propose : ∀ ttl m nextSn partyIndex →
   ReqTxAttempt true ttl true m nextSn partyIndex

@@ -31,7 +31,8 @@ class
   , FromJSONKey (TxIdType tx)
   , ToJSONKey (TxIdType tx)
   , --
-    Eq (TxOutType tx)
+    Ord (TxInType tx)
+  , Eq (TxOutType tx)
   , Ord (TxOutType tx)
   , Show (TxOutType tx)
   , ToJSON (TxOutType tx)
@@ -49,6 +50,9 @@ class
   where
   -- | Type which identifies a transaction
   type TxIdType tx
+
+  -- | Reference to a single output.
+  type TxInType tx
 
   -- | Type for individual transaction outputs.
   type TxOutType tx = out | out -> tx
@@ -90,6 +94,13 @@ class
   -- | Whether every input the transaction refers to is available, including
   -- reference and collateral inputs. This does not validate scripts or time.
   txInputsAvailable :: tx -> UTxOType tx -> Bool
+  txInputsAvailable tx = isNothing . firstMissingInput tx
+
+  -- | One input to wait for. A transaction can depend on several outputs.
+  firstMissingInput :: tx -> UTxOType tx -> Maybe (TxInType tx)
+
+  -- | References made available by a transaction or a change of snapshot.
+  utxoReferences :: UTxOType tx -> Set (TxInType tx)
 
   -- | Remove spending inputs that are present, without adding outputs. This
   -- also works when some inputs are absent, as when retaining a reservation.

@@ -72,6 +72,7 @@ instance FromCBOR SimpleTxOut where
 
 instance IsTx SimpleTx where
   type TxIdType SimpleTx = SimpleId
+  type TxInType SimpleTx = SimpleTxOut
   type TxOutType SimpleTx = SimpleTxOut
   type UTxOType SimpleTx = Set SimpleTxOut
   type ValueType SimpleTx = Int
@@ -85,7 +86,8 @@ instance IsTx SimpleTx where
   outputsOfUTxO = toList
   withoutUTxO = Set.difference
 
-  txInputsAvailable (SimpleTx _ ins _) utxo = ins `Set.isSubsetOf` utxo
+  utxoReferences = id
+  firstMissingInput (SimpleTx _ ins _) utxo = find (`Set.notMember` utxo) ins
   withoutTxInputs (SimpleTx _ ins _) utxo = utxo `Set.difference` ins
 
   applyTxTo (SimpleTx _ ins outs) utxo = (utxo `Set.difference` ins) <> outs

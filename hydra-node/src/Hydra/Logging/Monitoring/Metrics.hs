@@ -86,7 +86,7 @@ registerMetrics registry backend = do
   inputProcessing <- vector inputSources $ \value -> Registry.histogram registry "hydra_node_input_processing_seconds" "BeginInput-to-EndInput duration, including inline effects and synchronous trace handling." latencyBuckets [("source", value)]
   inputQueueWait <- Registry.histogram registry "hydra_node_input_queue_wait_seconds" "Time spent waiting for admission and dequeue on each attempt; retry delay and parked time excluded." latencyBuckets []
   queuedInputs <- Registry.gauge registry "hydra_node_input_queue_depth" "Inputs currently admitted to the bounded processing queue." []
-  parkedInputs <- Registry.gauge registry "hydra_node_parked_inputs" "Network inputs parked pending chain sync or awaiting readmission after sync." []
+  parkedInputs <- Registry.gauge registry "hydra_node_parked_inputs" "Network inputs waiting for chain sync, missing transaction inputs or readmission." []
   synced <- Registry.gauge registry "hydra_node_synced" "One when the current node state is in sync." []
   phase <- vector ["idle", "open", "closed", "fanout"] $ \value -> Registry.gauge registry "hydra_head_phase" "Current head phase as a one-hot state set." [("phase", value)]
   networkConnected <- Registry.gauge registry "hydra_network_connected" "Live network connectivity callback status; zero before a successful connection." []

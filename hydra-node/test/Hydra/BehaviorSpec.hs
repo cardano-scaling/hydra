@@ -389,17 +389,22 @@ spec = parallel $ do
                 let secondTx = SimpleTx 2 (utxoRef 3) (utxoRef 4)
                 -- Expect secondTx to be valid, but not applicable and stay pending
                 send n2 (NewTx secondTx)
+                -- The parent arrives after the ordinary retry budget runs out.
+                threadDelay $ fromIntegral defaultTxTTL * waitDelay + 1
                 send n1 (NewTx firstTx)
 
-                -- Expect a snapshot of the firstTx transaction
                 waitUntil [n1, n2] $ TxValid testHeadId 1
-                waitUntil [n1, n2] $ do
-                  let snapshot = testSnapshot 2 1 [firstTx] (utxoRefs [2, 3])
-                      sigs = aggregate [sign aliceSk snapshot, sign bobSk snapshot]
-                  SnapshotConfirmed testHeadId snapshot sigs
+                -- Local validation can happen before the first snapshot is signed.
+                let snapshot1 = testSnapshot 2 1 [firstTx] (utxoRefs [2, 3])
+                    sigs1 = aggregate [sign aliceSk snapshot1, sign bobSk snapshot1]
+                    firstConfirmed = SnapshotConfirmed testHeadId snapshot1 sigs1
+                    secondValid = TxValid testHeadId 2
+                forM_ [n1, n2] $ \node -> do
+                  observed <- waitUntilMatch [node] $ \out -> do
+                    guard $ out == firstConfirmed || out == secondValid
+                    pure out
+                  waitUntil [node] $ if observed == firstConfirmed then secondValid else firstConfirmed
 
-                -- Expect a snapshot of the now unblocked secondTx
-                waitUntil [n1, n2] $ TxValid testHeadId 2
                 waitUntil [n1, n2] $ do
                   let snapshot = testSnapshot 3 1 [secondTx] (utxoRefs [2, 4])
                       sigs = aggregate [sign aliceSk snapshot, sign bobSk snapshot]
@@ -417,8 +422,6 @@ spec = parallel $ do
                 let secondTx = SimpleTx 2 (utxoRef 3) (utxoRef 4)
                 -- Expect secondTx to be valid, but not applicable and stay pending
                 send n2 (NewTx secondTx)
-                -- If we wait too long, secondTx will expire
-                threadDelay $ fromIntegral defaultTxTTL * waitDelay + 1
                 waitUntilMatch [n1, n2] $ \case
                   TxInvalid{transaction} -> guard $ transaction == secondTx
                   _ -> Nothing

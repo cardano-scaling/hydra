@@ -93,6 +93,7 @@ instance Show Payment where
 -- | Making `Payment` an instance of `IsTx` allows us to use it with `HeadLogic'`s messages.
 instance IsTx Payment where
   type TxIdType Payment = Int
+  type TxInType Payment = (CardanoSigningKey, Value)
   type TxOutType Payment = (CardanoSigningKey, Value)
   type UTxOType Payment = [(CardanoSigningKey, Value)]
   type ValueType Payment = Value
@@ -114,7 +115,8 @@ instance IsTx Payment where
         result = Set.toList $ Set.fromList as \\ Set.fromList bs
      in second fromList <$> result
   applyTxTo tx utxo = applyTx utxo tx
-  txInputsAvailable Payment{from, value} = elem (from, value)
+  utxoReferences = Set.fromList
+  firstMissingInput Payment{from, value} utxo = (from, value) <$ guard ((from, value) `notElem` utxo)
   withoutTxInputs Payment{from, value} = List.delete (from, value)
   filterUTxOByOutputs utxo outputs = filter (`Set.member` outputs) utxo
   removeOneOutputFromUTxO = List.delete

@@ -21,7 +21,7 @@ import Hydra.Cardano.Api (CtxUTxO, Tx, TxId, TxIn (..), TxIx (..), TxOut, UTxO, 
 import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.CommittedUTxO (parseCommittedUTxO)
-import Hydra.Tx.IsTx (applyTxTo, txId, txInputsAvailable, utxoFromTx, withoutTxInputs)
+import Hydra.Tx.IsTx (applyTxTo, firstMissingInput, txId, txInputsAvailable, utxoFromTx, utxoReferences, withoutTxInputs)
 import Hydra.Tx.Snapshot (Snapshot (..))
 import Hydra.Tx.Snapshot.Admission (SnapshotAdmissionError (..), admitSnapshot)
 import Test.Aeson.GenericSpecs (roundtripAndGoldenSpecs)
@@ -158,7 +158,8 @@ requiredInputs original tid output =
         , utxoFromTx tx === Cardano.utxoFromTx tx
         , withoutTxInputs failed (UTxO entries) === UTxO (Map.delete collateral entries)
         , utxoFromTx failed === returned
+        , utxoReferences (utxoFromTx failed) === Set.singleton (TxIn (txId failed) returnIndex)
         , applyTxTo (tagged Ledger.Phase2Invalid empty) (UTxO entries) === UTxO (Map.delete collateral entries)
         , applyTxTo failed (UTxO entries) === UTxO (Map.delete collateral entries) <> returned
         ]
-          <> [txInputsAvailable tx (UTxO $ Map.delete missing entries) === False | missing <- [spending, reference, collateral]]
+          <> [firstMissingInput tx (UTxO $ Map.delete missing entries) === Just missing | missing <- [spending, reference, collateral]]
