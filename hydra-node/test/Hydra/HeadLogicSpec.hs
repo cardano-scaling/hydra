@@ -5789,7 +5789,7 @@ spec =
 
       it "stores a fully evaluated snapshot UTxO when processing ReqSn" $ do
         -- Two outputs; the tx spends only the first. The second is carried over
-        -- unchanged: 'forceNewEntries' deliberately trusts carried-over entries,
+        -- unchanged: 'applyTxTo' deliberately trusts carried-over entries,
         -- so the design invariant is that every UTxO ingress forces - the seed
         -- models one (hence 'forceUTxO', as at the real ingress points) and the
         -- application must force the transaction's own outputs.

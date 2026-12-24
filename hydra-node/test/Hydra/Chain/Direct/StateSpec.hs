@@ -249,7 +249,7 @@ spec = parallel $ do
 
     -- The observed deposit UTxO is a 'UTxO' ingress point (decoded from the plutus
     -- datum, not through the forcing JSON/CBOR instances) and flows into 'localUTxO'
-    -- and snapshots, where 'forceNewEntries' trusts carried-over entries - so it must
+    -- and snapshots, where 'applyTxTo' trusts carried-over entries - so it must
     -- come out of observation fully evaluated. Guards the explicit 'forceUTxO' at the
     -- observation (without it the property holds only incidentally, through the
     -- round-trip guard's re-serialization).

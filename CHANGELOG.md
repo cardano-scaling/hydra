@@ -10,6 +10,9 @@ changes.
 
 ## [UNRELEASED]
 
+- Improve transaction validation and snapshot processing performance,
+  especially in Heads with large UTxO sets.
+
 - Reject malformed transaction, snapshot and deposit inputs before processing.
 
 - Enforce snapshot capacity limits and check SafeClose against the selected snapshot.

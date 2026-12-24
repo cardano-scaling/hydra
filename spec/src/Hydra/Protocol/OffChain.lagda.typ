@@ -389,7 +389,10 @@ joint-applicability predicate `Applicable`, and the map operations recording how
 $hatmL$ changes.
 
 ```
--- Ledger application: apply a transaction list to a UTxO set; `nothing` = ⊥ (conflict). Kept abstract.
+-- Ledger application takes and returns the complete Head UTxO. A conflict gives `nothing`.
+-- An implementation may resolve just the spending, reference and collateral inputs for
+-- validation. It must still check output names against the full set and preserve every
+-- unspent entry in the state passed to the next transaction.
 -- `applyTxs-nil` is the (trivial) ledger law that applying no transactions never conflicts.
 -- `applyTxs-compose` is ledger COMPOSITIONALITY: applying `txs₁` then `txs₂` equals applying their
 -- concatenation (the one ledger law, alongside nil, that lets the §7 honest-signer applicability guard
