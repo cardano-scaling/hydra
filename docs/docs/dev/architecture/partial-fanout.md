@@ -199,6 +199,14 @@ in the head. The search is local: candidate transactions are built and evaluated
 against those limits in the node, and only the winning one is submitted. Nothing
 is submitted speculatively and rejected by the chain.
 
+The node reads the layer 1 protocol parameters at the start of each fanout step.
+It uses the same limits for the preferred transaction and all smaller candidates.
+Before balancing, it reads the parameters again. If they changed, the node
+repeats the search with the new parameters, even when no candidate fit the old
+limits. A second change stops the step without submitting a transaction.
+The next fanout step starts with a fresh query. The chain can still reject
+the transaction if the parameters change after the final check.
+
 The last transaction cannot be an ordinary partial step: it must be the _final_
 fanout, which distributes the rest and burns the head tokens. The node handles
 that boundary itself. Once a first chunk has landed, a selection covering

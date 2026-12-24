@@ -1054,6 +1054,12 @@ a remaining set of $N$ UTxOs, it searches $[1, N-1]$ using ceiling-division midp
 toward larger batches) and selects the largest $n$ for which the transaction satisfies both the size
 limit and the script execution budget.
 
+The node uses one set of layer 1 protocol parameters for all candidates in a search.
+It reads the parameters again before accepting the result and uses them for balancing.
+If they changed, the node repeats the search once with the updated parameters.
+If they change again, the node reports a construction failure and submits nothing.
+Each fanout step starts a new search with fresh parameters.
+
 A batch of size $n < N$ is posted as an intermediate $mtxPartialFanout$ transaction, which
 distributes $n$ UTxOs, updates the accumulator commitment to cover only the remaining $N - n$
 UTxOs, and transitions the head to the $stFanoutProgress$ state. The procedure repeats: after

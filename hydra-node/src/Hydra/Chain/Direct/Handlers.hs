@@ -259,6 +259,9 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
     traceWith tracer $ ToPost{toPost = tx}
     timeHandle <- queryTimeHandle
     let TimeHandle{slotFromUTCTime} = timeHandle
+        finalizeFanout seedTxIn source outputs deadlineSlot = do
+          (pparams, candidate) <- findFittingFanoutTx tracer wallet ctx spendableUTxO seedTxIn source outputs deadlineSlot
+          finalizeTxWith wallet ctx spendableUTxO mempty pparams candidate
         resolveHeadInfo headSeed deadline = do
           slot <-
             either
@@ -280,44 +283,17 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
               | canBeVerifiedOnChain (UTxO.size fullUTxO) =
                   rightToMaybe $ fanout ctx spendableUTxO seedTxIn utxo utxoToCommit utxoToDecommit deadlineSlot
               | otherwise = Nothing
-        findFittingFanoutTx
-          tracer
-          wallet
-          ctx
-          spendableUTxO
-          seedTxIn
-          (RemainingUTxO preferred)
-          fullUTxO
-          deadlineSlot
-          >>= finalizeTx wallet ctx spendableUTxO mempty
+        finalizeFanout seedTxIn (RemainingUTxO preferred) fullUTxO deadlineSlot
       FinalPartialFanoutTx{utxoToDistribute, headSeed, contestationDeadline} -> do
         (deadlineSlot, seedTxIn) <- resolveHeadInfo headSeed contestationDeadline
         let preferred
               | canBeVerifiedOnChain (UTxO.size utxoToDistribute) =
                   rightToMaybe $ finalPartialFanout ctx spendableUTxO seedTxIn utxoToDistribute deadlineSlot
               | otherwise = Nothing
-        findFittingFanoutTx
-          tracer
-          wallet
-          ctx
-          spendableUTxO
-          seedTxIn
-          (RemainingUTxO preferred)
-          utxoToDistribute
-          deadlineSlot
-          >>= finalizeTx wallet ctx spendableUTxO mempty
+        finalizeFanout seedTxIn (RemainingUTxO preferred) utxoToDistribute deadlineSlot
       PartialFanoutTx{utxoToDistribute, utxoForProof, headSeed, contestationDeadline} -> do
         (deadlineSlot, seedTxIn) <- resolveHeadInfo headSeed contestationDeadline
-        findFittingFanoutTx
-          tracer
-          wallet
-          ctx
-          spendableUTxO
-          seedTxIn
-          SelectedUTxO{utxoForProof}
-          utxoToDistribute
-          deadlineSlot
-          >>= finalizeTx wallet ctx spendableUTxO mempty
+        finalizeFanout seedTxIn SelectedUTxO{utxoForProof} utxoToDistribute deadlineSlot
       InitTx{participants, headParameters} -> do
         seedInput <-
           atomically $
@@ -435,9 +411,25 @@ finalizeTx ::
   UTxO ->
   Tx ->
   m Tx
-finalizeTx TinyWallet{sign, coverFee} ctx utxo userUTxO partialTx = do
+finalizeTx wallet ctx utxo userUTxO partialTx = do
+  -- Protocol parameters can change between drafting and balancing.
+  pparams <- getPParams wallet
+  finalizeTxWith wallet ctx utxo userUTxO pparams partialTx
+
+-- | Fanout already refreshes the parameters when it checks the search result.
+-- Balance with that same set so there is no intervening parameter query.
+finalizeTxWith ::
+  MonadThrow m =>
+  TinyWallet m ->
+  ChainContext ->
+  UTxO ->
+  UTxO ->
+  PParams LedgerEra ->
+  Tx ->
+  m Tx
+finalizeTxWith TinyWallet{sign, coverFee} ctx utxo userUTxO pparams partialTx = do
   let headUTxO = getKnownUTxO ctx <> utxo <> userUTxO
-  coverFee headUTxO partialTx >>= \case
+  coverFee pparams headUTxO partialTx >>= \case
     Left ErrNoFuelUTxOFound ->
       throwIO NoFuelUTXOFound{failingTx = partialTx}
     Left ErrNotEnoughFunds{} ->
@@ -759,7 +751,9 @@ data FanoutChunkSource
 -- | Try the preferred transaction first; if it doesn't fit within the script
 -- execution budget or exceeds the maximum transaction size, fall back to a
 -- binary search over partial fanout chunk sizes. Returns the largest chunk that
--- fits, minimising the number of fanout steps.
+-- fits, minimising the number of fanout steps. Return the parameters checked
+-- just before balancing. If they change during the search, retry once with
+-- the new parameters. A second change aborts this step without posting.
 --
 -- Error mapping:
 --   * 'StaleChainState' from 'preparePartialFanout' → 'StalePartialFanoutTx' (race
@@ -784,17 +778,31 @@ findFittingFanoutTx ::
   UTxO ->
   -- | Contestation deadline as SlotNo
   SlotNo ->
-  m Tx
-findFittingFanoutTx tracer TinyWallet{evaluateScriptCosts, isTxWithinSizeLimits} ctx spendableUTxO seedTxIn source fullUTxO deadlineSlot =
-  findBest >>= maybe (throwIO (FailedToConstructPartialFanoutTx @Tx)) pure
+  m (PParams LedgerEra, Tx)
+findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithinSizeLimits} ctx spendableUTxO seedTxIn source fullUTxO deadlineSlot =
+  getPParams >>= search (1 :: Int)
  where
+  -- All candidates must use the same limits for binary search to work.
+  -- Recheck even a miss, since a change may also make a larger batch possible.
+  search retries pparams = do
+    best <- findBest pparams
+    current <- getPParams
+    if
+      | current == pparams -> case best of
+          Just tx -> pure (current, tx)
+          Nothing -> throwIO (FailedToConstructPartialFanoutTx @Tx)
+      | retries > 0 -> search (retries - 1) current
+      | otherwise -> do
+          traceWith tracer PartialFanoutFailed{reason = "Protocol parameters changed again during fanout sizing"}
+          throwIO (FailedToConstructPartialFanoutTx @Tx)
+
   (ePreferred, proofUTxO, maxChunkSize) = case source of
     RemainingUTxO preferred -> (preferred, fullUTxO, UTxO.size fullUTxO - 1)
     SelectedUTxO{utxoForProof} -> (Nothing, utxoForProof, UTxO.size fullUTxO)
 
-  findBest = maybe findFallback tryPreferred ePreferred
+  findBest pparams = maybe (findFallback pparams) tryPreferred ePreferred
    where
-    tryPreferred tx = fits tx >>= bool findFallback (pure (Just tx))
+    tryPreferred tx = fits pparams tx >>= bool (findFallback pparams) (pure (Just tx))
 
   -- Reading the head output and verifying its accumulator does not depend on the
   -- chunk size, so it happens once here rather than per candidate. There is
@@ -805,7 +813,7 @@ findFittingFanoutTx tracer TinyWallet{evaluateScriptCosts, isTxWithinSizeLimits}
   -- reverts the head on that error while nothing has been distributed yet, so
   -- this restores the revert on the 'FanoutTx' path and, on the
   -- 'FinalPartialFanoutTx' path, only the client error.
-  findFallback
+  findFallback pparams
     | searchRange < 1 = pure Nothing
     | otherwise = do
         plan <- orThrow $ preparePartialFanout spendableUTxO seedTxIn proofUTxO fullUTxO
@@ -818,7 +826,7 @@ findFittingFanoutTx tracer TinyWallet{evaluateScriptCosts, isTxWithinSizeLimits}
     -- distributes nothing, see issue #2334.
     tryChunk plan n = do
       tx <- orThrow $ partialFanoutFromPlan ctx plan n deadlineSlot
-      bool Nothing (Just tx) <$> fits tx
+      bool Nothing (Just tx) <$> fits pparams tx
 
   orThrow :: Either PartialFanoutError a -> m a
   orThrow = either handleErr pure
@@ -835,7 +843,7 @@ findFittingFanoutTx tracer TinyWallet{evaluateScriptCosts, isTxWithinSizeLimits}
         -- 'Closed' and the client notification.
         _ -> FailedToConstructPartialFanoutTx @Tx
 
-  fits = fitsTx tracer isTxWithinSizeLimits evaluateScriptCosts evalUTxO
+  fits pparams = fitsTx tracer (isTxWithinSizeLimits pparams) (evaluateScriptCosts pparams) evalUTxO
 
   evalUTxO = spendableUTxO <> getKnownUTxO ctx
 

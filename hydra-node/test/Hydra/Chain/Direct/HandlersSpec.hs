@@ -35,6 +35,7 @@ import Hydra.Cardano.Api (
   negateValue,
   selectLovelace,
   shelleyBasedEra,
+  toLedgerExUnits,
   toLedgerTx,
   txOuts',
   utxoFromTx,
@@ -46,7 +47,7 @@ import Test.Gen.Cardano.Api.Typed (genBlockHeader)
 import Test.QuickCheck.Hedgehog (hedgehog)
 
 import Cardano.Api.UTxO qualified as UTxO
-import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxSizeL, vldtTxBodyL)
+import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxExUnitsL, ppMaxTxSizeL, vldtTxBodyL)
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Slotting.EpochInfo (fixedEpochInfo)
 import Cardano.Slotting.Slot (EpochSize (..))
@@ -58,7 +59,7 @@ import Data.Maybe (fromJust)
 import Data.SOP.NonEmpty (NonEmpty (NonEmptyOne))
 import Data.Text qualified as Text
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
-import Hydra.Chain (ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
+import Hydra.Chain (Chain (postTx), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
 import Hydra.Chain.ChainState (chainStateSlot)
 import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
@@ -73,6 +74,7 @@ import Hydra.Chain.Direct.Handlers (
   fitsTx,
   getLatest,
   history,
+  mkChain,
   newLocalChainState,
   prepareTxToPost,
   rejectOversizedDeposit,
@@ -122,6 +124,7 @@ import Test.Hydra.Chain.Direct.State (
   partialFanout,
   pickChainContext,
   unsafeClose,
+  unsafeFanout,
  )
 import Test.Hydra.Chain.Direct.State qualified as Transition
 import Test.Hydra.Chain.Direct.TimeHandle (genTimeParams)
@@ -129,7 +132,7 @@ import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithHorizonAt, eraHistoryWi
 import Test.Hydra.Node.Fixture qualified as Fixture
 import Test.Hydra.Prelude
 import Test.Hydra.Tx.Deposit (depositTx)
-import Test.Hydra.Tx.Fixture (defaultPParams)
+import Test.Hydra.Tx.Fixture (defaultPParams, dperiod)
 import Test.Hydra.Tx.Gen (genConfirmedSnapshot, genUTxOAdaOnlyOfSize, genUTxOWithUniquePolicyTokensOfSize, genValidityBoundsFromContestationPeriod)
 import Test.Hydra.Tx.Mutation (Mutation (ChangeOutput), applyMutation, modifyInlineDatum, replaceContestationPeriod)
 import Test.Hydra.Tx.Utils (splitUTxO)
@@ -695,7 +698,103 @@ spec = do
                       && UTxO.size rest == utxoSize - expectedFirst
                       && UTxO.toList (first' <> rest) == UTxO.toList (utxo :: UTxO)
 
+  describe "finalizeTx" $ do
+    it "refreshes parameters before balancing an Init even if drafting used older parameters" $ do
+      ctx <- generate $ genHydraContextFor 1
+      cctx <- generate $ pickChainContext ctx
+      seedInput <- generate arbitrary
+      chainState <- newLocalChainState (initHistory initialChainState)
+      let updated = defaultPParams & ppMaxTxSizeL .~ 12_345
+      balancedWith <- newIORef []
+      params <- newIORef defaultPParams
+      let wallet =
+            permissiveWallet
+              { getSeedInput = pure (Just seedInput)
+              , getPParams = readIORef params <* writeIORef params updated
+              , coverFee = \current _ tx -> do
+                  modifyIORef' balancedWith (current :)
+                  pure (Right tx)
+              }
+          chain = mkChain nullTracer (pure incrementTimeHandle) wallet cctx dperiod chainState (const $ pure ())
+      postTx chain $ InitTx (ctxParticipants ctx) (ctxHeadParameters ctx)
+      readIORef balancedWith `shouldReturn` [updated]
+
   describe "findFittingFanoutTx" $ do
+    it "rechecks the preferred transaction when only the script budget changes" $ do
+      (ctx, ClosedState{seedTxIn}, spendableUTxO, deadlineSlot, outputs) <-
+        generate $ genClosedStateForFanoutOfSize 3 4
+      preferredChecks <- newIORef []
+      let preferred = unsafeFanout ctx spendableUTxO seedTxIn outputs Nothing Nothing deadlineSlot
+          reducedBudget = ExecutionUnits 1 1
+          reduced = defaultPParams & ppMaxTxExUnitsL .~ toLedgerExUnits reducedBudget
+      params <- newIORef defaultPParams
+      let wallet =
+            permissiveWallet
+              { getPParams = readIORef params <* writeIORef params reduced
+              , evaluateScriptCosts = \current tx _ -> do
+                  when (tx == preferred) $ modifyIORef' preferredChecks (current :)
+                  pure $
+                    if current == reduced && tx == preferred
+                      then Left $ TransactionBudgetOverspent (ExecutionUnits 2 2) reducedBudget
+                      else Right Map.empty
+              }
+      (checked, selected) <- findFittingFanoutTx nullTracer wallet ctx spendableUTxO seedTxIn (RemainingUTxO (Just preferred)) outputs deadlineSlot
+      reverse <$> readIORef preferredChecks `shouldReturn` [defaultPParams, reduced]
+      checked `shouldBe` reduced
+      selected `shouldNotBe` preferred
+      chunkSizeOf selected `shouldBe` 3
+
+    -- Use one unit of size per distributed output so the largest fitting
+    -- batch is known independently of serialization and the search algorithm.
+    forM_
+      [ ("shares one set of limits across candidates and refreshes before balancing", [5, 5], Just 5)
+      , ("discards the old winner when the limit shrinks", [5, 2, 2], Just 2)
+      , ("retries an empty search when the limit increases", [0, 4, 4], Just 4)
+      , ("does not submit the old winner when nothing fits anymore", [5, 0, 0], Nothing)
+      , ("stops without submitting when the limits change twice", [5, 2, 3], Nothing)
+      ]
+      $ \(name, limits, expected) -> it name $ do
+        (ctx, ClosedState{seedTxIn, contestationDeadline}, spendableUTxO, deadlineSlot, utxoForProof) <-
+          generate $ genClosedStateForFanoutOfSize 3 8
+        chainState <- newLocalChainState (initHistory ChainStateAt{spendableUTxO, recordedAt = Nothing})
+        remaining <- newIORef limits
+        current <- newIORef Nothing
+        balanced <- newIORef []
+        submitted <- newIORef []
+        let wallet =
+              permissiveWallet
+                { getPParams = do
+                    readIORef remaining >>= \case
+                      [] -> fail "Unexpected protocol parameter query"
+                      limit : rest -> do
+                        writeIORef remaining rest
+                        let params = defaultPParams & ppMaxTxSizeL .~ limit
+                        writeIORef current (Just params)
+                        pure params
+                , isTxWithinSizeLimits = \params tx -> do
+                    readIORef current `shouldReturn` Just params
+                    pure $ fromIntegral (chunkSizeOf tx) <= params ^. ppMaxTxSizeL
+                , evaluateScriptCosts = \params _ _ -> do
+                    readIORef current `shouldReturn` Just params
+                    pure $ Right Map.empty
+                , coverFee = \params _ tx -> do
+                    readIORef current `shouldReturn` Just params
+                    modifyIORef' balanced (chunkSizeOf tx :)
+                    pure $ Right tx
+                }
+            timeHandle = mkTimeHandle deadlineSlot Fixture.systemStart eraHistoryWithoutHorizon
+            submit tx = modifyIORef' submitted (chunkSizeOf tx :)
+            chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState submit
+            headSeed = txInToHeadSeed seedTxIn
+            utxoToDistribute = UTxO.fromList $ take 7 $ UTxO.toList utxoForProof
+            post = postTx chain PartialFanoutTx{utxoToDistribute, utxoForProof, headSeed, contestationDeadline}
+        case expected of
+          Nothing -> post `shouldThrow` (== FailedToConstructPartialFanoutTx @Tx)
+          Just _ -> post
+        readIORef remaining `shouldReturn` []
+        readIORef balanced `shouldReturn` maybeToList expected
+        readIORef submitted `shouldReturn` maybeToList expected
+
     prop "throws StalePartialFanoutTx when on-chain accumulator doesn't match remaining UTxO" $
       forAll (genClosedStateForFanout 3) $
         \(cctx, ClosedState{seedTxIn}, spendableUTxO, deadlineSlot, _u0) ->
@@ -738,7 +837,7 @@ spec = do
           monadicIO $ do
             -- Wallet always rejects on size → fits always returns False for every chunk
             -- → findLargestFitting returns Nothing → FailedToConstructPartialFanoutTx
-            let wallet = permissiveWallet{isTxWithinSizeLimits = \_ -> pure False}
+            let wallet = permissiveWallet{isTxWithinSizeLimits = \_ _ -> pure False}
             run $
               findFittingFanoutTx nullTracer wallet cctx spendableUTxO seedTxIn (RemainingUTxO Nothing) u0 deadlineSlot
                 `shouldThrow` \(e :: PostTxError Tx) -> e == FailedToConstructPartialFanoutTx
@@ -753,7 +852,7 @@ spec = do
             isFirst <- run $ newIORef True
             let wallet =
                   permissiveWallet
-                    { isTxWithinSizeLimits = \_ -> do
+                    { isTxWithinSizeLimits = \_ _ -> do
                         first' <- readIORef isFirst
                         writeIORef isFirst False
                         pure (not first')
@@ -964,16 +1063,15 @@ chunkSizeOf tx = length (txOuts' tx) - 1
 -- evaluation, real size limit - while counting the candidate transactions it is
 -- asked about.
 --
--- The count is exact: the chunk search reaches the outside world only through
--- these two fields, and 'fitsTx' calls 'isTxWithinSizeLimits' once per
+-- The count is exact: 'fitsTx' calls 'isTxWithinSizeLimits' once per
 -- constructed candidate before anything else, so one increment is one candidate
 -- built. Building a candidate rebuilds the head's accumulators, which is what
 -- makes the count worth bounding.
 countingWallet :: IORef Int -> TinyWallet IO
 countingWallet counter =
   permissiveWallet
-    { evaluateScriptCosts = \tx utxo -> pure (evaluateTx tx utxo)
-    , isTxWithinSizeLimits = \tx -> do
+    { evaluateScriptCosts = \_ tx utxo -> pure (evaluateTx tx utxo)
+    , isTxWithinSizeLimits = \_ tx -> do
         modifyIORef' counter (+ 1)
         pure (withinSizeLimits tx)
     }
@@ -983,7 +1081,7 @@ countingWallet counter =
 searchForChunk :: (ChainContext, ClosedState, UTxO, SlotNo, UTxO) -> IO (Int, Tx)
 searchForChunk (cctx, ClosedState{seedTxIn}, spendableUTxO, deadlineSlot, u0) = do
   counter <- newIORef 0
-  tx <-
+  (_, tx) <-
     findFittingFanoutTx
       nullTracer
       (countingWallet counter)
@@ -1042,9 +1140,9 @@ permissiveWallet =
     { getUTxO = pure mempty
     , getSeedInput = pure Nothing
     , sign = id
-    , coverFee = \_ tx -> pure (Right tx)
-    , evaluateScriptCosts = \_ _ -> pure $ Right Map.empty
-    , isTxWithinSizeLimits = \_ -> pure True
+    , coverFee = \_ _ tx -> pure (Right tx)
+    , evaluateScriptCosts = \_ _ _ -> pure $ Right Map.empty
+    , isTxWithinSizeLimits = \_ _ -> pure True
     , getPParams = pure defaultPParams
     , reset = pure ()
     , update = \_ _ -> pure ()
