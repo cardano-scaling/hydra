@@ -8,6 +8,7 @@ import Hydra.Prelude
 
 import Hydra.Cardano.Api hiding (Block, queryCurrentEra)
 
+import Cardano.Api qualified as Api
 import Cardano.Api.UTxO qualified as UTxO
 import Data.Set qualified as Set
 import Text.Printf (printf)
@@ -65,9 +66,9 @@ data CardanoClient = CardanoClient
 submitTransaction ::
   LocalNodeConnectInfo ->
   -- | A signed transaction.
-  Tx ->
+  Api.Tx era ->
   IO ()
-submitTransaction connectInfo tx =
+submitTransaction connectInfo tx@(Api.ShelleyTx era _) =
   submitTxToNodeLocal connectInfo txInMode >>= \case
     TxSubmitSuccess ->
       pure ()
@@ -79,7 +80,7 @@ submitTransaction connectInfo tx =
       throwIO e
  where
   txInMode =
-    TxInMode shelleyBasedEra tx
+    TxInMode era tx
 
 -- | Exceptions that 'can' occur during a transaction submission.
 --

@@ -2,6 +2,7 @@ module Hydra.Chain.Backend where
 
 import Hydra.Prelude
 
+import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
@@ -118,9 +119,9 @@ buildTransactionWithPParams' pparams systemStart eraHistory stakePools changeAdd
   builtTransaction <$> buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting
 
 -- | The balancer retains the change output and its reference for subsequent spends.
-data BuiltTransaction = BuiltTransaction
-  { builtTransaction :: Tx
-  , changeUTxO :: UTxO
+data BuiltTransaction era = BuiltTransaction
+  { builtTransaction :: Api.Tx era
+  , changeUTxO :: UTxO.UTxO era
   }
 
 buildTransactionWithChange ::
@@ -137,11 +138,11 @@ buildTransactionWithChange ::
   [TxOut CtxTx] ->
   -- | Optional minting script and its collateral inputs.
   Maybe (PlutusScript, [TxIn]) ->
-  Either BuildTransactionError BuiltTransaction
+  Either BuildTransactionError (BuiltTransaction Era)
 buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddress utxoToSpend outs minting = do
   first (BuildTransactionBodyError . TxBodyOutputError) $ Builder.validateReferenceScripts outs
   body <- first BuildTransactionBodyError $ withMinting bodyContent
-  buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
+  first BuildTransactionBalanceError $ buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
  where
   assetsToMint = valueToPolicyAssets (foldMap txOutValue outs)
   withMinting :: Exp.TxBodyContent LedgerEra -> Either TxBodyError (Exp.TxBodyContent LedgerEra)
@@ -156,7 +157,6 @@ buildTransactionWithChange pparams systemStart eraHistory stakePools changeAddre
     Exp.defaultTxBodyContent
       & Builder.addKeyInputs (toList $ UTxO.inputSet utxoToSpend)
       & Builder.addOutputs outs
-      & Exp.setTxProtocolParams pparams
 
 buildTransactionWithBody ::
   -- | Protocol parameters
@@ -173,35 +173,39 @@ buildTransactionWithBody ::
   UTxO ->
   Either BuildTransactionError Tx
 buildTransactionWithBody pparams systemStart eraHistory stakePools changeAddress body utxoToSpend =
-  builtTransaction <$> buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
+  first BuildTransactionBalanceError $
+    builtTransaction <$> buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend
 
+-- | Balance a body and return its change in the same L1 era.
 buildTransactionWithBodyAndChange ::
+  forall era.
+  Exp.IsEra era =>
   -- | Protocol parameters
-  PParams LedgerEra ->
+  PParams (Exp.LedgerEra era) ->
   -- | System start
   SystemStart ->
   -- | Change address to send
   EraHistory ->
   Set PoolId ->
-  AddressInEra ->
+  Api.AddressInEra era ->
   -- | Body
-  Exp.TxBodyContent LedgerEra ->
+  Exp.TxBodyContent (Exp.LedgerEra era) ->
   -- | Unspent transaction outputs to spend.
-  UTxO ->
-  Either BuildTransactionError BuiltTransaction
-buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = do
+  UTxO.UTxO era ->
+  Either (Exp.TxBodyErrorAutoBalance (Exp.LedgerEra era)) (BuiltTransaction era)
+buildTransactionWithBodyAndChange pparams systemStart eraHistory stakePools changeAddress body utxoToSpend = Exp.obtainCommonConstraints (Exp.useEra @era) $ do
   (Exp.UnsignedTx tx, balanced) <-
-    first BuildTransactionBalanceError $
-      Exp.makeTransactionBodyAutoBalance @Era
-        systemStart
-        (toLedgerEpochInfo eraHistory)
-        pparams
-        stakePools
-        mempty
-        (toLedgerUTxO shelleyBasedEra utxoToSpend)
-        body
-        changeAddress
-        Nothing
+    Exp.makeTransactionBodyAutoBalance @era
+      systemStart
+      (toLedgerEpochInfo eraHistory)
+      pparams
+      stakePools
+      mempty
+      (toLedgerUTxO shelleyBasedEra utxoToSpend)
+      -- Use the same parameters for the script integrity hash and fees.
+      (Exp.setTxProtocolParams pparams body)
+      changeAddress
+      Nothing
   let builtTransaction = fromLedgerTx tx
       -- The balancer appends non-empty change after the requested outputs.
       changeUTxO =

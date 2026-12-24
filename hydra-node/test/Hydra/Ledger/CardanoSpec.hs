@@ -167,7 +167,14 @@ spec =
                         & setTxMetadata (TxMetadataInEra metadata)
              in case modern of
                   Left err -> counterexample (show err) False
-                  Right tx -> serialiseToCBOR (signTx sk tx) === serialiseToCBOR legacy
+                  Right tx ->
+                    let signed = signTx sk tx
+                     in conjoin
+                          [ Legacy.getTxBody signed === Legacy.getTxBody legacy
+                          , getTxId (getTxBody signed) === Legacy.getTxId (Legacy.getTxBody legacy)
+                          , getTxWitnesses signed === getTxWitnesses legacy
+                          , serialiseToCBOR signed === serialiseToCBOR legacy
+                          ]
 
       prop "output inspection preserves inline and supplemental datum bytes" $
         forAll genNonCanonicalHashableScriptData $ \datum ->

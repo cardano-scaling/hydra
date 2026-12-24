@@ -3,6 +3,7 @@ module Test.CardanoClientSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import CardanoClient (QueryPoint (..), buildAddress)
 import CardanoClient qualified as Client
@@ -19,16 +20,21 @@ import Data.Aeson ((.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Parser, parseEither)
+import Data.Secret (withSecret)
 import Data.Set qualified as Set
 import Hydra.Cardano.Api (GenesisParameters (..), InAnyShelleyBasedEra (..), ShelleyBasedEra (..))
 import Hydra.Cardano.Api qualified as Api
-import Hydra.Chain.Backend (ChainBackend (..))
+import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithBodyAndChange)
 import Hydra.Cluster.Fixture (Actor (Faucet))
 import Hydra.Cluster.Util (keysFor)
+import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..))
+import Hydra.Tx.HeadParameters (HeadParameters (parties))
+import Hydra.Tx.Init (initTxBody)
 import Hydra.Utils (readJsonFileThrow)
 import System.FilePath ((</>))
 import Test.EndToEndSpec (withClusterTempDir)
+import Test.Hydra.Tx.Fixture qualified as Fixture
 
 spec :: Spec
 spec =
@@ -64,7 +70,7 @@ spec =
             UTxO.size outputs `shouldBe` 1
             Client.queryUTxOByTxIn client QueryTip (toList $ UTxO.inputSet outputs) `shouldReturn` outputs
 
-    it "reads Conway history and Dijkstra tip after the hard fork" $ \tracer ->
+    it "reads Conway history and submits an Init after the Dijkstra hard fork" $ \tracer ->
       failAfter 60 $
         withClusterTempDir $ \tmpDir -> do
           args <- setupCardanoDevnet tmpDir
@@ -80,7 +86,7 @@ parseMaxRefScriptSizePerTx = Aeson.withObject "Dijkstra protocol parameters" (.:
 checkDijkstraQueries :: Word32 -> DirectOptions -> Expectation
 checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   let client = Client.localNodeConnectInfo networkId nodeSocket
-  (vk, _) <- keysFor Faucet
+  (vk, sk) <- keysFor Faucet
   let address = buildAddress vk networkId
   let byAddress = Api.QueryUTxOByAddress $ Set.singleton $ Api.AddressShelley address
   waitForDijkstra client
@@ -102,6 +108,33 @@ checkDijkstraQueries expectedLimit DirectOptions{networkId, nodeSocket} = do
   InAnyShelleyBasedEra ShelleyBasedEraConway _ <- Client.queryL1ProtocolParameters client genesis
   previous <- Client.queryUTxO client genesis [address]
   UTxO.inputSet previous `shouldBe` inputs
+
+  -- Use the faucet's only output as both seed and collateral.
+  [seed] <- pure $ toList inputs
+  systemStart <- Client.querySystemStart client QueryTip
+  history <- Client.queryEraHistory client QueryTip
+  let changeAddress = Api.shelleyAddressInEra ShelleyBasedEraDijkstra address
+      headParams = Fixture.testHeadParameters{parties = [Fixture.alice]}
+      body =
+        initTxBody networkId params seed [Fixture.deriveOnChainId Fixture.alice] headParams
+          & Exp.setTxInsCollateral [seed]
+  BuiltTransaction{builtTransaction, changeUTxO} <-
+    either (failure . show) pure $
+      buildTransactionWithBodyAndChange params systemStart history mempty changeAddress body outputs
+  let signed = withSecret sk (`Api.signTx` builtTransaction)
+      epochInfo = Api.unLedgerEpochInfo $ Api.toLedgerEpochInfo history
+  report <- either (failure . show) pure $ evaluateTxWith systemStart epochInfo params signed outputs
+  report `shouldSatisfy` all isRight
+  Api.executionSteps (usedExecutionUnits report) `shouldSatisfy` (> 0)
+  let estimate = estimateMinFeeWith params outputs signed
+  estimate report `shouldSatisfy` (> estimate mempty)
+  UTxO.size changeUTxO `shouldBe` 1
+  Client.submitTransaction client signed
+  let queryChange = Api.QueryUTxOByTxIn $ UTxO.inputSet changeUTxO
+      waitForChange = do
+        InAnyShelleyBasedEra ShelleyBasedEraDijkstra confirmed <- Client.queryL1UTxO client QueryTip queryChange
+        if UTxO.null confirmed then threadDelay 0.1 >> waitForChange else pure confirmed
+  waitForChange `shouldReturn` changeUTxO
 
 waitForDijkstra :: Api.LocalNodeConnectInfo -> IO ()
 waitForDijkstra client = do

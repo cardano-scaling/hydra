@@ -9,6 +9,7 @@ import Data.ByteString qualified as BS
 import Data.Word (Word64)
 import GHC.IsList (IsList (..))
 import Hydra.Cardano.Api.PolicyId (fromPlutusCurrencySymbol)
+import Hydra.Cardano.Api.TxOutValue (mkTxOutValue)
 import PlutusLedgerApi.V1.Value (flattenValue)
 import PlutusLedgerApi.V3 (adaSymbol, adaToken, fromBuiltin, unTokenName)
 import PlutusLedgerApi.V3 qualified as Plutus
@@ -19,22 +20,22 @@ import PlutusLedgerApi.V3 qualified as Plutus
 -- NOTE: This function can throw although you can't tell from the signature.
 -- 'toLedgerValue' can error out with _Illegal Value in TxOut_
 minUTxOValue ::
-  PParams LedgerEra ->
-  TxOut CtxTx Era ->
+  forall era.
+  IsMaryBasedEra era =>
+  PParams (ShelleyLedgerEra era) ->
+  TxOut CtxTx era ->
   Value
 minUTxOValue pparams (TxOut addr val dat ref) =
-  lovelaceToValue $
-    getMinCoinTxOut
-      pparams
-      (toShelleyTxOut shelleyBasedEra $ toCtxUTxOTxOut out')
+  shelleyBasedEraConstraints (shelleyBasedEra @era) $
+    lovelaceToValue $
+      getMinCoinTxOut
+        pparams
+        (toShelleyTxOut shelleyBasedEra $ toCtxUTxOTxOut out')
  where
   out' =
     TxOut
       addr
-      ( TxOutValueShelleyBased
-          (shelleyBasedEra @Era)
-          (toLedgerValue (txOutValueToValue val <> defaultHighEnoughValue))
-      )
+      (mkTxOutValue $ txOutValueToValue val <> defaultHighEnoughValue)
       dat
       ref
 
