@@ -641,9 +641,9 @@ createMockChain tracer ctx depositPeriod submitTx timeHandle seedInput chainStat
           { getUTxO = pure mempty
           , getSeedInput = pure (Just seedInput)
           , sign = id
-          , coverFee = \_ tx -> pure (Right tx)
-          , evaluateScriptCosts = \tx utxo -> pure $ evaluateTx tx utxo
-          , isTxWithinSizeLimits = \_ -> pure True
+          , coverFee = \_ _ tx -> pure (Right tx)
+          , evaluateScriptCosts = \_ tx utxo -> pure $ evaluateTx tx utxo
+          , isTxWithinSizeLimits = \_ _ -> pure True
           , getPParams = pure defaultPParams
           , reset = pure ()
           , update = \_ _ -> pure ()

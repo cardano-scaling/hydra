@@ -174,7 +174,7 @@ decodeDepositDatum network depositOut = do
   headId <- currencySymbolToHeadId headCurrencySymbol
   -- Fully evaluate the decoded UTxO. Everywhere else a 'UTxO' enters the node
   -- ('FromJSON', 'FromCBOR') it is forced on arrival, and downstream code such
-  -- as 'forceNewEntries' relies on that. This decode from plutus 'Data' is the
+  -- as 'applyTxTo' relies on that. This decode from plutus 'Data' is the
   -- one entry point those instances do not cover. The round-trip check in
   -- 'deserializeRoundTripping' currently forces the entries as a side effect,
   -- but we force them explicitly so the guarantee does not depend on it.

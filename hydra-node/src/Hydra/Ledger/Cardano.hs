@@ -21,7 +21,7 @@ import Cardano.Ledger.Alonzo.Rules (
   FailureDescription (..),
   TagMismatchDescription (FailedUnexpectedly),
  )
-import Cardano.Ledger.Api (bodyTxL, unWithdrawals, withdrawalsTxBodyL)
+import Cardano.Ledger.Api (allInputsTxBodyF, bodyTxL, unWithdrawals, withdrawalsTxBodyL)
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Coin (CompactForm (CompactCoin))
 import Cardano.Ledger.Conway (ApplyTxError (ConwayApplyTxError))
@@ -66,29 +66,22 @@ cardanoLedger globals ledgerEnv =
 
   -- TODO(SN): Pre-validate transactions to get less confusing errors on
   -- transactions which are not expected to work on a layer-2
-  -- NOTE(SN): This is will fail on any transaction requiring the 'DPState' to be
-  -- in a certain state as we do throw away the resulting 'DPState' and only take
-  -- the ledger's 'UTxO' forward.
-  --
-  -- We came to this signature of only applying a single transaction because we
-  -- got confused why a sequence of transactions worked but sequentially applying
-  -- single transactions didn't. This was because of this not-keeping the'DPState'
-  -- as described above.
+  -- Validate one transaction at a time. Each step starts with a fresh
+  -- certificate state, so applying a list matches applying its elements
+  -- separately. Only the updated Head UTxO carries over to the next step.
   applyTx slot utxo tx =
     withLedgerState slot utxo tx $ \env' memPoolState ->
       case Ledger.applyTxWithFullValidation globals env' memPoolState (toLedgerTx tx) of
         Left err ->
           Left (tx, toValidationError err)
-        Right (Ledger.LedgerState{Ledger.lsUTxOState = us}, _validatedTx)
+        Right _
           -- A transaction must not produce an output under a name ('TxIn')
           -- that is already in the set. On layer 1 that cannot happen, as a
           -- name derives from the transaction producing it. In a head it can:
           -- the names of deposited outputs are chosen by the depositor
           -- (nothing on-chain ties them to real outputs), so a deposit can
-          -- claim a name a transaction then produces. cardano-ledger accepts
-          -- such a transaction, and the 'TxIn'-keyed bookkeeping of the node
-          -- ('forceNewEntries', 'applyTxTo') would then keep one of the two
-          -- outputs and silently drop the other.
+          -- claim a name a transaction then produces. Check the entire Head
+          -- here because the colliding output need not be an input.
           --
           -- Checked after cardano-ledger, so a transaction failing there keeps
           -- the ledger's reason: one applied already has all of its outputs
@@ -103,7 +96,9 @@ cardanoLedger globals ledgerEnv =
           | any (isNothing . parseUTxOElement @Tx) (outputsOfUTxO @Tx produced) ->
               Left (tx, ValidationError "transaction creates an output that cannot be represented on chain")
           | otherwise ->
-              Right . forceNewEntries utxo . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
+              -- Reuse the outputs already checked above. As in 'applyTxTo',
+              -- a phase-2 failure only consumes collateral and returns its change.
+              Right $ withoutTxInputs tx utxo <> produced
    where
     produced = utxoFromTx tx
 
@@ -121,9 +116,14 @@ cardanoLedger globals ledgerEnv =
    where
     env' = ledgerEnv{Ledger.ledgerSlotNo = fromIntegral slot}
 
+    -- Conway validation reads spending, reference and collateral inputs.
+    -- Missing inputs stay absent so the ledger reports the original error.
+    required = Set.map fromLedgerTxIn $ toLedgerTx tx ^. bodyTxL . allInputsTxBodyF
+    resolved = UTxO $ Map.restrictKeys (UTxO.unUTxO utxo) required
+
     memPoolState =
       def
-        & Ledger.lsUTxOStateL . Ledger.utxoL .~ UTxO.toShelleyUTxO shelleyBasedEra utxo
+        & Ledger.lsUTxOStateL . Ledger.utxoL .~ UTxO.toShelleyUTxO shelleyBasedEra resolved
         & Ledger.lsCertStateL . Ledger.certDStateL %~ mockCertState
 
     -- NOTE: Mocked certificate state that simulates any reward accounts for any

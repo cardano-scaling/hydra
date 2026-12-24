@@ -187,17 +187,33 @@ The next step proves its subset against that remaining commitment, and so on.
 Every step, partial or final, is only valid after the contestation deadline has
 passed.
 
-How many outputs go into one transaction is not something a client chooses or
-needs to know. The chain layer runs a binary search
-([`findFittingFanoutTx`](pathname:///haddocks/hydra-node/Hydra-Chain-Direct-Handlers.html#v:findFittingFanoutTx))
-for the largest number of outputs whose transaction still fits the layer 1 size
-limit and script execution budget, so a large selection is drained over as many
-steps as needed. The search never looks above what the deployed CRS can verify,
-since no larger subset could be valid however cheap its transaction turns out to
-be, which is what keeps the number of candidates independent of how much is left
-in the head. The search is local: candidate transactions are built and evaluated
-against those limits in the node, and only the winning one is submitted. Nothing
-is submitted speculatively and rejected by the chain.
+The chain layer chooses the batch size in
+[`findFittingFanoutTx`](pathname:///haddocks/hydra-node/Hydra-Chain-Direct-Handlers.html#v:findFittingFanoutTx).
+It first tries to finish the whole head when the deployed CRS allows it.
+For the first partial batch it uses binary search to find the largest number of
+outputs that fits the layer 1 size and script execution limits.
+
+When a batch leaves part of the target undistributed, the node remembers the submitted
+transaction ID and the number of outputs it distributed. If the next step spends
+that transaction's continuing head output, the node tries the same batch size,
+capped by the remaining selection and the deployed CRS. If it fits, the node
+uses it without testing larger batches. Otherwise it searches smaller sizes.
+A replacement selection spending the same head output also uses the hint.
+This saves repeated script evaluations when outputs are similar. If later
+outputs are smaller, the node may use more transactions than a fresh search
+would require.
+
+This hint lives only in memory. After a restart, a different transaction spending
+the head, or completion of a selection, the next partial batch uses the full
+search range. Only a transaction that passes the local checks is submitted.
+
+The node reads the layer 1 protocol parameters at the start of each fanout step.
+It uses the same limits for the preferred transaction and all smaller candidates.
+Before balancing, it reads the parameters again. If they changed, the node
+repeats the search with the new parameters, even when no candidate fit the old
+limits. A second change stops the step without submitting a transaction.
+The next fanout step starts with a fresh query. The chain can still reject
+the transaction if the parameters change after the final check.
 
 The last transaction cannot be an ordinary partial step: it must be the _final_
 fanout, which distributes the rest and burns the head tokens. The node handles

@@ -112,21 +112,23 @@ data TinyWallet m = TinyWallet
   -- a head
   , sign :: Api.Tx -> Api.Tx
   , coverFee ::
+      PParams LedgerEra ->
       Api.UTxO ->
       Api.Tx ->
       m (Either ErrCoverFee Api.Tx)
+  -- ^ Balance with the layer 1 parameters refreshed by the caller.
   , evaluateScriptCosts ::
+      PParams LedgerEra ->
       Api.Tx ->
       Api.UTxO ->
       m (Either EvaluationError EvaluationReport)
-  -- ^ Evaluate script execution costs for a transaction using current protocol
-  -- parameters from the node. Returns Right if all scripts succeed within
-  -- budget, Left otherwise.
+  -- ^ Evaluate script execution costs using the supplied protocol parameters.
   , isTxWithinSizeLimits ::
+      PParams LedgerEra ->
       Api.Tx ->
       m Bool
   -- ^ Check whether the serialised transaction fits within the maximum
-  -- transaction size permitted by the current protocol parameters.
+  -- transaction size permitted by the supplied protocol parameters.
   , getPParams :: m (PParams LedgerEra)
   -- ^ Query current protocol parameters.
   , reset :: m ()
@@ -170,23 +172,18 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
       { getUTxO
       , getSeedInput = fmap (fromLedgerTxIn . fst) . findFuelUTxO <$> getUTxO
       , sign = \tx -> withSecret sk (`signTxWith` tx)
-      , coverFee = \lookupUTxO partialTx -> do
+      , coverFee = \pparams lookupUTxO partialTx -> do
           let ledgerLookupUTxO = unUTxO $ UTxO.toShelleyUTxO Api.shelleyBasedEra lookupUTxO
           WalletInfoOnChain{walletUTxO, systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
-          -- We query pparams here again as it's possible that a hardfork
-          -- occurred and the pparams changed.
-          pparams <- querySomePParams
           pure $
             fromLedgerTx
               <$> coverFee_ pparams systemStart epochInfo ledgerLookupUTxO walletUTxO (toLedgerTx partialTx)
-      , evaluateScriptCosts = \tx lookupUTxO -> do
+      , evaluateScriptCosts = \pparams tx lookupUTxO -> do
           WalletInfoOnChain{systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
-          pparams <- querySomePParams
           pure $ evaluateTxWith systemStart epochInfo pparams tx lookupUTxO
-      , isTxWithinSizeLimits = \tx -> do
-          pparams <- querySomePParams
+      , isTxWithinSizeLimits = \pparams tx -> do
           let txBytes = fromIntegral $ BS.length $ serialiseToCBOR tx
           pure $ txBytes <= pparams ^. ppMaxTxSizeL
       , getPParams = querySomePParams

@@ -57,6 +57,10 @@ cat tx-signed.json | jq -c '{tag: "NewTx", transaction: .}' | websocat "ws://127
 
 `Greetings` message will be displayed as always when calling the web socket api and the transaction will be validated by all connected `hydra-node` instances. It will result in either a `TxInvalid` message, providing a reason for rejection, or a `TxValid` message followed by a `SnapshotConfirmed`, updating the UTXO available in the head shortly after that.
 
+The node looks up the spending, reference and collateral inputs in the head
+for each transaction. It also checks that each new output has a unique
+transaction ID and index pair across the entire head, including deposited outputs.
+
 ## Transactions executing Plutus scripts
 
 Transactions executing Plutus scripts inside a head require at least one

@@ -1057,7 +1057,7 @@ partialFanout ::
   Either PartialFanoutError Tx
 partialFanout ctx spendableUTxO seedTxIn chunkSize proofUTxO remainingUTxO deadlineSlotNo = do
   plan <- preparePartialFanout spendableUTxO seedTxIn proofUTxO remainingUTxO
-  partialFanoutFromPlan ctx plan chunkSize deadlineSlotNo
+  snd <$> partialFanoutFromPlan ctx plan chunkSize deadlineSlotNo
 
 unsafePartialFanout ::
   HasCallStack =>

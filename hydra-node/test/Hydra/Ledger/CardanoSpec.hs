@@ -14,16 +14,25 @@ import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Binary (decodeFull', serialize')
+import Cardano.Ledger.Alonzo.Tx (hashScriptIntegrity, mkScriptIntegrity)
+import Cardano.Ledger.Alonzo.TxWits (Redeemers (..))
 import Cardano.Ledger.Api (ensureMinCoinTxOut)
 import Cardano.Ledger.Api qualified as Ledger
+import Cardano.Ledger.Conway (ApplyTxError (ConwayApplyTxError))
 import Cardano.Ledger.Credential (Credential (..))
+import Cardano.Ledger.Plutus qualified as Plutus
+import Cardano.Ledger.Shelley.API.Mempool qualified as Ledger
+import Cardano.Ledger.Shelley.LedgerState qualified as Ledger
 import Cardano.Slotting.EpochInfo (EpochInfo, epochInfoSlotToRelativeTime, fixedEpochInfo, hoistEpochInfo)
 import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
+import Control.Lens ((.~), (^.))
+import Control.Monad (foldM)
 import Data.Aeson (eitherDecode, encode)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Lens (key)
 import Data.Aeson.Types (parseEither)
 import Data.ByteString qualified as BS
+import Data.Default (def)
 import Data.Map.Strict qualified as Map
 import Data.SOP.NonEmpty (NonEmpty (NonEmptyCons, NonEmptyOne))
 import Data.Secret (mkSecret)
@@ -32,6 +41,7 @@ import Data.Text (isInfixOf, unpack)
 import GHC.IsList (IsList (..))
 import Hydra.Cardano.Api.Pretty (renderTx)
 import Hydra.Chain.ChainState (ChainSlot (ChainSlot))
+import Hydra.Contract.Dummy (dummyValidatorScript, dummyValidatorScriptAlwaysFails)
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.JSONSchema (prop_validateJSONSchema)
 import Hydra.Ledger (ValidationError (..), applyTransactions)
@@ -56,7 +66,7 @@ import Test.Cardano.Ledger.Babbage.Arbitrary ()
 import Test.Gen.Cardano.Api.Typed (genChainPoint)
 import Test.Hydra.Ledger.Cardano (genFixedSizeSequenceOfSimplePaymentTransactions, genSequenceOfSimplePaymentTransactions)
 import Test.Hydra.Node.Fixture (defaultGlobals, defaultLedgerEnv, defaultPParams, testNetworkId)
-import Test.Hydra.Tx.Gen (genKeyPair, genOneUTxOFor, genOutputFor, genTxOut, genUTxOFor, genValue)
+import Test.Hydra.Tx.Gen (genKeyPair, genOneUTxOFor, genOutputFor, genTxOut, genUTxOAdaOnlyOfSize, genUTxOFor, genValue)
 import Test.QuickCheck (
   Property,
   checkCoverage,
@@ -315,7 +325,11 @@ spec =
           `shouldBe` Left (ValidationError "transaction creates an output that cannot be represented on chain")
       prop "works with valid transaction" appliesValidTransaction
       prop "works with valid transaction deserialised from JSON" appliesValidTransactionFromJSON
-      prop "is equivalent to folding applyTxTo for valid transactions" applyTransactionsEquivalence
+      prop "matches full ledger validation for a sequence of payments" applyTransactionsEquivalence
+      it "preserves reference inputs and unspent collateral" $
+        checkScriptPayment Ledger.Phase2Valid dummyValidatorScript
+      it "spends only collateral and creates its return on phase-2 failure" $
+        checkScriptPayment Ledger.Phase2Invalid dummyValidatorScriptAlwaysFails
       prop "rejects a transaction stripped of its key witness" rejectsUnwitnessedTransaction
       prop "rejects a transaction producing an output under a name already in the set" rejectsReusedOutputName
 
@@ -362,12 +376,76 @@ roundtripPParams pparams = do
 
 applyTransactionsEquivalence :: Property
 applyTransactionsEquivalence =
-  forAllBlind genSequenceOfSimplePaymentTransactions $ \(utxo, txs) ->
-    let ledger = cardanoLedger defaultGlobals defaultLedgerEnv
-        slot = ChainSlot 0
-        viaLedger = applyTransactions ledger slot utxo txs
-        viaApplyTxTo = foldl' (flip applyTxTo) utxo txs
-     in viaLedger === Right viaApplyTxTo
+  forAllBlind genSequenceOfSimplePaymentTransactions $ \(inputs, txs) ->
+    forAllBlind (genUTxOAdaOnlyOfSize 5) $ \unrelated ->
+      let utxo = inputs <> unrelated
+          actual = applyTransactions (cardanoLedger defaultGlobals defaultLedgerEnv) (ChainSlot 0) utxo txs
+       in conjoin
+            [ actual === foldM applyWithFullUTxO utxo txs
+            , actual === Right (foldl' (flip applyTxTo) utxo txs)
+            ]
+
+-- | Run cardano-ledger on the entire set and use its resulting state directly.
+-- These fixtures have no withdrawals or Hydra-specific output errors.
+applyWithFullUTxO :: UTxO -> Tx -> Either (Tx, ValidationError) UTxO
+applyWithFullUTxO utxo tx =
+  case Ledger.applyTxWithFullValidation defaultGlobals defaultLedgerEnv fullState (toLedgerTx tx) of
+    Left (ConwayApplyTxError (err :| _)) -> Left (tx, ValidationError $ show err)
+    Right (Ledger.LedgerState{Ledger.lsUTxOState = us}, _) ->
+      Right . forceNewEntries utxo . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
+ where
+  fullState = def & Ledger.lsUTxOStateL . Ledger.utxoL .~ UTxO.toShelleyUTxO shelleyBasedEra utxo
+
+checkScriptPayment :: Ledger.IsPhase2Valid -> PlutusScript -> Expectation
+checkScriptPayment validity script = do
+  (vk, sk) <- generate genKeyPair
+  ident <- generate arbitrary
+  let spending = TxIn ident (TxIx 0)
+      reference = TxIn ident (TxIx 1)
+      collateral = TxIn ident (TxIx 2)
+      unrelated = TxIn ident (TxIx 3)
+      value = lovelaceToValue 20_000_000
+      address = mkVkAddress testNetworkId vk
+      output = TxOut address value TxOutDatumNone ReferenceScriptNone
+      -- Allow for the reference script fee and return the remaining collateral.
+      change = TxOut address (lovelaceToValue 18_000_000) TxOutDatumNone ReferenceScriptNone
+      scriptOut = TxOut (mkScriptAddress testNetworkId script) value (TxOutDatumInline (toScriptData ())) ReferenceScriptNone
+      refOut = TxOut address value TxOutDatumNone (mkScriptRef script)
+      utxo = forceUTxO $ UTxO.fromList [(spending, scriptOut), (reference, refOut), (collateral, output), (unrelated, output)]
+      witness = mkScriptReference reference script InlineScriptDatum (toScriptData ())
+      partial =
+        toLedgerTx . Builder.buildPartialTransaction $
+          Exp.defaultTxBodyContent
+            & Builder.addInputs [(spending, BuildTxWith $ ScriptWitness ScriptWitnessForSpending witness)]
+            & Builder.addOutputs [TxOut address (lovelaceToValue 19_000_000) TxOutDatumNone ReferenceScriptNone]
+            & Exp.setTxFee 1_000_000
+            & Exp.setTxInsReference (Exp.TxInsReference [reference] Set.empty)
+            & Exp.setTxInsCollateral [collateral]
+      -- The partial builder leaves execution budgets empty.
+      Redeemers rs = partial ^. Ledger.witsTxL . Ledger.rdmrsTxWitsL
+      budgeted = partial & Ledger.witsTxL . Ledger.rdmrsTxWitsL .~ Redeemers (fmap (\(d, _) -> (d, Plutus.ExUnits 2_000_000 500_000_000)) rs)
+      integrity = hashScriptIntegrity <$> mkScriptIntegrity defaultPParams budgeted (Set.singleton Plutus.PlutusV3)
+      tx =
+        signTx sk . fromLedgerTx $
+          budgeted
+            & Ledger.bodyTxL . Ledger.scriptIntegrityHashTxBodyL .~ integrity
+            & Ledger.bodyTxL . Ledger.collateralReturnTxBodyL .~ pure (toLedgerTxOut change)
+            & Ledger.bodyTxL . Ledger.totalCollateralTxBodyL .~ pure (Coin 2_000_000)
+            & Ledger.isPhase2ValidTxL .~ validity
+      apply u = applyTransactions (cardanoLedger defaultGlobals defaultLedgerEnv) (ChainSlot 0) u [tx]
+  -- Inspect the result before equality can force any of its contents.
+  actual <- either (fail . show . snd) pure $ apply utxo
+  utxoNoThunks actual >>= (`shouldSatisfy` isNothing)
+  Right actual `shouldBe` applyWithFullUTxO utxo tx
+  -- The API permits wider indices than the ledger. An oversized index
+  -- must never wrap around and satisfy the spending input at index zero.
+  let oversized = TxIn ident (TxIx 65_536)
+      wrongIndex = UTxO $ Map.insert oversized scriptOut (Map.delete spending $ UTxO.unUTxO utxo)
+  apply wrongIndex `shouldSatisfy` isLeft
+  forM_ [spending, reference, collateral] $ \missing -> do
+    let incomplete = UTxO $ Map.delete missing (UTxO.unUTxO utxo)
+    apply incomplete `shouldSatisfy` isLeft
+    apply incomplete `shouldBe` applyWithFullUTxO incomplete tx
 
 -- | On layer 1 an output's name derives from the transaction producing it, so
 -- it can never be in the set already. In a head it can: a deposit names its

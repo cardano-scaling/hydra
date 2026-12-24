@@ -389,7 +389,10 @@ joint-applicability predicate `Applicable`, and the map operations recording how
 $hatmL$ changes.
 
 ```
--- Ledger application: apply a transaction list to a UTxO set; `nothing` = ⊥ (conflict). Kept abstract.
+-- Ledger application takes and returns the complete Head UTxO. A conflict gives `nothing`.
+-- An implementation may resolve just the spending, reference and collateral inputs for
+-- validation. It must still check output names against the full set and preserve every
+-- unspent entry in the state passed to the next transaction.
 -- `applyTxs-nil` is the (trivial) ledger law that applying no transactions never conflicts.
 -- `applyTxs-compose` is ledger COMPOSITIONALITY: applying `txs₁` then `txs₂` equals applying their
 -- concatenation (the one ledger law, alongside nil, that lets the §7 honest-signer applicability guard
@@ -1045,17 +1048,27 @@ transaction, all UTxOs are distributed and the head transitions to $stFinal$ sta
 #dparagraph[$mono("partialFanoutTx")$.]#h(1em) When a head needs to be finalized,
 the node first attempts to post a single $mtxFanout$ transaction distributing all UTxOs at once.
 If the full UTxO set does not fit within the transaction size or script execution budget, the node
-falls back to partial fanout: it performs a binary search over batch sizes to find the largest
-batch that fits within protocol limits, minimising the total number of fanout steps. Concretely, for
-a remaining set of $N$ UTxOs, it searches $[1, N-1]$ using ceiling-division midpoints (biasing
-toward larger batches) and selects the largest $n$ for which the transaction satisfies both the size
-limit and the script execution budget.
+falls back to partial fanout. For a remaining set of $N$ UTxOs, the first partial step uses
+binary search to find the largest batch in $[1, N-1]$ that fits the transaction size limit
+and script execution budget. The deployed proof size limit also bounds the search.
+
+If a partial batch leaves part of the target undistributed, this node remembers its size.
+When the next step spends the continuing head output of that transaction, the node first
+tries the previous size within the allowed range, even if the selection has changed. A fitting batch is accepted without testing larger sizes.
+Otherwise the node searches smaller sizes. The hint is local and transient. Without
+a matching hint the node searches the full allowed range.
+
+The node uses one set of layer 1 protocol parameters for all candidates in a search.
+It reads the parameters again before accepting the result and uses them for balancing.
+If they changed, the node repeats the search once with the updated parameters.
+If they change again, the node reports a construction failure and submits nothing.
+Each fanout step starts a new search with fresh parameters.
 
 A batch of size $n < N$ is posted as an intermediate $mtxPartialFanout$ transaction, which
 distributes $n$ UTxOs, updates the accumulator commitment to cover only the remaining $N - n$
 UTxOs, and transitions the head to the $stFanoutProgress$ state. The procedure repeats: after
 each $mtxPartialFanout$ observation the node again attempts to finalize all remaining UTxOs in
-one step; if they still do not fit, another binary search determines the next batch size.
+one step. If they still do not fit, the node chooses a partial batch as described above.
 $mtxFinalPartialFanout$ is used for the last batch when all remaining UTxOs fit in a single
 transaction, burning all head tokens and transitioning to $stFinal$.
 
