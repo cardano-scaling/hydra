@@ -117,7 +117,7 @@ mkCloseOutdatedTx :: Snapshot Tx -> (Tx, UTxO)
 scriptRegistry :: ScriptRegistry
 healthyOutdatedDatum :: TxOutDatum CtxUTxO
 healthyOutdatedLookupUTxO :: UTxO
-healthyOutdatedOpenThreadOutput :: OpenThreadOutput
+healthyOutdatedOpenThreadOutput :: OpenThreadOutput Era
 data CloseMutation
 
 -- | Ensures the close transaction's continuing output is paid to νHead.

@@ -388,7 +388,7 @@ CardanoClient :: ([Address ShelleyAddr] -> IO UTxO) -> NetworkId -> CardanoClien
 -- | Submit a (signed) transaction to the node.
 --   
 --   Throws <a>SubmitTransactionException</a> if submission fails.
-submitTransaction :: LocalNodeConnectInfo -> Tx -> IO ()
+submitTransaction :: LocalNodeConnectInfo -> Tx era -> IO ()
 
 -- | Exceptions that <tt>can</tt> occur during a transaction submission.
 --   
@@ -540,13 +540,15 @@ buildTransactionWithPParams' :: PParams LedgerEra -> SystemStart -> EraHistory -
 
 -- | The balancer retains the change output and its reference for
 --   subsequent spends.
-data BuiltTransaction
-BuiltTransaction :: Tx -> UTxO -> BuiltTransaction
-[$sel:builtTransaction:BuiltTransaction] :: BuiltTransaction -> Tx
-[$sel:changeUTxO:BuiltTransaction] :: BuiltTransaction -> UTxO
-buildTransactionWithChange :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either BuildTransactionError BuiltTransaction
+data BuiltTransaction era
+BuiltTransaction :: Tx era -> UTxO era -> BuiltTransaction era
+[$sel:builtTransaction:BuiltTransaction] :: BuiltTransaction era -> Tx era
+[$sel:changeUTxO:BuiltTransaction] :: BuiltTransaction era -> UTxO era
+buildTransactionWithChange :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> UTxO -> [TxOut CtxTx] -> Maybe (PlutusScript, [TxIn]) -> Either BuildTransactionError (BuiltTransaction Era)
 buildTransactionWithBody :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent LedgerEra -> UTxO -> Either BuildTransactionError Tx
-buildTransactionWithBodyAndChange :: PParams LedgerEra -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra -> TxBodyContent LedgerEra -> UTxO -> Either BuildTransactionError BuiltTransaction
+
+-- | Balance a body and return its change in the same L1 era.
+buildTransactionWithBodyAndChange :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra era -> TxBodyContent (LedgerEra era) -> UTxO era -> Either (TxBodyErrorAutoBalance (LedgerEra era)) (BuiltTransaction era)
 instance GHC.Show.Show Hydra.Chain.Backend.BuildTransactionError
 instance Cardano.Api.Error.Error Hydra.Chain.Backend.BuildTransactionError
 
@@ -733,11 +735,11 @@ ContestValidityExpired :: SlotNo -> SlotNo -> ContestTxError
 contest :: ChainContext -> UTxO -> HeadId -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
 
 -- | Reuse the closed Head output that supplied the contestation deadline.
-contestWithOutput :: ChainContext -> (PolicyId, ClosedThreadOutput) -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
+contestWithOutput :: ChainContext -> (PolicyId, ClosedThreadOutput Era) -> ContestationPeriod -> SnapshotVersion -> ConfirmedSnapshot Tx -> PointInTime -> Either ContestTxError Tx
 
 -- | Keep the policy used to find the closed output for transaction
 --   construction.
-closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput)
+closedThreadOutputOf :: UTxO -> HeadId -> Either ContestTxError (PolicyId, ClosedThreadOutput Era)
 data FanoutTxError
 CannotFindHeadOutputToFanout :: FanoutTxError
 MissingHeadDatumInFanout :: FanoutTxError
@@ -2143,12 +2145,14 @@ ChangeError :: Coin -> Coin -> ChangeError
 [$sel:inputBalance:ChangeError] :: ChangeError -> Coin
 [$sel:outputBalance:ChangeError] :: ChangeError -> Coin
 
+-- | Balance a partial L1 transaction with the ledger rules of its era.
+coverFeeWith :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EpochInfo (Either Text) -> UTxO era -> Map TxIn (TxOut (LedgerEra era)) -> Tx era -> Either ErrCoverFee (Tx era)
+toLedgerMap :: IsShelleyBasedEra era => UTxO era -> Map TxIn (TxOut (ShelleyLedgerEra era))
+
 -- | Cover fee for a transaction body using the given UTXO set. This
 --   calculate necessary fees and augments inputs <i> outputs </i>
 --   collateral accordingly to cover for the transaction cost and get the
 --   change back.
---   
---   XXX: All call sites of this function use cardano-api types
 coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
 
 -- | Select ada-only fuel because the fee input also serves as collateral

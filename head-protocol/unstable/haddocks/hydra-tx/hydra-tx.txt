@@ -7,7 +7,7 @@
 @version 2.5.0
 
 
--- | Utilities to building transactions on top of the cardano-api.
+-- | Build L1 transactions with the Experimental Cardano API.
 module Hydra.Ledger.Cardano.Builder
 
 -- | Errors detected before or during Experimental construction.
@@ -17,35 +17,47 @@ ExperimentalConstructionError :: MakeUnsignedTxError -> TransactionConstructionE
 
 -- | Construct a transaction, rejecting unsupported reference scripts
 --   before converting outputs to their ledger representation.
-makeTransaction :: [TxOut CtxTx] -> TxBodyContent LedgerEra -> Either TransactionConstructionError Tx
+makeTransaction :: forall era. IsEra era => [TxOut CtxTx era] -> TxBodyContent (LedgerEra era) -> Either TransactionConstructionError (Tx era)
 
 -- | Construct an incomplete Head transaction for the wallet to balance.
 --   The wallet supplies execution budgets and the real script integrity
---   hash. Experimental requires parameters even for this intermediate
---   transaction; empty parameters are used only while assembling
---   witnesses, and their hash is discarded before the transaction leaves
---   this function.
-buildPartialTransaction :: HasCallStack => TxBodyContent LedgerEra -> Tx
+--   hash.
+buildPartialTransaction :: forall era. (HasCallStack, IsEra era) => TxBodyContent (ShelleyLedgerEra era) -> Tx era
+
+-- | Spend a Hydra output with an inline datum. The wallet fills in the
+--   budget.
+spendingWitness :: IsEra era => PlutusScriptOrReferenceInput PlutusScriptV3 -> ScriptRedeemer -> BuildTxWith BuildTx (Witness WitCtxTxIn era)
+
+-- | Pay out a validated Conway Head output in the current L1 era. As in
+--   <a>addOutputs</a>, reject unsupported reference scripts before ledger
+--   conversion can silently drop them.
+fromHeadOutput :: forall era. IsEra era => TxOut CtxUTxO -> TxOut CtxTx era
 
 -- | Append spending inputs, retaining their script witnesses and
 --   redeemers.
-addInputs :: HasCallStack => TxIns BuildTx -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
-addKeyInputs :: [TxIn] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+addInputs :: forall era. (HasCallStack, IsEra era) => [(TxIn, BuildTxWith BuildTx (Witness WitCtxTxIn era))] -> TxBodyContent (ShelleyLedgerEra era) -> TxBodyContent (ShelleyLedgerEra era)
+
+-- | Append inputs that require payment key witnesses.
+addKeyInputs :: [TxIn] -> TxBodyContent era -> TxBodyContent era
 
 -- | Append outputs and retain supplemental datums in the witness set.
-addOutputs :: [TxOut CtxTx] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
-mintAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+addOutputs :: IsShelleyBasedEra era => [TxOut CtxTx era] -> TxBodyContent (ShelleyLedgerEra era) -> TxBodyContent (ShelleyLedgerEra era)
+
+-- | Mint assets under the supplied Plutus V3 policy.
+mintAssets :: forall era redeemer. (HasCallStack, IsEra era, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent (ShelleyLedgerEra era) -> TxBodyContent (ShelleyLedgerEra era)
 
 -- | Attach a minting witness to a policy in a requested output bundle.
-mintAssetsWithPolicy :: (HasCallStack, ToScriptData redeemer) => PolicyId -> PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> Either TxBodyError (TxBodyContent LedgerEra)
-burnAssets :: (HasCallStack, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+mintAssetsWithPolicy :: forall era redeemer. (HasCallStack, IsEra era, ToScriptData redeemer) => PolicyId -> PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent (ShelleyLedgerEra era) -> Either TxBodyError (TxBodyContent (ShelleyLedgerEra era))
+
+-- | Burn assets under the supplied Plutus V3 policy.
+burnAssets :: forall era redeemer. (HasCallStack, IsEra era, ToScriptData redeemer) => PlutusScript -> redeemer -> PolicyAssets -> TxBodyContent (ShelleyLedgerEra era) -> TxBodyContent (ShelleyLedgerEra era)
 
 -- | Append reward withdrawals and their script witnesses.
-addWithdrawals :: HasCallStack => [(StakeAddress, Coin, BuildTxWith BuildTx (Witness WitCtxStake))] -> TxBodyContent LedgerEra -> TxBodyContent LedgerEra
+addWithdrawals :: forall era. (HasCallStack, IsEra era) => [(StakeAddress, Coin, BuildTxWith BuildTx (Witness WitCtxStake era))] -> TxBodyContent (ShelleyLedgerEra era) -> TxBodyContent (ShelleyLedgerEra era)
 
 -- | Reject unsupported reference scripts before ledger conversion can drop
 --   them.
-validateReferenceScripts :: [TxOut CtxTx] -> Either TxOutputError ()
+validateReferenceScripts :: forall era. IsShelleyBasedEra era => [TxOut CtxTx era] -> Either TxOutputError ()
 instance GHC.Show.Show Hydra.Ledger.Cardano.Builder.TransactionConstructionError
 
 
@@ -69,11 +81,11 @@ module Hydra.Ledger.Cardano.Evaluate
 --   
 --   The maximum transaction execution units are read from the provided
 --   <a>PParams</a>.
-evaluateTxWith :: SystemStart -> EpochInfo (Either Text) -> PParams LedgerEra -> Tx -> UTxO -> Either EvaluationError EvaluationReport
+evaluateTxWith :: forall era. IsEra era => SystemStart -> EpochInfo (Either Text) -> PParams (LedgerEra era) -> Tx era -> UTxO era -> Either EvaluationError EvaluationReport
 
 -- | Like <a>evaluateTxWith</a>, but with a configurable maximum
 --   transaction <a>ExecutionUnits</a>.
-evaluateTxWith' :: SystemStart -> EpochInfo (Either Text) -> PParams LedgerEra -> ExecutionUnits -> Tx -> UTxO -> Either EvaluationError EvaluationReport
+evaluateTxWith' :: forall era. IsEra era => SystemStart -> EpochInfo (Either Text) -> PParams (LedgerEra era) -> ExecutionUnits -> Tx era -> UTxO era -> Either EvaluationError EvaluationReport
 
 -- | Check the budget used by provided <a>EvaluationReport</a> does not
 --   exceed given maximum <a>ExecutionUnits</a>.
@@ -102,19 +114,19 @@ usedExecutionUnits :: EvaluationReport -> ExecutionUnits
 --   Instead of using the budgets from the transaction (which are usually
 --   set to 0 until balancing), this directly computes the fee from
 --   transaction size, the units of the <a>EvaluationReport</a>, and the
---   Conway reference-script charge.
+--   era's reference-script charge.
 --   
 --   The reference-script term is the ledger's own
 --   <tt>tierRefScriptFee</tt> over the scripts reachable from the given
---   <a>UTxO</a>, so it tracks <tt>minFeeRefScriptCostPerByte</tt> and the
---   tiering rule exactly. It matters for every Hydra protocol transaction,
---   which supplies its validator by reference from the script registry
---   rather than inline.
+--   <tt>UTxO</tt>, so it tracks <tt>minFeeRefScriptCostPerByte</tt> and
+--   the tiering rule exactly. It matters for every Hydra protocol
+--   transaction, which supplies its validator by reference from the script
+--   registry rather than inline.
 --   
 --   NOTE: This still under-estimates slightly, as there are no witnesses
---   on this <a>Tx</a> yet; use the ledger's <tt>calcMinFeeTx</tt> (as
+--   on this <tt>Tx</tt> yet; use the ledger's <tt>calcMinFeeTx</tt> (as
 --   <a>Wallet</a> does) when the actual fee to pay is needed.
-estimateMinFeeWith :: PParams LedgerEra -> UTxO -> Tx -> EvaluationReport -> Coin
+estimateMinFeeWith :: forall era. IsEra era => PParams (LedgerEra era) -> UTxO era -> Tx era -> EvaluationReport -> Coin
 instance GHC.Show.Show Hydra.Ledger.Cardano.Evaluate.EvaluationError
 
 
@@ -1275,7 +1287,7 @@ module Hydra.Tx.Recover
 
 -- | Builds a recover transaction to recover locked funds from the
 --   v_deposit script.
-recoverTx :: TxId -> UTxO -> SlotNo -> Tx
+recoverTx :: (IsEra era, IsShelleyBasedEra era) => TxId -> UTxO -> SlotNo -> Tx era
 data RecoverObservation
 RecoverObservation :: HeadId -> TxId -> UTxO -> RecoverObservation
 [$sel:headId:RecoverObservation] :: RecoverObservation -> HeadId
@@ -1292,8 +1304,12 @@ module Hydra.Tx.Init
 
 -- | Create the init transaction from some <a>HeadParameters</a> and a
 --   single TxIn which will be used as unique parameter for minting NFTs.
-initTx :: NetworkId -> PParams LedgerEra -> TxIn -> [OnChainId] -> HeadParameters -> Tx
-mkHeadOutput :: NetworkId -> PolicyId -> [OnChainId] -> TxOutDatum ctx -> TxOut ctx
+initTx :: (IsEra era, IsBabbageBasedEra era) => NetworkId -> PParams (ShelleyLedgerEra era) -> TxIn -> [OnChainId] -> HeadParameters -> Tx era
+
+-- | Build the Init body in the L1 era. The accumulator still commits to
+--   Conway outputs inside the Head.
+initTxBody :: (IsEra era, IsBabbageBasedEra era) => NetworkId -> PParams (ShelleyLedgerEra era) -> TxIn -> [OnChainId] -> HeadParameters -> TxBodyContent (ShelleyLedgerEra era)
+mkHeadOutput :: forall ctx era. IsMaryBasedEra era => NetworkId -> PolicyId -> [OnChainId] -> TxOutDatum ctx era -> TxOut ctx era
 
 -- | Data which can be observed from an <a>initTx</a>.
 data InitObservation
@@ -1339,7 +1355,7 @@ module Hydra.Tx.Increment
 
 -- | Construct a _increment_ transaction which takes as input some
 --   <a>UTxO</a> locked at v_deposit and make it available on L2.
-incrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx
+incrementTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO era) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx era
 data IncrementObservation
 IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> IncrementObservation
 [$sel:headId:IncrementObservation] :: IncrementObservation -> HeadId
@@ -1360,7 +1376,7 @@ module Hydra.Tx.Fanout
 -- | Create the fanout transaction, which distributes the closed state
 --   accordingly. The head validator allows fanout only &gt; deadline, so
 --   we need to set the lower bound to be deadline + 1 slot.
-fanoutTx :: ScriptRegistry -> UTxO -> Maybe UTxO -> Maybe UTxO -> (TxIn, TxOut CtxUTxO) -> SlotNo -> PlutusScript -> Either Text Tx
+fanoutTx :: (IsEra era, IsShelleyBasedEra era) => ScriptRegistry -> UTxO -> Maybe UTxO -> Maybe UTxO -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> PlutusScript -> Either Text (Tx era)
 
 -- | Create a partial fanout transaction that distributes a subset of UTxOs
 --   and produces a <tt>FanoutProgress</tt> head output with an updated
@@ -1370,12 +1386,12 @@ fanoutTx :: ScriptRegistry -> UTxO -> Maybe UTxO -> Maybe UTxO -> (TxIn, TxOut C
 --   The continuing head output is the first output, followed by the
 --   distributed UTxOs. No tokens are burned (that happens on the final
 --   full fanout).
-partialFanoutTx :: ScriptRegistry -> UTxO -> (TxIn, TxOut CtxUTxO) -> SlotNo -> FanoutProgressDatum -> HydraAccumulator -> Tx
+partialFanoutTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> UTxO -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> FanoutProgressDatum -> HydraAccumulator -> Tx era
 
 -- | Create the final partial fanout transaction that distributes all
 --   remaining UTxOs and burns all head tokens. Transitions FanoutProgress
 --   → Final.
-finalPartialFanoutTx :: ScriptRegistry -> UTxO -> HydraAccumulator -> (TxIn, TxOut CtxUTxO) -> SlotNo -> PlutusScript -> Either Text Tx
+finalPartialFanoutTx :: (IsEra era, IsShelleyBasedEra era) => ScriptRegistry -> UTxO -> HydraAccumulator -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> PlutusScript -> Either Text (Tx era)
 data FanoutObservation
 FanoutObservation :: HeadId -> UTxO -> FanoutObservation
 [$sel:headId:FanoutObservation] :: FanoutObservation -> HeadId
@@ -1454,7 +1470,7 @@ module Hydra.Tx.Decrement
 -- | Construct a _decrement_ transaction which takes as input some
 --   <a>UTxO</a> present in the L2 ledger state and makes it available on
 --   L1.
-decrementTx :: ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO) -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> Tx
+decrementTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO era) -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> Tx era
 data DecrementObservation
 DecrementObservation :: HeadId -> SnapshotVersion -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> DecrementObservation
 [$sel:headId:DecrementObservation] :: DecrementObservation -> HeadId
@@ -1474,12 +1490,12 @@ type PointInTime = (SlotNo, UTCTime)
 
 -- | Representation of the head thread UTxO while the head is in the Open
 --   state.
-data OpenThreadOutput
-OpenThreadOutput :: (TxIn, TxOut CtxUTxO) -> ContestationPeriod -> DepositPeriod -> [Party] -> OpenThreadOutput
-[$sel:openThreadUTxO:OpenThreadOutput] :: OpenThreadOutput -> (TxIn, TxOut CtxUTxO)
-[$sel:openContestationPeriod:OpenThreadOutput] :: OpenThreadOutput -> ContestationPeriod
-[$sel:openDepositPeriod:OpenThreadOutput] :: OpenThreadOutput -> DepositPeriod
-[$sel:openParties:OpenThreadOutput] :: OpenThreadOutput -> [Party]
+data OpenThreadOutput era
+OpenThreadOutput :: (TxIn, TxOut CtxUTxO era) -> ContestationPeriod -> DepositPeriod -> [Party] -> OpenThreadOutput era
+[$sel:openThreadUTxO:OpenThreadOutput] :: OpenThreadOutput era -> (TxIn, TxOut CtxUTxO era)
+[$sel:openContestationPeriod:OpenThreadOutput] :: OpenThreadOutput era -> ContestationPeriod
+[$sel:openDepositPeriod:OpenThreadOutput] :: OpenThreadOutput era -> DepositPeriod
+[$sel:openParties:OpenThreadOutput] :: OpenThreadOutput era -> [Party]
 
 -- | Whether a head at the given open version can be closed with the
 --   snapshot, such that the closed head can later be fanned out.
@@ -1501,7 +1517,7 @@ isClosableAt :: SnapshotVersion -> Snapshot tx -> Bool
 
 -- | Create a transaction closing a head with either the initial snapshot
 --   or with a multi-signed confirmed snapshot.
-closeTx :: ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> SnapshotVersion -> ConfirmedSnapshot Tx -> SlotNo -> PointInTime -> OpenThreadOutput -> IncrementalAction -> Tx
+closeTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> SnapshotVersion -> ConfirmedSnapshot Tx -> SlotNo -> PointInTime -> OpenThreadOutput era -> IncrementalAction -> Tx era
 data CloseObservation
 CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot Tx) -> CloseObservation
 [$sel:headId:CloseObservation] :: CloseObservation -> HeadId
@@ -1515,9 +1531,9 @@ CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snaps
 -- | Identify a close tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
 observeCloseTx :: UTxO -> Tx -> Maybe CloseObservation
-instance GHC.Generics.Generic Hydra.Tx.Close.OpenThreadOutput
-instance GHC.Show.Show Hydra.Tx.Close.OpenThreadOutput
-instance GHC.Classes.Eq Hydra.Tx.Close.OpenThreadOutput
+instance GHC.Generics.Generic (Hydra.Tx.Close.OpenThreadOutput era)
+instance GHC.Show.Show (Hydra.Tx.Close.OpenThreadOutput era)
+instance GHC.Classes.Eq (Hydra.Tx.Close.OpenThreadOutput era)
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Close.CloseObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Close.CloseObservation
 instance GHC.Generics.Generic Hydra.Tx.Close.CloseObservation
@@ -1525,15 +1541,15 @@ instance GHC.Classes.Eq Hydra.Tx.Close.CloseObservation
 instance GHC.Show.Show Hydra.Tx.Close.CloseObservation
 
 module Hydra.Tx.Contest
-data ClosedThreadOutput
-ClosedThreadOutput :: (TxIn, TxOut CtxUTxO) -> [Party] -> POSIXTime -> [PubKeyHash] -> Integer -> DepositPeriod -> ClosedThreadOutput
-[$sel:closedThreadUTxO:ClosedThreadOutput] :: ClosedThreadOutput -> (TxIn, TxOut CtxUTxO)
-[$sel:closedParties:ClosedThreadOutput] :: ClosedThreadOutput -> [Party]
-[$sel:closedContestationDeadline:ClosedThreadOutput] :: ClosedThreadOutput -> POSIXTime
-[$sel:closedContesters:ClosedThreadOutput] :: ClosedThreadOutput -> [PubKeyHash]
-[$sel:closedHeadAdaOverhead:ClosedThreadOutput] :: ClosedThreadOutput -> Integer
-[$sel:closedDepositPeriod:ClosedThreadOutput] :: ClosedThreadOutput -> DepositPeriod
-contestTx :: ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> ContestationPeriod -> SnapshotVersion -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> PointInTime -> ClosedThreadOutput -> Tx
+data ClosedThreadOutput era
+ClosedThreadOutput :: (TxIn, TxOut CtxUTxO era) -> [Party] -> POSIXTime -> [PubKeyHash] -> Integer -> DepositPeriod -> ClosedThreadOutput era
+[$sel:closedThreadUTxO:ClosedThreadOutput] :: ClosedThreadOutput era -> (TxIn, TxOut CtxUTxO era)
+[$sel:closedParties:ClosedThreadOutput] :: ClosedThreadOutput era -> [Party]
+[$sel:closedContestationDeadline:ClosedThreadOutput] :: ClosedThreadOutput era -> POSIXTime
+[$sel:closedContesters:ClosedThreadOutput] :: ClosedThreadOutput era -> [PubKeyHash]
+[$sel:closedHeadAdaOverhead:ClosedThreadOutput] :: ClosedThreadOutput era -> Integer
+[$sel:closedDepositPeriod:ClosedThreadOutput] :: ClosedThreadOutput era -> DepositPeriod
+contestTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> PolicyId -> ContestationPeriod -> SnapshotVersion -> Snapshot Tx -> MultiSignature (Snapshot Tx) -> PointInTime -> ClosedThreadOutput era -> Tx era
 data ContestObservation
 ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> MultiSignature (Snapshot Tx) -> ContestObservation
 [$sel:headId:ContestObservation] :: ContestObservation -> HeadId
@@ -1547,9 +1563,9 @@ ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> Mul
 -- | Identify a contest tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
 observeContestTx :: UTxO -> Tx -> Maybe ContestObservation
-instance GHC.Generics.Generic Hydra.Tx.Contest.ClosedThreadOutput
-instance GHC.Show.Show Hydra.Tx.Contest.ClosedThreadOutput
-instance GHC.Classes.Eq Hydra.Tx.Contest.ClosedThreadOutput
+instance GHC.Generics.Generic (Hydra.Tx.Contest.ClosedThreadOutput era)
+instance GHC.Show.Show (Hydra.Tx.Contest.ClosedThreadOutput era)
+instance GHC.Classes.Eq (Hydra.Tx.Contest.ClosedThreadOutput era)
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Contest.ContestObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Contest.ContestObservation
 instance GHC.Generics.Generic Hydra.Tx.Contest.ContestObservation
