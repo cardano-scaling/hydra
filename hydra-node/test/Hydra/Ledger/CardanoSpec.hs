@@ -48,6 +48,7 @@ import Hydra.Ledger (ValidationError (..), applyTransactions)
 import Hydra.Ledger.Cardano (adjustUTxO, cardanoLedger, mkSimpleTx)
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.IsTx (IsTx (..))
+import Hydra.Tx.Recover (recoverTx)
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.Cardano.Block (CardanoEras)
 import Ouroboros.Consensus.HardFork.History (
@@ -125,7 +126,7 @@ spec =
                 modern =
                   Builder.buildPartialTransaction $
                     Exp.defaultTxBodyContent
-                      & Builder.addInputs inputs
+                      & Builder.addInputs [withWitness seed, (scriptInput, Builder.spendingWitness (PReferenceScript reference) (toScriptData ()))]
                       & Builder.addOutputs outputs
                       & Builder.mintAssets script () assets
                       & Exp.setTxInsReference (Exp.TxInsReference [reference] Set.empty)
@@ -144,6 +145,30 @@ spec =
                         & setTxValidityUpperBound (TxValidityUpperBound 20)
                         & addTxExtraKeyWits [verificationKeyHash vk]
              in serialiseToCBOR modern === serialiseToCBOR legacy
+
+      prop "Dijkstra payouts preserve Conway inline data and reference scripts" $
+        forAll genNonCanonicalHashableScriptData $ \datum ->
+          let (vk, _) = genKeyPair `generateWith` 42
+              script = HeadTokens.mkHeadTokenScript (arbitrary `generateWith` 42)
+              value = lovelaceToValue 5_000_000
+              output = TxOut (mkVkAddress testNetworkId vk) value (TxOutDatumInline datum) (mkScriptRef script)
+              expected =
+                Legacy.TxOut
+                  (mkVkAddress testNetworkId vk)
+                  (mkTxOutValue value)
+                  (Legacy.TxOutDatumInline babbageBasedEra datum)
+                  (Legacy.ReferenceScript babbageBasedEra $ toScriptInAnyLang $ PlutusScript script)
+           in Builder.fromHeadOutput @DijkstraEra output === expected
+
+      prop "Dijkstra recovery returns the assets of a Conway deposit" $
+        forAll (arbitrary @TxIn) $ \input@(TxIn txId' _) ->
+          let (vk, _) = genKeyPair `generateWith` 42
+              asset = AssetId (HeadTokens.headPolicyId input) (UnsafeAssetName "asset")
+              value = lovelaceToValue 5_000_000 <> fromList [(asset, 1)]
+              output = TxOut (mkVkAddress testNetworkId vk) value TxOutDatumNone ReferenceScriptNone
+              recovered = recoverTx @DijkstraEra txId' (UTxO.singleton input output) 10
+              expected = Legacy.TxOut (mkVkAddress testNetworkId vk) (mkTxOutValue value) Legacy.TxOutDatumNone Legacy.ReferenceScriptNone
+           in txOuts' recovered === [expected]
 
       prop "zero-fee construction preserves outputs, metadata and legacy encoding" $
         forAll (arbitrary @TxIn) $ \seed ->
@@ -167,7 +192,14 @@ spec =
                         & setTxMetadata (TxMetadataInEra metadata)
              in case modern of
                   Left err -> counterexample (show err) False
-                  Right tx -> serialiseToCBOR (signTx sk tx) === serialiseToCBOR legacy
+                  Right tx ->
+                    let signed = signTx sk tx
+                     in conjoin
+                          [ Legacy.getTxBody signed === Legacy.getTxBody legacy
+                          , getTxId (getTxBody signed) === Legacy.getTxId (Legacy.getTxBody legacy)
+                          , getTxWitnesses signed === getTxWitnesses legacy
+                          , serialiseToCBOR signed === serialiseToCBOR legacy
+                          ]
 
       prop "output inspection preserves inline and supplemental datum bytes" $
         forAll genNonCanonicalHashableScriptData $ \datum ->

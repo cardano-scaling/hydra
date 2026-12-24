@@ -2,6 +2,8 @@ module Hydra.Tx.Init where
 
 import Hydra.Cardano.Api
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Hydra.Prelude hiding (toList)
 
@@ -28,22 +30,36 @@ import PlutusLedgerApi.V3 (POSIXTime (..), PubKeyHash (..))
 -- | Create the init transaction from some 'HeadParameters' and a single TxIn
 -- which will be used as unique parameter for minting NFTs.
 initTx ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
   NetworkId ->
   -- | Current protocol parameters, used to compute worst-case min-UTxO.
-  PParams LedgerEra ->
+  PParams (ShelleyLedgerEra era) ->
   -- | Seed input.
   TxIn ->
   -- | Verification key hashes of all participants.
   [OnChainId] ->
   HeadParameters ->
-  Tx
+  Api.Tx era
 initTx networkId pparams seedTxIn participants parameters =
   Builder.buildPartialTransaction $
-    Exp.defaultTxBodyContent
-      & Builder.addKeyInputs [seedTxIn]
-      & Builder.addOutputs [openHeadOutput]
-      & Builder.mintAssets (HeadTokens.mkHeadTokenScript seedTxIn) Mint (fromList $ (hydraHeadV2AssetName, 1) : participationTokens)
-      & Exp.setTxMetadata (mkHydraHeadV2TxName "InitTx")
+    initTxBody networkId pparams seedTxIn participants parameters
+
+-- | Build the Init body in the L1 era. The accumulator still commits to
+-- Conway outputs inside the Head.
+initTxBody ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
+  NetworkId ->
+  PParams (ShelleyLedgerEra era) ->
+  TxIn ->
+  [OnChainId] ->
+  HeadParameters ->
+  Exp.TxBodyContent (ShelleyLedgerEra era)
+initTxBody networkId pparams seedTxIn participants parameters =
+  Exp.defaultTxBodyContent
+    & Builder.addKeyInputs [seedTxIn]
+    & Builder.addOutputs [openHeadOutput]
+    & Builder.mintAssets (HeadTokens.mkHeadTokenScript seedTxIn) Mint (fromList $ (hydraHeadV2AssetName, 1) : participationTokens)
+    & Exp.setTxMetadata (mkHydraHeadV2TxName "InitTx")
  where
   participationTokens =
     [(onChainIdToAssetName oid, 1) | oid <- participants]
@@ -96,13 +112,13 @@ initTx networkId pparams seedTxIn participants parameters =
 
   HeadParameters{contestationPeriod, depositPeriod, parties} = parameters
 
-mkHeadOutput :: NetworkId -> PolicyId -> [OnChainId] -> TxOutDatum ctx -> TxOut ctx
+mkHeadOutput :: forall ctx era. IsMaryBasedEra era => NetworkId -> PolicyId -> [OnChainId] -> Api.TxOutDatum ctx era -> Api.TxOut ctx era
 mkHeadOutput networkId tokenPolicyId participants datum =
-  TxOut
+  Api.TxOut
     (mkScriptAddress networkId Head.validatorScript)
-    (fromList $ st : pts)
+    (mkTxOutValue $ fromList $ st : pts)
     datum
-    ReferenceScriptNone
+    Api.ReferenceScriptNone
  where
   st = (AssetId tokenPolicyId hydraHeadV2AssetName, 1)
 

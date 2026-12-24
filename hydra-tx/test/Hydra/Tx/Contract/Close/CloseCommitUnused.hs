@@ -179,7 +179,7 @@ healthyCloseCommitPendingTx =
   datum :: TxOutDatum CtxUTxO
   datum = mkTxOutDatumInline healthyCommitPendingOpenDatum
 
-  openThreadOutput :: OpenThreadOutput
+  openThreadOutput :: OpenThreadOutput Era
   openThreadOutput =
     OpenThreadOutput
       { openThreadUTxO = (healthyOpenHeadTxIn, healthyOpenHeadTxOut datum)

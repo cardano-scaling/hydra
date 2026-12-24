@@ -2,6 +2,8 @@ module Hydra.Tx.Increment where
 
 import Hydra.Cardano.Api
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Data.Set qualified as Set
 import Hydra.Prelude
@@ -30,6 +32,7 @@ import PlutusLedgerApi.V3 (toBuiltin)
 -- | Construct a _increment_ transaction which takes as input some 'UTxO'
 -- locked at v_deposit and make it available on L2.
 incrementTx ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
   -- | Published Hydra scripts to reference.
   ScriptRegistry ->
   -- | Party who's authorizing this transaction
@@ -39,14 +42,14 @@ incrementTx ::
   -- | Parameters of the head.
   HeadParameters ->
   -- | Everything needed to spend the Head state-machine output.
-  (TxIn, TxOut CtxUTxO) ->
+  (TxIn, Api.TxOut CtxUTxO era) ->
   -- | Confirmed Snapshot
   Snapshot Tx ->
   -- | Deposit output to be spent in increment transaction
-  (TxIn, TxOut CtxUTxO) ->
+  (TxIn, Api.TxOut CtxUTxO era) ->
   SlotNo ->
   MultiSignature (Snapshot Tx) ->
-  Tx
+  Api.Tx era
 incrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, headOutput) snapshot (depositIn, _) upperValiditySlot sigs =
   Builder.buildPartialTransaction $
     Exp.defaultTxBodyContent
@@ -78,9 +81,7 @@ incrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, head
   headScriptRef = fst (headReference scriptRegistry)
 
   headWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptReference headScriptRef Head.validatorScript InlineScriptDatum headRedeemer
+    Builder.spendingWitness (PReferenceScript headScriptRef) headRedeemer
 
   incrementAccumulatorHash = Accumulator.getAccumulatorHash accumulator
 
@@ -108,9 +109,7 @@ incrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, head
   depositRedeemer = toScriptData $ Deposit.redeemer Deposit.Claim
 
   depositWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptWitness depositValidatorScript InlineScriptDatum depositRedeemer
+    Builder.spendingWitness (PScript depositValidatorScript) depositRedeemer
 
   Snapshot{utxoToCommit, version, number, accumulator, appliedAccumulator} = snapshot
 

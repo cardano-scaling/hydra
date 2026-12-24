@@ -150,7 +150,7 @@ healthyCloseAnyTx =
   datum :: TxOutDatum CtxUTxO
   datum = mkTxOutDatumInline healthyCloseAnyOpenDatum
 
-  openThreadOutput :: OpenThreadOutput
+  openThreadOutput :: OpenThreadOutput Era
   openThreadOutput =
     OpenThreadOutput
       { openThreadUTxO = (healthyOpenHeadTxIn, healthyOpenHeadTxOut datum)

@@ -2,6 +2,8 @@ module Hydra.Tx.Decrement where
 
 import Hydra.Cardano.Api
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Data.Set qualified as Set
 import Hydra.Prelude
@@ -28,6 +30,7 @@ import PlutusLedgerApi.V3 (toBuiltin)
 -- | Construct a _decrement_ transaction which takes as input some 'UTxO' present
 -- in the L2 ledger state and makes it available on L1.
 decrementTx ::
+  (Exp.IsEra era, IsBabbageBasedEra era) =>
   -- | Published Hydra scripts to reference.
   ScriptRegistry ->
   -- | Party who's authorizing this transaction
@@ -37,17 +40,17 @@ decrementTx ::
   -- | Parameters of the head.
   HeadParameters ->
   -- | Everything needed to spend the Head state-machine output.
-  (TxIn, TxOut CtxUTxO) ->
+  (TxIn, Api.TxOut CtxUTxO era) ->
   -- | Confirmed Snapshot
   Snapshot Tx ->
   MultiSignature (Snapshot Tx) ->
-  Tx
+  Api.Tx era
 decrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, headOutput) snapshot signatures =
   Builder.buildPartialTransaction $
     Exp.defaultTxBodyContent
       & Builder.addInputs [(headInput, headWitness)]
       & Exp.setTxInsReference (Exp.TxInsReference [headScriptRef] Set.empty)
-      & Builder.addOutputs (headOutput' : map fromCtxUTxOTxOut decommitOutputs)
+      & Builder.addOutputs (headOutput' : map Builder.fromHeadOutput decommitOutputs)
       & Exp.setTxExtraKeyWits (Exp.TxExtraKeyWitnesses [verificationKeyHash vk])
       & Exp.setTxMetadata (mkHydraHeadV2TxName "DecrementTx")
  where
@@ -79,9 +82,7 @@ decrementTx scriptRegistry vk (seedTxIn, headId) headParameters (headInput, head
   headScriptRef = fst (headReference scriptRegistry)
 
   headWitness =
-    BuildTxWith $
-      ScriptWitness scriptWitnessInCtx $
-        mkScriptReference headScriptRef Head.validatorScript InlineScriptDatum headRedeemer
+    Builder.spendingWitness (PReferenceScript headScriptRef) headRedeemer
 
   prevHeadAdaOverhead =
     case fromScriptData =<< txOutScriptData (fromCtxUTxOTxOut headOutput) of

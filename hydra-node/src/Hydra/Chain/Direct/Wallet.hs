@@ -6,6 +6,8 @@ module Hydra.Chain.Direct.Wallet where
 
 import Hydra.Prelude
 
+import Cardano.Api qualified as Cardano
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Ledger (ExUnits)
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address qualified as Ledger
@@ -173,12 +175,9 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
       , getSeedInput = fmap (fromLedgerTxIn . fst) . findFuelUTxO <$> getUTxO
       , sign = \tx -> withSecret sk (`signTxWith` tx)
       , coverFee = \pparams lookupUTxO partialTx -> do
-          let ledgerLookupUTxO = unUTxO $ UTxO.toShelleyUTxO Api.shelleyBasedEra lookupUTxO
           WalletInfoOnChain{walletUTxO, systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
-          pure $
-            fromLedgerTx
-              <$> coverFee_ pparams systemStart epochInfo ledgerLookupUTxO walletUTxO (toLedgerTx partialTx)
+          pure $ coverFeeWith pparams systemStart epochInfo lookupUTxO walletUTxO partialTx
       , evaluateScriptCosts = \pparams tx lookupUTxO -> do
           WalletInfoOnChain{systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
@@ -246,11 +245,27 @@ data ErrCoverFee
 data ChangeError = ChangeError {inputBalance :: Coin, outputBalance :: Coin}
   deriving stock (Show)
 
+-- | Balance a partial L1 transaction with the ledger rules of its era.
+coverFeeWith ::
+  forall era.
+  Exp.IsEra era =>
+  PParams (Exp.LedgerEra era) ->
+  SystemStart ->
+  EpochInfo (Either Text) ->
+  UTxO.UTxO era ->
+  Map TxIn (Ledger.TxOut (Exp.LedgerEra era)) ->
+  Cardano.Tx era ->
+  Either ErrCoverFee (Cardano.Tx era)
+coverFeeWith pparams systemStart epochInfo lookupUTxO walletUTxO partialTx =
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    fromLedgerTx <$> coverFee_ pparams systemStart epochInfo (toLedgerMap lookupUTxO) walletUTxO (toLedgerTx partialTx)
+
+toLedgerMap :: Api.IsShelleyBasedEra era => UTxO.UTxO era -> Map TxIn (Ledger.TxOut (Api.ShelleyLedgerEra era))
+toLedgerMap = unUTxO . UTxO.toShelleyUTxO Api.shelleyBasedEra
+
 -- | Cover fee for a transaction body using the given UTXO set. This calculate
 -- necessary fees and augments inputs / outputs / collateral accordingly to
 -- cover for the transaction cost and get the change back.
---
--- XXX: All call sites of this function use cardano-api types
 coverFee_ ::
   forall era.
   ( EraPlutusContext era

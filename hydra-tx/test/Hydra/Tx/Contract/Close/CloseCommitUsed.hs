@@ -204,7 +204,7 @@ healthyCloseCommitAppliedTx =
   datum :: TxOutDatum CtxUTxO
   datum = mkTxOutDatumInline healthyCommitAppliedOpenDatum
 
-  openThreadOutput :: OpenThreadOutput
+  openThreadOutput :: OpenThreadOutput Era
   openThreadOutput =
     OpenThreadOutput
       { openThreadUTxO = (healthyOpenHeadTxIn, enrichedHeadOutput)

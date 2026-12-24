@@ -25,13 +25,15 @@ module Hydra.Ledger.Cardano.Evaluate (
 
 import Hydra.Prelude hiding (label)
 
+import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Alonzo.Scripts (exUnitsMem, exUnitsSteps, txscriptfee)
 import Cardano.Ledger.Api (ppMaxTxExUnitsL, ppPricesL, ppTxFeeFixedL, ppTxFeePerByteL)
 import Cardano.Ledger.Coin (Coin, CoinPerByte (..))
 import Cardano.Ledger.Compactible (fromCompact)
-import Cardano.Ledger.Conway.UTxO (txNonDistinctRefScriptsSize)
 import Cardano.Ledger.Core (PParams, getMinFeeTx)
+import Cardano.Ledger.State (getMinFeeTxUtxo)
 import Cardano.Ledger.Val (Val ((<+>), (<->)), (<×>))
 import Cardano.Slotting.EpochInfo (EpochInfo)
 import Cardano.Slotting.Time (SystemStart)
@@ -42,13 +44,10 @@ import Data.Map.Strict qualified as Map
 import Hydra.Cardano.Api (
   ExecutionUnits (..),
   LedgerEpochInfo (..),
-  LedgerEra,
   ProtocolParametersConversionError,
   ScriptExecutionError,
   ScriptWitnessIndex,
   SerialiseAsCBOR (serialiseToCBOR),
-  Tx,
-  UTxO,
   prettyError,
   shelleyBasedEra,
   toLedgerExUnits,
@@ -68,13 +67,15 @@ import Prettyprinter.Render.Text (renderStrict)
 --
 -- The maximum transaction execution units are read from the provided 'PParams'.
 evaluateTxWith ::
+  forall era.
+  Exp.IsEra era =>
   SystemStart ->
   EpochInfo (Either Text) ->
-  PParams LedgerEra ->
-  Tx ->
-  UTxO ->
+  PParams (Exp.LedgerEra era) ->
+  Api.Tx era ->
+  UTxO.UTxO era ->
   Either EvaluationError EvaluationReport
-evaluateTxWith sysStart epochInfo' pparams' tx utxo = do
+evaluateTxWith sysStart epochInfo' pparams' tx utxo = Exp.obtainCommonConstraints (Exp.useEra @era) $ do
   let ledgerMaxUnits = pparams' ^. ppMaxTxExUnitsL
       maxUnits =
         ExecutionUnits
@@ -86,28 +87,29 @@ evaluateTxWith sysStart epochInfo' pparams' tx utxo = do
 -- | Like 'evaluateTxWith', but with a configurable maximum transaction
 -- 'ExecutionUnits'.
 evaluateTxWith' ::
+  forall era.
+  Exp.IsEra era =>
   SystemStart ->
   EpochInfo (Either Text) ->
-  PParams LedgerEra ->
+  PParams (Exp.LedgerEra era) ->
   ExecutionUnits ->
-  Tx ->
-  UTxO ->
+  Api.Tx era ->
+  UTxO.UTxO era ->
   Either EvaluationError EvaluationReport
-evaluateTxWith' sysStart epochInfo' pparams' maxUnits tx utxo = do
-  let pparams'' = pparams' & ppMaxTxExUnitsL .~ toLedgerExUnits maxUnits
-  let report = result pparams''
-  if all isRight report
-    then checkBudget maxUnits report
-    else Right report
- where
-  result pparams'' =
-    (fmap . fmap) snd $
-      Exp.evaluateTransactionExecutionUnits @Exp.ConwayEra
-        sysStart
-        (LedgerEpochInfo epochInfo')
-        pparams''
-        (toLedgerUTxO shelleyBasedEra utxo)
-        (toLedgerTx tx)
+evaluateTxWith' sysStart epochInfo' pparams' maxUnits tx utxo =
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    let params = pparams' & ppMaxTxExUnitsL .~ toLedgerExUnits maxUnits
+        report =
+          (fmap . fmap) snd $
+            Exp.evaluateTransactionExecutionUnits @era
+              sysStart
+              (LedgerEpochInfo epochInfo')
+              params
+              (toLedgerUTxO shelleyBasedEra utxo)
+              (toLedgerTx tx)
+     in if all isRight report
+          then checkBudget maxUnits report
+          else Right report
 
 -- | Check the budget used by provided 'EvaluationReport' does not exceed given
 -- maximum 'ExecutionUnits'.
@@ -170,7 +172,7 @@ usedExecutionUnits report =
 -- | Estimate minimum fee for given transaction and evaluated redeemers. Instead
 -- of using the budgets from the transaction (which are usually set to 0 until
 -- balancing), this directly computes the fee from transaction size, the units
--- of the 'EvaluationReport', and the Conway reference-script charge.
+-- of the 'EvaluationReport', and the era's reference-script charge.
 --
 -- The reference-script term is the ledger's own 'tierRefScriptFee' over the
 -- scripts reachable from the given 'UTxO', so it tracks
@@ -182,30 +184,26 @@ usedExecutionUnits report =
 -- 'Tx' yet; use the ledger's 'calcMinFeeTx' (as 'Hydra.Chain.Direct.Wallet'
 -- does) when the actual fee to pay is needed.
 estimateMinFeeWith ::
-  PParams LedgerEra ->
+  forall era.
+  Exp.IsEra era =>
+  PParams (Exp.LedgerEra era) ->
   -- | UTxO the transaction's inputs (and reference inputs) resolve against,
   -- needed to size the reference scripts it pulls in.
-  UTxO ->
-  Tx ->
+  UTxO.UTxO era ->
+  Api.Tx era ->
   EvaluationReport ->
   Coin
 estimateMinFeeWith pparams' utxo tx evaluationReport =
-  (txSize <×> a <+> b)
-    <+> txscriptfee prices allExunits
-    <+> refScriptsFee
- where
-  txSize = BS.length $ serialiseToCBOR tx
-  a = fromCompact . unCoinPerByte $ pparams' ^. ppTxFeePerByteL
-  b = pparams' ^. ppTxFeeFixedL
-  prices = pparams' ^. ppPricesL
-  allExunits = foldMap toLedgerExUnits . rights $ toList evaluationReport
-
-  -- The Conway reference-script charge, isolated as the difference the ledger
-  -- itself computes between sizing the referenced scripts and ignoring them.
-  -- Taking it from 'getMinFeeTx' rather than reimplementing 'tierRefScriptFee'
-  -- keeps the tiering rule and its constants in one place: the ledger.
-  refScriptsFee =
-    getMinFeeTx pparams' ledgerTx (txNonDistinctRefScriptsSize (toLedgerUTxO shelleyBasedEra utxo) ledgerTx)
-      <-> getMinFeeTx pparams' ledgerTx 0
-
-  ledgerTx = toLedgerTx tx
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    let txSize = BS.length $ serialiseToCBOR tx
+        a = fromCompact . unCoinPerByte $ pparams' ^. ppTxFeePerByteL
+        b = pparams' ^. ppTxFeeFixedL
+        prices = pparams' ^. ppPricesL
+        allExunits = foldMap toLedgerExUnits . rights $ toList evaluationReport
+        ledgerTx = toLedgerTx tx
+        -- Ask the ledger to price reference scripts without counting the
+        -- transaction's placeholder execution budgets a second time.
+        refScriptsFee =
+          getMinFeeTxUtxo pparams' ledgerTx (toLedgerUTxO shelleyBasedEra utxo)
+            <-> getMinFeeTx pparams' ledgerTx 0
+     in (txSize <×> a <+> b) <+> txscriptfee prices allExunits <+> refScriptsFee
