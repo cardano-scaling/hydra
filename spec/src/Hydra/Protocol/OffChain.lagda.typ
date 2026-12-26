@@ -520,7 +520,7 @@ created after each transaction.\
 
 - Ignore transaction IDs in the latest confirmed snapshot or retained candidate, and IDs already present in both the local sequence and registry.
 - Otherwise apply $tx$ to the local ledger $hatmL$; wait if inapplicable, then mark invalid when retries expire.
-- For a missing input, the node can wait for its output and retry on arrival. The deadline covers all missing inputs of the transaction. At expiry the node validates once more with zero retries left. This local scheduling policy is outside the one-attempt model.
+- For a missing input, the node can wait for its output and retry on arrival. Changes in the number of distinct missing inputs can extend the wait from five to at most twenty seconds. The deadline covers all missing inputs of the transaction. At expiry the node validates once more with zero retries left. This local scheduling policy is outside the one-attempt model.
 - Never mark invalid a body that a pending snapshot request is missing.
 - After application, the next leader requests a snapshot when no round is in flight ($hats = macron(mc(S)).s$).
 
@@ -675,6 +675,11 @@ and keeps those bodies until validation, also across expiry and restart. A
 replaced request releases the bodies only the earlier one named. An identical
 request for the validated candidate or the latest confirmed snapshot replays the
 acknowledgement; a changed request gets no signature.
+
+A leader selects transactions it has already received and applied.
+The node can send a fresh snapshot request or acknowledgement ahead of
+queued broadcasts. It then sends one waiting ordinary broadcast, if any.
+Transaction broadcasts and retransmissions keep their relative order.
 
 Only after validation, $party_i$ increments their seen-snapshot counter $hats$, resets the
 signature accumulator $hatSigma$, and computes the UTxO set of the new local

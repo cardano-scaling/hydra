@@ -6,6 +6,7 @@ import Hydra.Prelude
 
 import Control.Concurrent.Class.MonadSTM (
   modifyTVar',
+  orElse,
   readTQueue,
   tryReadTQueue,
   writeTQueue,
@@ -41,11 +42,13 @@ data StallBounds = StallBounds
 -- needs to close and contest a head. See GHSA-3mmr-q43p-g6p2 and
 -- 'Hydra.Node.withNetworkOutbox'.
 --
--- 'submit' therefore only appends; 'runOutbox' is the one thing that performs
--- the actions, in submission order.
+-- The worker preserves submission order within each queue. A fresh snapshot
+-- request or acknowledgement can pass work that has not yet started.
 data Outbox m = Outbox
   { submit :: m () -> m ()
   -- ^ Append an action. Never blocks.
+  , submitSnapshot :: m () -> m ()
+  -- ^ Prioritise a fresh snapshot request or acknowledgement.
   , submitRetry :: [m ()] -> m ()
   -- ^ Append a batch of retry actions, unless the last batch is still pending.
   -- Ordinary work cannot starve it. Each action counts on its own, so a long
@@ -78,7 +81,7 @@ data Outbox m = Outbox
   -- operator needs to tell a backlog that is draining from one that is not,
   -- and to see which of the two 'StallBounds' limbs is being approached.
   , runOutbox :: m ()
-  -- ^ Perform submitted actions forever, in submission order. Must run
+  -- ^ Perform submitted actions forever. Must run
   -- concurrently with the producer, or nothing is ever performed.
   , drainOutbox :: m ()
   -- ^ Perform everything queued right now and return. For producers driven
@@ -95,6 +98,7 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
   -- otherwise fake a stall on a healthy node, or mask a real one.
   now <- getMonotonicTime
   queue <- newLabelledTQueueIO name
+  snapshots <- newLabelledTQueueIO (name <> "-snapshots")
   count <- newLabelledTVarIO (name <> "-pending") 0
   retryPending <- newLabelledTVarIO (name <> "-retry-pending") False
   -- Last offered snapshot progress, when its retry is due, and the wait.
@@ -148,18 +152,27 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
       writeTVar count (n + fromIntegral (length batch))
       mapM_ (writeTQueue queue) (init batch)
       writeTQueue queue (last batch >> atomically (writeTVar retryPending False))
+
+    enqueue target action = do
+      submittedAt <- getMonotonicTime
+      atomically $ do
+        n <- readTVar count
+        -- A completion can advance the clock between reading it and enqueueing.
+        when (n == 0) $ modifyTVar' progressAt (max submittedAt)
+        writeTVar count (n + 1)
+        writeTQueue target action
+
+    -- Give ordinary work a turn after each snapshot message.
+    next =
+      tryReadTQueue snapshots >>= \case
+        Nothing -> perform <$> readTQueue queue
+        Just snapshot -> pure $ do
+          perform snapshot
+          atomically (tryReadTQueue queue) >>= mapM_ perform
   pure
     Outbox
-      { submit = \action -> do
-          submittedAt <- getMonotonicTime
-          atomically $ do
-            n <- readTVar count
-            -- NOTE: the clock is read before this transaction, so a
-            -- completion committing in between would otherwise be rolled back
-            -- to an older timestamp and fake a stall. Only ever move forward.
-            when (n == 0) $ modifyTVar' progressAt (max submittedAt)
-            writeTVar count (n + 1)
-            writeTQueue queue action
+      { submit = enqueue queue
+      , submitSnapshot = enqueue snapshots
       , submitRetry = \actions -> do
           submittedAt <- getMonotonicTime
           atomically $ do
@@ -206,12 +219,12 @@ newOutbox bounds@StallBounds{noProgressFor, maxPending} name = do
             since <- readTVar progressAt
             pure (n, if n == 0 then 0 else asOf `diffTime` since)
       , pendingActions = readTVar count
-      , runOutbox = forever $ atomically (readTQueue queue) >>= perform
+      , runOutbox = forever $ join (atomically next)
       , drainOutbox =
           let go =
-                atomically (tryReadTQueue queue) >>= \case
+                atomically ((Just <$> next) `orElse` pure Nothing) >>= \case
                   Nothing -> pure ()
-                  Just action -> perform action >> go
+                  Just action -> action >> go
            in go
       , stallBounds = bounds
       }

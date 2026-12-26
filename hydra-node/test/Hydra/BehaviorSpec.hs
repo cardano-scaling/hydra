@@ -410,6 +410,27 @@ spec = parallel $ do
                       sigs = aggregate [sign aliceSk snapshot, sign bobSk snapshot]
                   SnapshotConfirmed testHeadId snapshot sigs
 
+      it "confirms depending transactions when their parent arrives during the extra wait" $
+        shouldRunInSim $
+          withSimulatedChainAndNetwork $ \chain ->
+            withHydraNode aliceSk [bob] chain $ \n1 ->
+              withHydraNode bobSk [alice] chain $ \n2 -> do
+                openHead2 n1 n2
+                depositHead chain [n1, n2] $ utxoRefs [1, 2]
+                let parent = SimpleTx 1 (utxoRef 1) (utxoRef 3)
+                    child = SimpleTx 2 (utxoRef 3) (utxoRef 4)
+                    grandchild = SimpleTx 3 (utxoRef 4) (utxoRef 5)
+                send n2 (NewTx child)
+                threadDelay 4.5
+                send n2 (NewTx grandchild)
+                threadDelay 1
+                send n1 (NewTx parent)
+                confirmedChain <- timeout 10 $ waitUntilMatch [n1, n2] $ \case
+                  TxInvalid{} -> Just False
+                  SnapshotConfirmed{snapshot = Snapshot{confirmed}} | grandchild `elem` confirmed -> Just True
+                  _ -> Nothing
+                shouldBe confirmedChain (Just True)
+
       it "depending transactions expire if not applicable in time" $
         shouldRunInSim $
           withSimulatedChainAndNetwork $ \chain ->

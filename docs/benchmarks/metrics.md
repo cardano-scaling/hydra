@@ -160,6 +160,11 @@ Restored rounds contribute no invented pre-restart latency; their inflight and
 missing-signature gauges still identify outstanding work. The confirmed snapshot
 number shows progress, including rounds with no transactions.
 
+The network outbox counts both ordinary broadcasts and fresh snapshot
+messages. A new snapshot request or acknowledgement can pass queued broadcasts.
+The worker then sends the oldest ordinary broadcast if one is waiting.
+This only affects messages still in the outbox.
+
 State and queue gauges are sampled every second; outbox gauges use its stall
 poll period (normally ten seconds). These samples bypass the logging queue and
 the input queue. Timing histograms and counters are updated at their actual

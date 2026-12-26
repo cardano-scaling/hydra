@@ -7,9 +7,13 @@ sidebar_position: 3
 This section describes how to submit a transaction to an already open head using the `NewTx` command of the WebSocket API.
 
 Payments can arrive out of order. If an input is missing, the node waits for it
-and retries when it appears. After five seconds, the node schedules one final
-check on the next one-second timer tick. A payment that still fails validation
-can produce `TxInvalid`. This also applies when another payment spent the input.
+and retries when it appears. Once a second, the node checks how many distinct
+inputs payments are waiting for. After five seconds, it schedules a final
+validation on the first check when that count has stayed the same. If the
+count keeps changing, the node schedules the final check after 20 seconds.
+Finding another missing input does not restart the wait. A payment that still
+fails validation can produce `TxInvalid`. This also applies when another
+payment spent the input.
 Each node can hold up to 4,096 such payments. Further payments use the usual
 short retries while this queue is full. As with other retries, restarting the
 node clears this queue.

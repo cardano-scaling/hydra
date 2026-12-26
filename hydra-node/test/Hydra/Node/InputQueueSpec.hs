@@ -4,7 +4,7 @@ import Hydra.Prelude
 
 import Control.Monad.IOSim (IOSim, SimEventType (EventThreadForked), runSimOrThrow, runSimTrace, traceEvents, traceResult)
 import Data.Set qualified as Set
-import Hydra.Node.InputQueue (Queued (queuedId, queuedItem), createInputQueue, dequeue, enqueue, enqueueDetached, inputsAvailable, isEmpty, park, queueStats, recheckInputs, tryEnqueue, waitForInput)
+import Hydra.Node.InputQueue (InputQueue, Queued (queuedId, queuedItem), createInputQueue, dequeue, enqueue, enqueueDetached, inputsAvailable, isEmpty, park, queueStats, recheckInputs, tryEnqueue, waitForInput)
 import Test.Hspec (Spec, it, shouldBe)
 import Test.Hspec.QuickCheck (prop)
 import Test.QuickCheck (NonEmptyList (NonEmpty), Property, counterexample)
@@ -64,10 +64,7 @@ spec = do
   it "retries expired payments in arrival order across different inputs" $ do
     let result = runSimOrThrow $ do
           q <- createInputQueue @Int
-          forM_ [3, 1, 2] $ \key -> do
-            enqueue q key
-            item <- dequeue q
-            void $ waitForInput q key item (negate key)
+          forM_ [3, 1, 2] $ holdPayment q
           threadDelay 6
           replicateM 3 (queuedItem <$> dequeue q)
     result `shouldBe` [-3, -1, -2]
@@ -86,6 +83,38 @@ spec = do
           threadDelay 3
           replicateM 101 (queuedItem <$> dequeue q)
     result `shouldBe` ([1 .. 100] <> [-1])
+
+  it "delays expiry while the backlog changes, then expires on the first quiet tick" $ do
+    let result = runSimOrThrow $ do
+          q <- createInputQueue @Int
+          holdPayment q 1
+          threadDelay 4.5
+          holdPayment q 2
+          threadDelay 1
+          enqueue q 3
+          nextItem <- queuedItem <$> dequeue q
+          expired <- queuedItem <$> dequeue q
+          now <- getMonotonicTime
+          pure (nextItem, expired, now)
+    result `shouldBe` (3, -1, Time 6)
+
+  it "does not extend a wait when the timer expires another payment" $ do
+    let result = runSimOrThrow $ do
+          q <- createInputQueue @Int
+          holdPayment q 1
+          threadDelay 0.5
+          holdPayment q 2
+          replicateM 2 $ (,) . queuedItem <$> dequeue q <*> getMonotonicTime
+    result `shouldBe` [(-1, Time 5), (-2, Time 6)]
+
+  it "limits the wait to twenty seconds even if the backlog keeps growing" $ do
+    let result = runSimOrThrow $ do
+          q <- createInputQueue @Int
+          holdPayment q 1
+          threadDelay 0.5
+          forM_ [2 .. 20] $ \key -> threadDelay 1 >> holdPayment q key
+          (,) . queuedItem <$> dequeue q <*> getMonotonicTime
+    result `shouldBe` (-1, Time 20)
 
   it "drops confirmed payments from both queues and checks the new snapshot for inputs" $ do
     let result = runSimOrThrow $ do
@@ -118,6 +147,13 @@ spec = do
     result `shouldBe` (False, (0, 4096), True)
 
   prop "adds sequential id to all enqueued items" prop_identify_enqueued_items
+
+-- Negative values identify the final attempt.
+holdPayment :: InputQueue (IOSim s) Int Int -> Int -> IOSim s ()
+holdPayment q key = do
+  enqueue q key
+  item <- dequeue q
+  void $ waitForInput q key item (negate key)
 
 newtype DummyInput = DummyInput Int
   deriving newtype (Eq, Show)

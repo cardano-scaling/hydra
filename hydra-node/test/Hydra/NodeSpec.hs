@@ -669,6 +669,33 @@ spec = parallel $ do
                 CloseTx{} -> True
                 _ -> False
 
+    it "sends a fresh snapshot acknowledgement before queued payments and keeps retries in order" $ do
+      (node, getNetworkEvents) <- testHydraNode nullTracer aliceSk [bob, carol] cperiod [] >>= recordNetwork
+      let ack n = AckSn (sign aliceSk $ testSnapshot n 0 [] (utxoRefs [])) n
+          payments = ReqTx . aValidTx <$> [1, 2]
+          batch = [ReqSn 0 1 [] Nothing Nothing, ack 1]
+      processEffects node nullTracer 0 (NetworkEffect <$> payments)
+      processEffects node nullTracer 0 [NetworkRetransmission RetryNow batch, NetworkEffect (ack 2)]
+      drainOutbox (networkOutbox node)
+      getNetworkEvents `shouldReturn` [ack 2] <> payments <> batch
+
+    it "requests a snapshot of a broadcast payment before sending later payments" $ do
+      let submitPayment = ClientInput . NewTx . aValidTx
+          payment = ReqTx . aValidTx
+      (node, getNetworkEvents) <-
+        testHydraNode nullTracer aliceSk [bob, carol] cperiod (inputsToOpenHead <> [submitPayment 1])
+          >>= recordNetwork
+      runToCompletion node
+
+      -- The first payment comes back while the next two are still queued.
+      let HydraNode{nodeStateHandler = NodeStateHandler{queryNodeState}} = node
+      now <- currentChainTime . chainPointTime <$> atomically queryNodeState
+      forM_ [submitPayment 2, submitPayment 3, receiveMessage (payment 1)] $ \input -> do
+        enqueue (inputQueue node) input
+        stepHydraNode now node
+      drainOutbox (networkOutbox node)
+      getNetworkEvents `shouldReturn` [payment 1, ReqSn 0 1 [1] Nothing Nothing, payment 2, payment 3]
+
     it "keeps at most one snapshot retransmission batch in the outbox" $ do
       (node, getNetworkEvents) <- testHydraNode nullTracer aliceSk [bob, carol] cperiod [] >>= recordNetwork
       let messages = [ReqSn 0 1 [1] Nothing Nothing, ReqTx (aValidTx 1)]

@@ -95,14 +95,16 @@ createInputQueue = do
       release now (item, lastTry)
         | retryUntil item <= Just now = item{queuedAt = now, queuedItem = lastTry}
         | otherwise = item{queuedAt = now}
-      -- One timer for all missing inputs. A second missing input does not
-      -- restart the five-second wait.
-      expire = do
+      -- Allow up to 15 extra seconds while the number of missing inputs
+      -- changes. Compare with the count after expiry so the timer's own
+      -- removals don't prolong the wait for other payments.
+      expire previous = do
         threadDelay 1
         now <- getMonotonicTime
-        again <- atomically $ do
+        count <- atomically $ do
           blocked <- readTVar waiting
-          let due (item, _) = retryUntil item <= Just now
+          let cutoff = if Map.size blocked == previous then now else addTime (-15) now
+              due (item, _) = retryUntil item <= Just cutoff
               parts = Map.map (Seq.partition due) blocked
               remaining = Map.filter (not . Seq.null) $ Map.map snd parts
               -- Input references sort by hash. Keep parents ahead of children
@@ -111,8 +113,8 @@ createInputQueue = do
           modifyTVar' ready (<> fmap (release now) expired)
           writeTVar waiting remaining
           writeTVar timerRunning (not $ Map.null remaining)
-          pure (not $ Map.null remaining)
-        when again expire
+          pure (Map.size remaining)
+        when (count > 0) $ expire count
   pure
     InputQueue
       { enqueue = \item -> do
@@ -156,7 +158,7 @@ createInputQueue = do
                     modifyTVar' waiting $ Map.insertWith (flip (<>)) key (Seq.singleton entry)
                     running <- swapTVar timerRunning True
                     pure (True, not running)
-          when start $ void $ asyncLabelled "expire-missing-inputs" expire
+          when start $ void $ asyncLabelled "expire-missing-inputs" $ expire 0
           pure accepted
       , inputsAvailable = \outputs -> do
           now <- getMonotonicTime

@@ -663,7 +663,15 @@ processEffects node tracer inputId effects = do
       ClientEffect i -> sendMessage server i
       -- NOTE: from here on 'EndEffect' means the effect was accepted for
       -- execution, not that it completed.
-      NetworkEffect msg -> submit networkOutbox $ broadcast hn msg
+      -- Requests refer to payments already received from the network.
+      -- New client payments still waiting for broadcast are not part of them.
+      NetworkEffect msg ->
+        let send = broadcast hn msg
+         in case msg of
+              ReqSn{} -> submitSnapshot networkOutbox send
+              AckSn{} -> submitSnapshot networkOutbox send
+              ReqTx{} -> submit networkOutbox send
+              ReqDec{} -> submit networkOutbox send
       NetworkRetransmission policy messages ->
         let batch = broadcast hn <$> messages
          in case policy of
