@@ -22,6 +22,7 @@ import Data.Conduit.List (chunksOf)
 import Data.EventSource (EventId, EventSink (..), EventSource (..), getEventId, putEventsToSinks)
 import Data.EventSource.Rotation (EventStore (..))
 import Data.Secret (mkSecret)
+import Data.Set qualified as Set
 import Data.Text (pack)
 import Hydra.API.ClientInput (ClientInput (..))
 import Hydra.API.Server (Server, sendMessage)
@@ -31,7 +32,7 @@ import Hydra.Cardano.Api (
  )
 import Hydra.Chain (Chain (..), ChainEvent (..), ChainStateHistory (lastKnown), PostTxError, initHistory, postChainTxName)
 import Hydra.Chain.ChainState (IsChainState (..))
-import Hydra.HeadLogic.Outcome (RetryPolicy (..), StateChanged (..))
+import Hydra.HeadLogic.Outcome (RetryPolicy (..), StateChanged (..), WaitReason (WaitOnNotApplicableTx))
 import Hydra.HeadLogic.Retry (RetryDecision (..), retryDecision)
 import Hydra.HeadLogic.State (getHeadParameters)
 import Hydra.HeadLogic.StateEvent (StateEvent (..))
@@ -61,7 +62,8 @@ import Hydra.Node.Stats (NodeStats, nodeStats)
 import Hydra.Node.UnsyncedPeriod (UnsyncedPeriod (..), defaultUnsyncedPeriodFor)
 import Hydra.Node.Util (readFileTextEnvelopeThrow, readSigningKey, readVerificationKey)
 import Hydra.Options (CardanoChainConfig (..), ChainConfig (..), RunOptions (..), defaultContestationPeriod, defaultDepositActivation, defaultDepositPeriod)
-import Hydra.Tx (HeadParameters (..), Party (..), deriveParty)
+import Hydra.Tx (HeadParameters (..), IsTx (..), Party (..), deriveParty)
+import Hydra.Tx.Snapshot qualified as Snapshot
 import Hydra.Tx.Utils (verificationKeyToOnChainId)
 
 -- * Environment Handling
@@ -185,7 +187,7 @@ data DraftHydraNode tx m = DraftHydraNode
   , env :: Environment
   , ledger :: Ledger tx
   , nodeStateHandler :: NodeStateHandler tx m
-  , inputQueue :: InputQueue m (Input tx)
+  , inputQueue :: InputQueue m (TxInType tx) (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
   , eventSinks :: [EventSink (StateEvent tx) m]
   , networkOutbox :: Outbox m
@@ -298,7 +300,7 @@ data HydraNode tx m = HydraNode
   , env :: Environment
   , ledger :: Ledger tx
   , nodeStateHandler :: NodeStateHandler tx m
-  , inputQueue :: InputQueue m (Input tx)
+  , inputQueue :: InputQueue m (TxInType tx) (Input tx)
   , eventSource :: EventSource (StateEvent tx) m
   , eventSinks :: [EventSink (StateEvent tx) m]
   , oc :: Chain tx m
@@ -490,7 +492,7 @@ stepHydraNode now node = do
     Continue{stateChanges, effects} -> do
       processStateChanges node stateChanges
       processEffects node tracer queuedId effects
-      releaseParkedWhenSynced stateChanges
+      mapM_ releaseWaiting stateChanges
     Wait{reason, stateChanges} -> do
       processStateChanges node stateChanges
       maybeReenqueue reason i
@@ -533,22 +535,51 @@ stepHydraNode now node = do
   maybeReenqueue reason q@Queued{queuedId, queuedItem} =
     case retryDecision reason queuedItem of
       ParkUntilSynced -> park q
-      RetryInput next -> reenqueue waitDelay q{queuedItem = next}
+      RetryInput next -> do
+        held <- case (reason, queuedItem) of
+          (WaitOnNotApplicableTx{}, NetworkInput _ event@ReceivedMessage{msg = ReqTx{transaction}}) -> do
+            utxo <- currentUTxO
+            case firstMissingInput transaction utxo of
+              Just key -> waitForInput key q (NetworkInput 0 event)
+              Nothing -> pure False
+          -- All other waits keep their existing retry policy.
+          _ -> pure False
+        unless held $ reenqueue waitDelay q{queuedItem = next}
       DropInput -> traceWith tracer $ DroppedFromQueue{inputId = queuedId, input = queuedItem}
 
-  -- Replay parked network inputs once the node transitions into sync, so
-  -- messages received during catch-up are processed rather than lost.
-  releaseParkedWhenSynced stateChanges =
-    when (any isNodeSynced stateChanges) releaseParked
+  currentUTxO = do
+    ns <- atomically queryNodeState
+    pure $ case headState ns of
+      Open open -> HeadLogic.localUTxO (HeadLogic.coordinatedHeadState open)
+      -- Only an open head has a local UTxO.
+      _ -> mempty
 
-  isNodeSynced :: StateChanged tx -> Bool
-  isNodeSynced = \case
-    NodeSynced{} -> True
-    _ -> False
+  -- The normal transaction path only needs to check the outputs it creates.
+  -- A snapshot or commit can replace the local UTxO in one step.
+  releaseWaiting = \case
+    NodeSynced{} -> releaseParked
+    TransactionAppliedToLocalUTxO{tx} -> inputsAvailable $ utxoReferences (utxoFromTx tx)
+    SnapshotRequested{requestedSnapshot} -> checkLocal (Snapshot.confirmed requestedSnapshot)
+    SnapshotConfirmed{snapshot} -> checkLocal (foldMap Snapshot.confirmed snapshot)
+    CommitFinalized{} -> checkLocal []
+    DecommitFinalized{} -> checkLocal []
+    LocalStateCleared{} -> checkLocal []
+    ChainRolledBack{} -> checkLocal []
+    -- Other changes do not make inputs available.
+    _ -> pure ()
+   where
+    checkLocal confirmed = do
+      utxo <- currentUTxO
+      let ids = Set.fromList (txId <$> confirmed)
+          included (NetworkInput _ ReceivedMessage{msg = ReqTx{transaction}}) = Set.member (txId transaction) ids
+          included _ = False
+          missing (NetworkInput _ ReceivedMessage{msg = ReqTx{transaction}}) = firstMissingInput transaction utxo
+          missing _ = Nothing
+      recheckInputs included missing
 
   Environment{party} = env
 
-  HydraNode{tracer, inputQueue = InputQueue{dequeue, reenqueue, park, releaseParked}, env, networkOutbox, nodeStateHandler = NodeStateHandler{queryNodeState}} = node
+  HydraNode{tracer, inputQueue = InputQueue{dequeue, reenqueue, park, releaseParked, waitForInput, inputsAvailable, recheckInputs}, env, networkOutbox, nodeStateHandler = NodeStateHandler{queryNodeState}} = node
 
 -- | Client inputs that turn into a broadcast directly, and so are the ones
 -- worth refusing: the protocol's own messages cannot pile up while the
@@ -632,7 +663,15 @@ processEffects node tracer inputId effects = do
       ClientEffect i -> sendMessage server i
       -- NOTE: from here on 'EndEffect' means the effect was accepted for
       -- execution, not that it completed.
-      NetworkEffect msg -> submit networkOutbox $ broadcast hn msg
+      -- Requests refer to payments already received from the network.
+      -- New client payments still waiting for broadcast are not part of them.
+      NetworkEffect msg ->
+        let send = broadcast hn msg
+         in case msg of
+              ReqSn{} -> submitSnapshot networkOutbox send
+              AckSn{} -> submitSnapshot networkOutbox send
+              ReqTx{} -> submit networkOutbox send
+              ReqDec{} -> submit networkOutbox send
       NetworkRetransmission policy messages ->
         let batch = broadcast hn <$> messages
          in case policy of

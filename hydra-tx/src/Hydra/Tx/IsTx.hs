@@ -96,6 +96,7 @@ instance FromCBOR UTxO where
 
 instance IsTx Tx where
   type TxIdType Tx = TxId
+  type TxInType Tx = Cardano.TxIn
   type TxOutType Tx = TxOut CtxUTxO
   type UTxOType Tx = UTxO
   type ValueType Tx = Value
@@ -129,7 +130,9 @@ instance IsTx Tx where
 
   withoutUTxO = UTxO.difference
 
-  txInputsAvailable tx (UTxO available) = all (`Map.member` available) required
+  utxoReferences (UTxO entries) = Map.keysSet entries
+
+  firstMissingInput tx (UTxO available) = find (`Map.notMember` available) required
    where
     body = Api.toLedgerTx tx ^. Ledger.bodyTxL
     required =

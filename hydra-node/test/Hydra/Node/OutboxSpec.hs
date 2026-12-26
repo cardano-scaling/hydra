@@ -36,6 +36,23 @@ spec = do
       readTVarIO done
     performed `shouldBe` [1 .. 10 :: Int]
 
+  it "gives pending work a turn after each snapshot message" $ do
+    (queued, performed) <- shouldRunInSim $ do
+      done <- newTVarIO []
+      Outbox{submit, submitSnapshot, pendingActions, runOutbox} <- newOutbox bounds "outbox-spec"
+      let record i = atomically $ modifyTVar' done (<> [i])
+          waitUntilIdle = atomically $ pendingActions >>= check . (== 0)
+      mapM_ (submit . record) [1, 2]
+      mapM_ (submitSnapshot . record) [10, 20, 30]
+      queued <- atomically pendingActions
+      withAsyncLabelled ("outbox-spec-run", runOutbox) $ \_ -> do
+        waitUntilIdle
+        submitSnapshot (record 40)
+        waitUntilIdle
+        (queued,) <$> readTVarIO done
+    queued `shouldBe` 5
+    performed `shouldBe` [10, 1, 20, 2, 30, 40 :: Int]
+
   it "bounds retries while a batch is in flight and admits another after completion" $ do
     (inFlight, withOrdinary, nextRetry) <- shouldRunInSim $ do
       started <- newLabelledEmptyTMVarIO "retry-started"

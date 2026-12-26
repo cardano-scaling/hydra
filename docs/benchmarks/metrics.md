@@ -160,6 +160,11 @@ Restored rounds contribute no invented pre-restart latency; their inflight and
 missing-signature gauges still identify outstanding work. The confirmed snapshot
 number shows progress, including rounds with no transactions.
 
+The network outbox counts both ordinary broadcasts and fresh snapshot
+messages. A new snapshot request or acknowledgement can pass queued broadcasts.
+The worker then sends the oldest ordinary broadcast if one is waiting.
+This only affects messages still in the outbox.
+
 State and queue gauges are sampled every second; outbox gauges use its stall
 poll period (normally ten seconds). These samples bypass the logging queue and
 the input queue. Timing histograms and counters are updated at their actual
@@ -199,7 +204,7 @@ include the configured backend (`direct`, `blockfrost` or `offline`).
 | `hydra_node_input_processing_seconds` | histogram | BeginInput-to-EndInput duration, including inline effects and synchronous trace handling. |
 | `hydra_node_input_queue_wait_seconds` | histogram | Time spent waiting for admission and dequeue on each attempt; retry delay and parked time excluded. |
 | `hydra_node_input_queue_depth` | gauge | Inputs currently admitted to the bounded processing queue. |
-| `hydra_node_parked_inputs` | gauge | Network inputs parked pending chain sync or awaiting readmission after sync. |
+| `hydra_node_parked_inputs` | gauge | Network inputs waiting for chain sync, missing transaction inputs or readmission. |
 | `hydra_node_synced` | gauge | One when the current node state is in sync. |
 | `hydra_head_phase` | gauge | Current head phase as a one-hot state set. |
 | `hydra_network_connected` | gauge | Live network connectivity callback status; zero before a successful connection. |
