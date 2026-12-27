@@ -17,16 +17,17 @@ import Hydra.Chain.Backend (ChainBackend (..))
 import Hydra.Cluster.Fixture (KnownNetwork (..), toNetworkId)
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..))
 import System.Directory (doesFileExist)
-import Test.Hydra.Cluster.Utils (chainPointToSlot, forEachKnownNetwork)
+import Test.Hydra.Cluster.Utils (chainPointToSlot, forEachDirectNetwork)
 
+-- Preview needs a node that reads config version 5 and a Dijkstra genesis file.
 supportedNetworks :: [KnownNetwork]
-supportedNetworks = [Mainnet, Preproduction, Preview]
+supportedNetworks = [Mainnet, Preproduction]
 
 supportedCardanoNodeVersion :: String
 supportedCardanoNodeVersion = "11.2.1"
 
 forSupportedKnownNetworks :: String -> (KnownNetwork -> IO ()) -> Spec
-forSupportedKnownNetworks msg action = forEachKnownNetwork msg $ \network -> do
+forSupportedKnownNetworks msg action = forEachDirectNetwork msg $ \network -> do
   unless (network `elem` supportedNetworks) $
     pendingWith $
       "cardano-node " <> supportedCardanoNodeVersion <> " is only supported on " ++ show supportedNetworks
