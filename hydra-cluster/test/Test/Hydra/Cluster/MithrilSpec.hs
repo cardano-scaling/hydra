@@ -12,12 +12,12 @@ import Hydra.Cluster.Fixture qualified as Fixture
 import Hydra.Cluster.Mithril (MithrilLog (..), downloadLatestSnapshotTo, mithrilConfig)
 import System.Directory (doesDirectoryExist)
 import System.FilePath ((</>))
-import Test.Hydra.Cluster.Utils (forEachKnownNetwork)
+import Test.Hydra.Cluster.Utils (directNetworks, forEachDirectNetwork)
 
 spec :: Spec
 spec = parallel $ do
   describe "Mithril configuration" $ do
-    forM_ [Fixture.Preview, Fixture.Preproduction, Fixture.Mainnet] $ \network ->
+    forM_ directNetworks $ \network ->
       it ("supports " <> show network) $ mithrilConfig network `shouldSatisfy` isRight
     forM_ [BlockfrostPreview, BlockfrostPreprod, BlockfrostMainnet] $ \network ->
       it ("rejects " <> show network <> " before starting a download") $ mithrilConfig network `shouldSatisfy` isLeft
@@ -25,9 +25,7 @@ spec = parallel $ do
   -- GitHub; external availability must not block PR CI.
   around_ onlyNightly $
     describe "downloadLatestSnapshotTo @nightly" $
-      forEachKnownNetwork "invokes mithril-client correctly" $ \network -> do
-        let blockfrostNetworks = [BlockfrostPreview, BlockfrostPreprod, BlockfrostMainnet]
-        when (network `elem` blockfrostNetworks) $ pendingWith "Blockfrost doesn't need mithril to run"
+      forEachDirectNetwork "invokes mithril-client correctly" $ \network -> do
         -- TODO: re-enable once the release-preprod aggregator is reachable again
         when (network == Fixture.Preproduction) $ pendingWith "release-preprod mithril aggregator is unreachable"
         config <- either fail pure $ mithrilConfig network
