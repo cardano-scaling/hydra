@@ -44,50 +44,6 @@ instance GHC.Classes.Eq Hydra.TUI.Config.Theme
 instance GHC.Show.Show Hydra.TUI.Config.TuiConfig
 instance GHC.Classes.Eq Hydra.TUI.Config.TuiConfig
 
-module Hydra.TUI.Forms
-
--- | Render a UTxO entry as "txin#ix ↦ ₳ X.XXXXXX" for form labels. The
---   TxIn is shortened to the last 10 characters of the hash plus its
---   '#index' suffix.
-renderUTxOAsAda :: (TxIn, TxOut CtxUTxO) -> Text
-utxoRadioField :: forall s e n. (s ~ (TxIn, TxOut CtxUTxO), n ~ Text) => Map TxIn (TxOut CtxUTxO) -> Maybe (Form s e n)
-
--- | Build a multi-select (checkbox) form over a UTxO set: each entry can
---   be toggled with Space, and the form state records which are selected.
---   Used for selective partial fanout, where the user picks one or more
---   UTxOs to fan out in a single <tt>PartialFanout</tt>. Returns
---   <a>Nothing</a> for an empty UTxO set.
-utxoCheckboxField :: forall e n. n ~ Text => Map TxIn (TxOut CtxUTxO) -> Maybe (Form (Map TxIn (TxOut CtxUTxO, Bool)) e n)
-
--- | Like <a>utxoCheckboxField</a> but carries over a previous selection:
---   any TxIn still present keeps its ticked state, new entries default to
---   unticked, and entries no longer in the set are dropped. Used to
---   rebuild the open fanout modal when a <tt>HeadPartiallyFannedOut</tt>
---   step shrinks the remaining UTxO.
-utxoCheckboxFieldWith :: forall e n. n ~ Text => Maybe (Map TxIn (TxOut CtxUTxO, Bool)) -> Map TxIn (TxOut CtxUTxO) -> Maybe (Form (Map TxIn (TxOut CtxUTxO, Bool)) e n)
-
--- | Build a radio form for selecting one pending deposit (by <a>TxId</a>)
---   to recover. The form yields just the <a>TxId</a> — the full UTxO
---   breakdown is rendered separately in the recover detail panel (see
---   <a>drawRecoverDetail</a>).
-depositIdRadioField :: forall s e n. (s ~ TxId, n ~ Text) => [(TxId, UTxO)] -> Maybe (Form s e n)
-
--- | Like <a>depositIdRadioField</a>, but use <tt>desired</tt> as the
---   initial selection if it is still present in the list (otherwise fall
---   back to the first entry). Used when rebuilding the recovery form after
---   the underlying <tt>pendingIncrements</tt> has changed.
-depositIdRadioFieldWith :: forall s e n. (s ~ TxId, n ~ Text) => Maybe TxId -> [(TxId, UTxO)] -> Maybe (Form s e n)
-
--- | One-line summary of a pending deposit: shortened TxId plus the total
---   lovelace across all its outputs.
-renderDepositSummary :: TxId -> UTxO -> Text
-confirmRadioField :: forall s e n. (s ~ Bool, n ~ Text) => Form s e n
-type LeftBracketChar = Char
-type CheckmarkChar = Char
-type RightBracketChar = Char
-type FormFieldRenderHelper a n = (a -> Text -> Bool -> Widget n -> Widget n)
-customRadioField :: (Ord n, Eq a) => LeftBracketChar -> CheckmarkChar -> RightBracketChar -> Lens' s a -> [(a, n, Text)] -> FormFieldRenderHelper a n -> s -> FormFieldState s e n
-
 module Hydra.TUI.Logging.Types
 data Severity
 Success :: Severity
@@ -162,16 +118,24 @@ drawAddress :: AddressInEra -> Widget n
 -- | Highlight the given address if it matches the own address.
 highlightOwnAddress :: AddressInEra -> AddressInEra -> Widget n
 
--- | Render a UTxO map grouped by address, with ADA amounts and global
+-- | Render a UTxO map grouped by address, with all assets and global
 --   1-based numbering across all entries (so users can confirm scrollable
 --   views are scrolling).
 drawUTxO :: (AddressInEra -> Widget n) -> UTxO -> Widget n
 
--- | Render a single UTxO entry: index, last part of the TxIn, and ADA
---   value. The TxIn is shortened to the last 10 characters of the hash
---   plus its '#index' suffix, derived structurally so it stays correct if
---   the rendering of <a>TxIn</a> ever changes width.
-drawUTxOEntryAda :: Int -> (TxIn, TxOut CtxUTxO) -> Widget n
+-- | Show each output once, with its native tokens below the ADA amount.
+drawUTxOEntry :: Int -> (TxIn, TxOut CtxUTxO) -> Widget n
+
+-- | Keep the last 10 characters of the transaction hash and the output
+--   index.
+shortTxIn :: TxIn -> Text
+
+-- | List quantities and policy IDs so tokens with the same name stay
+--   distinct.
+renderAssets :: Value -> Text
+
+-- | Keep selection rows and totals on one line, even for many assets.
+renderAssetSummary :: Value -> Text
 
 -- | Wrap a widget in a clickable, vertically scrollable viewport using a
 --   single name for both. The shared name lets the mouse-wheel handler
@@ -205,8 +169,8 @@ drawFanoutPossibleMessage :: Widget n
 drawFanningOutMessage :: FanoutProgressMode -> UTxO -> Widget n
 
 -- | Status message shown when the head has been finalized, including the
---   total ADA value of the distributed UTxO. Shared between the Main and
---   Funds tabs so the wording matches.
+--   total value of the distributed UTxO. Shared between the Main and Funds
+--   tabs so the wording matches.
 drawHeadFinalizedMessage :: UTxO -> Widget n
 
 module Hydra.TUI.RenderMessage
@@ -229,6 +193,49 @@ renderMessage :: UTCTime -> ApiMessage Tx -> RenderedMessage
 
 -- | Convert a <a>RenderedMessage</a> to a <a>LogMessage</a>.
 toLogMessage :: RenderedMessage -> LogMessage
+
+module Hydra.TUI.Forms
+
+-- | Show the shortened input and a one-line value summary in selection
+--   forms.
+renderUTxOLabel :: (TxIn, TxOut CtxUTxO) -> Text
+utxoRadioField :: forall s e n. (s ~ (TxIn, TxOut CtxUTxO), n ~ Text) => Map TxIn (TxOut CtxUTxO) -> Maybe (Form s e n)
+
+-- | Build a multi-select (checkbox) form over a UTxO set: each entry can
+--   be toggled with Space, and the form state records which are selected.
+--   Used for selective partial fanout, where the user picks one or more
+--   UTxOs to fan out in a single <tt>PartialFanout</tt>. Returns
+--   <a>Nothing</a> for an empty UTxO set.
+utxoCheckboxField :: forall e n. n ~ Text => Map TxIn (TxOut CtxUTxO) -> Maybe (Form (Map TxIn (TxOut CtxUTxO, Bool)) e n)
+
+-- | Like <a>utxoCheckboxField</a> but carries over a previous selection:
+--   any TxIn still present keeps its ticked state, new entries default to
+--   unticked, and entries no longer in the set are dropped. Used to
+--   rebuild the open fanout modal when a <tt>HeadPartiallyFannedOut</tt>
+--   step shrinks the remaining UTxO.
+utxoCheckboxFieldWith :: forall e n. n ~ Text => Maybe (Map TxIn (TxOut CtxUTxO, Bool)) -> Map TxIn (TxOut CtxUTxO) -> Maybe (Form (Map TxIn (TxOut CtxUTxO, Bool)) e n)
+
+-- | Build a radio form for selecting one pending deposit (by <a>TxId</a>)
+--   to recover. The form yields just the <a>TxId</a> — the full UTxO
+--   breakdown is rendered separately in the recover detail panel (see
+--   <a>drawRecoverDetail</a>).
+depositIdRadioField :: forall s e n. (s ~ TxId, n ~ Text) => [(TxId, UTxO)] -> Maybe (Form s e n)
+
+-- | Like <a>depositIdRadioField</a>, but use <tt>desired</tt> as the
+--   initial selection if it is still present in the list (otherwise fall
+--   back to the first entry). Used when rebuilding the recovery form after
+--   the underlying <tt>pendingIncrements</tt> has changed.
+depositIdRadioFieldWith :: forall s e n. (s ~ TxId, n ~ Text) => Maybe TxId -> [(TxId, UTxO)] -> Maybe (Form s e n)
+
+-- | One-line summary of a pending deposit: shortened TxId plus the total
+--   value across all its outputs.
+renderDepositSummary :: TxId -> UTxO -> Text
+confirmRadioField :: forall s e n. (s ~ Bool, n ~ Text) => Form s e n
+type LeftBracketChar = Char
+type CheckmarkChar = Char
+type RightBracketChar = Char
+type FormFieldRenderHelper a n = (a -> Text -> Bool -> Widget n -> Widget n)
+customRadioField :: (Ord n, Eq a) => LeftBracketChar -> CheckmarkChar -> RightBracketChar -> Lens' s a -> [(a, n, Text)] -> FormFieldRenderHelper a n -> s -> FormFieldState s e n
 
 
 -- | Exact positive ADA amounts, parsed against the selected output's
