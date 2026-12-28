@@ -7,7 +7,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude
 
 import Blaze.ByteString.Builder.Char8 (writeChar)
-import Brick (App (..), attrMap, customMain, emptyWidget, halt, nestEventM, neverShowCursor)
+import Brick (App (..), Widget, attrMap, customMain, emptyWidget, halt, nestEventM, neverShowCursor, renderWidget)
 import CardanoNode (NodeLog, withCardanoNodeDevnet)
 import Control.Concurrent.Class.MonadMVar (MonadMVar (..))
 import Control.Concurrent.Class.MonadSTM (tryReadTQueue, writeTQueue)
@@ -35,7 +35,7 @@ import Graphics.Vty.Platform.Unix.Output (buildOutput)
 import Graphics.Vty.Platform.Unix.Settings (UnixSettings (..))
 import Hydra.API.ServerOutput (ApiEncoding (..), ApiMessage (..), TimedServerOutput (..))
 import Hydra.API.ServerOutput qualified as API
-import Hydra.Cardano.Api (Coin, Tx)
+import Hydra.Cardano.Api (AssetId (AssetId), AssetName (UnsafeAssetName), Coin, Tx, lovelaceToValue, modifyTxOutValue)
 import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Faucet (
   FaucetLog,
@@ -50,7 +50,7 @@ import Hydra.Cluster.Util (activationDelayFor, chainConfigFor', createAndSaveSig
 import Hydra.Network (Host (..))
 import Hydra.Options (ChainBackendOptions (..), DirectOptions (..), RunOptions, mkRotationConfig, persistenceRotateAfter)
 import Hydra.TUI (runWithVty)
-import Hydra.TUI.Drawing.Utils (renderTime)
+import Hydra.TUI.Drawing.Utils (drawAddress, drawUTxO, renderTime)
 import Hydra.TUI.Handlers (handleHydraEventsActiveLink)
 import Hydra.TUI.Model (ActiveHeadState (..), ActiveLink, ClosedState (..), Name, activeHeadState, newActiveLink)
 import Hydra.TUI.Options (Options (..))
@@ -394,6 +394,19 @@ spec = do
           expectationFailure "Expected Closed state"
 
   context "text rendering tests" $ do
+    it "shows native tokens under their output in a narrow wallet column" $ do
+      let policy = generateWith arbitrary 42
+          tokens = fromList [(AssetId policy (UnsafeAssetName "0xff"), 7), (AssetId policy (UnsafeAssetName "\xff"), 3)]
+          output = modifyTxOutValue (const $ lovelaceToValue 2_000_001 <> tokens) (generateWith arbitrary 42)
+          utxo = fromList [(generateWith arbitrary 42, output)]
+          region = (40, 16)
+      withTUITest region $ \TUITest{buildVty, shouldRender} ->
+        bracket buildVty shutdown $ \vty -> do
+          update vty $ renderWidget Nothing [drawUTxO drawAddress utxo :: Widget Name] region
+          shouldRender "2.000001"
+          shouldRender "+ 7 \"0xff\""
+          shouldRender "+ 3 0xff"
+
     it "should format time with whole values for every unit, not total values" $ do
       let seconds = 1
           minutes = seconds * 60

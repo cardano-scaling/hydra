@@ -22,26 +22,18 @@ import Brick.Forms (
  )
 import Brick.Types (Location (..), Widget)
 import Brick.Widgets.Core (clickable, putCursor, txt)
-import Cardano.Api.UTxO qualified as UTxO
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import Graphics.Vty (Event (..), Key (..))
 import Hydra.Chain.Direct.State ()
+import Hydra.TUI.Drawing.Utils (renderAssetSummary, shortTxIn)
+import Hydra.Tx (IsTx (balance))
 import Lens.Micro (Lens', lens, (^.))
 
--- | Render a UTxO entry as "txin#ix ↦ ₳ X.XXXXXX" for form labels.
--- The TxIn is shortened to the last 10 characters of the hash plus its
--- '#index' suffix.
-renderUTxOAsAda :: (TxIn, TxOut CtxUTxO) -> Text
-renderUTxOAsAda (txin, TxOut _ val _ _) =
-  let Coin l = selectLovelace val
-      (ada, frac) = abs l `divMod` 1_000_000
-      fracStr = show frac
-      padded = Text.replicate (6 - length fracStr) "0" <> Text.pack fracStr
-      sign = if l < 0 then "-" else ""
-      (hashHex, idxPart) = Text.breakOn "#" (renderTxIn txin)
-      shortened = Text.takeEnd 10 hashHex <> idxPart
-   in shortened <> " ↦ ₳ " <> sign <> Text.pack (show ada) <> "." <> padded
+-- | Show the shortened input and a one-line value summary in selection forms.
+renderUTxOLabel :: (TxIn, TxOut CtxUTxO) -> Text
+renderUTxOLabel (txin, TxOut _ val _ _) =
+  shortTxIn txin <> " ↦ " <> renderAssetSummary val
 
 utxoRadioField ::
   forall s e n.
@@ -57,7 +49,7 @@ utxoRadioField u = case Map.toList u of
       newForm
         [ radioField
             id
-            [ (i, show i, renderUTxOAsAda i)
+            [ (i, show i, renderUTxOLabel i)
             | i <- Map.toList u
             ]
         ]
@@ -89,7 +81,7 @@ utxoCheckboxFieldWith mPrev u
   | otherwise =
       Just $
         newForm
-          [ checkboxField (selectedL txin) (renderTxIn txin) (renderUTxOAsAda (txin, txout))
+          [ checkboxField (selectedL txin) (renderTxIn txin) (renderUTxOLabel (txin, txout))
           | (txin, txout) <- Map.toList u
           ]
           initial
@@ -149,16 +141,11 @@ depositIdRadioFieldWith desired txIdUTxO = case txIdUTxO of
             initial
 
 -- | One-line summary of a pending deposit: shortened TxId plus the total
--- lovelace across all its outputs.
+-- value across all its outputs.
 renderDepositSummary :: TxId -> UTxO -> Text
 renderDepositSummary txid u =
-  let Coin l = foldMap (\(TxOut _ v _ _) -> selectLovelace v) (UTxO.txOutputs u)
-      (ada, frac) = abs l `divMod` 1_000_000
-      fracStr = show frac
-      padded = Text.replicate (6 - length fracStr) "0" <> Text.pack fracStr
-      sign = if l < 0 then "-" else ""
-      shortId = Text.take 12 (serialiseToRawBytesHexText txid) <> "…"
-   in shortId <> "  ↦ ₳ " <> sign <> Text.pack (show ada) <> "." <> padded
+  let shortId = Text.take 12 (serialiseToRawBytesHexText txid) <> "…"
+   in shortId <> "  ↦ " <> renderAssetSummary (balance @Tx u)
 
 confirmRadioField ::
   forall s e n.

@@ -10,6 +10,8 @@ changes.
 
 ## [UNRELEASED]
 
+- Show native token names, quantities and policy IDs alongside ADA in the Hydra TUI.
+
 - Improved transaction validation and snapshot processing performance
   especially in Heads with large UTxO sets. Improved partial fanout performance
   by reusing protocol parameters across candidate transactions and reusing the

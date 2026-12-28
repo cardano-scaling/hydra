@@ -86,6 +86,7 @@ library
     , vty
     , vty-unix
     , websockets
+    , word-wrap
 
 executable hydra-tui
   import:         project-config
