@@ -99,6 +99,9 @@ Press `[i]nit` in any TUI to open an empty head. Once it is open, use
 before spending its outputs. The demo uses short activation and deposit
 periods suitable only for the local devnet.
 
+The Funds tab lists each output's ADA and native tokens. Each token shows its
+quantity, asset name, and policy ID. The TUI displays binary asset names in hex.
+
 Transfer amounts in the TUI use exact ADA decimals, with up to six fractional
 digits (one lovelace). The amount must be positive and fit the selected output.
 

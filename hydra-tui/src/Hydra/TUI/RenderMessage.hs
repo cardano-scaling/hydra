@@ -27,7 +27,7 @@ import Hydra.Cardano.Api hiding (Active, txId)
 import Hydra.Chain (PostTxError (..), failureReason, reason, redeemerPtr)
 import Hydra.Chain.Direct.State ()
 import Hydra.Network (StallReason (..))
-import Hydra.TUI.Drawing.Utils (prettyHeadId, prettyTxId)
+import Hydra.TUI.Drawing.Utils (prettyHeadId, prettyTxId, renderAssets)
 import Hydra.TUI.Logging.Types (LogMessage (..), Severity (..))
 import Hydra.Tx (HeadId, Snapshot (..), SnapshotNumber, txId)
 
@@ -465,8 +465,7 @@ renderInvalidInput now InvalidInput{reason, input} =
 -- Utilities
 -- ---------------------------------------------------------------------------
 
--- | Render a UTxO map as a labelled block: "Label:\n  txin ↦ ₳ X.XXXXXX\n  ...".
--- Embeds newlines so it can be used as a single item in a detail-lines list.
+-- | Render a labelled block of outputs with full transaction inputs and all assets.
 utxoBlock :: Text -> UTxO -> Text
 utxoBlock lbl u
   | null entries = lbl <> ": (none)"
@@ -474,15 +473,9 @@ utxoBlock lbl u
  where
   entries = UTxO.toList u
 
--- | Render a UTxO entry as "txin ↦ ₳ X.XXXXXX" (full txin, ADA-denominated).
 renderUTxOEntry :: (TxIn, TxOut CtxUTxO) -> Text
 renderUTxOEntry (txin, TxOut _ val _ _) =
-  let Coin l = selectLovelace val
-      (ada, frac) = abs l `divMod` 1_000_000
-      fracStr = show frac
-      padded = T.replicate (6 - length fracStr) "0" <> T.pack fracStr
-      sign = if l < 0 then "-" else ""
-   in renderTxIn txin <> " ↦ ₳ " <> sign <> T.pack (show ada) <> "." <> padded
+  renderTxIn txin <> " ↦ " <> renderAssets val
 
 renderDecommitInvalidReason :: DecommitInvalidReason Tx -> Text
 renderDecommitInvalidReason = \case

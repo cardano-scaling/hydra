@@ -5,16 +5,19 @@ module Hydra.TUI.Drawing.Utils where
 
 import Hydra.Prelude
 
-import Brick (Padding (..), ViewportType (Vertical), Widget, clickable, padLeft, str, txt, vBox, viewport, withAttr, (<+>))
+import Brick (Padding (..), ViewportType (Vertical), Widget, clickable, padLeft, str, txt, txtWrapWith, vBox, viewport, withAttr, (<+>))
 import Cardano.Api.UTxO qualified as UTxO
+import Data.Char (isPrint)
 import Data.Map qualified as Map
 import Data.Text qualified as T
 import Data.Time (defaultTimeLocale, formatTime, utctDayTime)
 import Data.Time.Format (FormatTime)
+import GHC.IsList qualified as IsList
 import Hydra.API.ServerOutput (FanoutProgressMode (..))
 import Hydra.Cardano.Api hiding (Active)
 import Hydra.TUI.Style (infoA, own, sectionHeaderA)
 import Hydra.Tx (HeadId, IsTx (..))
+import Text.Wrap (WrapSettings (breakLongWords), defaultWrapSettings)
 
 -- | Render a 'HeadId' as its hex-encoded bytes (matches the Main tab display).
 prettyHeadId :: HeadId -> Text
@@ -39,7 +42,7 @@ highlightOwnAddress :: AddressInEra -> AddressInEra -> Widget n
 highlightOwnAddress ownAddress a =
   withAttr (if a == ownAddress then own else mempty) $ drawAddress a
 
--- | Render a UTxO map grouped by address, with ADA amounts and global 1-based
+-- | Render a UTxO map grouped by address, with all assets and global 1-based
 -- numbering across all entries (so users can confirm scrollable views are scrolling).
 drawUTxO :: (AddressInEra -> Widget n) -> UTxO -> Widget n
 drawUTxO f utxo =
@@ -60,20 +63,44 @@ drawUTxO f utxo =
    in vBox
         [ vBox
           [ f addr
-          , padLeft (Pad 2) $ vBox (uncurry drawUTxOEntryAda <$> u)
+          , padLeft (Pad 2) $ vBox (uncurry drawUTxOEntry <$> u)
           ]
         | (addr, u) <- indexedGroups
         ]
 
--- | Render a single UTxO entry: index, last part of the TxIn, and ADA value.
--- The TxIn is shortened to the last 10 characters of the hash plus its
--- '#index' suffix, derived structurally so it stays correct if the rendering
--- of 'TxIn' ever changes width.
-drawUTxOEntryAda :: Int -> (TxIn, TxOut CtxUTxO) -> Widget n
-drawUTxOEntryAda idx (txin, TxOut _ val _ _) =
+-- | Show each output once, with its native tokens below the ADA amount.
+drawUTxOEntry :: Int -> (TxIn, TxOut CtxUTxO) -> Widget n
+drawUTxOEntry idx (txin, TxOut _ val _ _) =
+  txt (show idx <> ". " <> shortTxIn txin <> "  ")
+    <+> withAttr infoA (txtWrapWith defaultWrapSettings{breakLongWords = True} (renderAssets val))
+
+-- | Keep the last 10 characters of the transaction hash and the output index.
+shortTxIn :: TxIn -> Text
+shortTxIn txin =
   let (hashHex, idxPart) = T.breakOn "#" (renderTxIn txin)
-      shortened = T.takeEnd 10 hashHex <> idxPart
-   in txt (show idx <> ". " <> shortened <> "  ") <+> withAttr infoA (txt (renderAda val))
+   in T.takeEnd 10 hashHex <> idxPart
+
+-- | List quantities and policy IDs so tokens with the same name stay distinct.
+renderAssets :: Value -> Text
+renderAssets value =
+  T.intercalate "\n" $
+    renderAda value
+      : [ "    + " <> show quantity <> " " <> renderName name <> " (" <> serialiseToRawBytesHexText policy <> ")"
+        | (AssetId policy name, Quantity quantity) <- IsList.toList value
+        ]
+ where
+  renderName :: AssetName -> Text
+  renderName name = case decodeUtf8' (serialiseToRawBytes name) of
+    Right text | T.all isPrint text -> "\"" <> text <> "\""
+    _ -> "0x" <> serialiseToRawBytesHexText name
+
+-- | Keep selection rows and totals on one line, even for many assets.
+renderAssetSummary :: Value -> Text
+renderAssetSummary value =
+  renderAda value <> case length [() | (AssetId _ _, _) <- IsList.toList value] of
+    0 -> ""
+    1 -> " + 1 native asset"
+    n -> " + " <> show n <> " native assets"
 
 -- | Wrap a widget in a clickable, vertically scrollable viewport using a single name
 -- for both. The shared name lets the mouse-wheel handler (matching MouseDown on any
@@ -140,11 +167,11 @@ drawFanningOutMessage mode remaining =
       "Partial fanout paused — " <> count <> " UTxO remaining (press [P] to fan out more)"
 
 -- | Status message shown when the head has been finalized, including the
--- total ADA value of the distributed UTxO. Shared between the Main and
+-- total value of the distributed UTxO. Shared between the Main and
 -- Funds tabs so the wording matches.
 drawHeadFinalizedMessage :: UTxO -> Widget n
 drawHeadFinalizedMessage utxo =
   vBox
     [ withAttr sectionHeaderA $ txt "Head finalized."
-    , txt ("Distributed UTxO — total: " <> renderAda (balance @Tx utxo))
+    , txt ("Distributed UTxO — total: " <> renderAssetSummary (balance @Tx utxo))
     ]
