@@ -39,9 +39,9 @@ use Blockfrost. Transaction construction and observation live in `hydra-tx`;
 the node coordinates chain access and its fuel wallet. See
 [chain configuration](../../configuration.md).
 
-Hydra currently requires Conway on layer 1 and uses Conway ledger rules
-inside each head. When querying a local Cardano node, the client reads the
-era and the requested protocol parameters or UTxO at the same chain point.
+Hydra uses Conway ledger rules inside each head. When querying a local
+Cardano node, the client reads the era and the requested protocol parameters
+or UTxO at the same chain point.
 It keeps Conway and Dijkstra results in their original era. Operations that
 require Conway reject Dijkstra results.
 
@@ -51,7 +51,14 @@ L1 era. Payouts keep their L1 transaction ID and output index. If a payout
 contains a reference script that Conway cannot represent, the observer
 rejects the entire payout instead of dropping the script.
 
-The running node still requires Conway for chain sync and wallet operations.
+The Direct backend follows Conway and Dijkstra blocks. On startup and
+rollback it reads the fuel wallet balance and chain point together. The
+wallet and persisted chain state keep only outputs that Conway can represent.
+If a required Head or deposit output cannot be stored, Direct logs
+`UnsupportedObservationOutput` and skips the observation. Unsupported change
+does not prevent observation.
+
+The running node still requires Conway to prepare and submit transactions.
 Running a head across the Dijkstra hard fork is still unsupported.
 
 #### Wallet

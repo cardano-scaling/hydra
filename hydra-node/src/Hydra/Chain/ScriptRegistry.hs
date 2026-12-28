@@ -44,16 +44,14 @@ import Hydra.Tx.ScriptRegistry (ScriptRegistry (..), newScriptRegistry)
 -- | Query for 'TxIn's in the search for outputs containing all the reference
 -- scripts of the 'ScriptRegistry'.
 --
--- This is implemented by repeated querying until we have all necessary
--- reference scripts as we do only know the transaction id, not the indices.
---
 -- Can throw at least 'NewScriptRegistryException' on failure.
 queryScriptRegistry ::
-  (ChainBackend m, MonadThrow m) =>
+  MonadThrow m =>
+  ([TxIn] -> m UTxO) ->
   [TxId] ->
   m ScriptRegistry
-queryScriptRegistry txIds = do
-  utxo <- queryUTxOByTxIn candidates
+queryScriptRegistry queryInputs txIds = do
+  utxo <- queryInputs candidates
   case newScriptRegistry utxo of
     Left e -> throwIO e
     Right sr -> pure sr

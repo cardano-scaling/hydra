@@ -98,10 +98,8 @@ mkTinyWallet runM tracer config = do
 
   querySomePParams = runM $ queryProtocolParameters QueryTip
 
-  queryWalletInfo queryPoint address = runM $ do
-    point <- case queryPoint of
-      QueryAt point -> pure point
-      QueryTip -> queryTip
-    walletUTxO <- Ledger.unUTxO . UTxO.toShelleyUTxO shelleyBasedEra <$> queryUTxO [address]
+  queryWalletInfo address = runM $ do
+    (point, outputs) <- queryWalletUTxO address
+    let walletUTxO = Ledger.unUTxO $ UTxO.toShelleyUTxO shelleyBasedEra outputs
     systemStart <- querySystemStart QueryTip
     pure $ WalletInfoOnChain{walletUTxO, systemStart, tip = point}

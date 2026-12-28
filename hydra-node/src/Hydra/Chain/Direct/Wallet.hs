@@ -26,6 +26,7 @@ import Cardano.Ledger.Alonzo.UTxO (AlonzoEraUTxO, AlonzoScriptsNeeded)
 import Cardano.Ledger.Api (
   AlonzoEraTx,
   ConwayEra,
+  IsPhase2Valid (..),
   PParams,
   TransactionScriptFailure (..),
   bodyTxL,
@@ -37,6 +38,7 @@ import Cardano.Ledger.Api (
   feeTxBodyL,
   getMinCoinTxOut,
   inputsTxBodyL,
+  isPhase2ValidTxL,
   outputsTxBodyL,
   rdmrsTxWitsL,
   scriptIntegrityHashTxBodyL,
@@ -44,15 +46,15 @@ import Cardano.Ledger.Api (
   pattern SpendingPurpose,
  )
 import Cardano.Ledger.Api.UTxO (ScriptsNeeded, getScriptsHashesNeeded, getScriptsNeeded, getScriptsProvided)
-import Cardano.Ledger.Babbage.TxBody qualified as Babbage
+import Cardano.Ledger.Babbage.Collateral (collOuts)
 import Cardano.Ledger.BaseTypes (Inject)
-import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Core (TxLevel (..), ppMaxTxSizeL)
 import Cardano.Ledger.Core qualified as Core
 import Cardano.Ledger.Core qualified as Ledger
 import Cardano.Ledger.Shelley.API (unUTxO)
 import Cardano.Ledger.Shelley.API qualified as Ledger
+import Cardano.Ledger.Shelley.UTxO (txouts)
 import Cardano.Ledger.State (ScriptsProvided (..))
 import Cardano.Ledger.Val (invert, isAdaOnly)
 import Cardano.Slotting.EpochInfo (EpochInfo)
@@ -90,9 +92,9 @@ import Hydra.Cardano.Api (
   verificationKeyHash,
  )
 import Hydra.Cardano.Api qualified as Api
-import Hydra.Chain.CardanoClient (QueryPoint (..))
 import Hydra.Ledger.Cardano ()
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError, EvaluationReport, evaluateTxWith)
+import Hydra.Tx.Utils (toHeadOutput)
 
 type Address = Ledger.Addr
 type TxIn = Ledger.TxIn
@@ -134,9 +136,9 @@ data TinyWallet m = TinyWallet
   , getPParams :: m (PParams LedgerEra)
   -- ^ Query current protocol parameters.
   , reset :: m ()
-  -- ^ Re-initializ wallet against the latest tip of the node and start to
+  -- ^ Re-initialize the wallet against the latest tip of the node and start to
   -- ignore 'update' calls until reaching that tip.
-  , update :: BlockHeader -> [Api.Tx] -> m ()
+  , update :: forall era. Exp.IsEra era => BlockHeader -> [Cardano.Tx era] -> m ()
   -- ^ Update the wallet state given a block and list of txs. May be ignored if
   -- wallet is still initializing.
   }
@@ -148,7 +150,7 @@ data WalletInfoOnChain = WalletInfoOnChain
   -- ^ Latest point on chain the wallet knows of.
   }
 
-type ChainQuery m = QueryPoint -> Api.Address ShelleyAddr -> m WalletInfoOnChain
+type ChainQuery m = Api.Address ShelleyAddr -> m WalletInfoOnChain
 
 -- | Create a new tiny wallet handle.
 newTinyWallet ::
@@ -204,7 +206,7 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
  where
   initialize = do
     traceWith tracer BeginInitialize
-    walletInfo@WalletInfoOnChain{walletUTxO, tip} <- queryWalletInfo QueryTip address
+    walletInfo@WalletInfoOnChain{walletUTxO, tip} <- queryWalletInfo address
     traceWith tracer $ EndInitialize{initialUTxO = UTxO.fromShelleyUTxO Api.shelleyBasedEra (Ledger.UTxO walletUTxO), tip}
     pure walletInfo
 
@@ -218,18 +220,20 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
 --
 -- To determine whether a produced output is ours, we apply the given function
 -- checking the output's address.
-applyTxs :: [Api.Tx] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
-applyTxs txs isOurs utxo =
-  flip execState utxo $ do
+applyTxs :: forall era. Exp.IsEra era => [Cardano.Tx era] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
+applyTxs txs isOurs utxo = Exp.obtainCommonConstraints (Exp.useEra @era) $
+  flip execState utxo $
     forM_ txs $ \apiTx -> do
-      -- XXX: Use cardano-api types instead here
       let tx = toLedgerTx apiTx
-      let txId = Ledger.txIdTx tx
-      modify (`Map.withoutKeys` view (bodyTxL . inputsTxBodyL) tx)
-      let indexedOutputs =
-            zip [Ledger.TxIx 0 ..] (toList $ view (bodyTxL . outputsTxBodyL) tx)
-      forM_ indexedOutputs $ \(ix, out@(Babbage.BabbageTxOut addr _ _ _)) ->
-        when (isOurs addr) $ modify (Map.insert (Ledger.TxIn txId ix) out)
+          body = tx ^. bodyTxL
+          -- A failed script spends only collateral and may return change.
+          (spent, produced) = case tx ^. isPhase2ValidTxL of
+            Phase2Valid -> (body ^. inputsTxBodyL, txouts body)
+            Phase2Invalid -> (body ^. collateralInputsTxBodyL, collOuts body)
+          ours out = do
+            guard $ isOurs $ out ^. Ledger.addrTxOutL
+            Api.toLedgerTxOut <$> toHeadOutput (Api.fromLedgerTxOut @era out)
+      modify $ Map.union (Map.mapMaybe ours $ unUTxO produced) . (`Map.withoutKeys` spent)
 
 -- | This are all the error that can happen during coverFee.
 data ErrCoverFee

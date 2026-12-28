@@ -18,7 +18,8 @@ import CardanoNode (
   withCardanoNode,
   withCardanoNodeDevnet,
  )
-import Control.Tracer.JSON (showLogsOnFailure)
+import Control.Concurrent.STM (readTQueue, writeTQueue)
+import Control.Tracer.JSON (nullTracer, showLogsOnFailure)
 import Data.Aeson ((.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
@@ -27,16 +28,20 @@ import Data.Secret (withSecret)
 import Data.Set qualified as Set
 import Hydra.Cardano.Api (GenesisParameters (..), InAnyShelleyBasedEra (..), ShelleyBasedEra (..))
 import Hydra.Cardano.Api qualified as Api
+import Hydra.Chain (ChainEvent (..), OnChainTx (..), initHistory)
 import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithBodyAndChange)
+import Hydra.Chain.Cardano (loadChainContext, mkTinyWallet)
+import Hydra.Chain.Direct (runDirectBackend, withDirectChain)
+import Hydra.Chain.Direct.State (ChainStateAt (..), initialChainState)
 import Hydra.Chain.Direct.TimeHandle (slotFromUTCTimeWith, slotToUTCTimeWith)
 import Hydra.Chain.Direct.Wallet qualified as Wallet
 import Hydra.Cluster.Faucet (publishHydraScriptsAs)
 import Hydra.Cluster.Fixture (Actor (Faucet))
-import Hydra.Cluster.Util (keysFor)
+import Hydra.Cluster.Util (chainConfigFor, keysFor, mkTestTiming)
 import Hydra.Contract (headScriptSize, hydraScriptCatalogue)
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
-import Hydra.Options (ChainBackendOptions (..), DirectOptions (..))
+import Hydra.Options (CardanoChainConfig (startChainFrom), ChainBackendOptions (..), ChainConfig (Cardano), DirectOptions (..))
 import Hydra.Tx.Close (OpenThreadOutput (..), closeTx)
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
@@ -48,7 +53,7 @@ import Hydra.Tx.Observe qualified as Observe
 import Hydra.Tx.Party (partyToChain)
 import Hydra.Tx.ScriptRegistry (registryUTxO)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (InitialSnapshot))
-import Hydra.Tx.Utils (IncrementalAction (NoThing), verificationKeyToOnChainId)
+import Hydra.Tx.Utils (IncrementalAction (NoThing), toHeadOutput, verificationKeyToOnChainId)
 import Hydra.Utils (readJsonFileThrow)
 import System.FilePath ((</>))
 import Test.EndToEndSpec (withClusterTempDir)
@@ -103,20 +108,21 @@ spec =
             KeyMap.insert "refScriptCostStride" (toJSON $ headScriptSize hydraScriptCatalogue - 1) $
               KeyMap.insert "refScriptCostMultiplier" (Aeson.Number 2) genesis
           expectedLimit <- readJsonFileThrow parseMaxRefScriptSizePerTx genesisFile
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} (const $ checkDijkstraLifecycle expectedLimit)
+          withCardanoNode tracer tmpDir args{nodePort = Just 0} (checkDijkstraLifecycle tmpDir expectedLimit)
 
 parseMaxRefScriptSizePerTx :: Aeson.Value -> Parser Word32
 parseMaxRefScriptSizePerTx = Aeson.withObject "Dijkstra protocol parameters" (.: "maxRefScriptSizePerTx")
 
-checkDijkstraLifecycle :: Word32 -> DirectOptions -> Expectation
-checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} = do
+checkDijkstraLifecycle :: FilePath -> Word32 -> NominalDiffTime -> DirectOptions -> Expectation
+checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{networkId, nodeSocket} = do
   let client = Client.localNodeConnectInfo networkId nodeSocket
   (vk, sk) <- keysFor Faucet
   let address = buildAddress vk networkId
   let byAddress = Api.QueryUTxOByAddress $ Set.singleton $ Api.AddressShelley address
   scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
   registry <- runBackend (Direct opts) $ queryScriptRegistry scriptIds
-  conwayPoint <- QueryAt <$> Client.queryTip client
+  point <- Client.queryTip client
+  let conwayPoint = QueryAt point
   waitForDijkstra client
   InAnyShelleyBasedEra ShelleyBasedEraDijkstra (Api.LedgerProtocolParameters params) <- Client.queryL1ProtocolParameters client QueryTip
   parseEither parseMaxRefScriptSizePerTx (toJSON params) `shouldBe` Right expectedLimit
@@ -157,6 +163,9 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} =
   estimate report `shouldSatisfy` (> estimate mempty)
   UTxO.size changeUTxO `shouldBe` 1
   opened <- submitAndWait client signed
+  -- The faucet seed is now spent. A historical wallet query must still see it.
+  (walletPoint, InAnyShelleyBasedEra ShelleyBasedEraConway historical) <- Client.queryL1WalletUTxO client conwayPoint address
+  (walletPoint, historical) `shouldBe` (point, previous)
   Observe.Init Observe.InitObservation{Observe.headId = openedId, Observe.headParameters = observedParams} <-
     pure $ Observe.observeHeadTx networkId outputs signed
   openedId `shouldBe` mkHeadId (HeadTokens.headPolicyId seed)
@@ -209,10 +218,40 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} =
         Api.ChainPoint tip _ <- Client.queryTip client
         when (tip <= deadlineSlot) $ threadDelay 0.1 >> waitForDeadline
   waitForDeadline
-  paid <- submitAndWait client signedFanout
-  UTxO.size paid `shouldBe` 1
-  Observe.observeHeadTx networkId closed signedFanout
-    `shouldBe` Observe.Fanout (Observe.FanoutObservation openedId mempty)
+  -- Start on Dijkstra with the pre-fork registry. Replay from Conway before
+  -- submitting the last transaction so the wallet must also follow live blocks.
+  Cardano cfg <- chainConfigFor Faucet tmpDir (Direct opts) scriptIds [] (mkTestTiming blockTime)
+  ctx <- runDirectBackend opts $ loadChainContext cfg Fixture.alice
+  wallet <- mkTinyWallet (runDirectBackend opts) nullTracer cfg
+  let checkFuel fuel = do
+        [(input, output)] <- pure $ UTxO.toList fuel
+        Just expected <- pure $ toHeadOutput output
+        atomically (Wallet.getUTxO wallet) `shouldReturn` Wallet.toLedgerMap (UTxO.singleton input expected)
+  checkFuel (closed `UTxO.difference` closedHead)
+  events <- newLabelledTQueueIO "fork-observations"
+  let callback = \case
+        Observation{observedTx, newChainState} -> atomically $ writeTQueue events (observedTx, spendableUTxO newChainState)
+        Tick{} -> pure ()
+        Rollback{} -> pure ()
+        PostTxError{} -> failure "Unexpected submission error"
+      next = atomically $ readTQueue events
+  withDirectChain opts nullTracer cfg{startChainFrom = Just point} ctx wallet (initHistory initialChainState) callback $ \_ -> do
+    (OnInitTx{headId = initId}, afterInit) <- next
+    initId `shouldBe` openedId
+    UTxO.inputSet afterInit `shouldBe` UTxO.inputSet opened
+    (OnCloseTx{headId = closeId}, afterClose) <- next
+    closeId `shouldBe` openedId
+    UTxO.inputSet afterClose `shouldBe` UTxO.inputSet closed
+    paid <- submitAndWait client signedFanout
+    UTxO.size paid `shouldBe` 1
+    Observe.observeHeadTx networkId closed signedFanout
+      `shouldBe` Observe.Fanout (Observe.FanoutObservation openedId mempty)
+    (observed, afterFanout) <- next
+    observed `shouldBe` OnFanoutTx openedId mempty
+    UTxO.inputSet afterFanout `shouldBe` UTxO.inputSet paid
+    checkFuel paid
+    Wallet.reset wallet
+    checkFuel paid
 
 -- | Wait for all outputs of a valid transaction to appear on the devnet.
 submitAndWait :: Api.LocalNodeConnectInfo -> Cardano.Tx Api.DijkstraEra -> IO (UTxO.UTxO Api.DijkstraEra)

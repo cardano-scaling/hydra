@@ -14,6 +14,7 @@ import Hydra.Cardano.Api hiding (getVerificationKey, initialLedgerState, utxoFro
 import Hydra.Ledger.Cardano.Builder
 import Hydra.Tx.Crypto (getVerificationKey)
 
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Address (AccountAddress (..), AccountId (..))
@@ -42,10 +43,12 @@ import Control.Lens ((%~), (.~), (^.))
 import Data.Default (def)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
+import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Ledger (Ledger (..), ValidationError (..))
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx (IsTx (..))
+import Hydra.Tx.Utils (toHeadOutput)
 
 -- * Ledger
 
@@ -231,9 +234,17 @@ mkSimpleTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk 
 --  to manually maintain a `UTxO` set without caring too much about the `Ledger`
 --  rules.
 adjustUTxO :: Tx -> UTxO -> UTxO
-adjustUTxO tx utxo =
-  let txid = Hydra.Tx.txId tx
-      consumed = txIns' tx
-      produced = UTxO.fromList ((\(txout, ix) -> (TxIn txid (TxIx ix), toCtxUTxOTxOut txout)) <$> zip (txOuts' tx) [0 ..])
-      utxo' = UTxO.fromList $ filter (\(txin, _) -> txin `notElem` consumed) $ UTxO.toList utxo
-   in utxo' <> forceUTxO produced
+adjustUTxO tx = replaceOutputs (txIns' tx) (Cardano.utxoFromTx tx)
+
+-- | Apply already indexed outputs without rebuilding the unspent entries.
+replaceOutputs :: [TxIn] -> UTxO -> UTxO -> UTxO
+replaceOutputs spent produced (UTxO.UTxO previous) =
+  UTxO.UTxO (foldr Map.delete previous spent) <> produced
+
+-- | The wallet and persisted chain state can only spend Conway-compatible
+-- outputs. Keep their L1 references even when a neighbouring output has an
+-- unsupported reference script. Payouts are checked separately as a whole.
+compatibleUTxO :: forall era. Exp.IsEra era => UTxO.UTxO era -> UTxO
+compatibleUTxO outputs = case Exp.useEra @era of
+  Exp.ConwayEra -> outputs
+  Exp.DijkstraEra -> forceUTxO $ UTxO.UTxO $ Map.mapMaybe toHeadOutput $ UTxO.unUTxO outputs

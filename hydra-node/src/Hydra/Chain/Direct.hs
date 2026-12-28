@@ -9,6 +9,8 @@ module Hydra.Chain.Direct (
 
 import Hydra.Prelude
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Control.Concurrent.Class.MonadSTM (
   putTMVar,
   readTQueue,
@@ -17,6 +19,7 @@ import Control.Concurrent.Class.MonadSTM (
  )
 import Control.Exception (IOException)
 import Control.Tracer.JSON (Tracer, traceWith)
+import Data.Set qualified as Set
 import Data.Text qualified as T
 import Hydra.Cardano.Api (
   BlockInMode (..),
@@ -41,6 +44,7 @@ import Hydra.Cardano.Api (
   getTxId,
   shelleyBasedEra,
  )
+import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Chain (
   ChainComponent,
   ChainStateHistory (..),
@@ -63,6 +67,7 @@ import Hydra.Chain.Direct.State (ChainContext (..))
 import Hydra.Chain.Direct.TimeHandle (newCachedTimeHandle, queryTimeHandle)
 import Hydra.Chain.Direct.Wallet (TinyWallet (..))
 import Hydra.Chain.ScriptRegistry qualified as ScriptRegistry
+import Hydra.Ledger.Cardano (compatibleUTxO)
 import Hydra.Options (CardanoChainConfig (..), DirectOptions (..))
 import Ouroboros.Network.Magic (NetworkMagic (..))
 import Ouroboros.Network.Protocol.ChainSync.Client (
@@ -95,7 +100,13 @@ instance ChainBackend DirectBackend where
   queryGenesisParameters = withNodeConn $ \ci ->
     CardanoClient.queryGenesisParameters ci CardanoClient.QueryTip
 
-  queryScriptRegistry = ScriptRegistry.queryScriptRegistry
+  queryScriptRegistry = ScriptRegistry.queryScriptRegistry $ \inputs -> withNodeConn $ \ci ->
+    CardanoClient.queryL1UTxO ci CardanoClient.QueryTip (Api.QueryUTxOByTxIn $ Set.fromList inputs)
+      >>= compatibleOutputs
+
+  queryWalletUTxO address = withNodeConn $ \ci -> do
+    (point, outputs) <- CardanoClient.queryL1WalletUTxO ci CardanoClient.QueryTip address
+    (point,) <$> compatibleOutputs outputs
 
   queryNetworkId = DirectBackend $ do
     DirectOptions{networkId} <- ask
@@ -132,6 +143,11 @@ instance ChainBackend DirectBackend where
 
   getBlockTime = withNodeConn $ \ci ->
     CardanoClient.queryBlockTime ci CardanoClient.QueryTip
+
+compatibleOutputs :: Api.InAnyShelleyBasedEra Api.UTxO -> IO Cardano.UTxO
+compatibleOutputs = \case
+  Api.InAnyShelleyBasedEra Api.ShelleyBasedEraDijkstra outputs -> pure $ compatibleUTxO outputs
+  other -> CardanoClient.requireConway other
 
 withNodeConn :: (LocalNodeConnectInfo -> IO a) -> DirectBackend a
 withNodeConn f = DirectBackend $ do
@@ -269,22 +285,16 @@ instance Exception IntersectionNotFoundException where
     requestedPoints :: String
     requestedPoints = T.unpack $ T.unlines (fmap show (toList points))
 
-data EraNotSupportedException
+newtype EraNotSupportedException
   = EraNotSupportedAnymore {otherEraName :: Text}
-  | EraNotSupportedYet {otherEraName :: Text}
   deriving stock (Show)
 
 instance Exception EraNotSupportedException where
   displayException = \case
     EraNotSupportedAnymore{otherEraName} ->
       printf
-        "Received blocks of not anymore supported era (%s). \
+        "Received blocks from an unsupported earlier era (%s). \
         \Please wait for your cardano-node to be fully synchronized."
-        otherEraName
-    EraNotSupportedYet{otherEraName} ->
-      printf
-        "Received blocks of not yet supported era (%s). \
-        \Please upgrade your hydra-node."
         otherEraName
 
 -- | The block type used in the node-to-client protocols.
@@ -320,20 +330,21 @@ chainSyncClient handler wallet prefix =
   clientStIdle :: ClientStIdle BlockType ChainPoint ChainTip m ()
   clientStIdle = SendMsgRequestNext (pure ()) clientStNext
 
+  rollForward :: Exp.IsEra era => Api.Block era -> m (ClientStIdle BlockType ChainPoint ChainTip m ())
+  rollForward block = do
+    let header = getBlockHeader block
+        txs = getBlockTxs block
+    update wallet header txs
+    onRollForward handler header txs
+    pure clientStIdle
+
   clientStNext :: ClientStNext BlockType ChainPoint ChainTip m ()
   clientStNext =
     ClientStNext
       { recvMsgRollForward = \blockInMode _tip -> ChainSyncClient $ do
           case blockInMode of
-            BlockInMode ConwayEra block -> do
-              let header = getBlockHeader block
-              let txs = getBlockTxs block
-              -- Update the tiny wallet
-              update wallet header txs
-              -- Observe Hydra transactions
-              onRollForward handler header txs
-              pure clientStIdle
-            BlockInMode era@DijkstraEra _ -> throwIO $ EraNotSupportedYet{otherEraName = show era}
+            BlockInMode ConwayEra block -> rollForward block
+            BlockInMode DijkstraEra block -> rollForward block
             BlockInMode era@BabbageEra _ -> throwIO $ EraNotSupportedAnymore{otherEraName = show era}
             BlockInMode era@AlonzoEra _ -> throwIO $ EraNotSupportedAnymore{otherEraName = show era}
             BlockInMode era@AllegraEra _ -> throwIO $ EraNotSupportedAnymore{otherEraName = show era}

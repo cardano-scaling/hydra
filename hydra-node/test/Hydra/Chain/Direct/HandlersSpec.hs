@@ -46,8 +46,10 @@ import Hydra.Cardano.Api.Gen (genTxIn)
 import Test.Gen.Cardano.Api.Typed (genBlockHeader)
 import Test.QuickCheck.Hedgehog (hedgehog)
 
+import Cardano.Api qualified as Api
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxExUnitsL, ppMaxTxSizeL, vldtTxBodyL)
+import Cardano.Ledger.Api qualified as L1
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Slotting.EpochInfo (fixedEpochInfo)
 import Cardano.Slotting.Slot (EpochSize (..))
@@ -57,8 +59,10 @@ import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
 import Data.SOP.NonEmpty (NonEmpty (NonEmptyOne))
+import Data.Sequence.Strict qualified as StrictSeq
 import Data.Text qualified as Text
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
+import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Chain (Chain (postTx), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
 import Hydra.Chain.ChainState (chainStateSlot)
 import Hydra.Chain.Direct.Handlers (
@@ -347,6 +351,43 @@ spec = do
       -- cases we just see a single "tick". When an observation does occur, it
       -- must precede the Tick: pattern shape is "obs*,tick".
       void . stop $ pattern' `shouldSatisfy` (`elem` ["tick", "obs,tick"])
+
+    it "rejects an unsupported deposit output but tolerates unsupported change" $ do
+      (ctx, _, _, tx) <- generate $ genDepositTx 1
+      cctx <- generate $ pickChainContext ctx
+      upgraded <- either (failure . show) pure $ L1.upgradeTx @L1.DijkstraEra $ toLedgerTx tx
+      TestBlock header _ <- generate $ genBlockAt 1 []
+      [deposit] <- pure $ toList $ upgraded ^. bodyTxL . L1.outputsTxBodyL
+      let Api.TxOut addr val datum _ = Cardano.fromLedgerTxOut @Api.DijkstraEra deposit
+          script = Api.PlutusScript Api.PlutusScriptV4 (Api.PlutusScriptSerialised "script")
+          ref = Api.ReferenceScript Api.babbageBasedEra (Api.toScriptInAnyLang script)
+          unsupported = Cardano.toLedgerTxOut $ Api.TxOut addr val datum ref
+          withOutputs outs = fromLedgerTx @Api.DijkstraEra $ upgraded & bodyTxL . L1.outputsTxBodyL .~ StrictSeq.fromList outs
+          invalid = withOutputs [unsupported]
+          valid = withOutputs [deposit, unsupported]
+          timeHandle = mkTimeHandle 2 Fixture.systemStart eraHistoryWithoutHorizon
+      (handler, getEvents) <- recordEventsHandler cctx initialChainState (const $ pure timeHandle)
+      onRollForward handler header [invalid, valid]
+      [Tick{}, Observation{observedTx = OnDepositTx{}, newChainState}] <- getEvents
+      UTxO.inputSet (spendableUTxO newChainState) `shouldBe` fromList [mkTxIn valid 0]
+
+    it "replays a Dijkstra close after rollback to a Conway open Head" $ do
+      (ctx, open, extra, tx, _) <- generate $ Transition.genCloseTx 1
+      upgraded <- either (failure . show) pure $ L1.upgradeTx @L1.DijkstraEra $ toLedgerTx tx
+      TestBlock openHeader _ <- generate $ genBlockAt 1 []
+      TestBlock closeHeader _ <- generate $ genBlockAt 2 []
+      let point = getChainPoint openHeader
+          original = ChainStateAt (getKnownUTxO open <> extra) (Just point)
+          close = fromLedgerTx @Api.DijkstraEra upgraded
+          timeHandle = mkTimeHandle 2 Fixture.systemStart eraHistoryWithoutHorizon
+      (handler, getEvents) <- recordEventsHandler ctx original (const $ pure timeHandle)
+      onRollForward handler closeHeader [close]
+      onRollBackward handler point
+      onRollForward handler closeHeader [close]
+      [Tick{}, replay, Rollback{rolledBackChainState}, Tick{}, originalEvent@Observation{observedTx = OnCloseTx{}, newChainState}] <- getEvents
+      rolledBackChainState `shouldBe` original
+      replay `shouldBe` originalEvent
+      UTxO.resolveTxIn (mkTxIn close 0) (spendableUTxO newChainState) `shouldSatisfy` isJust
 
     prop "observes valid transactions onRollForward" . monadicIO $ do
       -- Generate a state and related transaction and a block containing it
