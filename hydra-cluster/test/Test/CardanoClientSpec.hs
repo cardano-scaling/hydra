@@ -1,3 +1,5 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Test.CardanoClientSpec where
 
 import Hydra.Prelude
@@ -42,6 +44,7 @@ import Hydra.Tx.Fanout (fanoutTx)
 import Hydra.Tx.HeadId (mkHeadId)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Init (initTxBody)
+import Hydra.Tx.Observe qualified as Observe
 import Hydra.Tx.Party (partyToChain)
 import Hydra.Tx.ScriptRegistry (registryUTxO)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (InitialSnapshot))
@@ -154,6 +157,10 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} =
   estimate report `shouldSatisfy` (> estimate mempty)
   UTxO.size changeUTxO `shouldBe` 1
   opened <- submitAndWait client signed
+  Observe.Init Observe.InitObservation{Observe.headId = openedId, Observe.headParameters = observedParams} <-
+    pure $ Observe.observeHeadTx networkId outputs signed
+  openedId `shouldBe` mkHeadId (HeadTokens.headPolicyId seed)
+  observedParams `shouldBe` headParams
   let openInput = Api.mkTxIn signed 0
   Just openOutput <- pure $ UTxO.resolveTxIn openInput opened
   opened `UTxO.difference` UTxO.singleton openInput openOutput `shouldBe` changeUTxO
@@ -185,6 +192,9 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} =
       Api.Coin withoutRefs = estimateMinFeeWith params mempty signedClose mempty
   (withRefs - withoutRefs) `shouldBe` 15 * (fromIntegral (headScriptSize hydraScriptCatalogue) + 1)
   closed <- submitAndWait client signedClose
+  Observe.Close Observe.CloseObservation{Observe.headId = closedId, Observe.snapshotNumber = 0} <-
+    pure $ Observe.observeHeadTx networkId opened signedClose
+  closedId `shouldBe` openedId
 
   let closedInput = Api.mkTxIn signedClose 0
   Just closedOutput <- pure $ UTxO.resolveTxIn closedInput closed
@@ -201,6 +211,8 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} =
   waitForDeadline
   paid <- submitAndWait client signedFanout
   UTxO.size paid `shouldBe` 1
+  Observe.observeHeadTx networkId closed signedFanout
+    `shouldBe` Observe.Fanout (Observe.FanoutObservation openedId mempty)
 
 -- | Wait for all outputs of a valid transaction to appear on the devnet.
 submitAndWait :: Api.LocalNodeConnectInfo -> Cardano.Tx Api.DijkstraEra -> IO (UTxO.UTxO Api.DijkstraEra)

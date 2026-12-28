@@ -193,9 +193,10 @@ data CloseObservation = CloseObservation
 -- | Identify a close tx by lookup up the input spending the Head output and
 -- decoding its redeemer.
 observeCloseTx ::
+  Exp.IsEra era =>
   -- | A UTxO set to lookup tx inputs
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe CloseObservation
 observeCloseTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx

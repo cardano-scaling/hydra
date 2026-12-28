@@ -22,7 +22,7 @@ import Hydra.Tx.Party (partyToChain)
 import Hydra.Tx.ScriptRegistry (ScriptRegistry, headReference)
 import Hydra.Tx.Snapshot (Snapshot (..), SnapshotNumber, SnapshotVersion, fromChainSnapshotNumber, fromChainSnapshotVersion)
 import Hydra.Tx.Snapshot qualified as Snapshot
-import Hydra.Tx.Utils (findStateToken, mkHydraHeadV2TxName)
+import Hydra.Tx.Utils (findStateToken, mkHydraHeadV2TxName, observePayouts)
 import PlutusLedgerApi.V3 (toBuiltin)
 
 -- * Construction
@@ -118,8 +118,9 @@ data DecrementObservation = DecrementObservation
   deriving anyclass (ToJSON, FromJSON)
 
 observeDecrementTx ::
-  UTxO ->
-  Tx ->
+  Exp.IsEra era =>
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe DecrementObservation
 observeDecrementTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
@@ -133,18 +134,13 @@ observeDecrementTx utxo tx = do
       (_, newHeadOutput) <- findTxOutByScript (utxoFromTx tx) Head.validatorScript
       newHeadDatum <- txOutScriptData $ fromCtxUTxOTxOut newHeadOutput
       case fromScriptData newHeadDatum of
-        Just (Head.Open Head.OpenDatum{version}) ->
+        Just (Head.Open Head.OpenDatum{version}) -> do
+          distributedUTxO <- observePayouts tx 1 numberOfDecommitOutputs
           pure
             DecrementObservation
               { headId
               , newVersion = fromChainSnapshotVersion version
-              , distributedUTxO =
-                  let inputs = mkTxIn tx <$> [1 ..]
-                      outputs =
-                        toCtxUTxOTxOut <$> txOuts' tx
-                          & drop 1 -- NOTE: Head output must be in first position
-                          & take (fromIntegral numberOfDecommitOutputs)
-                   in UTxO.fromList $ zip inputs outputs
+              , distributedUTxO
               , snapshotNumber = fromChainSnapshotNumber snapshotNumber
               , signatures = observedSignatures signature
               }

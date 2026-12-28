@@ -2,11 +2,11 @@ module Hydra.Cardano.Api.TxBody where
 
 import Hydra.Cardano.Api.Prelude
 
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Ledger.Alonzo.TxWits qualified as Ledger
 import Cardano.Ledger.Api (
   AsItem (..),
   AsIx,
-  ConwayPlutusPurpose (..),
   PlutusPurpose,
   bodyTxL,
   rdmrsTxWitsL,
@@ -25,28 +25,32 @@ import PlutusLedgerApi.V3 qualified as Plutus
 -- | Find and deserialise from 'ScriptData', a redeemer from the transaction
 -- associated to the given input.
 findRedeemerSpending ::
-  Plutus.FromData a =>
-  Tx Era ->
+  forall a era.
+  (Exp.IsEra era, Plutus.FromData a) =>
+  Tx era ->
   TxIn ->
   Maybe a
-findRedeemerSpending (ShelleyTx _ tx) txIn = do
-  ptr <- strictMaybeToMaybe $ redeemerPointer (tx ^. bodyTxL) (ConwaySpending . AsItem $ toLedgerTxIn txIn)
-  lookupRedeemer ptr (tx ^. witsTxL . rdmrsTxWitsL)
+findRedeemerSpending (ShelleyTx _ tx) txIn =
+  Exp.obtainCommonConstraints (Exp.useEra @era) $ do
+    ptr <- strictMaybeToMaybe $ redeemerPointer (tx ^. bodyTxL) (Ledger.SpendingPurpose . AsItem $ toLedgerTxIn txIn)
+    lookupRedeemer ptr (tx ^. witsTxL . rdmrsTxWitsL)
 
 --
 -- Internals
 --
 
 lookupRedeemer ::
-  Plutus.FromData a =>
-  PlutusPurpose AsIx LedgerEra ->
-  Ledger.Redeemers LedgerEra ->
+  (Ledger.AlonzoEraScript era, Plutus.FromData a) =>
+  PlutusPurpose AsIx era ->
+  Ledger.Redeemers era ->
   Maybe a
 lookupRedeemer ptr (Ledger.Redeemers redeemers) = do
   (d, _exUnits) <- Map.lookup ptr redeemers
   Plutus.fromData $ Ledger.getPlutusData d
 
 -- | The assets minted or burned by the transaction.
-txMintedValue :: Tx Era -> Value
+txMintedValue :: forall era. Exp.IsEra era => Tx era -> Value
 txMintedValue (ShelleyTx _ tx) =
-  Value.fromLedgerValue $ Ledger.MaryValue 0 (tx ^. bodyTxL . Ledger.mintTxBodyL)
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    Value.fromLedgerValue $
+      Ledger.MaryValue 0 (tx ^. bodyTxL . Ledger.mintTxBodyL)

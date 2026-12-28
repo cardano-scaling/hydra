@@ -9,7 +9,6 @@ import Data.Set qualified as Set
 import Hydra.Prelude
 
 import Cardano.Api.UTxO qualified as UTxO
-import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Contract.Head qualified as Head
 import Hydra.Contract.HeadState qualified as Head
@@ -18,6 +17,7 @@ import Hydra.Plutus (depositValidatorScript)
 import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.Crypto (MultiSignature (..), observedSignatures, toPlutusSignatures)
+import Hydra.Tx.Deposit (decodeDepositDatum)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
 import Hydra.Tx.HeadId (HeadId)
 import Hydra.Tx.HeadParameters (HeadParameters (..))
@@ -127,19 +127,16 @@ data IncrementObservation = IncrementObservation
   deriving anyclass (ToJSON, FromJSON)
 
 observeIncrementTx ::
+  Exp.IsEra era =>
   NetworkId ->
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe IncrementObservation
 observeIncrementTx networkId utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
   (headInput, headOutput) <- findTxOutByScript inputUTxO Head.validatorScript
   (TxIn depositTxId _, depositOutput) <- findTxOutByScript inputUTxO depositValidatorScript
-  dat <- txOutScriptData $ fromCtxUTxOTxOut depositOutput
-  (_, _, onChainDeposits) <- fromScriptData dat :: Maybe Deposit.DepositDatum
-  deposited <- do
-    depositedUTxO <- traverse (Commit.deserializeCommit (toShelleyNetwork networkId)) onChainDeposits
-    pure $ UTxO.fromList depositedUTxO
+  (_, deposited, _) <- decodeDepositDatum (toShelleyNetwork networkId) depositOutput
   redeemer <- findRedeemerSpending tx headInput
   oldHeadDatum <- txOutScriptData $ fromCtxUTxOTxOut headOutput
   datum <- fromScriptData oldHeadDatum

@@ -49,6 +49,7 @@ import Hydra.Ledger.Cardano (adjustUTxO, cardanoLedger, mkSimpleTx)
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Tx.IsTx (IsTx (..))
 import Hydra.Tx.Recover (recoverTx)
+import Hydra.Tx.Utils (toHeadOutput)
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.Cardano.Block (CardanoEras)
 import Ouroboros.Consensus.HardFork.History (
@@ -158,7 +159,11 @@ spec =
                   (mkTxOutValue value)
                   (Legacy.TxOutDatumInline babbageBasedEra datum)
                   (Legacy.ReferenceScript babbageBasedEra $ toScriptInAnyLang $ PlutusScript script)
-           in Builder.fromHeadOutput @DijkstraEra output === expected
+              payout = Builder.fromHeadOutput @DijkstraEra output
+           in conjoin
+                [ payout === expected
+                , toHeadOutput (toCtxUTxOTxOut payout) === Just output
+                ]
 
       prop "Dijkstra recovery returns the assets of a Conway deposit" $
         forAll (arbitrary @TxIn) $ \input@(TxIn txId' _) ->

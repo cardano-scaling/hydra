@@ -17,6 +17,8 @@ module Hydra.Tx.Observe (
 import Hydra.Cardano.Api
 import Hydra.Prelude hiding (toList)
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Ledger.Api (IsPhase2Valid (..), isPhase2ValidTxL)
 import Control.Lens ((^.))
 import Data.Aeson (Value (Object, String), defaultOptions, genericToJSON, withObject, (.:))
@@ -82,7 +84,7 @@ instance FromJSON HeadObservation where
       _ -> fail $ "Unknown tag: " <> show tag
 
 -- | Observe any Hydra head transaction.
-observeHeadTx :: NetworkId -> UTxO -> Tx -> HeadObservation
+observeHeadTx :: forall era. Exp.IsEra era => NetworkId -> Api.UTxO era -> Api.Tx era -> HeadObservation
 observeHeadTx networkId utxo =
   fst . observeHeadTxWithReason networkId utxo
 
@@ -91,7 +93,7 @@ observeHeadTx networkId utxo =
 -- nothing to act on in that case - hence the 'HeadObservation' is unaffected -
 -- but it is worth logging, as the minting policy constrains none of the datum
 -- fields involved.
-observeHeadTxWithReason :: NetworkId -> UTxO -> Tx -> (HeadObservation, Maybe NotAnInitReason)
+observeHeadTxWithReason :: forall era. Exp.IsEra era => NetworkId -> Api.UTxO era -> Api.Tx era -> (HeadObservation, Maybe NotAnInitReason)
 observeHeadTxWithReason networkId utxo tx
   -- NOTE: Never make an observation on invalid transactions.
   | not txIsValid = (NoHeadTx, Nothing)
@@ -128,4 +130,4 @@ observeHeadTxWithReason networkId utxo tx
 
   spendsHeadOutput = isJust $ findTxOutByScript (resolveInputsUTxO utxo tx) Head.validatorScript
 
-  txIsValid = toLedgerTx tx ^. isPhase2ValidTxL == Phase2Valid
+  txIsValid = Exp.obtainCommonConstraints (Exp.useEra @era) $ toLedgerTx tx ^. isPhase2ValidTxL == Phase2Valid

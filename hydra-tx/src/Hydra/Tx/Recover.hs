@@ -8,12 +8,12 @@ import Hydra.Cardano.Api
 import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
-import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Contract.Head qualified as Head
 import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Plutus (depositValidatorScript)
-import Hydra.Tx (HeadId, mkHeadId)
+import Hydra.Tx (HeadId)
+import Hydra.Tx.Deposit (decodeDepositDatum)
 import Hydra.Tx.Utils (mkHydraHeadV2TxName)
 
 -- | Builds a recover transaction to recover locked funds from the v_deposit script.
@@ -53,9 +53,10 @@ data RecoverObservation = RecoverObservation
   deriving anyclass (ToJSON, FromJSON)
 
 observeRecoverTx ::
+  Exp.IsEra era =>
   NetworkId ->
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe RecoverObservation
 observeRecoverTx networkId utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
@@ -68,13 +69,8 @@ observeRecoverTx networkId utxo tx = do
   findRedeemerSpending tx depositIn >>= \case
     Deposit.Recover{} -> pure ()
     Deposit.Claim -> Nothing
-  dat <- txOutScriptData $ fromCtxUTxOTxOut depositOut
-  (headCurrencySymbol, _, onChainDeposits) <- fromScriptData dat :: Maybe Deposit.DepositDatum
-  deposits <- do
-    depositedUTxO <- traverse (Commit.deserializeCommit (toShelleyNetwork networkId)) onChainDeposits
-    pure $ UTxO.fromList depositedUTxO
-  headId <- fmap mkHeadId . fromPlutusCurrencySymbol $ headCurrencySymbol
-  let depositOuts = fromCtxUTxOTxOut . snd <$> UTxO.toList deposits
+  (headId, deposits, _) <- decodeDepositDatum (toShelleyNetwork networkId) depositOut
+  let depositOuts = Builder.fromHeadOutput <$> UTxO.txOutputs deposits
   -- NOTE: All deposit outputs need to be present in the recover tx outputs but
   -- the two lists of outputs are not necesarilly the same.
   if all (`elem` txOuts' tx) depositOuts

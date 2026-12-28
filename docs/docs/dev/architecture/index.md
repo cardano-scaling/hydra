@@ -45,9 +45,13 @@ era and the requested protocol parameters or UTxO at the same chain point.
 It keeps Conway and Dijkstra results in their original era. Operations that
 require Conway reject Dijkstra results.
 
-The transaction library can build an Init body for either era. The caller
-supplies protocol parameters and inputs from that era for balancing, script
-evaluation and signing. The node still uses Conway for the Head lifecycle.
+The transaction library can build and observe Head lifecycle transactions in
+either era. Observation reads the transaction and its input UTxO in the same
+L1 era. Payouts keep their L1 transaction ID and output index. If a payout
+contains a reference script that Conway cannot represent, the observer
+rejects the entire payout instead of dropping the script.
+
+The running node still requires Conway for chain sync and wallet operations.
 Running a head across the Dijkstra hard fork is still unsupported.
 
 #### Wallet

@@ -3,6 +3,8 @@ module Hydra.Tx.Deposit where
 import Hydra.Cardano.Api
 import Hydra.Prelude hiding (toList)
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (AllegraEraTxBody (vldtTxBodyL), ValidityInterval (..), bodyTxL, outputsTxBodyL)
 import Cardano.Ledger.Api qualified as Ledger
@@ -14,7 +16,7 @@ import Hydra.Contract.Commit qualified as Commit
 import Hydra.Contract.Deposit qualified as Deposit
 import Hydra.Plutus (depositValidatorScript)
 import Hydra.Plutus.Extras.Time (posixFromUTCTime, posixToUTCTime)
-import Hydra.Tx (CommitBlueprintTx (..), HeadId, currencySymbolToHeadId, txId)
+import Hydra.Tx (CommitBlueprintTx (..), HeadId, currencySymbolToHeadId)
 import Hydra.Tx.CommittedUTxO (CommittedUTxO, committedUTxO, parseCommittedUTxO, serializedCommits)
 import Hydra.Tx.Utils (addMetadata, mkHydraHeadV2TxName)
 import PlutusLedgerApi.V3 (POSIXTime)
@@ -112,7 +114,7 @@ constructDepositUTxO :: TxId -> [TxOut CtxTx] -> UTxO
 constructDepositUTxO txid outputs =
   UTxO.fromList $ (\(txOut, n) -> (TxIn txid (TxIx n), toCtxUTxOTxOut txOut)) <$> zip outputs [0 .. fromIntegral (length outputs)]
 
-depositAddress :: NetworkId -> AddressInEra
+depositAddress :: IsShelleyBasedEra era => NetworkId -> Api.AddressInEra era
 depositAddress networkId = mkScriptAddress networkId depositValidatorScript
 
 -- * Observation
@@ -134,11 +136,13 @@ data DepositObservation = DepositObservation
 -- tries the head observers first and skips this one for any transaction
 -- spending a head output.
 observeDepositTx ::
+  forall era.
+  Exp.IsEra era =>
   NetworkId ->
-  Tx ->
+  Api.Tx era ->
   Maybe DepositObservation
-observeDepositTx networkId tx = do
-  (TxIn _ depositIx, depositOut) <- findTxOutByAddress (depositAddress networkId) tx
+observeDepositTx networkId tx = Exp.obtainCommonConstraints (Exp.useEra @era) $ do
+  (TxIn depositTxId depositIx, depositOut) <- findTxOutByAddress (depositAddress networkId) tx
   -- A deposit is identified by its transaction id alone, which only works
   -- because it is that transaction's first output: 'depositTx' builds it there,
   -- 'recoverTx' spends @TxIn depositTxId (TxIx 0)@, and the increment validator
@@ -147,29 +151,24 @@ observeDepositTx networkId tx = do
   -- recovered.
   guard $ depositIx == TxIx 0
   (headId, deposited, deadline) <- observeDepositTxOut network (toCtxUTxOTxOut depositOut)
-  created <- getUpperBound
+  created <- strictMaybeToMaybe $ invalidHereafter $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL
   pure
     DepositObservation
       { headId
-      , depositTxId = Hydra.Tx.txId tx
+      , depositTxId
       , deposited
       , created
       , deadline = posixToUTCTime deadline
       }
  where
-  getUpperBound =
-    strictMaybeToMaybe $ invalidHereafter $ toLedgerTx tx ^. bodyTxL . vldtTxBodyL
-
   network = toShelleyNetwork networkId
 
 -- | Decode head id, deposited UTxO and deadline from a deposit output's datum.
 -- Does NOT check the datum against the output's value; 'observeDepositTxOut'
 -- adds that guard.
-decodeDepositDatum :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
-decodeDepositDatum network depositOut = do
-  dat <- case txOutDatum depositOut of
-    TxOutDatumInline d -> pure d
-    _ -> Nothing
+decodeDepositDatum :: Network -> Api.TxOut CtxUTxO era -> Maybe (HeadId, UTxO, POSIXTime)
+decodeDepositDatum network (Api.TxOut _ _ datum _) = do
+  Api.TxOutDatumInline _ dat <- pure datum
   (headCurrencySymbol, deadline, onChainDeposits) <- fromScriptData dat
   headId <- currencySymbolToHeadId headCurrencySymbol
   -- Fully evaluate the decoded UTxO. Everywhere else a 'UTxO' enters the node
@@ -187,8 +186,8 @@ decodeDepositDatum network depositOut = do
   guard $ length onChainDeposits == UTxO.size depositedUTxO
   pure (headId, depositedUTxO, deadline)
 
-observeDepositTxOut :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
-observeDepositTxOut network depositOut = do
+observeDepositTxOut :: Network -> Api.TxOut CtxUTxO era -> Maybe (HeadId, UTxO, POSIXTime)
+observeDepositTxOut network depositOut@(Api.TxOut _ value _ _) = do
   (headId, deposited, deadline) <- decodeDepositDatum network depositOut
   -- The deposit output must hold exactly the value recorded in the datum: the
   -- increment redeemer of the head validator requires an exact balance, and a
@@ -196,7 +195,7 @@ observeDepositTxOut network depositOut = do
   -- min ADA (its inline datum makes it need more than the deposited outputs
   -- themselves) is therefore ignored here. The node refuses to draft such a
   -- deposit in the first place, see 'rejectUnobservableDeposit' in hydra-node.
-  guard $ txOutValue depositOut == UTxO.totalValue deposited
+  guard $ txOutValueToValue value == UTxO.totalValue deposited
   pure (headId, deposited, deadline)
 
 -- The validators hash the datum's 'preSerializedOutput' bytes as they stand,

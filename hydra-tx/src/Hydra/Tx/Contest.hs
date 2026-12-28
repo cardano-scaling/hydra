@@ -151,9 +151,10 @@ data ContestObservation = ContestObservation
 -- | Identify a contest tx by lookup up the input spending the Head output and
 -- decoding its redeemer.
 observeContestTx ::
+  Exp.IsEra era =>
   -- | A UTxO set to lookup tx inputs
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe ContestObservation
 observeContestTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx

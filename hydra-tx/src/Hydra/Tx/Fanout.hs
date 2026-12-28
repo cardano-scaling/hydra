@@ -18,7 +18,7 @@ import Hydra.Tx.Accumulator qualified as Accumulator
 import Hydra.Tx.HeadId (HeadId)
 import Hydra.Tx.IsTx (combinedUTxO)
 import Hydra.Tx.ScriptRegistry (ScriptRegistry (..))
-import Hydra.Tx.Utils (findStateToken, headTokensFromValue, mkHydraHeadV2TxName)
+import Hydra.Tx.Utils (findStateToken, headTokensFromValue, mkHydraHeadV2TxName, observePayouts)
 import PlutusLedgerApi.V3 (toBuiltin)
 import PlutusTx.Builtins (bls12_381_G1_uncompress)
 
@@ -272,9 +272,10 @@ data FanoutObservation = FanoutObservation
 -- | Identify a fanout tx by lookup up the input spending the Head output and
 -- decoding its redeemer.
 observeFanoutTx ::
+  Exp.IsEra era =>
   -- | A UTxO set to lookup tx inputs
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe FanoutObservation
 observeFanoutTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
@@ -283,8 +284,7 @@ observeFanoutTx utxo tx = do
   findRedeemerSpending tx headInput
     >>= \case
       Head.Fanout{numberOfFanoutOutputs} -> do
-        let numDistributed = fromIntegral numberOfFanoutOutputs
-        let fanoutUTxO = UTxO.fromList $ zip (mkTxIn tx <$> [0 ..]) (toCtxUTxOTxOut <$> take numDistributed (txOuts' tx))
+        fanoutUTxO <- observePayouts tx 0 numberOfFanoutOutputs
         pure FanoutObservation{headId, fanoutUTxO}
       _ -> Nothing
 
@@ -298,9 +298,10 @@ data PartialFanoutObservation = PartialFanoutObservation
 -- | Identify a partial fanout tx by looking up the input spending the Head
 -- output and decoding its redeemer as PartialFanout.
 observePartialFanoutTx ::
+  Exp.IsEra era =>
   -- | A UTxO set to lookup tx inputs
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe PartialFanoutObservation
 observePartialFanoutTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
@@ -309,12 +310,7 @@ observePartialFanoutTx utxo tx = do
   findRedeemerSpending tx headInput
     >>= \case
       Head.PartialFanout{numberOfPartialOutputs} -> do
-        let numDistributed = fromIntegral numberOfPartialOutputs
-        let distributedOutputs =
-              UTxO.fromList $
-                zip
-                  (mkTxIn tx <$> [1 ..])
-                  (toCtxUTxOTxOut <$> take numDistributed (drop 1 (txOuts' tx)))
+        distributedOutputs <- observePayouts tx 1 numberOfPartialOutputs
         pure PartialFanoutObservation{headId, distributedOutputs}
       _ -> Nothing
 
@@ -322,9 +318,10 @@ observePartialFanoutTx utxo tx = do
 -- output and decoding its redeemer as FinalPartialFanout.
 -- Returns a FanoutObservation since this is the finalizing step.
 observeFinalPartialFanoutTx ::
+  Exp.IsEra era =>
   -- | A UTxO set to lookup tx inputs
-  UTxO ->
-  Tx ->
+  Api.UTxO era ->
+  Api.Tx era ->
   Maybe FanoutObservation
 observeFinalPartialFanoutTx utxo tx = do
   let inputUTxO = resolveInputsUTxO utxo tx
@@ -333,7 +330,6 @@ observeFinalPartialFanoutTx utxo tx = do
   findRedeemerSpending tx headInput
     >>= \case
       Head.FinalPartialFanout{numberOfPartialOutputs} -> do
-        let numDistributed = fromIntegral numberOfPartialOutputs
-        let fanoutUTxO = UTxO.fromList $ zip (mkTxIn tx <$> [0 ..]) (toCtxUTxOTxOut <$> take numDistributed (txOuts' tx))
+        fanoutUTxO <- observePayouts tx 0 numberOfPartialOutputs
         pure FanoutObservation{headId, fanoutUTxO}
       _ -> Nothing
