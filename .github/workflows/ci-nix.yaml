@@ -218,6 +218,7 @@ jobs:
         nix develop .#${{ matrix.package }}-bench --command ${{ matrix.bench }} ${{ matrix.options }}
 
     - name: 💾 Upload build & test artifacts
+      if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v7
       with:
         name: benchmarks-${{matrix.package}}-${{matrix.tag}}

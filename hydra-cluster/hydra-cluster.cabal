@@ -151,10 +151,11 @@ executable hydra-cluster
 
 test-suite tests
   import:             project-config
-  hs-source-dirs:     test
+  hs-source-dirs:     test bench
   main-is:            Main.hs
   type:               exitcode-stdio-1.0
   other-modules:
+    Bench.Settlement
     Paths_hydra_cluster
     Test.BlockfrostChainSpec
     Test.CardanoClientSpec
@@ -170,6 +171,7 @@ test-suite tests
     Test.Hydra.Cluster.Utils
     Test.Hydra.Cluster.UtilSpec
     Test.OfflineChainSpec
+    Test.SettlementSpec
 
   build-depends:
     , aeson
@@ -193,6 +195,7 @@ test-suite tests
     , hydra-tx
     , hydra-tx:testlib
     , io-classes
+    , io-sim
     , lens
     , lens-aeson
     , optparse-applicative
@@ -222,6 +225,7 @@ benchmark bench-e2e
     Bench.EndToEnd
     Bench.Lifecycle
     Bench.Options
+    Bench.Settlement
     Bench.Summary
 
   build-depends:

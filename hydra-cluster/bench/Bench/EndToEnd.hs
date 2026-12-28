@@ -6,9 +6,10 @@ import Data.List.NonEmpty qualified as NE
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Bench.Settlement (Event (..), Settlement (..), analyze, finishSubmitting, newSettlement, recordConfirmations, recordInvalid, scenarioFailure, waitForStall)
 import Bench.Summary (NodeRtsStats (..), Summary (..), SystemStats, makeQuantiles, nominalDiffTimeToMilliseconds)
 import Cardano.Api.UTxO qualified as UTxO
-import CardanoNode (EndToEndLog (..), HydraNodeLog, findRunningCardanoNode', runBackend, withCardanoNodeDevnet)
+import CardanoNode (EndToEndLog (..), HydraNodeLog (ReceivedMessage), findRunningCardanoNode', runBackend, withCardanoNodeDevnet)
 import Control.Concurrent.Class.MonadSTM (
   MonadSTM (readTVarIO),
   check,
@@ -22,7 +23,7 @@ import Control.Concurrent.Class.MonadSTM (
 import Control.Concurrent.MVar (MVar, newMVar, withMVar)
 import Control.Exception (SomeAsyncException)
 import Control.Lens (to, (^..), (^?))
-import Control.Monad.Class.MonadAsync (concurrently, mapConcurrently)
+import Control.Monad.Class.MonadAsync (mapConcurrently, wait)
 import Control.Tracer.JSON (
   Tracer,
   Verbosity (Quiet),
@@ -40,7 +41,6 @@ import Data.List qualified as List
 import Data.Map.Strict qualified as Map
 import Data.Scientific (Scientific)
 import Data.Secret (Secret)
-import Data.Set ((\\))
 import Data.Set qualified as Set
 import Data.Text qualified as T
 import Data.Time (UTCTime (UTCTime), utctDayTime)
@@ -62,9 +62,11 @@ import HydraNode (
   getMetrics,
   input,
   requestCommitTx,
+  scaleWaitTime,
   send,
   waitForNodesConnected,
   waitMatch,
+  waitNext,
   withConnectionToNodeHost,
   withHydraClusterWith,
  )
@@ -73,7 +75,6 @@ import System.Directory (listDirectory)
 import System.FilePath (takeFileName, (</>))
 import System.Process.Typed (shell, withProcessTerm)
 import System.Timeout qualified
-import Test.HUnit.Lang (formatFailureReason)
 import Text.Printf (printf)
 
 -- | Behaviour toggles for a benchmark run, threaded from the CLI down into the
@@ -294,12 +295,12 @@ runScenario hydraTracer timing opts workDir Dataset{clientDatasets, title, descr
   deadline <- closeHead timing headId leader
 
   -- Write the results already in case we cannot finalize
-  let res = mapMaybe analyze . Map.toList $ processedTransactions
+  let res = mapMaybe analyze . Map.elems $ processedTransactions
       aggregates = movingAverage res
 
   writeResultsCsv (workDir </> "results.csv") aggregates
 
-  fanoutResult :: Either SomeException Int <- try $ fanoutHead hydraTracer deadline headId leader
+  fanoutResult <- tryNonAsync $ fanoutHead hydraTracer deadline headId leader
 
   numberOfFanoutOutputs <-
     case fanoutResult of
@@ -312,10 +313,11 @@ runScenario hydraTracer timing opts workDir Dataset{clientDatasets, title, descr
   -- still running) captures the peak across the whole run.
   peakNodeRssMb <- readPeakNodeRssMb workDir
 
-  let confTimes = map (\(_, _, a) -> a) res
-      validationTimes = map (\(_, v, _) -> v) res
+  let incrementalComplete = all ((== length sideUTxOs) . length) [incrementalCommitTimes, incrementalDecommitTimes]
+      confTimes = map (\(_, _, a) -> a) res
+      validationTimes = mapMaybe (\(_, v, _) -> v) res
       numberOfTxs = length confTimes
-      numberOfInvalidTxs = length $ Map.filter (isJust . invalidAt) processedTransactions
+      numberOfInvalidTxs = Map.size $ Map.filter (isJust . invalidAt) processedTransactions
       numberOfRefusals = sum $ refusals <$> Map.elems processedTransactions
       -- 0/0 is NaN, which serializes as garbage; report 0 when nothing confirmed.
       averageConfirmationTime = if numberOfTxs == 0 then 0 else sum confTimes / fromIntegral numberOfTxs
@@ -340,6 +342,7 @@ runScenario hydraTracer timing opts workDir Dataset{clientDatasets, title, descr
       , averageConfirmationTime
       , quantiles
       , validationP50Ms
+      , validationSamples = length validationTimes
       , summaryTitle
       , summaryDescription
       , numberOfInvalidTxs
@@ -354,7 +357,7 @@ runScenario hydraTracer timing opts workDir Dataset{clientDatasets, title, descr
       , numberOfSnapshots
       , incrementalCommitTimes
       , incrementalDecommitTimes
-      , runOutcome = Nothing
+      , runOutcome = scenarioFailure totalTxs numberOfTxs numberOfInvalidTxs fanoutResult incrementalComplete
       , loadMode = if waitForTxValid then "closed-loop" else "open-loop"
       , snapshotSeries
       , confirmationTimesMs
@@ -378,7 +381,7 @@ defaultDescription = ""
 --
 -- __NOTE__: The timestamp of the grouped values is set to the beginning of the 5s time
 -- slice of the group.
-movingAverage :: [(UTCTime, NominalDiffTime, NominalDiffTime)] -> [(UTCTime, NominalDiffTime, NominalDiffTime, Int)]
+movingAverage :: [(UTCTime, Maybe NominalDiffTime, NominalDiffTime)] -> [(UTCTime, Maybe NominalDiffTime, NominalDiffTime, Int)]
 movingAverage confirmations =
   let window :: Num a => a
       window = 5
@@ -388,7 +391,7 @@ movingAverage confirmations =
       timeSlice t@UTCTime{utctDayTime} =
         t{utctDayTime = fromIntegral (floor (utctDayTime / window) * window :: Integer)}
 
-      fiveSecSlice :: (UTCTime, NominalDiffTime, NominalDiffTime) -> (UTCTime, NominalDiffTime, NominalDiffTime) -> Bool
+      fiveSecSlice :: (UTCTime, b, c) -> (UTCTime, b, c) -> Bool
       fiveSecSlice (timeSlice -> t1, _, _) (timeSlice -> t2, _, _) = t1 == t2
 
       fst3 :: (a, b, c) -> a
@@ -403,21 +406,13 @@ movingAverage confirmations =
         slice@((t, _, _) : _) ->
           let n = length slice
            in ( timeSlice t
-              , sum (map snd3 slice) / fromIntegral n
+              , case mapMaybe snd3 slice of
+                  [] -> Nothing
+                  samples -> Just $ sum samples / fromIntegral (length samples)
               , sum (map thd3 slice) / fromIntegral n
               , n `div` window
               )
    in map average fiveSeconds
-
-data Event = Event
-  { submittedAt :: UTCTime
-  , validAt :: Maybe UTCTime
-  , invalidAt :: Maybe UTCTime
-  , confirmedAt :: Maybe UTCTime
-  , refusals :: Int
-  -- ^ Times the node answered 'RejectedInputBecauseBroadcastStalled'.
-  }
-  deriving stock (Generic, Eq, Show)
 
 data IncrementalContext = IncrementalContext
   { ctxBackend :: ChainBackendOptions
@@ -443,13 +438,13 @@ processTransactions clients clientDatasets incrementalCtx waitForTxValidEnabled 
   perClient <- forM (zip clientDatasets (cycle clients)) $ \(cd@ClientDataset{txSequence}, client) -> do
     let n = length txSequence
     submissionQ <- newLabelledTBQueueIO "submission" (fromIntegral n)
-    registry <- newRegistry
+    registry <- newRegistry txSequence
     atomically $ forM_ txSequence $ writeTBQueue submissionQ
     pure (cd, client, submissionQ, registry, n)
 
-  let runIncremental = case incrementalCtx of
-        Nothing -> pure ([], [])
-        Just ctx -> runAllIncrementalOps ctx perClient
+  -- Keep completed measurements even if a stalled sender blocks the next cycle.
+  timingCells <- forM (maybe [] ctxSideUTxOs incrementalCtx) $ \_ -> newIORef (Nothing, Nothing)
+  let runIncremental = forM_ incrementalCtx $ \ctx -> runAllIncrementalOps ctx perClient timingCells
 
   let perClientActions =
         zipWith
@@ -459,19 +454,30 @@ processTransactions clients clientDatasets incrementalCtx waitForTxValidEnabled 
           [1 ..]
           perClient
 
-  (clientResults, (commitTimes, decommitTimes)) <-
-    concurrently
-      (mapConcurrently identity perClientActions)
-      runIncremental
+  idle <- scaleWaitTime 60
+  let registries = [registry | (_, _, _, registry, _) <- perClient]
+      watchConfirmations = waitForStall (realToFrac idle) waitForTxValidEnabled (map settlement registries)
+  withAsyncLabelled ("incremental", runIncremental) $ \incremental ->
+    raceLabelled
+      ("process-transactions", void $ mapConcurrently identity perClientActions)
+      ("watch-confirmations", watchConfirmations)
+      >>= \case
+        Right missing | missing > 0 -> do
+          -- A blocked sender can leave incremental operations waiting for
+          -- a queue that will never drain.
+          putStrLn $ "No new confirmations for " <> show idle <> ". Outstanding transactions: " <> show missing
+        Right _ -> wait incremental
+        Left () -> wait incremental
+  timings <- mapM readIORef timingCells
+  clientResults <- forM registries $ \Registry{settlement, observedSnapshots} ->
+    (,) <$> readTVarIO (processedTxs settlement) <*> readTVarIO observedSnapshots
 
   let mergedTxs = Map.unions (map fst clientResults)
       earlierObservation :: (UTCTime, Int) -> (UTCTime, Int) -> (UTCTime, Int)
       earlierObservation (t1, c) (t2, _) = (min t1 t2, c)
       mergedSnapshots = foldr (Map.unionWith earlierObservation . snd) Map.empty clientResults
-  pure (mergedTxs, mergedSnapshots, commitTimes, decommitTimes)
+  pure (mergedTxs, mergedSnapshots, mapMaybe fst timings, mapMaybe snd timings)
  where
-  formatLocation = maybe "" (\loc -> "at " <> prettySrcLoc loc)
-
   clientProcessDataset ClientDataset{txSequence} client clientId submissionQ registry numberOfTxs = do
     concurrentlyLabelled_
       ("submit-txs", submitTxs waitForTxValidEnabled client registry submissionQ)
@@ -480,15 +486,10 @@ processTransactions clients clientDatasets incrementalCtx waitForTxValidEnabled 
           ("wait-for-all-confirmations", waitForAllConfirmations client registry txSequence)
           ("progress-report", progressReport (hydraNodeId client) clientId numberOfTxs submissionQ)
       )
-      `catch` \(HUnitFailure sourceLocation reason) ->
-        putStrLn ("Something went wrong while waiting for all confirmations: " <> formatLocation sourceLocation <> ": " <> formatFailureReason reason)
-          `catch` \(ex :: SomeException) ->
-            putStrLn ("Something went wrong while waiting for all confirmations: " <> show ex)
-    (,) <$> readTVarIO (processedTxs registry) <*> readTVarIO (observedSnapshots registry)
 
-  runAllIncrementalOps :: IncrementalContext -> [(ClientDataset, HydraClient, TBQueue IO Tx, Registry Tx, Int)] -> IO ([NominalDiffTime], [NominalDiffTime])
-  runAllIncrementalOps IncrementalContext{ctxBackend, ctxSideUTxOs, ctxTracer, ctxDecommitLock} perClient = do
-    let pairs = zip ctxSideUTxOs perClient
+  runAllIncrementalOps :: IncrementalContext -> [(ClientDataset, HydraClient, TBQueue IO Tx, Registry Tx, Int)] -> [IORef (Maybe NominalDiffTime, Maybe NominalDiffTime)] -> IO ()
+  runAllIncrementalOps IncrementalContext{ctxBackend, ctxSideUTxOs, ctxTracer, ctxDecommitLock} perClient timingCells = do
+    let cycles = zip3 ctxSideUTxOs perClient timingCells
     -- Run incremental cycles sequentially across clients. Running them
     -- concurrently causes two head-protocol races: concurrent deposits compete
     -- for the chain observation window and can be marked DepositExpired with
@@ -502,27 +503,18 @@ processTransactions clients clientDatasets incrementalCtx waitForTxValidEnabled 
     -- IORef written before the hung cleanup so the metrics survive even if
     -- the timeout fires during connection teardown.
     let cycleTimeoutMicros = 90 * 1_000_000
-    results <-
-      mapM
-        ( \(sideUTxO, (ClientDataset{paymentKey}, client, submissionQ, _registry, numberOfTxs)) -> do
-            putTextLn $ "Incremental: mapM dispatching node " <> show (hydraNodeId client)
-            cellRef <- newIORef (Nothing, Nothing)
-            outcome <-
-              System.Timeout.timeout cycleTimeoutMicros $
-                tryNonAsync
-                  (runOneIncrementalOp ctxTracer ctxBackend ctxDecommitLock client paymentKey sideUTxO numberOfTxs submissionQ cellRef)
-            captured <- readIORef cellRef
-            let note :: Text = case outcome of
-                  Nothing -> "cleanup timed out, captured: " <> show captured
-                  Just (Left ex) -> "failed: " <> show ex
-                  Just (Right _) -> "ok"
-            putTextLn $ "Incremental: mapM done with node " <> show (hydraNodeId client) <> " (" <> note <> ")"
-            pure captured
-        )
-        pairs
-    let commits = mapMaybe fst results
-        decommits = mapMaybe snd results
-    pure (commits, decommits)
+    forM_ cycles $ \(sideUTxO, (ClientDataset{paymentKey}, client, submissionQ, _registry, numberOfTxs), cellRef) -> do
+      putTextLn $ "Incremental: mapM dispatching node " <> show (hydraNodeId client)
+      outcome <-
+        System.Timeout.timeout cycleTimeoutMicros $
+          tryNonAsync
+            (runOneIncrementalOp ctxTracer ctxBackend ctxDecommitLock client paymentKey sideUTxO numberOfTxs submissionQ cellRef)
+      captured <- readIORef cellRef
+      let note :: Text = case outcome of
+            Nothing -> "cleanup timed out, captured: " <> show captured
+            Just (Left ex) -> "failed: " <> show ex
+            Just (Right _) -> "ok"
+      putTextLn $ "Incremental: mapM done with node " <> show (hydraNodeId client) <> " (" <> note <> ")"
 
   -- Opens a fresh API connection so the wait on CommitFinalized/DecommitFinalized
   -- doesn't compete with the existing waitForAllConfirmations on the same WS.
@@ -677,16 +669,15 @@ data WaitResult
   | SnapshotConfirmed {txIds :: [Value], number :: Scientific}
 
 data Registry tx = Registry
-  { processedTxs :: TVar IO (Map.Map TxId Event)
+  { settlement :: Settlement IO TxId
   , observedSnapshots :: TVar IO (Map.Map Scientific (UTCTime, Int))
   }
 
-newRegistry ::
-  IO (Registry Tx)
-newRegistry = do
-  processedTxs <- newLabelledTVarIO "registry-processed-txs" mempty
+newRegistry :: [Tx] -> IO (Registry Tx)
+newRegistry txs = do
+  settlement <- newSettlement (map txId txs)
   observedSnapshots <- newLabelledTVarIO "registry-observed-snapshots" mempty
-  pure $ Registry{processedTxs, observedSnapshots}
+  pure Registry{settlement, observedSnapshots}
 
 submitTxs ::
   -- | When True, wait for each tx to confirm before sending the next; one
@@ -697,14 +688,14 @@ submitTxs ::
   Registry Tx ->
   TBQueue IO Tx ->
   IO ()
-submitTxs waitForTxValidEnabled client registry@Registry{processedTxs} submissionQ = do
+submitTxs waitForTxValidEnabled client registry@Registry{settlement = tracking@Settlement{processedTxs}} submissionQ = do
   txToSubmit <- atomically $ tryReadTBQueue submissionQ
   case txToSubmit of
     Just tx -> do
       newTx processedTxs client tx
       when waitForTxValidEnabled $ waitTxIsConfirmed (txId tx)
       submitTxs waitForTxValidEnabled client registry submissionQ
-    Nothing -> pure ()
+    Nothing -> atomically $ finishSubmitting tracking
  where
   waitTxIsConfirmed txid =
     atomically $ do
@@ -713,17 +704,16 @@ submitTxs waitForTxValidEnabled client registry@Registry{processedTxs} submissio
         Just Event{confirmedAt, refusals} -> isJust confirmedAt || refusals >= maxRefusals
         Nothing -> False
 
--- | Wait until every transaction is confirmed, invalid or refused
--- 'maxRefusals' times, resubmitting refused ones after 'refusalBackoff'.
+-- | Keep listening after a local rejection. Only a snapshot settles a payment.
 waitForAllConfirmations ::
   HydraClient ->
   Registry Tx ->
   [Tx] ->
   IO ()
-waitForAllConfirmations n1 Registry{processedTxs, observedSnapshots} txs = do
+waitForAllConfirmations n1 Registry{settlement = tracking@Settlement{processedTxs, pendingIds}, observedSnapshots} txs = do
   resubmissions <- newLabelledTQueueIO "refused-resubmissions"
   withAsyncLabelled ("resubmit-refused", resubmitRefused resubmissions) $ \_ ->
-    go resubmissions (Map.keysSet txsById)
+    go resubmissions
  where
   txsById = Map.fromList [(txId tx, tx) | tx <- txs]
 
@@ -736,39 +726,32 @@ waitForAllConfirmations n1 Registry{processedTxs, observedSnapshots} txs = do
     threadDelay . realToFrac $ max 0 (dueAt `diffUTCTime` now)
     sendNewTx n1 tx
 
-  go resubmissions remainingIds
-    | Set.null remainingIds = do
-        putStrLn "All transactions confirmed. Sweet!"
-    | otherwise = do
-        waitForSnapshotConfirmation >>= \case
-          TxValid{transactionId} -> do
-            validTx processedTxs transactionId
-            go resubmissions remainingIds
-          TxInvalid{transactionId} -> do
-            invalidTx processedTxs transactionId
-            go resubmissions $ Set.delete transactionId remainingIds
-          TxRefused{transactionId} -> do
-            refusals <- refuseTx processedTxs transactionId
-            case Map.lookup transactionId txsById of
-              Just tx | refusals < maxRefusals -> do
-                dueAt <- addUTCTime (refusalBackoff refusals) <$> getCurrentTime
-                atomically $ writeTQueue resubmissions (dueAt, tx)
-                go resubmissions remainingIds
-              _ -> go resubmissions $ Set.delete transactionId remainingIds
-          SnapshotConfirmed{txIds, number} -> do
-            now <- getCurrentTime
-            atomically $
-              modifyTVar observedSnapshots $
-                Map.insertWith (\_new old -> old) number (now, length txIds)
-            confirmedIds <- mapM (confirmTx processedTxs) txIds
-            go resubmissions $ remainingIds \\ Set.fromList confirmedIds
-
-  -- 60s (was 20s) so the pumba network-loss benchmark
-  -- ('.github/workflows/network-test.yaml', up to 90% packet loss) has
-  -- enough headroom for snapshot confirmation under repeated gRPC
-  -- retries. Tighten only after re-running that workflow.
-  waitForSnapshotConfirmation = waitMatch 60 n1 $ \v ->
-    maybeTxValid v <|> maybeTxInvalid v <|> maybeTxRefused v <|> maybeSnapshotConfirmed v
+  go resubmissions = do
+    remaining <- readTVarIO pendingIds
+    unless (Set.null remaining) $ do
+      msg <- waitNext n1
+      traceWith (tracer n1) $ ReceivedMessage (hydraNodeId n1) msg
+      forM_ (maybeTxValid msg <|> maybeTxInvalid msg <|> maybeTxRefused msg <|> maybeSnapshotConfirmed msg) $ \case
+        TxValid{transactionId} -> validTx processedTxs transactionId
+        TxInvalid{transactionId} -> do
+          now <- getCurrentTime
+          atomically $ recordInvalid tracking transactionId now
+        TxRefused{transactionId} -> do
+          refusals <- refuseTx processedTxs transactionId
+          when (refusals < maxRefusals && Set.member transactionId remaining) $
+            forM_ (Map.lookup transactionId txsById) $ \tx -> do
+              dueAt <- addUTCTime (refusalBackoff refusals) <$> getCurrentTime
+              atomically $ writeTQueue resubmissions (dueAt, tx)
+        SnapshotConfirmed{txIds, number} -> do
+          now <- getCurrentTime
+          ids <- forM txIds $ \tx -> case fromJSON @TxId tx of
+            Success identifier -> pure identifier
+            Error err -> failure $ "Invalid transaction ID in snapshot: " <> err
+          atomically $ do
+            modifyTVar observedSnapshots $
+              Map.insertWith (\_new old -> old) number (now, length ids)
+            recordConfirmations tracking ids now
+      go resubmissions
 
   -- Only our own: clients sharing a node connection see each other's.
   maybeTxRefused :: Value -> Maybe WaitResult
@@ -824,20 +807,6 @@ refuseTx registry txid =
       Map.adjust (\e@Event{refusals} -> e{refusals = refusals + 1}) txid
     maybe 0 refusals . Map.lookup txid <$> readTVar registry
 
-confirmTx ::
-  TVar IO (Map.Map TxId Event) ->
-  Value ->
-  IO TxId
-confirmTx registry tx = do
-  case fromJSON @TxId tx of
-    Success identifier -> do
-      now <- getCurrentTime
-      atomically $
-        modifyTVar registry $
-          Map.adjust (\e -> e{confirmedAt = Just now}) identifier
-      pure identifier
-    _ -> error $ "incorrect Txid" <> show tx
-
 validTx ::
   TVar IO (Map.Map TxId Event) ->
   TxId ->
@@ -847,22 +816,6 @@ validTx registry txid = do
   atomically $
     modifyTVar registry $
       Map.adjust (\e -> e{validAt = Just now}) txid
-
-invalidTx ::
-  TVar IO (Map.Map TxId Event) ->
-  TxId ->
-  IO ()
-invalidTx registry txid = do
-  now <- getCurrentTime
-  atomically $
-    modifyTVar registry $
-      Map.adjust (\e -> e{invalidAt = Just now}) txid
-
-analyze :: (TxId, Event) -> Maybe (UTCTime, NominalDiffTime, NominalDiffTime)
-analyze = \case
-  (_, Event{submittedAt, validAt = Just valid, confirmedAt = Just conf}) ->
-    Just (submittedAt, valid `diffUTCTime` submittedAt, conf `diffUTCTime` submittedAt)
-  _ -> Nothing
 
 -- | Throughput measures derived from the recorded per-transaction events and
 -- the observed snapshot series.
@@ -1026,12 +979,12 @@ nodeRtsDeltas begins ends = fromMaybe [] $ do
       , majorGcs = majorGcs a - majorGcs b
       }
 
-writeResultsCsv :: FilePath -> [(UTCTime, NominalDiffTime, NominalDiffTime, Int)] -> IO ()
+writeResultsCsv :: FilePath -> [(UTCTime, Maybe NominalDiffTime, NominalDiffTime, Int)] -> IO ()
 writeResultsCsv fp res = do
   putStrLn $ "Writing results to: " <> fp
   writeFileLBS fp $ headers <> "\n" <> foldMap toCsv res
  where
   headers = "time,averageValidationTime,averageConfirmationTime,count"
 
-  toCsv :: (UTCTime, NominalDiffTime, NominalDiffTime, Int) -> LBS.ByteString
-  toCsv (a, b, c, d) = show a <> "," <> encode b <> "," <> encode c <> "," <> encode d <> "\n"
+  toCsv :: (UTCTime, Maybe NominalDiffTime, NominalDiffTime, Int) -> LBS.ByteString
+  toCsv (a, b, c, d) = show a <> "," <> maybe mempty encode b <> "," <> encode c <> "," <> encode d <> "\n"

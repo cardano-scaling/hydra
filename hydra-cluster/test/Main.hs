@@ -17,6 +17,7 @@ import Test.Hydra.Cluster.MithrilSpec qualified
 import Test.Hydra.Cluster.UtilSpec qualified
 import Test.Hydra.TastyMain (hydraTestTree, runHydraTests, testSpec, testSpecs)
 import Test.OfflineChainSpec qualified
+import Test.SettlementSpec qualified
 import Test.Tasty (Timeout, inOrderTestGroup, localOption, mkTimeout, testGroup)
 import Test.Tasty.Runners (NumThreads (..))
 
@@ -51,6 +52,7 @@ main = do
       , testSpec "Hydra.Cluster.Mithril" Test.Hydra.Cluster.MithrilSpec.spec
       , testSpec "Hydra.Cluster.Util" Test.Hydra.Cluster.UtilSpec.spec
       , testSpec "OfflineChain" Test.OfflineChainSpec.spec
+      , testSpec "Settlement" Test.SettlementSpec.spec
       ]
   networkTimeoutTests <- testSpecs Test.Hydra.Cluster.UtilSpec.networkTimeoutSpec
   -- HYDRA_BACKEND is process-global: finish the general tests before running

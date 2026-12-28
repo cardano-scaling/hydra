@@ -56,6 +56,8 @@ data Summary = Summary
   -- ^ Time from the last submission to the last confirmation: how long the
   -- head needed to work through the submitted backlog.
   , avgTxsPerSnapshot :: Double
+  , validationSamples :: Int
+  -- ^ Confirmed payments for which the client observed TxValid.
   , validationP50Ms :: Maybe Double
   -- ^ Median time from submission to the TxValid server output.
   , peakNodeRssMb :: Maybe Double
@@ -90,7 +92,7 @@ errorSummary Dataset{title, clientDatasets} (HUnitFailure sourceLocation reason)
     , numberOfInvalidTxs = 0
     , numberOfRefusals = 0
     , averageConfirmationTime = 0
-    , summaryTitle = maybe "Failed scenario" (<> " (failed)") title
+    , summaryTitle = fromMaybe "Baseline Scenario" title
     , summaryDescription =
         "Benchmark failed " <> pack (formatLocation sourceLocation) <> ": " <> shortReason reason
     , quantiles = mempty
@@ -100,6 +102,7 @@ errorSummary Dataset{title, clientDatasets} (HUnitFailure sourceLocation reason)
     , sustainedTps = Nothing
     , drainSeconds = 0
     , avgTxsPerSnapshot = 0
+    , validationSamples = 0
     , validationP50Ms = Nothing
     , peakNodeRssMb = Nothing
     , numberOfSnapshots = 0
@@ -164,7 +167,7 @@ rtsAggregates Summary{nodeRtsStats, numberOfTxs, numberOfSnapshots} = do
     )
 
 textReport :: (Summary, SystemStats) -> [Text]
-textReport (summary@Summary{totalTxs, numberOfTxs, averageConfirmationTime, quantiles, validationP50Ms, numberOfInvalidTxs, numberOfRefusals, numberOfFanoutOutputs, endToEndTps, sustainedTps, drainSeconds, avgTxsPerSnapshot, peakNodeRssMb, numberOfSnapshots, incrementalCommitTimes, incrementalDecommitTimes, runOutcome}, systemStats) =
+textReport (summary@Summary{totalTxs, numberOfTxs, averageConfirmationTime, quantiles, validationSamples, validationP50Ms, numberOfInvalidTxs, numberOfRefusals, numberOfFanoutOutputs, endToEndTps, sustainedTps, drainSeconds, avgTxsPerSnapshot, peakNodeRssMb, numberOfSnapshots, incrementalCommitTimes, incrementalDecommitTimes, runOutcome}, systemStats) =
   let frac :: Double
       frac = 100 * fromIntegral numberOfTxs / fromIntegral totalTxs
    in [ pack $ printf "Confirmed txs/Total expected txs: %d/%d (%.2f %%)" numberOfTxs totalTxs frac
@@ -197,6 +200,7 @@ textReport (summary@Summary{totalTxs, numberOfTxs, averageConfirmationTime, quan
                 ++ maybe [] (\mb -> [pack $ printf "Mean live MB under load (max node): %.1f" mb]) live
           )
           (rtsAggregates summary)
+        ++ ["Validation samples: " <> show validationSamples]
         ++ ["Invalid txs: " <> show numberOfInvalidTxs]
         ++ ["Refused submissions: " <> show numberOfRefusals]
         ++ ["Fanout outputs: " <> show numberOfFanoutOutputs]
@@ -247,7 +251,7 @@ markdownReport now summaries =
     ]
 
 formattedSummary :: (Summary, SystemStats) -> [Text]
-formattedSummary (summary@Summary{clusterSize, numberOfTxs, averageConfirmationTime, quantiles, validationP50Ms, summaryTitle, summaryDescription, numberOfInvalidTxs, numberOfRefusals, numberOfFanoutOutputs, endToEndTps, sustainedTps, drainSeconds, avgTxsPerSnapshot, peakNodeRssMb, numberOfSnapshots, incrementalCommitTimes, incrementalDecommitTimes, runOutcome, loadMode}, systemStats)
+formattedSummary (summary@Summary{clusterSize, numberOfTxs, averageConfirmationTime, quantiles, validationSamples, validationP50Ms, summaryTitle, summaryDescription, numberOfInvalidTxs, numberOfRefusals, numberOfFanoutOutputs, endToEndTps, sustainedTps, drainSeconds, avgTxsPerSnapshot, peakNodeRssMb, numberOfSnapshots, incrementalCommitTimes, incrementalDecommitTimes, runOutcome, loadMode}, systemStats)
   | numberOfTxs == 0 =
       -- Failed cell: no confirmations, so all the latency / TPS rows would be
       -- zeros or empty quantiles. Render a short failure block instead of the
@@ -303,7 +307,8 @@ formattedSummary (summary@Summary{clusterSize, numberOfTxs, averageConfirmationT
                 ++ maybe [] (\mb -> [pack $ printf "| _Mean live MB under load (max node)_ | %.1f |" mb]) live
           )
           (rtsAggregates summary)
-        ++ [ "| _Number of Invalid txs_ | " <> show numberOfInvalidTxs <> " |"
+        ++ [ "| _Validation samples_ | " <> show validationSamples <> " |"
+           , "| _Number of Invalid txs_ | " <> show numberOfInvalidTxs <> " |"
            ]
         ++ [ "| _Refused submissions_ | " <> show numberOfRefusals <> " |"
            ]
@@ -373,11 +378,13 @@ comparisonTable summaries =
     <> [""]
  where
   row :: (Summary, SystemStats) -> Text
-  row (Summary{numberOfTxs, summaryTitle, averageConfirmationTime, quantiles, endToEndTps, runWallClockSeconds, sustainedTps}, _)
-    | numberOfTxs == 0 =
+  row (Summary{numberOfTxs, runOutcome, summaryTitle, averageConfirmationTime, quantiles, endToEndTps, runWallClockSeconds, sustainedTps}, _)
+    | isJust runOutcome || numberOfTxs == 0 =
         "| "
           <> summaryTitle
-          <> " | 0 | n/a | n/a | n/a | n/a | n/a |"
+          <> " (failed) | "
+          <> show numberOfTxs
+          <> " | n/a | n/a | n/a | n/a | n/a |"
     | otherwise =
         let p95Conf = if length quantiles == 100 then oneDec (quantiles ! 95) else "n/a"
             sustained = maybe "n/a" (pack . printf "%.2f") sustainedTps

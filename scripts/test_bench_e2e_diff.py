@@ -126,6 +126,11 @@ class DecideCell(unittest.TestCase):
         text, _ = self.cell([0.0, 0.0, 0.0, 0.0], direction=-1, kind="count")
         self.assertTrue(text.startswith("≈"))
 
+    def test_count_requires_agreement(self):
+        text, warn = self.cell([1, 1, 0, 0], direction=-1, kind="count")
+        self.assertTrue(text.startswith("≈"))
+        self.assertFalse(warn)
+
     def test_uncovered_metric_is_plain_context(self):
         text, warn = self.cell([-25.0], covered=False)
         self.assertEqual(text, "-25.0%")
@@ -171,6 +176,20 @@ class JsonPath(unittest.TestCase):
             rows = [line for line in out if line.startswith("| ")]
             self.assertFalse(any("🔴" in r or "🟢" in r for r in rows), rows)
 
+    def test_details_and_spread_use_the_same_source_as_the_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for machine in ("m1", "m2"):
+                branch = summary_json(tps=650)
+                if machine == "m1":
+                    branch["runOutcome"] = "incomplete"
+                write_rep_with_json(root, machine, 1, "branch", report_md(), [branch])
+                write_rep_with_json(root, machine, 2, "master", report_md(), [summary_json()])
+            text = "\n".join(render_dir(root)[0])
+            self.assertIn("FAILED on PR (1/2 runs)", text)
+            self.assertIn("| m1 | 1 | branch | Sustained load | 650.00 | incomplete |", text)
+            self.assertNotIn("branch 0.0%", text)
+
     def test_slope_regression_warns(self):
         # "Sustained TPS (slope)" is in WARN_METRICS: a sustained-throughput
         # regression must still emit the soft-gate annotation once both sides
@@ -179,8 +198,9 @@ class JsonPath(unittest.TestCase):
             root = Path(tmp)
             fast = [[0.5 * i, 1000] for i in range(1, 16)]
             slow = [[1.0 * i, 1000] for i in range(1, 16)]
-            write_rep_with_json(root, "m1", 1, "branch", report_md(), [summary_json(snapshots=slow)])
-            write_rep_with_json(root, "m1", 2, "master", report_md(), [summary_json(snapshots=fast)])
+            for machine in ("m1", "m2", "m3"):
+                write_rep_with_json(root, machine, 1, "branch", report_md(), [summary_json(snapshots=slow)])
+                write_rep_with_json(root, machine, 2, "master", report_md(), [summary_json(snapshots=fast)])
             _, regressions = render_dir(root)
             self.assertTrue(any("slope" in r for r in regressions), regressions)
 
@@ -229,8 +249,9 @@ class JsonPath(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for run in ("run-1", "run-2"):
-                for slot, side in ((1, "branch"), (2, "master")):
-                    write_rep(root / run, "m1", slot, side, report_md(tps=500.0 + slot))
+                for machine in ("m1", "m2", "m3"):
+                    for slot, side in ((1, "branch"), (2, "master")):
+                        write_rep(root / run, machine, slot, side, report_md(tps=500.0 + slot))
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 diff.calibrate(root)
@@ -287,7 +308,8 @@ class PairingAndRendering(unittest.TestCase):
                                  expected_slots)
                 out, regressions = render_dir(root)
                 row = next(r for r in out if r.startswith("| End-to-end TPS"))
-                self.assertIn("≈ +0.0%", row)
+                self.assertIn("+0.0%", row)
+                self.assertNotIn("≈", row)
                 self.assertEqual(regressions, [])
 
     def test_aa_run_is_all_noise(self):
@@ -301,10 +323,38 @@ class PairingAndRendering(unittest.TestCase):
             self.assertFalse(any("🔴" in r or "🟢" in r for r in rows), rows)
             self.assertEqual(regressions, [])
 
+    def test_one_successful_comparison_out_of_four_has_no_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i in range(4):
+                write_rep(root, f"m{i}", 1, "master", report_md(tps=578.60))
+                failure = "FAILED: incomplete" if i else None
+                write_rep(root, f"m{i}", 2, "branch", report_md(tps=1008.14, outcome=failure))
+            out, regressions = render_dir(root)
+            text = "\n".join(out)
+            self.assertIn("FAILED on PR (3/4 runs)", text)
+            self.assertIn("Insufficient successful comparisons", text)
+            row = next(r for r in out if r.startswith("| End-to-end TPS"))
+            self.assertIn("+74.2%", row)
+            self.assertNotIn("🟢", row)
+            self.assertEqual(regressions, [])
+
+    def test_identical_revisions_report_variation_without_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for machine in ("m1", "m2", "m3", "m4"):
+                write_rep(root, machine, 1, "master", report_md(tps=500))
+                write_rep(root, machine, 2, "branch", report_md(tps=300))
+            machines, order = diff.collect_results(root)
+            out, regressions, _ = diff.render(machines, order, "a" * 40, "a" * 40)
+            self.assertIn("outside threshold -40.0%", "\n".join(out))
+            self.assertNotIn("🔴", "\n".join(out))
+            self.assertEqual(regressions, [])
+
     def test_regression_detected_and_warned(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for machine, order in (("m1", ["branch", "master"]), ("m2", ["master", "branch"])):
+            for machine, order in (("m1", ["branch", "master"]), ("m2", ["master", "branch"]), ("m3", ["branch", "master"])):
                 for slot, side in enumerate(order, start=1):
                     write_rep(root, machine, slot, side, report_md(tps=350.0 if side == "branch" else 500.0))
             out, regressions = render_dir(root)
@@ -433,7 +483,7 @@ class PairingAndRendering(unittest.TestCase):
             old.write_text(report_md(), encoding="utf-8")
             new.write_text(report_md(tps=700.0), encoding="utf-8")
             machines, order = diff.legacy_machines(old, new)
-            out, _, _ = diff.render(machines, order, with_footer=False)
+            out, _, _ = diff.render(machines, order, with_footer=False, legacy=True)
             text = "\n".join(out)
             self.assertIn("End-to-end TPS", text)
             self.assertIn("🟢", text)

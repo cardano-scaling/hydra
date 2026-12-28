@@ -17,8 +17,8 @@
 #
 # Aggregation: per metric, the median of the pairs' percent deltas. A row is
 # colored only when |median| exceeds the metric's noise threshold AND at
-# least 3/4 of pairs agree in direction AND the metric was measured on at
-# least 3/4 of the scenario's valid pairs (a lone pair agrees with itself).
+# least 3/4 of pairs agree in direction AND the metric was measured on
+# at least three and 3/4 of all pairs, including those with failed scenarios.
 # This is a calibrated heuristic, not a significance test.
 #
 # Reports carry an end-to-end-benchmarks.json twin with raw series; when BOTH
@@ -323,7 +323,7 @@ def sign(x):
     return (x > 0) - (x < 0)
 
 
-def decide_cell(deltas, direction, threshold, kind, covered=True):
+def decide_cell(deltas, direction, threshold, kind, covered=True, same_code=False):
     """(cell text, warn_worthy_regression). deltas are percent for kind
     'pct', absolute for 'count'. covered=False means too few of the
     scenario's pairs measured the metric: the delta is shown as plain
@@ -335,12 +335,12 @@ def decide_cell(deltas, direction, threshold, kind, covered=True):
     body = f"{med:+.1f}{unit}"
     if not covered:
         return body, False
-    if kind == "count":
-        significant = med != 0
-    else:
-        significant = abs(med) >= threshold and agreeing >= math.ceil(REQUIRED_AGREEMENT * n)
+    exceeds_threshold = med != 0 if kind == "count" else abs(med) >= threshold
+    significant = exceeds_threshold and agreeing >= math.ceil(REQUIRED_AGREEMENT * n)
     if not significant or direction == 0:
         return (f"≈ {body}" if not significant else body), False
+    if same_code:
+        return f"outside threshold {body}", False
     improved = (med > 0) == (direction > 0)
     # Same agreement bar as the coloring above (already implied by
     # `significant` here): one noisy pair must not silence the soft gate.
@@ -358,7 +358,12 @@ def pair_records(p, title):
     return p["old"]["scenarios"].get(title), p["new"]["scenarios"].get(title)
 
 
-def scenario_rows(title, pairs, regressions, drift_keys):
+def required_pairs(pairs):
+    # Four runners in CI. A failed scenario must not lower the coverage bar.
+    return max(3, math.ceil(REQUIRED_AGREEMENT * len(pairs)))
+
+
+def scenario_rows(title, pairs, regressions, drift_keys, minimum, same_code):
     valid = []
     for p in pairs:
         old, new = pair_records(p, title)
@@ -390,10 +395,11 @@ def scenario_rows(title, pairs, regressions, drift_keys):
         if not deltas:
             continue
         decimals = 3 if scale != 1.0 else 2
-        covered = len(deltas) >= math.ceil(REQUIRED_AGREEMENT * len(valid))
-        cell, warn = decide_cell(deltas, direction, THRESHOLDS.get(key, THRESHOLDS["default"]), kind, covered)
-        if len(deltas) < len(valid):
-            cell += f" ({len(deltas)}/{len(valid)} pairs)"
+        covered = len(deltas) >= minimum
+        threshold = THRESHOLDS.get(key, THRESHOLDS["default"])
+        cell, warn = decide_cell(deltas, direction, threshold, kind, covered, same_code)
+        if len(deltas) < len(pairs):
+            cell += f" ({len(deltas)}/{len(pairs)} pairs)"
         if warn and key in WARN_METRICS:
             regressions.append(f"{title}: {label} changed {median(deltas):+.1f}%")
         rows.append(f"| {label} | {fmt_num(median(olds), decimals)} | {fmt_num(median(news), decimals)} | {cell} |")
@@ -402,10 +408,10 @@ def scenario_rows(title, pairs, regressions, drift_keys):
 
 def failed_scenario_lines(title, pairs):
     lines = []
-    for side, label in (("new", "PR"), ("old", "master")):
+    for index, label in ((1, "PR"), (0, "master")):
         total, failed, reason = 0, 0, None
         for p in pairs:
-            rec = p[side]["scenarios"].get(title)
+            rec = pair_records(p, title)[index]
             if rec is None:
                 continue
             total += 1
@@ -414,20 +420,18 @@ def failed_scenario_lines(title, pairs):
                 reason = reason or rec["outcome"] or "no measurements"
         if total and failed:
             lines.append(f"**FAILED on {label} ({failed}/{total} runs)**: {reason}")
-    return lines or ["No results on either side; see the workflow run."]
+    return lines
 
 
-def same_code_spread(machines, title, key="End-to-end TPS"):
+def same_code_spread(pairs, title, key="End-to-end TPS"):
     """Cross-machine spread on identical code per side: the noise an unpaired
     comparison would be exposed to."""
     out = {}
-    for side in ("master", "branch"):
+    for index, side in enumerate(("master", "branch")):
         vals = [
             rec["metrics"][key]
-            for machine in machines.values()
-            for rep in machine["reps"]
-            if rep["side"] == side
-            for rec in [rep["scenarios"].get(title)]
+            for pair in pairs
+            for rec in [pair_records(pair, title)[index]]
             if rec and not rec["failed"] and key in rec["metrics"]
         ]
         if len(vals) >= 2 and min(vals) > 0:
@@ -435,53 +439,64 @@ def same_code_spread(machines, title, key="End-to-end TPS"):
     return out
 
 
-def render_details(machines, scenario_order):
+def render_details(machines, scenario_order, pairs):
     lines = ["", "<details>", "<summary>Per-run raw values</summary>", "",
              "| Machine | Slot | Side | Scenario | E2E TPS | Outcome |", "| -- | -- | -- | -- | -- | -- |"]
+    # Keep unpaired runs visible and use the same source as the verdict for paired runs.
+    records = {
+        (pair["machine"], pair[side]["slot"], title): rec
+        for pair in pairs
+        for title in scenario_order
+        for side, rec in zip(("old", "new"), pair_records(pair, title))
+    }
     for machine in machines.values():
         for rep in machine["reps"]:
             for title in scenario_order:
-                rec = rep["scenarios"].get(title)
+                rec = records.get((machine["name"], rep["slot"], title), rep["scenarios"].get(title))
                 if rec is None:
                     continue
                 tps = rec["metrics"].get("End-to-end TPS")
+                outcome = rec["outcome"] or ("failed" if rec["failed"] else "ok")
                 lines.append(
                     f"| {machine['name']} | {rep['slot']} | {rep['side']} | {title} | "
-                    f"{fmt_num(tps) if tps is not None else 'n/a'} | {rec['outcome'] or 'ok'} |"
+                    f"{fmt_num(tps) if tps is not None else 'n/a'} | {outcome} |"
                 )
     return lines + ["", "</details>"]
 
 
-def render(machines, scenario_order, base_sha=None, head_sha=None, with_footer=True):
+def render(machines, scenario_order, base_sha=None, head_sha=None, with_footer=True, legacy=False):
     """(markdown lines, warn-worthy regressions, surviving pairs)."""
     pairs = build_pairs(machines)
     out = ["# End-to-end benchmark differences", ""]
     shas = f"Comparing `{(head_sha or 'PR')[:7]}` (PR) against merge-base `{(base_sha or 'master')[:7]}`. " if (base_sha or head_sha) else ""
-    out.append(
-        shas
-        + "Each runner measures both sides; every delta is the median over the "
-        + "same-machine pairs. Colored rows exceed the per-metric noise threshold "
-        + "with directional agreement (a calibrated heuristic, not a significance "
-        + "test); `≈` is within noise; uncolored rows are context. "
-        + "🟢 = improvement, 🔴 = regression."
-    )
+    minimum = 1 if legacy else required_pairs(pairs)
+    same_code = bool(head_sha and head_sha == base_sha)
+    if same_code:
+        out.append(shas + "Both sides run identical code. Differences show measurement variation. "
+                   "Rows outside the threshold would have triggered a false positive.")
+    else:
+        out.append(shas + "Each runner measures both sides. Deltas are median changes on the same machine. "
+                   "🟢 and 🔴 indicate improvements and regressions beyond the noise threshold with directional agreement. "
+                   "≈ means within noise. Unmarked values are for context.")
+    if not legacy:
+        out.append(f"Each metric needs at least {minimum} successful comparisons for a verdict.")
     out.append("")
     if not pairs:
-        out.append("No valid same-machine pairs found; benchmark runs likely failed. See the workflow run for logs.")
+        out.append("No valid same-machine pairs found. See the workflow run for logs.")
         return out, [], pairs
     regressions = []
     drift_keys = set()
-    matched_any = False
     for title in scenario_order:
-        rows, n_valid = scenario_rows(title, pairs, regressions, drift_keys)
-        if n_valid == 0:
-            out += ["", f"## {title}", ""] + failed_scenario_lines(title, pairs)
-            matched_any = True
-            continue
+        rows, n_valid = scenario_rows(title, pairs, regressions, drift_keys, minimum, same_code)
         header = f"## {title}" + (f" ({n_valid}/{len(pairs)} pairs)" if n_valid < len(pairs) else "")
-        out += ["", header, "", "| Metric | master | PR | Δ |", "| -- | -- | -- | -- |"] + rows
-        matched_any = True
-    if not matched_any:
+        out += ["", header, ""]
+        if n_valid < len(pairs):
+            out += failed_scenario_lines(title, pairs)
+        if n_valid < minimum:
+            out.append("**Insufficient successful comparisons.** No performance verdict.")
+        if n_valid:
+            out += ["", "| Metric | master | PR | Δ |", "| -- | -- | -- | -- |"] + rows
+    if not scenario_order:
         out.append("No comparable scenarios found between this PR and `master`.")
     if drift_keys:
         print(
@@ -498,13 +513,13 @@ def render(machines, scenario_order, base_sha=None, head_sha=None, with_footer=T
         spreads = [
             f"  - {title}: " + ", ".join(f"{side} {pct:.1f}%" for side, pct in sorted(spread.items()))
             for title in scenario_order
-            for spread in [same_code_spread(machines, title)]
+            for spread in [same_code_spread(pairs, title)]
             if spread
         ]
         if spreads:
             out.append("- Same-code spread across runners (End-to-end TPS), the noise an unpaired comparison would see:")
             out += spreads
-        out += render_details(machines, scenario_order)
+        out += render_details(machines, scenario_order, pairs)
     return out, regressions, pairs
 
 
@@ -541,7 +556,7 @@ def calibrate(runs_dir):
                         continue
                     if key in old["metrics"] and key in new["metrics"] and old["metrics"][key] != 0:
                         deltas.append(100.0 * (new["metrics"][key] - old["metrics"][key]) / old["metrics"][key])
-                if deltas:
+                if len(deltas) >= required_pairs(pairs):
                     per_metric.setdefault(key, []).append(abs(median(deltas)))
     suggested = {}
     for key, meds in sorted(per_metric.items()):
@@ -578,7 +593,7 @@ def main():
                 f.write(f"has_pairs={'true' if pairs else 'false'}\n")
     elif args.old_file and args.new_file:
         machines, order = legacy_machines(args.old_file, args.new_file)
-        out, regressions, _ = render(machines, order, with_footer=False)
+        out, regressions, _ = render(machines, order, with_footer=False, legacy=True)
     else:
         parser.error("either --results-dir or two report files are required")
         return

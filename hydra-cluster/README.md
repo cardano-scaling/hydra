@@ -258,6 +258,20 @@ backlog that exercises the head's saturation throughput) or closed-loop
 per-transaction times measure the true round-trip latency of a snapshot
 cycle).
 
+A payment counts as confirmed when a snapshot includes it, even if a node
+previously reported it as invalid. Once all clients have sent their payments,
+the benchmark waits for every payment to confirm. It stops waiting after 60
+seconds by default without a new confirmation across the dataset and reports
+missing payments as a failure. The usual network and `HYDRA_TEST_WAIT_MULTIPLIER`
+settings scale this wait. In closed-loop mode this timer starts immediately
+because each submission depends on the previous confirmation. The overall
+run timeout still applies. Validation timings include only observed `TxValid`
+messages for confirmed payments. The report includes the number of validation
+samples. A local `TxInvalid` still counts as an error even if the payment
+later confirms. A failed fanout or an incomplete requested incremental cycle
+also fails the scenario. The report keeps the payment measurements alongside
+these failures.
+
 The benchmark starts its hydra-nodes with logging disabled (`--quiet`):
 tracing serialises large event envelopes on the node's critical path and its
 cost differs across compared versions, so leaving it on would distort the
@@ -307,8 +321,9 @@ other people's merges cannot appear as PR deltas):
   same-machine pair.
 * `scripts/bench-e2e-diff.py` reports the median of the per-pair percent
   deltas and colors a row only beyond that metric's noise threshold with
-  directional agreement across pairs, and only when at least 3/4 of the
-  scenario's pairs measured the metric (a `(k/n pairs)` suffix shows the
+  directional agreement across pairs. Each metric needs at least three
+  successful comparisons covering at least 3/4 of all available pairs.
+  Failed scenarios count towards the denominator (a `(k/n pairs)` suffix shows the
   coverage). The sustained-TPS slope needs 8 snapshot points inside its
   window, so big-batch scenarios (a handful of snapshots per run) do not
   get one. This is a calibrated heuristic, not a significance test, and
@@ -324,8 +339,9 @@ other people's merges cannot appear as PR deltas):
   load window, not the process-lifetime peak, which small scenarios set
   during node startup before the head exists.
 * `workflow_dispatch` takes `head_ref`/`base_ref` to compare arbitrary refs;
-  an empty `base_ref` makes it an A/A null run of `head_ref`, in which any
-  colored row is a false positive. To recalibrate thresholds, download the
+  an empty `base_ref` compares `head_ref` with itself. Rows outside the
+  threshold show false positives without triggering regression warnings.
+  To recalibrate thresholds, download the
   `bench-results-*` artifacts of accumulated A/A runs into one directory per
   run; `scripts/bench-e2e-diff.py --calibrate <dir>` prints suggested
   per-metric values to land in the script. Draft PRs are skipped unless the

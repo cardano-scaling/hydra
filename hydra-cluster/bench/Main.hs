@@ -144,44 +144,28 @@ main = do
     Dataset ->
     FilePath ->
     (FilePath -> Dataset -> IO (Summary, SystemStats)) ->
-    IO (Either (Dataset, FilePath, Summary, BenchmarkFailed) (Summary, SystemStats))
-  runSingle dataset dir action = do
-    withArgs [] $ do
+    IO (Summary, SystemStats)
+  runSingle dataset dir action =
+    withArgs [] $
       try @_ @HUnitFailure (action dir dataset) >>= \case
-        Left exc -> pure $ Left (dataset, dir, errorSummary dataset exc, TestFailed exc)
-        Right (summary@Summary{totalTxs, numberOfTxs, numberOfInvalidTxs}, systemStats)
-          | numberOfTxs /= totalTxs -> pure $ Left (dataset, dir, summary, NotEnoughTransactions numberOfTxs totalTxs)
-          | numberOfInvalidTxs == 0 -> pure $ Right (summary, systemStats)
-          | otherwise -> pure $ Left (dataset, dir, summary, InvalidTransactions numberOfInvalidTxs)
+        Left exc@(HUnitFailure _ reason) -> do
+          putStrLn $ "Benchmark failed in " <> dir <> ": " <> formatFailureReason reason
+          pure (errorSummary dataset exc, [])
+        Right (summary, stats) ->
+          pure (summary{runOutcome = (<> refusalNote summary) <$> runOutcome summary}, stats)
 
-  summarizeResults :: Maybe FilePath -> [Either (Dataset, FilePath, Summary, BenchmarkFailed) (Summary, SystemStats)] -> IO ()
+  summarizeResults :: Maybe FilePath -> [(Summary, SystemStats)] -> IO ()
   summarizeResults outputDirectory results = do
-    -- One report covering every dataset in order: a failing dataset must not
-    -- clobber or hide sibling results.
-    let summaries =
-          flip map results $ \case
-            Left (_, _, summary, exc) -> (summary{runOutcome = Just (failureLabel exc <> refusalNote summary)}, [])
-            Right s -> s
-    writeBenchmarkReport outputDirectory summaries
-    let failures = lefts results
-    forM_ failures $ \(_, dir, _, exc) -> benchmarkFailedWith dir exc
-    unless (null failures) exitFailure
+    -- Write every scenario before failing so the CI comparison keeps the evidence.
+    writeBenchmarkReport outputDirectory results
+    when (any (isJust . runOutcome . fst) results) exitFailure
 
-  summarizeMatrixResults :: Maybe FilePath -> [Either (Dataset, FilePath, Summary, BenchmarkFailed) (Summary, SystemStats)] -> IO ()
-  summarizeMatrixResults outputDirectory results = do
-    -- For the matrix runner, include failed cells in the report with their
-    -- error summaries so the reader can see which scenarios did not complete.
-    -- A single flaky cell is logged but doesn't fail the matrix step; the
-    -- generated scenarios.md keeps the remaining cells' useful data.
-    let cells =
-          flip map results $ \case
-            Left (_, _, summary, _) -> (summary, [])
-            Right s -> s
+  summarizeMatrixResults :: Maybe FilePath -> [(Summary, SystemStats)] -> IO ()
+  summarizeMatrixResults outputDirectory cells = do
+    -- The docs matrix reports each failed cell and succeeds if any cell passed.
     writeMatrixReport outputDirectory cells
-    forM_ (lefts results) $ \(_, dir, _, exc) -> benchmarkFailedWith dir exc
-    let okCount = length (rights results)
-        total = length results
-    putStrLn $ "Matrix summary: " <> show okCount <> "/" <> show total <> " cells succeeded"
+    let okCount = length $ filter (isNothing . runOutcome . fst) cells
+    putStrLn $ "Matrix summary: " <> show okCount <> "/" <> show (length cells) <> " cells succeeded"
     when (okCount == 0) exitFailure
 
   loadDataset :: FilePath -> IO Dataset
@@ -195,46 +179,12 @@ main = do
     putStrLn $ "Writing dataset to: " <> f
     encodeFile f dataset
 
-data BenchmarkFailed
-  = TestFailed HUnitFailure
-  | InvalidTransactions Int
-  | NotEnoughTransactions Int Int
-
 -- | Names refusals in the Outcome row, where they are the likely cause of
 -- missing or invalid transactions.
 refusalNote :: Summary -> Text
 refusalNote Summary{numberOfRefusals}
   | numberOfRefusals > 0 = " (" <> show numberOfRefusals <> " refused submissions)"
   | otherwise = ""
-
--- | One-line reason for the report's Outcome row; details go to stdout via
--- 'benchmarkFailedWith'.
-failureLabel :: BenchmarkFailed -> Text
-failureLabel = \case
-  TestFailed (HUnitFailure _ reason) ->
-    case T.lines (T.pack (formatFailureReason reason)) of
-      [] -> "test failure"
-      (l : _) -> l
-  NotEnoughTransactions actual expected -> "confirmed " <> show actual <> " of " <> show expected <> " txs"
-  InvalidTransactions n -> show n <> " invalid txs"
-
-benchmarkFailedWith :: FilePath -> BenchmarkFailed -> IO ()
-benchmarkFailedWith benchDir = \case
-  (TestFailed (HUnitFailure sourceLocation reason)) -> do
-    putStrLn $ "Benchmark failed " <> formatLocation sourceLocation <> ": " <> formatFailureReason reason
-    putStrLn $ "To re-run with same dataset, pass '--work-directory=" <> benchDir <> "' to the executable"
-  (NotEnoughTransactions actual expected) -> do
-    putStrLn $ "Benchmark resulted in " <> show actual <> " transactions; but wanted " <> show expected <> "."
-  (InvalidTransactions n) -> do
-    putStrLn $ "Benchmark has " <> show n <> " invalid transactions"
-    putStrLn $
-      "Check logs in "
-        <> benchDir
-        <> " or re-run with same dataset, passing '--work-directory="
-        <> benchDir
-        <> "' to the 'single' command"
- where
-  formatLocation = maybe "" (\loc -> "at " <> prettySrcLoc loc)
 
 writeBenchmarkReport :: Maybe FilePath -> [(Summary, SystemStats)] -> IO ()
 writeBenchmarkReport outputDirectory summaries = do
