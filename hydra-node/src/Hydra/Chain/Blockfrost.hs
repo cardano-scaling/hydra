@@ -3,6 +3,10 @@ module Hydra.Chain.Blockfrost where
 import Hydra.Prelude
 
 import Blockfrost.Client qualified as BlockfrostAPI
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Ledger.Api qualified as Ledger
+import Cardano.Ledger.Binary.Version (getVersion)
 import Conduit (MonadUnliftIO)
 import Control.Concurrent.Class.MonadSTM (putTMVar, readTQueue, readTVarIO, takeTMVar, writeTQueue, writeTVar)
 import Control.Exception (IOException)
@@ -11,6 +15,7 @@ import Control.Monad.Catch qualified as Catch
 import Control.Retry (RetryPolicyM, RetryStatus (..), constantDelay, recovering, retrying)
 import Control.Tracer.JSON (Tracer, traceWith)
 import Data.ByteString.Base16 qualified as Base16
+import Data.Set qualified as Set
 import Data.Text qualified as T
 import Hydra.Cardano.Api (
   BlockHeader (..),
@@ -22,8 +27,8 @@ import Hydra.Cardano.Api (
   deserialiseFromCBOR,
   getTxBody,
   getTxId,
-  proxyToAsType,
   serialiseToRawBytes,
+  serialiseToRawBytesHexText,
  )
 import Hydra.Chain (ChainComponent, ChainStateHistory, PostTxError (..), prefixOf)
 import Hydra.Chain.Backend (ChainBackend (..))
@@ -40,6 +45,7 @@ import Hydra.Chain.Direct.Handlers (
 import Hydra.Chain.Direct.State (ChainContext)
 import Hydra.Chain.Direct.TimeHandle (newCachedTimeHandle, queryTimeHandle)
 import Hydra.Chain.Direct.Wallet (TinyWallet (..))
+import Hydra.Ledger.Cardano (BlockTransactions (..), l1TxId)
 import Hydra.Options (BlockfrostOptions (..), CardanoChainConfig (..))
 
 newtype BlockfrostBackend a = BlockfrostBackend (ReaderT BlockfrostEnv IO a)
@@ -259,12 +265,13 @@ blockfrostChainFollow tracer prj getGenesis prefix handler wallet = do
       stateTVar <- newLabelledTVarIO "blockfrost-chain-state" blockHash
       pure (blockTime, stateTVar)
 
+  readBlock <- newBlockReader $ Blockfrost.runBlockfrostMWithObserver (traceWith tracer BlockfrostRateLimit) blockfrostRetryPolicy prj
   either throwIO pure
     =<< retrying
       (retryPolicy blockTime)
       shouldRetry
       ( \_ -> do
-          pollForNewBlocks blockTime stateTVar
+          pollForNewBlocks readBlock blockTime stateTVar
             `catch` \(ex :: APIBlockfrostError) ->
               pure $ Left ex
       )
@@ -283,18 +290,18 @@ blockfrostChainFollow tracer prj getGenesis prefix handler wallet = do
   -- then sleep one block time only once we caught up to the tip. Blocks with
   -- zero confirmations are left for a later iteration: we only ever observe
   -- blocks that have at least one successor.
-  pollForNewBlocks blockTime' stateTVar = do
+  pollForNewBlocks readBlock blockTime' stateTVar = do
     current <- readTVarIO stateTVar
     blocks <-
       Blockfrost.runBlockfrostMWithObserver (traceWith tracer BlockfrostRateLimit) blockfrostRetryPolicy prj $
         BlockfrostAPI.getNextBlocks' (Right current) (BlockfrostAPI.paged maxBlockBatch 1)
     let confirmed = filter ((>= 1) . Blockfrost._blockConfirmations) blocks
     forM_ confirmed $ \block -> do
-      processBlock tracer prj handler wallet block
+      processBlock readBlock handler wallet block
       atomically $ writeTVar stateTVar (Blockfrost._blockHash block)
     when (length blocks < maxBlockBatch) $
       threadDelay (realToFrac blockTime')
-    pollForNewBlocks blockTime' stateTVar
+    pollForNewBlocks readBlock blockTime' stateTVar
 
   firstResolvablePointOrTip :: [ChainPoint] -> m Blockfrost.BlockHash
   firstResolvablePointOrTip = \case
@@ -325,34 +332,26 @@ blockfrostChainFollow tracer prj getGenesis prefix handler wallet = do
       pure $ Blockfrost.BlockHash (decodeUtf8 . Base16.encode . serialiseToRawBytes $ headerHash)
 
 processBlock ::
-  (MonadUnliftIO m, MonadThrow m) =>
-  Tracer m CardanoChainLog ->
-  Blockfrost.Project ->
+  forall m.
+  MonadThrow m =>
+  (Blockfrost.Block -> m BlockTransactions) ->
   ChainSyncHandler m ->
   TinyWallet m ->
   Blockfrost.Block ->
   m ()
-processBlock tracer prj handler wallet block@Blockfrost.Block{_blockHash, _blockTxCount, _blockHeight, _blockSlot} = do
-  -- A block's transactions are a separate paginated request; the header
-  -- already tells us when there is nothing to fetch.
-  receivedTxs <-
-    if _blockTxCount == 0
-      then pure []
-      else do
-        txHashesCBOR <-
-          Blockfrost.runBlockfrostMWithObserver (traceWith tracer BlockfrostRateLimit) blockfrostRetryPolicy prj . Blockfrost.allPages $ \p ->
-            Blockfrost.getBlockTxsCBOR' (Right _blockHash) p Blockfrost.def
-        mapM (toTx . (\(Blockfrost.TxHashCBOR (_txHash, cbor)) -> cbor)) txHashesCBOR
-  let receivedTxIds = getTxId . getTxBody <$> receivedTxs
-  let point = toChainPoint block
-  traceWith tracer RolledForward{point, receivedTxIds}
-
+processBlock readBlock handler wallet block@Blockfrost.Block{_blockHash, _blockHeight, _blockSlot} = do
   blockNo <- maybe (throwIO $ MissingBlockNo _blockHash) (pure . fromInteger) _blockHeight
   blockSlot <- maybe (throwIO $ MissingBlockSlot _blockSlot) (pure . fromInteger . Blockfrost.unSlot) _blockSlot
   let Blockfrost.BlockHash blockHashText = _blockHash
-  let header = BlockHeader (SlotNo blockSlot) (fromString $ T.unpack blockHashText) blockNo
-  update wallet header receivedTxs
-  onRollForward handler header receivedTxs
+      header = BlockHeader (SlotNo blockSlot) (fromString $ T.unpack blockHashText) blockNo
+      forward :: Exp.IsEra era => [Api.Tx era] -> m ()
+      forward txs = do
+        update wallet header txs
+        onRollForward handler header txs
+  readBlock block >>= \case
+    NoTransactions -> forward ([] :: [Tx])
+    ConwayTransactions txs -> forward txs
+    DijkstraTransactions txs -> forward txs
 
 blockfrostSubmissionClient ::
   forall m.
@@ -419,11 +418,68 @@ retryOnBlockfrostError tracer policy =
 
 -- * Helpers
 
-toTx :: MonadThrow m => Blockfrost.TransactionCBOR -> m Tx
-toTx (Blockfrost.TransactionCBOR txCbor) =
-  case decodeBase16 txCbor of
-    Left decodeErr -> throwIO . DecodeError $ "Bad Base16 Tx CBOR: " <> decodeErr
-    Right bytes ->
-      case deserialiseFromCBOR (proxyToAsType (Proxy @Tx)) bytes of
-        Left deserializeErr -> throwIO . DecodeError $ "Bad Tx CBOR: " <> show deserializeErr
-        Right tx -> pure tx
+-- | Both followers query the block's own epoch, never the latest one.
+-- Cache just the last epoch for this connection, including across poll retries.
+newBlockReader ::
+  (MonadIO m, MonadThrow m) =>
+  (forall a. Blockfrost.BlockfrostClientT IO a -> m a) ->
+  m (Blockfrost.Block -> m BlockTransactions)
+newBlockReader request = do
+  getVersionFor <- cachedProtocolVersion (request . Blockfrost.queryEpochProtocolMajor)
+  pure $ \Blockfrost.Block{_blockEpoch, _blockHash, _blockTxCount} ->
+    if _blockTxCount == 0
+      then pure NoTransactions
+      else do
+        epoch <- maybe (throwIO $ DecodeError "Missing block epoch") pure _blockEpoch
+        major <- getVersionFor epoch
+        let fetch = do
+              rows <- request . Blockfrost.allPages $ \page ->
+                Blockfrost.getBlockTxsCBOR' (Right _blockHash) page Blockfrost.def
+              let count = length rows
+                  hashes = Set.fromList [h | Blockfrost.TxHashCBOR (Blockfrost.TxHash h, _) <- rows]
+              when (toInteger count < _blockTxCount) $
+                throwIO $
+                  IncompleteBlock _blockHash _blockTxCount count
+              when (toInteger count > _blockTxCount || Set.size hashes /= count) $
+                throwIO $
+                  DecodeError "Extra or duplicate block transactions"
+              pure rows
+        decodeBlock major fetch
+
+cachedProtocolVersion ::
+  MonadIO m =>
+  (BlockfrostAPI.Epoch -> m Integer) ->
+  m (BlockfrostAPI.Epoch -> m Integer)
+cachedProtocolVersion query = do
+  cache <- liftIO $ newIORef Nothing
+  pure $ \epoch -> do
+    cached <- liftIO $ readIORef cache
+    case cached of
+      Just (previous, major) | previous == epoch -> pure major
+      _ -> do
+        major <- query epoch
+        liftIO $ writeIORef cache $ Just (epoch, major)
+        pure major
+
+-- | Older blocks contain no transactions supported by the observer. Never
+-- guess the era from a successful decode: the encodings overlap.
+decodeBlock :: MonadThrow m => Integer -> m [Blockfrost.TxHashCBOR] -> m BlockTransactions
+decodeBlock major fetch
+  | major < 0 = throwIO $ DecodeError "Negative protocol version"
+  | major < getVersion (Ledger.eraProtVerLow @Ledger.ConwayEra) = pure NoTransactions
+  | major <= getVersion (Ledger.eraProtVerHigh @Ledger.ConwayEra) =
+      ConwayTransactions <$> (fetch >>= traverse (toTx Api.AsConwayEra))
+  | major >= getVersion (Ledger.eraProtVerLow @Ledger.DijkstraEra)
+  , major <= getVersion (Ledger.eraProtVerHigh @Ledger.DijkstraEra) =
+      DijkstraTransactions <$> (fetch >>= traverse (toTx Api.AsDijkstraEra))
+  | otherwise = throwIO $ DecodeError $ "Unsupported protocol version " <> show major
+
+toTx :: (MonadThrow m, Exp.IsEra era, Api.IsShelleyBasedEra era) => Api.AsType era -> Blockfrost.TxHashCBOR -> m (Api.Tx era)
+toTx era (Blockfrost.TxHashCBOR (Blockfrost.TxHash expected, Blockfrost.TransactionCBOR txCbor)) = do
+  bytes <- either (throwIO . DecodeError . ("Bad Base16 Tx CBOR: " <>)) pure $ decodeBase16 txCbor
+  tx <- either (throwIO . DecodeError . ("Bad Tx CBOR: " <>) . show) pure $ deserialiseFromCBOR (Api.AsTx era) bytes
+  unless (serialiseToRawBytesHexText (l1TxId tx) == expected) $
+    throwIO $
+      DecodeError $
+        "Transaction CBOR does not match hash " <> expected
+  pure tx

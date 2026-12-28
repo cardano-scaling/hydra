@@ -19,10 +19,12 @@ import CardanoNode (
   withCardanoNodeDevnet,
  )
 import Control.Concurrent.STM (readTQueue, writeTQueue)
+import Control.Lens ((^?))
 import Control.Tracer.JSON (nullTracer, showLogsOnFailure)
 import Data.Aeson ((.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
+import Data.Aeson.Lens (key)
 import Data.Aeson.Types (Parser, parseEither)
 import Data.Secret (withSecret)
 import Data.Set qualified as Set
@@ -37,11 +39,11 @@ import Hydra.Chain.Direct.TimeHandle (slotFromUTCTimeWith, slotToUTCTimeWith)
 import Hydra.Chain.Direct.Wallet qualified as Wallet
 import Hydra.Cluster.Faucet (publishHydraScriptsAs)
 import Hydra.Cluster.Fixture (Actor (Faucet))
-import Hydra.Cluster.Util (chainConfigFor, keysFor, mkTestTiming)
+import Hydra.Cluster.Util (activationDelayFor, chainConfigFor', keysFor)
 import Hydra.Contract (headScriptSize, hydraScriptCatalogue)
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
-import Hydra.Options (CardanoChainConfig (startChainFrom), ChainBackendOptions (..), ChainConfig (Cardano), DirectOptions (..))
+import Hydra.Options (CardanoChainConfig (hydraScriptsTxId, startChainFrom), ChainBackendOptions (..), ChainConfig (Cardano), DirectOptions (..))
 import Hydra.Tx.Close (OpenThreadOutput (..), closeTx)
 import Hydra.Tx.ContestationPeriod qualified as ContestationPeriod
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
@@ -55,7 +57,9 @@ import Hydra.Tx.ScriptRegistry (registryUTxO)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (InitialSnapshot))
 import Hydra.Tx.Utils (IncrementalAction (NoThing), toHeadOutput, verificationKeyToOnChainId)
 import Hydra.Utils (readJsonFileThrow)
+import HydraNode (HydraClient, waitMatch, withSoloHydraNode)
 import System.FilePath ((</>))
+import Test.ChainObserverSpec (ChainObserverHandle, chainObserverSees, withChainObserver, writeCurrentScriptHashes)
 import Test.EndToEndSpec (withClusterTempDir)
 import Test.Hydra.Tx.Fixture qualified as Fixture
 
@@ -99,8 +103,8 @@ spec =
           args <- setupCardanoDevnet tmpDir
           let configFile = tmpDir </> nodeConfigFile args
           config <- readJsonFileThrow (Aeson.withObject "node config" pure) configFile
-          -- Leave ten seconds to publish both reference scripts in Conway.
-          Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 20) config
+          -- Allow 25 seconds to publish the scripts and sync both processes in Conway.
+          Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 50) config
           -- Put just the last byte of the Head script in the second price tier.
           let genesisFile = tmpDir </> nodeDijkstraGenesisFile args
           genesis <- readJsonFileThrow (Aeson.withObject "Dijkstra genesis" pure) genesisFile
@@ -108,19 +112,24 @@ spec =
             KeyMap.insert "refScriptCostStride" (toJSON $ headScriptSize hydraScriptCatalogue - 1) $
               KeyMap.insert "refScriptCostMultiplier" (Aeson.Number 2) genesis
           expectedLimit <- readJsonFileThrow parseMaxRefScriptSizePerTx genesisFile
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} (checkDijkstraLifecycle tmpDir expectedLimit)
+          hashes <- writeCurrentScriptHashes tmpDir
+          withCardanoNode tracer tmpDir args{nodePort = Just 0} $ \blockTime opts -> do
+            scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
+            chainConfig@(Cardano cfg) <-
+              chainConfigFor' Faucet tmpDir (Direct opts) scriptIds [] Fixture.cperiod Fixture.dperiod (activationDelayFor Fixture.dperiod)
+            withSoloHydraNode nullTracer blockTime chainConfig tmpDir 1 Fixture.aliceSk [] $ \node ->
+              withChainObserver opts hashes (checkDijkstraLifecycle expectedLimit opts cfg node)
 
 parseMaxRefScriptSizePerTx :: Aeson.Value -> Parser Word32
 parseMaxRefScriptSizePerTx = Aeson.withObject "Dijkstra protocol parameters" (.: "maxRefScriptSizePerTx")
 
-checkDijkstraLifecycle :: FilePath -> Word32 -> NominalDiffTime -> DirectOptions -> Expectation
-checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{networkId, nodeSocket} = do
+checkDijkstraLifecycle :: Word32 -> DirectOptions -> CardanoChainConfig -> HydraClient -> ChainObserverHandle -> Expectation
+checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} cfg node observer = do
   let client = Client.localNodeConnectInfo networkId nodeSocket
   (vk, sk) <- keysFor Faucet
   let address = buildAddress vk networkId
   let byAddress = Api.QueryUTxOByAddress $ Set.singleton $ Api.AddressShelley address
-  scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
-  registry <- runBackend (Direct opts) $ queryScriptRegistry scriptIds
+  registry <- runBackend (Direct opts) $ queryScriptRegistry $ hydraScriptsTxId cfg
   point <- Client.queryTip client
   let conwayPoint = QueryAt point
   waitForDijkstra client
@@ -170,6 +179,12 @@ checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{network
     pure $ Observe.observeHeadTx networkId outputs signed
   openedId `shouldBe` mkHeadId (HeadTokens.headPolicyId seed)
   observedParams `shouldBe` headParams
+  let headIdText = Api.serialiseToRawBytesHexText openedId
+      nodeSees tag = waitMatch 5 node $ \msg -> do
+        guard $ msg ^? key "tag" == Just tag
+        guard $ msg ^? key "headId" == Just (toJSON openedId)
+  nodeSees "HeadIsOpen"
+  chainObserverSees observer "HeadInitTx" headIdText
   let openInput = Api.mkTxIn signed 0
   Just openOutput <- pure $ UTxO.resolveTxIn openInput opened
   opened `UTxO.difference` UTxO.singleton openInput openOutput `shouldBe` changeUTxO
@@ -204,6 +219,8 @@ checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{network
   Observe.Close Observe.CloseObservation{Observe.headId = closedId, Observe.snapshotNumber = 0} <-
     pure $ Observe.observeHeadTx networkId opened signedClose
   closedId `shouldBe` openedId
+  nodeSees "HeadIsClosed"
+  chainObserverSees observer "HeadCloseTx" headIdText
 
   let closedInput = Api.mkTxIn signedClose 0
   Just closedOutput <- pure $ UTxO.resolveTxIn closedInput closed
@@ -220,7 +237,6 @@ checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{network
   waitForDeadline
   -- Start on Dijkstra with the pre-fork registry. Replay from Conway before
   -- submitting the last transaction so the wallet must also follow live blocks.
-  Cardano cfg <- chainConfigFor Faucet tmpDir (Direct opts) scriptIds [] (mkTestTiming blockTime)
   ctx <- runDirectBackend opts $ loadChainContext cfg Fixture.alice
   wallet <- mkTinyWallet (runDirectBackend opts) nullTracer cfg
   let checkFuel fuel = do
@@ -243,6 +259,8 @@ checkDijkstraLifecycle tmpDir expectedLimit blockTime opts@DirectOptions{network
     closeId `shouldBe` openedId
     UTxO.inputSet afterClose `shouldBe` UTxO.inputSet closed
     paid <- submitAndWait client signedFanout
+    nodeSees "HeadIsFinalized"
+    chainObserverSees observer "HeadFanoutTx" headIdText
     UTxO.size paid `shouldBe` 1
     Observe.observeHeadTx networkId closed signedFanout
       `shouldBe` Observe.Fanout (Observe.FanoutObservation openedId mempty)

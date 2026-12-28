@@ -14,6 +14,7 @@ import Hydra.Cardano.Api hiding (getVerificationKey, initialLedgerState, utxoFro
 import Hydra.Ledger.Cardano.Builder
 import Hydra.Tx.Crypto (getVerificationKey)
 
+import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
@@ -33,6 +34,7 @@ import Cardano.Ledger.Conway.Rules (
   ConwayUtxowPredFailure (UtxoFailure),
  )
 import Cardano.Ledger.Conway.State (ConwayAccountState (..))
+import Cardano.Ledger.Core qualified as Core
 import Cardano.Ledger.Plutus (debugPlutusUnbounded, defaultPlutusDebugOverrides, pdoExUnitsEnforced)
 import Cardano.Ledger.Shelley.API.Mempool qualified as Ledger
 import Cardano.Ledger.Shelley.Genesis qualified as Ledger
@@ -233,11 +235,11 @@ mkSimpleTx (txin, TxOut owner valueIn datum refScript) (recipient, valueOut) sk 
 --  the outputs added, correctly indexed by the `TxIn`. This function is useful
 --  to manually maintain a `UTxO` set without caring too much about the `Ledger`
 --  rules.
-adjustUTxO :: Tx -> UTxO -> UTxO
+adjustUTxO :: Api.Tx era -> UTxO.UTxO era -> UTxO.UTxO era
 adjustUTxO tx = replaceOutputs (txIns' tx) (Cardano.utxoFromTx tx)
 
 -- | Apply already indexed outputs without rebuilding the unspent entries.
-replaceOutputs :: [TxIn] -> UTxO -> UTxO -> UTxO
+replaceOutputs :: [TxIn] -> UTxO.UTxO era -> UTxO.UTxO era -> UTxO.UTxO era
 replaceOutputs spent produced (UTxO.UTxO previous) =
   UTxO.UTxO (foldr Map.delete previous spent) <> produced
 
@@ -248,3 +250,20 @@ compatibleUTxO :: forall era. Exp.IsEra era => UTxO.UTxO era -> UTxO
 compatibleUTxO outputs = case Exp.useEra @era of
   Exp.ConwayEra -> outputs
   Exp.DijkstraEra -> forceUTxO $ UTxO.UTxO $ Map.mapMaybe toHeadOutput $ UTxO.unUTxO outputs
+
+-- | The block determines the era of every transaction, including those
+-- whose CBOR is valid in both eras.
+data BlockTransactions
+  = NoTransactions
+  | ConwayTransactions [Tx]
+  | DijkstraTransactions [Api.Tx Api.DijkstraEra]
+
+l1TxId :: forall era. Exp.IsEra era => Api.Tx era -> TxId
+l1TxId tx =
+  Exp.obtainCommonConstraints (Exp.useEra @era) $
+    fromShelleyTxId $
+      Core.txIdTx $
+        toLedgerTx tx
+
+upgradeOutput :: TxOut CtxUTxO -> Api.TxOut CtxUTxO Api.DijkstraEra
+upgradeOutput = fromLedgerTxOut . Core.upgradeTxOut . toLedgerTxOut

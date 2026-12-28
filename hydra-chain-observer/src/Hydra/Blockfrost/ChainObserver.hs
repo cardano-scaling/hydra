@@ -14,30 +14,22 @@ import Control.Tracer.JSON (Tracer, traceWith)
 import Data.ByteString.Base16 qualified as Base16
 import Hydra.Cardano.Api (
   ChainPoint (..),
-  Hash,
   NetworkId (..),
   NetworkMagic (..),
-  SlotNo (..),
-  UTxO,
   serialiseToRawBytes,
  )
-import Hydra.Cardano.Api.Prelude (
-  BlockHeader (..),
- )
-import Hydra.Chain.Blockfrost (toTx)
+import Hydra.Chain.Blockfrost (newBlockReader, toChainPoint)
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), isRetryable, runBlockfrostM)
 import Hydra.ChainObserver.NodeClient (
-  BlockObservations (..),
-  ChainObservation (..),
   ChainObserverLog (..),
   NodeClient (..),
   ObserverHandler,
-  logObservation,
-  observeAll,
+  ObserverState,
+  initialObserverState,
+  observeBlock,
  )
 import Hydra.ChainObserver.VersionRegistry (KnownVersion)
-import Hydra.Tx (IsTx (..))
-import Hydra.Tx.Observe (HeadObservation (..))
+import Hydra.Ledger.Cardano (BlockTransactions)
 
 blockfrostClient ::
   Tracer IO ChainObserverLog ->
@@ -74,13 +66,14 @@ blockfrostClient tracer knownVersions projectPath blockConfirmations = do
 
           let blockHash = fromChainPoint chainPoint genesisBlockHash
 
-          stateTVar <- newLabelledTVarIO "blockfrost-client-state" (blockHash, mempty)
+          readBlock <- newBlockReader (runBlockfrostM prj)
+          stateTVar <- newLabelledTVarIO "blockfrost-client-state" (blockHash, initialObserverState)
           either throwIO pure
             =<< retrying
               (retryPolicy blockTime)
               shouldRetry
               ( \_ -> do
-                  loop tracer prj knownVersions networkId blockTime observerHandler blockConfirmations stateTVar
+                  loop tracer prj readBlock knownVersions networkId observerHandler blockConfirmations stateTVar
                     `catch` \(ex :: APIBlockfrostError) ->
                       pure $ Left ex
               )
@@ -102,18 +95,18 @@ loop ::
   (MonadIO m, MonadThrow m, MonadSTM m) =>
   Tracer m ChainObserverLog ->
   Blockfrost.Project ->
+  (Blockfrost.Block -> m BlockTransactions) ->
   [KnownVersion] ->
   NetworkId ->
-  DiffTime ->
   ObserverHandler m ->
   Integer ->
-  TVar m (Blockfrost.BlockHash, UTxO) ->
+  TVar m (Blockfrost.BlockHash, ObserverState) ->
   m a
-loop tracer prj knownVersions networkId blockTime observerHandler blockConfirmations stateTVar = do
+loop tracer prj readBlock knownVersions networkId observerHandler blockConfirmations stateTVar = do
   current <- readTVarIO stateTVar
-  next <- rollForward tracer prj knownVersions networkId observerHandler blockConfirmations current
+  next <- rollForward tracer prj readBlock knownVersions networkId observerHandler blockConfirmations current
   atomically $ writeTVar stateTVar next
-  loop tracer prj knownVersions networkId blockTime observerHandler blockConfirmations stateTVar
+  loop tracer prj readBlock knownVersions networkId observerHandler blockConfirmations stateTVar
 
 -- | From the current block and UTxO view, we collect Hydra observations
 -- and yield the next block and adjusted UTxO view.
@@ -121,13 +114,14 @@ rollForward ::
   (MonadIO m, MonadThrow m) =>
   Tracer m ChainObserverLog ->
   Blockfrost.Project ->
+  (Blockfrost.Block -> m BlockTransactions) ->
   [KnownVersion] ->
   NetworkId ->
   ObserverHandler m ->
   Integer ->
-  (Blockfrost.BlockHash, UTxO) ->
-  m (Blockfrost.BlockHash, UTxO)
-rollForward tracer prj knownVersions networkId observerHandler blockConfirmations (blockHash, utxo) = do
+  (Blockfrost.BlockHash, ObserverState) ->
+  m (Blockfrost.BlockHash, ObserverState)
+rollForward tracer prj readBlock knownVersions networkId observerHandler blockConfirmations (blockHash, utxo) = do
   block@Blockfrost.Block
     { _blockHash
     , _blockConfirmations
@@ -143,45 +137,10 @@ rollForward tracer prj knownVersions networkId observerHandler blockConfirmation
   -- Check if block contains a reference to its next
   nextBlockHash <- maybe (throwIO $ MissingNextBlockHash _blockHash) pure _blockNextBlock
 
-  -- Search block transactions
-  txHashesCBOR <- runBlockfrostM prj . Blockfrost.allPages $ \p ->
-    Blockfrost.getBlockTxsCBOR' (Right _blockHash) p Blockfrost.def
-
-  -- Convert to cardano-api Tx
-  receivedTxs <- mapM (toTx . (\(Blockfrost.TxHashCBOR (_txHash, cbor)) -> cbor)) txHashesCBOR
-  let receivedTxIds = txId <$> receivedTxs
-  let point = toChainPoint block
-  traceWith tracer RollForward{point, receivedTxIds}
-
-  -- Collect head observations
-  let BlockObservations{adjustedUTxO, observations, rejectedInits} = observeAll knownVersions networkId utxo receivedTxs
-  mapM_ (traceWith tracer) $ mapMaybe (logObservation . snd) observations
-  forM_ rejectedInits $ \(rejectedTxId, notAnInitReason) ->
-    traceWith tracer HeadInitTxRejected{rejectedTxId, notAnInitReason}
-
   blockNo <- maybe (throwIO $ MissingBlockNo _blockHash) (pure . fromInteger) _blockHeight
-  let observationsAt = [(Just v, ChainObservation point blockNo obs) | (v, obs) <- observations]
-
-  -- Call observer handler
-  observerHandler $
-    if null observationsAt
-      then [(Nothing, ChainObservation point blockNo NoHeadTx)]
-      else observationsAt
-
-  -- Next
-  pure (nextBlockHash, adjustedUTxO)
-
--- * Helpers
-
-toChainPoint :: Blockfrost.Block -> ChainPoint
-toChainPoint Blockfrost.Block{_blockSlot, _blockHash} =
-  ChainPoint slotNo headerHash
- where
-  slotNo :: SlotNo
-  slotNo = maybe 0 (fromInteger . Blockfrost.unSlot) _blockSlot
-
-  headerHash :: Hash BlockHeader
-  headerHash = fromString . toString $ Blockfrost.unBlockHash _blockHash
+  txs <- readBlock block
+  next <- observeBlock tracer knownVersions networkId observerHandler (toChainPoint block) blockNo utxo txs
+  pure (nextBlockHash, next)
 
 fromNetworkMagic :: Integer -> NetworkId
 fromNetworkMagic = \case

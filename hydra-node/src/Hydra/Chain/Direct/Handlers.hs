@@ -16,7 +16,6 @@ import Cardano.Ledger.Api (ppMaxValSizeL)
 import Cardano.Ledger.BaseTypes (ProtVer (..))
 import Cardano.Ledger.Binary (serialize)
 import Cardano.Ledger.Core (PParams, ppMaxTxSizeL, ppProtocolVersionL)
-import Cardano.Ledger.Core qualified as Ledger
 import Cardano.Slotting.Slot (SlotNo (..))
 import Control.Concurrent.Class.MonadSTM (modifyTVar, readTVarIO, writeTVar)
 import Control.Exception (ErrorCall (ErrorCallWithLocation))
@@ -107,7 +106,7 @@ import Hydra.Chain.Direct.Wallet (
   TinyWalletLog,
  )
 import Hydra.Contract.Head qualified as Head
-import Hydra.Ledger.Cardano (compatibleUTxO, fromChainSlot, replaceOutputs)
+import Hydra.Ledger.Cardano (compatibleUTxO, fromChainSlot, l1TxId, replaceOutputs, upgradeOutput)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, renderEvaluationReport)
 import Hydra.Plutus.Extras.Time (posixToUTCTime)
 import Hydra.Tx (
@@ -611,13 +610,6 @@ hasRequiredOutput observed produced = case observed of
  where
   keepsHead headId = any (\out -> Cardano.isScriptTxOut Head.validatorScript out && findStateToken out == Just headId) $ UTxO.txOutputs produced
 
-l1TxId :: forall era. Exp.IsEra era => Api.Tx era -> TxId
-l1TxId tx =
-  Exp.obtainCommonConstraints (Exp.useEra @era) $
-    Cardano.fromShelleyTxId $
-      Ledger.txIdTx $
-        Cardano.toLedgerTx tx
-
 -- | Upgrade only the cached outputs spent by this transaction. A Dijkstra
 -- transaction can spend outputs created before the hard fork.
 observationInputs :: forall era. Exp.IsEra era => UTxO -> Api.Tx era -> UTxO.UTxO era
@@ -626,7 +618,7 @@ observationInputs utxo tx = case Exp.useEra @era of
   Exp.DijkstraEra -> UTxO.fromList $ do
     input <- Cardano.txIns' tx
     out <- maybeToList $ UTxO.resolveTxIn input utxo
-    pure (input, Cardano.fromLedgerTxOut $ Ledger.upgradeTxOut $ Cardano.toLedgerTxOut out)
+    pure (input, upgradeOutput out)
 
 convertObservation :: TimeHandle -> HeadObservation -> Maybe (OnChainTx Tx)
 convertObservation TimeHandle{slotToUTCTime} = \case

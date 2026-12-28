@@ -90,11 +90,15 @@ test-suite tests
   main-is:        Main.hs
   type:           exitcode-stdio-1.0
   build-depends:
+    , cardano-api
+    , cardano-ledger-api
+    , contra-tracer-json
     , hspec-golden-aeson
     , hydra-cardano-api
     , hydra-chain-observer
     , hydra-node
     , hydra-node:testlib
+    , hydra-plutus
     , hydra-prelude
     , hydra-test-utils
     , hydra-tx

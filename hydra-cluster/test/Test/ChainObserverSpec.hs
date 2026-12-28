@@ -50,9 +50,6 @@ spec = do
             withHydraNode hydraTracer blockTime aliceChainConfig tmpDir 1 aliceSk [] nodePorts $ \hydraNode -> do
               scriptHashesFile <- writeCurrentScriptHashes tmpDir
               withChainObserver directOpts scriptHashesFile $ \observer -> do
-                -- Select the observer's starting tip before submitting transactions.
-                awaitMatch observer 10 $ \v ->
-                  guard $ v ^? key "message" . key "tag" == Just "StartObservingFrom"
                 seedFromFaucet_ (Direct directOpts) aliceCardanoVk 100_000_000 (contramap FromFaucet tracer)
 
                 send hydraNode $ input "Init" []
@@ -130,11 +127,12 @@ writeCurrentScriptHashes dir = do
 -- script hashes from the given file on top of the released versions.
 withChainObserver :: DirectOptions -> FilePath -> (ChainObserverHandle -> IO ()) -> IO ()
 withChainObserver directOpts scriptHashesFile action =
-  withCreateProcess process{std_out = CreatePipe} $ \_in (Just out) _err _ph ->
-    action
-      ChainObserverHandle
-        { awaitNext = awaitNext out
-        }
+  withCreateProcess process{std_out = CreatePipe} $ \_in (Just out) _err _ph -> do
+    let observer = ChainObserverHandle{awaitNext = awaitNext out}
+    -- Select the observer's starting tip before submitting transactions.
+    awaitMatch observer 10 $ \v ->
+      guard $ v ^? key "message" . key "tag" == Just "StartObservingFrom"
+    action observer
  where
   awaitNext :: Handle -> IO Aeson.Value
   awaitNext out = do

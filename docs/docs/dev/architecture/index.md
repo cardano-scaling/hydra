@@ -58,6 +58,11 @@ If a required Head or deposit output cannot be stored, Direct logs
 `UnsupportedObservationOutput` and skips the observation. Unsupported change
 does not prevent observation.
 
+The standalone chain observer follows both eras over a local socket or
+Blockfrost. It keeps the observed UTxO in the current L1 era. Both Blockfrost
+followers use the protocol version from each block's epoch to decode its
+transactions, since the same bytes can be valid in both eras.
+
 The running node still requires Conway to prepare and submit transactions.
 Running a head across the Dijkstra hard fork is still unsupported.
 
