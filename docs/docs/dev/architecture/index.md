@@ -39,46 +39,6 @@ use Blockfrost. Transaction construction and observation live in `hydra-tx`;
 the node coordinates chain access and its fuel wallet. See
 [chain configuration](../../configuration.md).
 
-Hydra uses Conway ledger rules inside each head. When querying a local
-Cardano node, the client reads the era and the requested protocol parameters
-or UTxO at the same chain point.
-It keeps Conway and Dijkstra results in their original era. Operations that
-require Conway reject Dijkstra results.
-
-The transaction library can build and observe Head lifecycle transactions in
-either era. Observation reads the transaction and its input UTxO in the same
-L1 era. Payouts keep their L1 transaction ID and output index. If a payout
-contains a reference script that Conway cannot represent, the observer
-rejects the entire payout instead of dropping the script.
-
-The Direct backend follows Conway and Dijkstra blocks. On startup and
-rollback it reads the fuel wallet balance and chain point together. The
-wallet and persisted chain state keep only outputs that Conway can represent.
-If a required Head or deposit output cannot be stored, Direct logs
-`UnsupportedObservationOutput` and skips the observation. Unsupported change
-does not prevent observation.
-
-The standalone chain observer follows both eras over a local socket or
-Blockfrost. It keeps the observed UTxO in the current L1 era. Both Blockfrost
-followers use the protocol version from each block's epoch to decode its
-transactions, since the same bytes can be valid in both eras.
-
-Direct prepares, balances and signs L1 transactions using the active era and
-its protocol parameters. It checks both again before submission. If either
-has changed, or if `cardano-node` rejects the transaction because the era
-changed, Direct refreshes the chain state and rebuilds once. An accepted
-transaction or a lost response requires reconciliation before any retry.
-
-The HTTP API still uses Conway transaction encoding. Direct forwards a
-user-signed transaction on Dijkstra only if the transaction body, witnesses,
-metadata and transaction ID are preserved. It never rebuilds a user-signed
-transaction. If the era or parameters change while drafting a deposit, the
-client must request a fresh draft. Before signing a Dijkstra deposit, Direct
-checks that the API draft preserves all required signers and reconstructs
-the balanced transaction. If a rejected L1 transaction cannot be encoded in
-Conway, `FailedToPostL1Tx` reports its L1 transaction ID and the reason for
-rejection. Blockfrost submission still uses Conway.
-
 #### Wallet
 
 The Hydra node maintains an internal wallet using the Cardano signing key provided to the `hydra-node`. This wallet is used to handle the payment of transaction fees and to sign transactions.

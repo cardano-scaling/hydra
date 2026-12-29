@@ -8,11 +8,6 @@ In both modes, reporting observations to a [`hydra-explorer`](https://github.com
 
 The observer is **version-aware**: it detects which Hydra protocol version a transaction belongs to by matching head and deposit validator script hashes from an embedded registry covering all historical releases. A single observer instance can therefore serve all protocol versions on a given network.
 
-Both modes observe Conway and Dijkstra transactions. When the chain moves
-to Dijkstra, the observer upgrades the tracked Conway outputs and keeps
-their original transaction IDs and indices. It stores Dijkstra outputs in
-their native era. The JSON sent to the explorer stays the same.
-
 ## Direct Mode
 
 The observer logs rollbacks. It keeps only the current UTxO and cannot
@@ -28,13 +23,6 @@ hydra-chain-observer \
 ```
 
 ## Blockfrost Mode
-
-The observer uses `/epochs/{number}/parameters` to select the decoder for
-each block. It caches the last epoch during replay. It checks each decoded
-transaction ID against the hash from `/blocks/{hash}/txs/cbor`. If a response
-contains fewer transactions than the block header reports, the observer
-retries the block. An unknown future protocol version or invalid transaction
-stops observation.
 
 To run a chain observer using [blockfrost](blockfrost.io), use the `--blockfrost-project-path` option to point to a file containing your Blockfrost project API token (e.g. testnetA3C2E...). Optionally, you can specify a starting point to observe using `--start-chain-from`:
 
