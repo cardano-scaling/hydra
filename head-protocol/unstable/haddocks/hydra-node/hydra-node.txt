@@ -519,6 +519,13 @@ data BuildTransactionError
 BuildTransactionBodyError :: TxBodyError -> BuildTransactionError
 BuildTransactionBalanceError :: TxBodyErrorAutoBalance LedgerEra -> BuildTransactionError
 blockfrostProjectPath :: FilePath
+
+-- | Parameters obtained in one acquisition of the L1 state. The Head
+--   ledger continues to use Conway even when the node posts transactions
+--   on Dijkstra.
+data L1Parameters
+ConwayParameters :: PParams LedgerEra -> L1Parameters
+DijkstraParameters :: PParams DijkstraEra -> L1Parameters
 class ChainBackend m
 queryGenesisParameters :: ChainBackend m => m (GenesisParameters ShelleyEra)
 queryScriptRegistry :: ChainBackend m => [TxId] -> m ScriptRegistry
@@ -532,6 +539,7 @@ queryUTxOByTxIn :: ChainBackend m => [TxIn] -> m UTxO
 queryEraHistory :: ChainBackend m => QueryPoint -> m EraHistory
 querySystemStart :: ChainBackend m => QueryPoint -> m SystemStart
 queryProtocolParameters :: ChainBackend m => QueryPoint -> m (PParams LedgerEra)
+queryPostingParameters :: (ChainBackend m, Monad m) => m L1Parameters
 queryStakePools :: ChainBackend m => QueryPoint -> m (Set PoolId)
 queryUTxOFor :: ChainBackend m => QueryPoint -> VerificationKey PaymentKey -> m UTxO
 submitTransaction :: ChainBackend m => Tx -> m ()
@@ -564,6 +572,8 @@ buildTransactionWithBody :: PParams LedgerEra -> SystemStart -> EraHistory -> Se
 -- | Balance a body and return its change in the same L1 era.
 buildTransactionWithBodyAndChange :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EraHistory -> Set PoolId -> AddressInEra era -> TxBodyContent (LedgerEra era) -> UTxO era -> Either (TxBodyErrorAutoBalance (LedgerEra era)) (BuiltTransaction era)
 instance GHC.Show.Show Hydra.Chain.Backend.BuildTransactionError
+instance GHC.Show.Show Hydra.Chain.Backend.L1Parameters
+instance GHC.Classes.Eq Hydra.Chain.Backend.L1Parameters
 instance Cardano.Api.Error.Error Hydra.Chain.Backend.BuildTransactionError
 
 
@@ -954,6 +964,127 @@ newCachedTimeHandle :: ChainBackend backend => (forall a. backend a -> IO a) -> 
 queryTimeHandle :: (ChainBackend m, Monad m) => m TimeHandle
 
 
+-- | Companion tiny-wallet for the direct chain component. This module
+--   provide some useful utilities to tracking the wallet's UTXO, and
+--   accessing it
+module Hydra.Chain.Direct.Wallet
+type Address = Addr
+type TxIn = TxIn
+type TxOut = TxOut LedgerEra
+
+-- | A <a>TinyWallet</a> is a small abstraction of a wallet with basic UTXO
+--   management. The wallet is assumed to have only one address, and only
+--   one UTXO at that address. It can sign transactions and keeps track of
+--   its UTXO behind the scene.
+--   
+--   The wallet is connecting to the node initially and when asked to
+--   <a>$sel:reset:TinyWallet</a>. Otherwise it can be fed blocks via
+--   <a>$sel:update:TinyWallet</a> as the chain rolls forward.
+data TinyWallet m
+TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (forall era. (IsEra era, IsShelleyBasedEra era) => Tx era -> Tx era) -> (forall era. IsEra era => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> m Bool) -> m L1Parameters -> m () -> (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> TinyWallet m
+
+-- | Return all known UTxO addressed to this wallet.
+[$sel:getUTxO:TinyWallet] :: TinyWallet m -> STM m (Map TxIn TxOut)
+
+-- | Returns the <i>seed input</i> This is the special input needed by
+--   <tt>Direct</tt> chain component to initialise a head
+[$sel:getSeedInput:TinyWallet] :: TinyWallet m -> STM m (Maybe TxIn)
+[$sel:sign:TinyWallet] :: TinyWallet m -> forall era. (IsEra era, IsShelleyBasedEra era) => Tx era -> Tx era
+[$sel:coverFee:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))
+[$sel:evaluateScriptCosts:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)
+[$sel:isTxWithinSizeLimits:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> m Bool
+
+-- | Query the current L1 era and its parameters together.
+[$sel:getPParams:TinyWallet] :: TinyWallet m -> m L1Parameters
+
+-- | Re-initialize the wallet against the latest tip of the node and start
+--   to ignore <a>$sel:update:TinyWallet</a> calls until reaching that tip.
+[$sel:reset:TinyWallet] :: TinyWallet m -> m ()
+
+-- | Update the wallet state given a block and list of txs. May be ignored
+--   if wallet is still initializing.
+[$sel:update:TinyWallet] :: TinyWallet m -> forall era. IsEra era => BlockHeader -> [Tx era] -> m ()
+data WalletInfoOnChain
+WalletInfoOnChain :: Map TxIn TxOut -> SystemStart -> ChainPoint -> WalletInfoOnChain
+[$sel:walletUTxO:WalletInfoOnChain] :: WalletInfoOnChain -> Map TxIn TxOut
+[$sel:systemStart:WalletInfoOnChain] :: WalletInfoOnChain -> SystemStart
+
+-- | Latest point on chain the wallet knows of.
+[$sel:tip:WalletInfoOnChain] :: WalletInfoOnChain -> ChainPoint
+type ChainQuery m = Address ShelleyAddr -> m WalletInfoOnChain
+
+-- | Create a new tiny wallet handle.
+newTinyWallet :: Tracer IO TinyWalletLog -> NetworkId -> (VerificationKey PaymentKey, Secret CardanoSigningKey) -> ChainQuery IO -> IO (EpochInfo (Either Text)) -> IO L1Parameters -> IO (TinyWallet IO)
+
+-- | Apply a block to our wallet. Does nothing if the transaction does not
+--   modify the UTXO set, or else, remove consumed utxos and add produced
+--   ones.
+--   
+--   To determine whether a produced output is ours, we apply the given
+--   function checking the output's address.
+applyTxs :: forall era. IsEra era => [Tx era] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
+
+-- | This are all the error that can happen during coverFee.
+data ErrCoverFee
+ErrNotEnoughFunds :: ChangeError -> ErrCoverFee
+ErrNoFuelUTxOFound :: ErrCoverFee
+ErrUnknownInput :: TxIn -> ErrCoverFee
+[$sel:input:ErrNotEnoughFunds] :: ErrCoverFee -> TxIn
+ErrScriptExecutionFailed :: Text -> Text -> ErrCoverFee
+[$sel:redeemerPointer:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+[$sel:scriptFailure:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+ErrTranslationError :: ContextError LedgerEra -> ErrCoverFee
+ErrMissingScript :: Text -> Text -> ErrCoverFee
+[$sel:scriptHash:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+[$sel:purpose:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+ErrMissingExecutionUnits :: Text -> ErrCoverFee
+[$sel:redeemerPointer:ErrNotEnoughFunds] :: ErrCoverFee -> Text
+data ChangeError
+ChangeError :: Coin -> Coin -> ChangeError
+[$sel:inputBalance:ChangeError] :: ChangeError -> Coin
+[$sel:outputBalance:ChangeError] :: ChangeError -> Coin
+
+-- | Balance a partial L1 transaction with the ledger rules of its era.
+coverFeeWith :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EpochInfo (Either Text) -> UTxO era -> Map TxIn (TxOut (LedgerEra era)) -> Tx era -> Either ErrCoverFee (Tx era)
+toLedgerMap :: IsShelleyBasedEra era => UTxO era -> Map TxIn (TxOut (ShelleyLedgerEra era))
+
+-- | Cover fee for a transaction body using the given UTXO set. This
+--   calculate necessary fees and augments inputs <i> outputs </i>
+--   collateral accordingly to cover for the transaction cost and get the
+--   change back.
+coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
+
+-- | Select ada-only fuel because the fee input also serves as collateral
+--   and we do not construct a collateral return. Init uses the same
+--   selection for its seed so that balancing does not consume a separate
+--   token-bearing input.
+findFuelUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut era)
+findLargestUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut era)
+
+-- | Estimate cost of script executions on the transaction. This is only an
+--   estimates because the transaction isn't sealed at this point and
+--   adding new elements to it like change outputs or script integrity hash
+--   may increase that cost a little.
+estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Redeemers era)
+data TinyWalletLog
+BeginInitialize :: TinyWalletLog
+EndInitialize :: UTxO -> ChainPoint -> TinyWalletLog
+[$sel:initialUTxO:BeginInitialize] :: TinyWalletLog -> UTxO
+[$sel:tip:BeginInitialize] :: TinyWalletLog -> ChainPoint
+BeginUpdate :: ChainPoint -> TinyWalletLog
+[$sel:point:BeginInitialize] :: TinyWalletLog -> ChainPoint
+EndUpdate :: UTxO -> TinyWalletLog
+[$sel:newUTxO:BeginInitialize] :: TinyWalletLog -> UTxO
+SkipUpdate :: ChainPoint -> TinyWalletLog
+[$sel:point:BeginInitialize] :: TinyWalletLog -> ChainPoint
+instance GHC.Show.Show Hydra.Chain.Direct.Wallet.ChangeError
+instance GHC.Show.Show Hydra.Chain.Direct.Wallet.ErrCoverFee
+instance GHC.Show.Show Hydra.Chain.Direct.Wallet.TinyWalletLog
+instance GHC.Generics.Generic Hydra.Chain.Direct.Wallet.TinyWalletLog
+instance GHC.Classes.Eq Hydra.Chain.Direct.Wallet.TinyWalletLog
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Wallet.TinyWalletLog
+
+
 -- | A data-type to keep track of reference Hydra scripts published
 --   on-chain, and needed to construct transactions leveraging reference
 --   inputs.
@@ -1182,6 +1313,11 @@ InvalidTokenRequest :: [(PolicyId, PolicyAssets)] -> PostTxError tx
 --   transaction. Reported instead of crashing the node.
 UnexpectedPostTxError :: Text -> PostTxError tx
 [$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+
+-- | The L1 transaction cannot be encoded in the Head's transaction format.
+FailedToPostL1Tx :: Text -> TxIdType tx -> PostTxError tx
+[$sel:failureReason:NoSeedInput] :: PostTxError tx -> Text
+[$sel:failingTxId:NoSeedInput] :: PostTxError tx -> TxIdType tx
 
 -- | A non empty sequence of chain states that can be rolled back. This is
 --   expected to be constructed by using the smart constructor
@@ -2035,11 +2171,23 @@ l1TxId :: forall era. IsEra era => Tx era -> TxId
 --   whole.
 compatibleUTxO :: forall era. IsEra era => UTxO era -> UTxO
 
+-- | Dijkstra encodes required signers as credentials. Before signing a
+--   deposit, restore the original key hashes in the Conway API draft.
+--   Require that upgrading the draft reproduces the entire balanced
+--   transaction.
+asConwayDeposit :: Tx -> Tx DijkstraEra -> Either Text Tx
+asConwayTx :: Tx DijkstraEra -> Either Text Tx
+asDijkstraTx :: Tx -> Either Text (Tx DijkstraEra)
+
 -- | Simple conversion from a generic slot to a specific local one.
 fromChainSlot :: ChainSlot -> SlotNo
 
 -- | Apply already indexed outputs without rebuilding the unspent entries.
 replaceOutputs :: [TxIn] -> UTxO era -> UTxO era -> UTxO era
+
+-- | Only unsigned drafts may be upgraded. The upgrade can change the body
+--   and its ID, unlike <a>asDijkstraTx</a> for signed transactions.
+upgradeDraft :: Tx -> Either Text (Tx DijkstraEra)
 upgradeOutput :: TxOut CtxUTxO -> TxOut CtxUTxO DijkstraEra
 
 -- | Use the cardano-ledger as an in-hydra <a>Ledger</a>.
@@ -2062,6 +2210,16 @@ mkSimpleTx :: (TxIn, TxOut CtxUTxO) -> (AddressInEra, Value) -> Secret (SigningK
 --   <a>TxIn</a>. This function is useful to manually maintain a
 --   <a>UTxO</a> set without caring too much about the <a>Ledger</a> rules.
 adjustUTxO :: Tx era -> UTxO era -> UTxO era
+
+-- | The API uses the four-field Conway envelope. Dijkstra accepts it for
+--   valid transactions but omits the validity flag when sending to the
+--   mempool. Use the ledger encoder to compare all fields, including the
+--   original witnesses and auxiliary data, in the same envelope.
+conwayEncoding :: forall era. IsEra era => Tx era -> ByteString
+
+-- | Reinterpret a transaction only when the target decoder accepts it and
+--   the signed payload and transaction ID are preserved.
+redecodeTx :: (IsEra from, IsEra to, IsShelleyBasedEra to) => AsType (Tx to) -> Tx from -> Either Text (Tx to)
 data () => ShelleyGenesis
 ShelleyGenesis :: !UTCTime -> !Word32 -> !Network -> !PositiveUnitInterval -> !NonZero Word64 -> !EpochSize -> !Word64 -> !Word64 -> !NominalDiffTimeMicro -> !Word64 -> !Word64 -> !PParams ShelleyEra -> !Map (KeyHash 'GenesisRole) GenDelegPair -> ListMap Addr Coin -> ShelleyGenesisStaking -> !StrictMaybe ShelleyExtraConfig -> ShelleyGenesis
 [sgSystemStart] :: ShelleyGenesis -> !UTCTime
@@ -2083,135 +2241,6 @@ ShelleyGenesis :: !UTCTime -> !Word32 -> !Network -> !PositiveUnitInterval -> !N
 data () => Globals
 data () => LedgerEnv era
 type Tx = Tx Era
-
-
--- | Companion tiny-wallet for the direct chain component. This module
---   provide some useful utilities to tracking the wallet's UTXO, and
---   accessing it
-module Hydra.Chain.Direct.Wallet
-type Address = Addr
-type TxIn = TxIn
-type TxOut = TxOut LedgerEra
-
--- | A <a>TinyWallet</a> is a small abstraction of a wallet with basic UTXO
---   management. The wallet is assumed to have only one address, and only
---   one UTXO at that address. It can sign transactions and keeps track of
---   its UTXO behind the scene.
---   
---   The wallet is connecting to the node initially and when asked to
---   <a>$sel:reset:TinyWallet</a>. Otherwise it can be fed blocks via
---   <a>$sel:update:TinyWallet</a> as the chain rolls forward.
-data TinyWallet m
-TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)) -> (PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> (PParams LedgerEra -> Tx -> m Bool) -> m (PParams LedgerEra) -> m () -> (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> TinyWallet m
-
--- | Return all known UTxO addressed to this wallet.
-[$sel:getUTxO:TinyWallet] :: TinyWallet m -> STM m (Map TxIn TxOut)
-
--- | Returns the <i>seed input</i> This is the special input needed by
---   <tt>Direct</tt> chain component to initialise a head
-[$sel:getSeedInput:TinyWallet] :: TinyWallet m -> STM m (Maybe TxIn)
-[$sel:sign:TinyWallet] :: TinyWallet m -> Tx -> Tx
-
--- | Balance with the layer 1 parameters refreshed by the caller.
-[$sel:coverFee:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)
-
--- | Evaluate script execution costs using the supplied protocol
---   parameters.
-[$sel:evaluateScriptCosts:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)
-
--- | Check whether the serialised transaction fits within the maximum
---   transaction size permitted by the supplied protocol parameters.
-[$sel:isTxWithinSizeLimits:TinyWallet] :: TinyWallet m -> PParams LedgerEra -> Tx -> m Bool
-
--- | Query current protocol parameters.
-[$sel:getPParams:TinyWallet] :: TinyWallet m -> m (PParams LedgerEra)
-
--- | Re-initialize the wallet against the latest tip of the node and start
---   to ignore <a>$sel:update:TinyWallet</a> calls until reaching that tip.
-[$sel:reset:TinyWallet] :: TinyWallet m -> m ()
-
--- | Update the wallet state given a block and list of txs. May be ignored
---   if wallet is still initializing.
-[$sel:update:TinyWallet] :: TinyWallet m -> forall era. IsEra era => BlockHeader -> [Tx era] -> m ()
-data WalletInfoOnChain
-WalletInfoOnChain :: Map TxIn TxOut -> SystemStart -> ChainPoint -> WalletInfoOnChain
-[$sel:walletUTxO:WalletInfoOnChain] :: WalletInfoOnChain -> Map TxIn TxOut
-[$sel:systemStart:WalletInfoOnChain] :: WalletInfoOnChain -> SystemStart
-
--- | Latest point on chain the wallet knows of.
-[$sel:tip:WalletInfoOnChain] :: WalletInfoOnChain -> ChainPoint
-type ChainQuery m = Address ShelleyAddr -> m WalletInfoOnChain
-
--- | Create a new tiny wallet handle.
-newTinyWallet :: Tracer IO TinyWalletLog -> NetworkId -> (VerificationKey PaymentKey, Secret CardanoSigningKey) -> ChainQuery IO -> IO (EpochInfo (Either Text)) -> IO (PParams ConwayEra) -> IO (TinyWallet IO)
-
--- | Apply a block to our wallet. Does nothing if the transaction does not
---   modify the UTXO set, or else, remove consumed utxos and add produced
---   ones.
---   
---   To determine whether a produced output is ours, we apply the given
---   function checking the output's address.
-applyTxs :: forall era. IsEra era => [Tx era] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
-
--- | This are all the error that can happen during coverFee.
-data ErrCoverFee
-ErrNotEnoughFunds :: ChangeError -> ErrCoverFee
-ErrNoFuelUTxOFound :: ErrCoverFee
-ErrUnknownInput :: TxIn -> ErrCoverFee
-[$sel:input:ErrNotEnoughFunds] :: ErrCoverFee -> TxIn
-ErrScriptExecutionFailed :: Text -> Text -> ErrCoverFee
-[$sel:redeemerPointer:ErrNotEnoughFunds] :: ErrCoverFee -> Text
-[$sel:scriptFailure:ErrNotEnoughFunds] :: ErrCoverFee -> Text
-ErrTranslationError :: ContextError LedgerEra -> ErrCoverFee
-ErrMissingScript :: Text -> Text -> ErrCoverFee
-[$sel:scriptHash:ErrNotEnoughFunds] :: ErrCoverFee -> Text
-[$sel:purpose:ErrNotEnoughFunds] :: ErrCoverFee -> Text
-ErrMissingExecutionUnits :: Text -> ErrCoverFee
-[$sel:redeemerPointer:ErrNotEnoughFunds] :: ErrCoverFee -> Text
-data ChangeError
-ChangeError :: Coin -> Coin -> ChangeError
-[$sel:inputBalance:ChangeError] :: ChangeError -> Coin
-[$sel:outputBalance:ChangeError] :: ChangeError -> Coin
-
--- | Balance a partial L1 transaction with the ledger rules of its era.
-coverFeeWith :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EpochInfo (Either Text) -> UTxO era -> Map TxIn (TxOut (LedgerEra era)) -> Tx era -> Either ErrCoverFee (Tx era)
-toLedgerMap :: IsShelleyBasedEra era => UTxO era -> Map TxIn (TxOut (ShelleyLedgerEra era))
-
--- | Cover fee for a transaction body using the given UTXO set. This
---   calculate necessary fees and augments inputs <i> outputs </i>
---   collateral accordingly to cover for the transaction cost and get the
---   change back.
-coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
-
--- | Select ada-only fuel because the fee input also serves as collateral
---   and we do not construct a collateral return. Init uses the same
---   selection for its seed so that balancing does not consume a separate
---   token-bearing input.
-findFuelUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut era)
-findLargestUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut era)
-
--- | Estimate cost of script executions on the transaction. This is only an
---   estimates because the transaction isn't sealed at this point and
---   adding new elements to it like change outputs or script integrity hash
---   may increase that cost a little.
-estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Redeemers era)
-data TinyWalletLog
-BeginInitialize :: TinyWalletLog
-EndInitialize :: UTxO -> ChainPoint -> TinyWalletLog
-[$sel:initialUTxO:BeginInitialize] :: TinyWalletLog -> UTxO
-[$sel:tip:BeginInitialize] :: TinyWalletLog -> ChainPoint
-BeginUpdate :: ChainPoint -> TinyWalletLog
-[$sel:point:BeginInitialize] :: TinyWalletLog -> ChainPoint
-EndUpdate :: UTxO -> TinyWalletLog
-[$sel:newUTxO:BeginInitialize] :: TinyWalletLog -> UTxO
-SkipUpdate :: ChainPoint -> TinyWalletLog
-[$sel:point:BeginInitialize] :: TinyWalletLog -> ChainPoint
-instance GHC.Show.Show Hydra.Chain.Direct.Wallet.ChangeError
-instance GHC.Show.Show Hydra.Chain.Direct.Wallet.ErrCoverFee
-instance GHC.Show.Show Hydra.Chain.Direct.Wallet.TinyWalletLog
-instance GHC.Generics.Generic Hydra.Chain.Direct.Wallet.TinyWalletLog
-instance GHC.Classes.Eq Hydra.Chain.Direct.Wallet.TinyWalletLog
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Chain.Direct.Wallet.TinyWalletLog
 
 
 -- | Provide infrastructure-independent "handlers" for posting transactions
@@ -2243,23 +2272,44 @@ newLocalChainState :: forall m tx. (IsChainState tx, MonadLabelledSTM m) => Chai
 -- | A callback used to actually submit a transaction to the chain.
 type SubmitTx m = Tx -> m ()
 
+-- | Only the L1 transaction crosses this boundary. The Head stays on
+--   Conway.
+data L1Tx
+ConwayTx :: Tx -> L1Tx
+DijkstraTx :: Tx DijkstraEra -> L1Tx
+submissionId :: L1Tx -> TxId
+
+-- | A node-built transaction can be rebuilt if its parameters changed
+--   before submission or the node explicitly rejected its era. A lost
+--   reply is never enough to retry.
+data SubmissionResult
+Accepted :: SubmissionResult
+RebuildRequired :: PostTxError Tx -> SubmissionResult
+Rejected :: PostTxError Tx -> SubmissionResult
+
+-- | User-signed transactions can be forwarded once, never rebuilt.
+submitSigned :: MonadThrow m => AnyCardanoEra -> (L1Tx -> m SubmissionResult) -> SubmitTx m
+requireAccepted :: MonadThrow m => SubmissionResult -> m ()
+
+-- | Use the actual L1 ID if the submitted transaction cannot be
+--   represented by the API. The ID of its original unsigned template can
+--   be different.
+submissionError :: L1Tx -> Text -> PostTxError Tx
+upgradeUTxO :: UTxO -> UTxO DijkstraEra
+
+-- | User-signed transactions can only be forwarded. The node can rebuild
+--   its own transactions when the backend reports an era mismatch.
+data Submission m
+Submission :: SubmitTx m -> (L1Tx -> m SubmissionResult) -> Submission m
+[$sel:submitUserTx:Submission] :: Submission m -> SubmitTx m
+[$sel:submitNodeTx:Submission] :: Submission m -> L1Tx -> m SubmissionResult
+
+-- | Blockfrost and the simulation submit Conway transactions.
+conwaySubmission :: Monad m => SubmitTx m -> Submission m
+
 -- | A way to acquire a <a>TimeHandle</a>
 type GetTimeHandle m = m TimeHandle
-
--- | Create a <a>Chain</a> component for posting "real" cardano
---   transactions.
---   
---   This component does not actually interact with a cardano-node, but
---   creates cardano transactions from <a>PostChainTx</a> transactions
---   emitted by a <tt>HydraNode</tt>, balancing and signing them using
---   given <a>TinyWallet</a>, before handing it off to the given
---   <a>SubmitTx</a> callback. There is also a <tt>draftTx</tt> option for
---   drafting a commit tx on behalf of the user using their selected utxo.
---   
---   NOTE: Given the constraints on <tt>m</tt> this function should work
---   within <tt>IOSim</tt> and does not require any actual <a>IO</a> to
---   happen which makes it highly suitable for simulations and testing.
-mkChain :: (MonadSTM m, MonadThrow (STM m), MonadCatch m) => Tracer m CardanoChainLog -> GetTimeHandle m -> TinyWallet m -> ChainContext -> DepositPeriod -> LocalChainState m Tx -> SubmitTx m -> Chain Tx m
+mkChain :: (MonadSTM m, MonadThrow (STM m), MonadCatch m) => Tracer m CardanoChainLog -> GetTimeHandle m -> TinyWallet m -> ChainContext -> DepositPeriod -> LocalChainState m Tx -> Submission m -> Chain Tx m
 
 -- | Reject a drafted deposit the node would never observe on chain.
 --   
@@ -2282,12 +2332,12 @@ rejectByronAddresses :: UTxO -> Either (PostTxError Tx) ()
 --   <a>DepositTooLarge</a> when it would violate layer 1 ledger limits -
 --   the maximum transaction size, or the maximum serialized value size of
 --   the merged head output.
-rejectOversizedDeposit :: PParams LedgerEra -> ChainContext -> UTxO -> HeadId -> ConfirmedSnapshot Tx -> Tx -> SlotNo -> Either (PostTxError Tx) ()
+rejectOversizedDeposit :: AlonzoEraPParams era => PParams era -> ChainContext -> UTxO -> HeadId -> ConfirmedSnapshot Tx -> Tx -> SlotNo -> Either (PostTxError Tx) ()
 
 -- | Serialized size of a value, computed exactly like the ledger's
 --   OutputTooBigUTxO check. NOTE: Keep in sync with
 --   <a>validateOutputTooBigUTxO</a>.
-serializedValueSize :: PParams LedgerEra -> Value -> Natural
+serializedValueSize :: EraPParams era => PParams era -> Value -> Natural
 
 -- | Byte headroom added to the unbalanced dry-run increment transaction
 --   when comparing against the maximum transaction size, covering what
@@ -2299,14 +2349,14 @@ serializedValueSize :: PParams LedgerEra -> Value -> Natural
 --   snapshot number and validity slot (~40 bytes) - around 334 bytes in
 --   total. We add some overhead and use 512 just to be more safe.
 incrementTxBalancingMargin :: Natural
+finalizeTxWith :: MonadThrow m => TinyWallet m -> UTxO -> L1Parameters -> Tx -> m L1Tx
 
--- | Balance and sign the given partial transaction.
-finalizeTx :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> Tx -> m Tx
-
--- | Fanout already refreshes the parameters when it checks the search
---   result. Balance with that same set so there is no intervening
---   parameter query.
-finalizeTxWith :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -> PParams LedgerEra -> Tx -> m Tx
+-- | Keep the original template for wallet errors. The upgraded body may
+--   have Dijkstra-only fields even when it came from a Conway template.
+balanceDraft :: Monad m => TinyWallet m -> UTxO -> L1Parameters -> Tx -> (Text -> PostTxError Tx) -> ExceptT (PostTxError Tx) m L1Tx
+balanceDijkstra :: Monad m => TinyWallet m -> UTxO -> PParams DijkstraEra -> Tx DijkstraEra -> Maybe Tx -> ExceptT (PostTxError Tx) m L1Tx
+signBalanced :: MonadThrow m => TinyWallet m -> ExceptT (PostTxError Tx) m L1Tx -> m L1Tx
+walletError :: UTxO -> Tx -> ErrCoverFee -> PostTxError Tx
 
 -- | A <i>handler</i> that takes care of following the chain.
 data ChainSyncHandler m
@@ -2371,7 +2421,7 @@ findLargestFitting :: Monad m => (Int -> m (Maybe tx)) -> Int -> m (Maybe tx)
 --   expensive UPLC evaluation. Structural errors (script failures,
 --   protocol parameter conversion errors) are traced via the provided
 --   tracer; transient misses (size exceeded, budget overrun) are silent.
-fitsTx :: Monad m => Tracer m CardanoChainLog -> (Tx -> m Bool) -> (Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> UTxO -> Tx -> m Bool
+fitsTx :: Monad m => Tracer m CardanoChainLog -> (Tx era -> m Bool) -> (Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)) -> UTxO era -> Tx era -> m Bool
 
 -- | Where the chunks searched by <a>findFittingFanoutTx</a> are drawn
 --   from.
@@ -2403,7 +2453,7 @@ SelectedUTxO :: UTxO -> FanoutChunkSource
 --   (structural mismatch that will not resolve on retry). * No chunk fits
 --   within budget → <a>FailedToConstructPartialFanoutTx</a> (budget
 --   exhaustion; also not a race condition).
-findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> Maybe (FanoutBatch Tx) -> FanoutChunkSource -> UTxO -> SlotNo -> m (PParams LedgerEra, Int, Tx)
+findFittingFanoutTx :: forall m. MonadThrow m => Tracer m CardanoChainLog -> TinyWallet m -> ChainContext -> UTxO -> TxIn -> Maybe (FanoutBatch Tx) -> FanoutChunkSource -> UTxO -> SlotNo -> m (L1Parameters, Int, Tx)
 
 -- | Maximum delay we put on the upper bound of transactions to fit into a
 --   block. NOTE: This is highly depending on the network. If the security
@@ -2429,6 +2479,9 @@ PostedTx :: TxId -> CardanoChainLog
 PostingFailed :: Tx -> PostTxError Tx -> CardanoChainLog
 [$sel:tx:ToPost] :: CardanoChainLog -> Tx
 [$sel:postTxError:ToPost] :: CardanoChainLog -> PostTxError Tx
+DijkstraPostingFailed :: TxId -> Text -> CardanoChainLog
+[$sel:txId:ToPost] :: CardanoChainLog -> TxId
+[$sel:reason:ToPost] :: CardanoChainLog -> Text
 RolledForward :: ChainPoint -> [TxId] -> CardanoChainLog
 [$sel:point:ToPost] :: CardanoChainLog -> ChainPoint
 [$sel:receivedTxIds:ToPost] :: CardanoChainLog -> [TxId]
@@ -2451,6 +2504,7 @@ UnsupportedObservationOutput :: TxId -> CardanoChainLog
 ObservedMalformedInitTx :: TxId -> NotAnInitReason -> CardanoChainLog
 [$sel:txId:ToPost] :: CardanoChainLog -> TxId
 [$sel:notAnInitReason:ToPost] :: CardanoChainLog -> NotAnInitReason
+instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.SubmissionResult
 instance GHC.Exception.Type.Exception Hydra.Chain.Direct.Handlers.TimeConversionException
 instance GHC.Show.Show Hydra.Chain.Direct.Handlers.TimeConversionException
 instance GHC.Classes.Eq Hydra.Chain.Direct.Handlers.TimeConversionException
@@ -7255,6 +7309,7 @@ DirectBackend :: ReaderT DirectOptions IO a -> DirectBackend a
 
 -- | The block type used in the node-to-client protocols.
 type BlockType = BlockInMode
+type SubmissionQueue m = TQueue m (L1Tx, TMVar m SubmissionResult)
 data DirectConnectException
 DirectConnectException :: IOException -> SocketPath -> NetworkId -> DirectConnectException
 [$sel:ioException:DirectConnectException] :: DirectConnectException -> IOException
@@ -7278,7 +7333,7 @@ withDirectChain :: DirectOptions -> Tracer IO CardanoChainLog -> CardanoChainCon
 chainSyncClient :: forall m. (MonadSTM m, MonadThrow m) => ChainSyncHandler m -> TinyWallet m -> NonEmpty ChainPoint -> ChainSyncClient BlockType ChainPoint ChainTip m ()
 withNodeConn :: (LocalNodeConnectInfo -> IO a) -> DirectBackend a
 compatibleOutputs :: InAnyShelleyBasedEra UTxO -> IO UTxO
-txSubmissionClient :: forall m. (MonadSTM m, MonadDelay m) => Tracer m CardanoChainLog -> m NominalDiffTime -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> LocalTxSubmissionClient TxInMode TxValidationErrorInCardanoMode m ()
+txSubmissionClient :: forall m. (MonadSTM m, MonadDelay m) => Tracer m CardanoChainLog -> m NominalDiffTime -> SubmissionQueue m -> LocalTxSubmissionClient TxInMode TxValidationErrorInCardanoMode m ()
 instance Control.Monad.Class.MonadThrow.MonadCatch Hydra.Chain.Direct.DirectBackend
 instance Control.Monad.Class.MonadThrow.MonadThrow Hydra.Chain.Direct.DirectBackend
 instance Control.Monad.IO.Class.MonadIO Hydra.Chain.Direct.DirectBackend

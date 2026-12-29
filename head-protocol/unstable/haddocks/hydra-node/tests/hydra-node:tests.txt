@@ -137,7 +137,7 @@ withinSizeLimits :: Tx -> Bool
 
 -- | Number of outputs a fanout transaction distributes. Output 0 is the
 --   continuing head output; the rest are the chunk.
-chunkSizeOf :: Tx -> Int
+chunkSizeOf :: Tx era -> Int
 
 -- | A wallet that answers <a>findFittingFanoutTx</a> truthfully - real
 --   script evaluation, real size limit - while counting the candidate
@@ -213,6 +213,11 @@ genContestToPost :: Gen (ChainContext, UTxO, PostChainTx Tx, UTCTime)
 subsecondIncrementTimeHandle :: TimeHandle
 shouldEvaluateScripts :: Either EvaluationError EvaluationReport -> Expectation
 
+-- | Conway-specific test wallets also check that posting selected Conway.
+inConway :: Tx era -> (era ~ ConwayEra => IO a) -> IO a
+initPostingChain :: TinyWallet IO -> (L1Tx -> IO SubmissionResult) -> IO (Chain Tx IO, PostChainTx Tx)
+postingEra :: L1Tx -> AnyCardanoEra
+
 module Hydra.Chain.Direct.ScriptRegistrySpec
 spec :: Spec
 
@@ -251,7 +256,7 @@ module Hydra.Chain.Direct.WalletSpec
 spec :: Spec
 mockChainQuery :: VerificationKey PaymentKey -> ChainQuery IO
 mockQueryEpochInfo :: IO (EpochInfo (Either Text))
-mockQueryPParams :: IO (PParams ConwayEra)
+mockQueryPParams :: IO L1Parameters
 prop_wellSuitedGenerators :: Property
 prop_reducesWhenNotOurs :: Property
 prop_seenInputsAreConsumed :: Property

@@ -1103,6 +1103,7 @@ persistenceCanLoadWithNothingCommitted :: Tracer IO EndToEndLog -> FilePath -> C
 --   real node exercises it.
 canCloseWithLongContestationPeriod :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> IO ()
 canSubmitTransactionThroughAPI :: Tracer IO EndToEndLog -> FilePath -> ChainBackendOptions -> [TxId] -> IO ()
+submitViaApi :: (MonadIO m, ToJSON tx) => HydraClient -> tx -> m (JsonResponse TransactionSubmitted)
 expectErrorStatus :: Int -> Maybe ByteString -> HttpException -> Bool
 
 -- | Three hydra nodes open a head and we assert that none of them sees
