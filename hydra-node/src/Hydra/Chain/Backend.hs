@@ -32,6 +32,11 @@ class ChainBackend m where
   queryScriptRegistry :: [TxId] -> m ScriptRegistry
   queryNetworkId :: m NetworkId
   queryTip :: m ChainPoint
+
+  -- | Read the current wallet balance and its chain point.
+  queryWalletUTxO :: Monad m => Address ShelleyAddr -> m (ChainPoint, UTxO)
+  queryWalletUTxO address = (,) <$> queryTip <*> queryUTxO [address]
+
   queryUTxO :: [Address ShelleyAddr] -> m UTxO
   queryUTxOByTxIn :: [TxIn] -> m UTxO
   queryEraHistory :: CardanoClient.QueryPoint -> m EraHistory

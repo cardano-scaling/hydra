@@ -9,6 +9,8 @@ module Hydra.Chain.Direct.Handlers where
 
 import Hydra.Prelude
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (ppMaxValSizeL)
 import Cardano.Ledger.BaseTypes (ProtVer (..))
@@ -57,6 +59,7 @@ import Hydra.Cardano.Api (
   pattern ByronAddressInEra,
   pattern TxIn,
  )
+import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Chain (
   Chain (..),
   ChainCallback,
@@ -102,7 +105,8 @@ import Hydra.Chain.Direct.Wallet (
   TinyWallet (..),
   TinyWalletLog,
  )
-import Hydra.Ledger.Cardano (adjustUTxO, fromChainSlot)
+import Hydra.Contract.Head qualified as Head
+import Hydra.Ledger.Cardano (compatibleUTxO, fromChainSlot, l1TxId, replaceOutputs, upgradeOutput)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, renderEvaluationReport)
 import Hydra.Plutus.Extras.Time (posixToUTCTime)
 import Hydra.Tx (
@@ -135,6 +139,7 @@ import Hydra.Tx.Observe (
   observeHeadTxWithReason,
  )
 import Hydra.Tx.Recover (RecoverObservation (..))
+import Hydra.Tx.Utils (findStateToken)
 import System.IO.Error (userError)
 
 -- | Only a transaction spending this batch's continuing head output can
@@ -484,7 +489,7 @@ finalizeTxWith TinyWallet{sign, coverFee} ctx utxo userUTxO pparams partialTx = 
 
 -- | A /handler/ that takes care of following the chain.
 data ChainSyncHandler m = ChainSyncHandler
-  { onRollForward :: BlockHeader -> [Tx] -> m ()
+  { onRollForward :: forall era. Exp.IsEra era => BlockHeader -> [Api.Tx era] -> m ()
   , onRollBackward :: ChainPoint -> m ()
   }
 
@@ -542,23 +547,20 @@ chainSyncHandler tracer callback getTimeHandle ctx localChainState =
         rolledBackChainState <- atomically $ rollback (chainSlotFromPoint point)
         callback Rollback{rolledBackChainState, chainTime = utcTime}
 
-  onRollForward :: BlockHeader -> [Tx] -> m ()
+  onRollForward :: forall era. Exp.IsEra era => BlockHeader -> [Api.Tx era] -> m ()
   onRollForward header receivedTxs = do
     let point = getChainPoint header
     traceWith tracer $
       RolledForward
         { point
-        , receivedTxIds = getTxId . getTxBody <$> receivedTxs
+        , receivedTxIds = l1TxId <$> receivedTxs
         }
 
     timeHandle <- getTimeHandle $ fromMaybe 0 (chainPointToSlotNo point)
 
     forM_ receivedTxs $ \tx -> do
-      (mEvent, mNotAnInitReason) <- maybeObserveSomeTx timeHandle point tx
-      -- NOTE: Traced out here rather than in 'maybeObserveSomeTx', which runs in
-      -- an STM transaction.
-      forM_ mNotAnInitReason $ \reason ->
-        traceWith tracer ObservedMalformedInitTx{txId = getTxId (getTxBody tx), notAnInitReason = reason}
+      (mEvent, diagnostic) <- maybeObserveSomeTx timeHandle point tx
+      forM_ diagnostic $ traceWith tracer
       forM_ mEvent callback
 
     case chainPointToSlotNo point of
@@ -570,19 +572,53 @@ chainSyncHandler tracer callback getTimeHandle ctx localChainState =
           Right utcTime -> do
             callback (Tick{chainTime = utcTime, chainPoint = point})
 
+  maybeObserveSomeTx :: Exp.IsEra era => TimeHandle -> ChainPoint -> Api.Tx era -> m (Maybe (ChainEvent Tx), Maybe CardanoChainLog)
   maybeObserveSomeTx timeHandle point tx = atomically $ do
     ChainStateAt{spendableUTxO} <- getLatest
-    let (observation, mNotAnInitReason) = observeHeadTxWithReason networkId spendableUTxO tx
+    let (observation, malformed) = observeHeadTxWithReason networkId (observationInputs spendableUTxO tx) tx
+        diagnostic = ObservedMalformedInitTx (l1TxId tx) <$> malformed
+        outputs = Cardano.utxoFromTx tx
+        produced = compatibleUTxO outputs
     case convertObservation timeHandle observation of
-      Nothing -> pure (Nothing, mNotAnInitReason)
-      Just observedTx -> do
-        let newChainState =
-              ChainStateAt
-                { spendableUTxO = adjustUTxO tx spendableUTxO
-                , recordedAt = Just point
-                }
-        pushNew newChainState
-        pure (Just Observation{observedTx, newChainState}, mNotAnInitReason)
+      Nothing -> pure (Nothing, diagnostic)
+      Just observedTx
+        | UTxO.size produced < UTxO.size outputs
+        , not (hasRequiredOutput observedTx produced) ->
+            pure (Nothing, Just $ UnsupportedObservationOutput (l1TxId tx))
+        | otherwise -> do
+            let newChainState =
+                  ChainStateAt
+                    { spendableUTxO = replaceOutputs (Cardano.txIns' tx) produced spendableUTxO
+                    , recordedAt = Just point
+                    }
+            pushNew newChainState
+            pure (Just Observation{observedTx, newChainState}, diagnostic)
+
+-- | Never announce a transition without retaining the output needed to
+-- follow it. Unrelated change may use a script the Head cannot represent.
+hasRequiredOutput :: OnChainTx Tx -> UTxO -> Bool
+hasRequiredOutput observed produced = case observed of
+  OnDepositTx{depositTxId} -> isJust $ UTxO.resolveTxIn (TxIn depositTxId (Cardano.TxIx 0)) produced
+  OnInitTx{headId} -> keepsHead headId
+  OnIncrementTx{headId} -> keepsHead headId
+  OnDecrementTx{headId} -> keepsHead headId
+  OnCloseTx{headId} -> keepsHead headId
+  OnContestTx{headId} -> keepsHead headId
+  OnPartialFanoutTx{headId} -> keepsHead headId
+  OnFanoutTx{} -> True
+  OnRecoverTx{} -> True
+ where
+  keepsHead headId = any (\out -> Cardano.isScriptTxOut Head.validatorScript out && findStateToken out == Just headId) $ UTxO.txOutputs produced
+
+-- | Upgrade only the cached outputs spent by this transaction. A Dijkstra
+-- transaction can spend outputs created before the hard fork.
+observationInputs :: forall era. Exp.IsEra era => UTxO -> Api.Tx era -> UTxO.UTxO era
+observationInputs utxo tx = case Exp.useEra @era of
+  Exp.ConwayEra -> utxo
+  Exp.DijkstraEra -> UTxO.fromList $ do
+    input <- Cardano.txIns' tx
+    out <- maybeToList $ UTxO.resolveTxIn input utxo
+    pure (input, upgradeOutput out)
 
 convertObservation :: TimeHandle -> HeadObservation -> Maybe (OnChainTx Tx)
 convertObservation TimeHandle{slotToUTCTime} = \case
@@ -904,6 +940,7 @@ data CardanoChainLog
   | BlockfrostRateLimit
   | BlockfrostTransientError {reason :: Text, retryDelay :: Int}
   | PartialFanoutFailed {reason :: Text}
+  | UnsupportedObservationOutput {txId :: TxId}
   | -- | A transaction minted a head's tokens but carries a datum this node
     -- cannot use, so it was not observed as an init. The head minting policy
     -- constrains none of the datum fields involved.

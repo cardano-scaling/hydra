@@ -96,11 +96,11 @@ findTxOutByAddress address tx =
 
 -- | Find a single script output in some 'UTxO'
 findTxOutByScript ::
-  forall lang.
+  forall lang era.
   IsPlutusScriptLanguage lang =>
-  UTxO Era ->
+  UTxO era ->
   PlutusScript lang ->
-  Maybe (TxIn, TxOut CtxUTxO Era)
+  Maybe (TxIn, TxOut CtxUTxO era)
 findTxOutByScript utxo script =
   List.find matchScript (UTxO.toList utxo)
  where
@@ -210,13 +210,14 @@ toPlutusTxOut =
 -- | Force a 'TxOut' deeply enough that no deferred conversion work remains:
 -- the ledger value (including decompaction), the datum (including the parsed
 -- side of inline datums), address and reference script.
-forceTxOut :: TxOut ctx Era -> TxOut ctx Era
+forceTxOut :: TxOut ctx era -> TxOut ctx era
 forceTxOut out@(TxOut addr value datum refScript) =
   forceValue `seq` forceDatum `seq` forceAddr `seq` forceRefScript `seq` out
  where
   forceValue :: ()
   forceValue = case value of
-    TxOutValueShelleyBased sbe v -> sbe `seq` v `deepseq` ()
+    TxOutValueByron coin -> coin `deepseq` ()
+    TxOutValueShelleyBased sbe v -> shelleyBasedEraConstraints sbe $ v `deepseq` ()
 
   forceAddr :: ()
   forceAddr = case addr of

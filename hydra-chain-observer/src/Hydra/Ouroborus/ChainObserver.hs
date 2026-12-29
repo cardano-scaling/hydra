@@ -19,26 +19,22 @@ import Hydra.Cardano.Api (
   LocalNodeConnectInfo (..),
   NetworkId,
   SocketPath,
-  UTxO,
   connectToLocalNode,
   getBlockHeader,
   getBlockTxs,
   getChainPoint,
-  getTxBody,
-  getTxId,
  )
 import Hydra.Chain.CardanoClient (queryTip)
 import Hydra.ChainObserver.NodeClient (
-  BlockObservations (..),
-  ChainObservation (..),
   ChainObserverLog (..),
   NodeClient (..),
   ObserverHandler,
-  logObservation,
-  observeAll,
+  ObserverState,
+  initialObserverState,
+  observeBlock,
  )
 import Hydra.ChainObserver.VersionRegistry (KnownVersion)
-import Hydra.Tx.Observe (HeadObservation (..))
+import Hydra.Ledger.Cardano (BlockTransactions (..))
 import Ouroboros.Network.Protocol.ChainSync.Client (
   ChainSyncClient (..),
   ClientStIdle (..),
@@ -56,12 +52,13 @@ ouroborusClient tracer knownVersions nodeSocket networkId =
   NodeClient
     { follow = \startChainFrom observerHandler -> do
         traceWith tracer ConnectingToNode{nodeSocket, networkId}
+        let connection = connectInfo nodeSocket networkId
         chainPoint <- case startChainFrom of
-          Nothing -> queryTip (connectInfo nodeSocket networkId)
+          Nothing -> queryTip connection
           Just x -> pure x
         traceWith tracer StartObservingFrom{chainPoint}
         connectToLocalNode
-          (connectInfo nodeSocket networkId)
+          connection
           (clientProtocols tracer knownVersions networkId (chainPoint :| []) observerHandler)
     , networkId
     }
@@ -125,36 +122,31 @@ chainSyncClient tracer knownVersions networkId prefix observerHandler =
   clientStIntersect =
     ClientStIntersect
       { recvMsgIntersectFound = \_ _ ->
-          ChainSyncClient (pure $ clientStIdle mempty)
+          ChainSyncClient (pure $ clientStIdle initialObserverState)
       , recvMsgIntersectNotFound = \_ ->
           ChainSyncClient $ throwIO (IntersectionNotFound prefix)
       }
 
-  clientStIdle :: UTxO -> ClientStIdle BlockType ChainPoint ChainTip m ()
-  clientStIdle utxo = SendMsgRequestNext (pure ()) (clientStNext utxo)
+  clientStIdle :: ObserverState -> ClientStIdle BlockType ChainPoint ChainTip m ()
+  clientStIdle !utxo = SendMsgRequestNext (pure ()) (clientStNext utxo)
 
-  clientStNext :: UTxO -> ClientStNext BlockType ChainPoint ChainTip m ()
+  clientStNext :: ObserverState -> ClientStNext BlockType ChainPoint ChainTip m ()
   clientStNext utxo =
     ClientStNext
-      { recvMsgRollForward = \blockInMode _tip -> ChainSyncClient $ do
-          let txs = case blockInMode of
-                BlockInMode ConwayEra block -> getBlockTxs block
-                _ -> []
-              receivedTxIds = getTxId . getTxBody <$> txs
-              bh@(BlockHeader _ _ blockNo) = case blockInMode of
-                BlockInMode _ block -> getBlockHeader block
-              point = getChainPoint bh
-              BlockObservations{adjustedUTxO, observations, rejectedInits} = observeAll knownVersions networkId utxo txs
-          traceWith tracer RollForward{point, receivedTxIds}
-          mapM_ (traceWith tracer) $ mapMaybe (logObservation . snd) observations
-          forM_ rejectedInits $ \(rejectedTxId, notAnInitReason) ->
-            traceWith tracer HeadInitTxRejected{rejectedTxId, notAnInitReason}
-          let observationsAt = [(Just v, ChainObservation point blockNo obs) | (v, obs) <- observations]
-          observerHandler $
-            if null observationsAt
-              then [(Nothing, ChainObservation point blockNo NoHeadTx)]
-              else observationsAt
-          pure $ clientStIdle adjustedUTxO
+      { recvMsgRollForward = \(BlockInMode era block) _tip -> ChainSyncClient $ do
+          let header@(BlockHeader _ _ blockNo) = getBlockHeader block
+              txs = case era of
+                ConwayEra -> ConwayTransactions $ getBlockTxs block
+                DijkstraEra -> DijkstraTransactions $ getBlockTxs block
+                BabbageEra -> NoTransactions
+                AlonzoEra -> NoTransactions
+                MaryEra -> NoTransactions
+                AllegraEra -> NoTransactions
+                ShelleyEra -> NoTransactions
+                ByronEra -> NoTransactions
+          let point = getChainPoint header
+          next <- observeBlock tracer knownVersions networkId observerHandler point blockNo utxo txs
+          pure $ clientStIdle next
       , recvMsgRollBackward = \point _tip -> ChainSyncClient $ do
           traceWith tracer Rollback{point}
           pure $ clientStIdle utxo

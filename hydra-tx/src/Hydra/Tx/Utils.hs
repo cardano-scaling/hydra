@@ -3,10 +3,14 @@ module Hydra.Tx.Utils where
 import Hydra.Cardano.Api
 import Hydra.Prelude hiding (toList)
 
+import Cardano.Api qualified as Api
+import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (AlonzoTxAuxData (..), auxDataHashTxBodyL, auxDataTxL, bodyTxL, hashTxAuxData)
 import Cardano.Ledger.Core (TxLevel (..))
 import Cardano.Ledger.Core qualified as LedgerCore
 import Control.Lens ((.~), (^.))
+import Data.List qualified as List
 import Data.Map.Strict qualified as Map
 import Data.Maybe.Strict (StrictMaybe (..))
 import GHC.IsList (IsList (..))
@@ -94,15 +98,39 @@ setIncrementalActionMaybe utxoToCommit utxoToDecommit =
     (Nothing, Nothing) -> Just NoThing
 
 -- | Find (if it exists) the head identifier contained in given `TxOut`.
-findStateToken :: TxOut ctx -> Maybe HeadId
+findStateToken :: Api.TxOut ctx era -> Maybe HeadId
 findStateToken =
   fmap (mkHeadId . fst) . findHeadAssetId
 
-findHeadAssetId :: TxOut ctx -> Maybe (PolicyId, AssetName)
-findHeadAssetId txOut =
-  flip findFirst (toList $ txOutValue txOut) $ \case
+findHeadAssetId :: Api.TxOut ctx era -> Maybe (PolicyId, AssetName)
+findHeadAssetId (Api.TxOut _ value _ _) =
+  flip findFirst (toList $ txOutValueToValue value) $ \case
     (AssetId pid aname, q)
       | aname == hydraHeadV2AssetName && q == 1 ->
           Just (pid, aname)
     _ ->
       Nothing
+
+-- | Only the payout range belongs to the Head. Keep its original L1 references
+-- and ignore any change the wallet added after it.
+observePayouts :: Exp.IsEra era => Api.Tx era -> Word -> Integer -> Maybe UTxO
+observePayouts tx offset count = do
+  let payouts = List.genericTake count $ List.genericDrop offset $ txOuts' tx
+  outputs <- traverse (toHeadOutput . toCtxUTxOTxOut) payouts
+  pure $ UTxO.fromList $ zip (mkTxIn tx <$> [offset ..]) outputs
+
+-- | Keep the original datum and reference script. A script that Conway cannot
+-- represent makes the whole payout unobservable.
+toHeadOutput :: forall era. Exp.IsEra era => Api.TxOut CtxUTxO era -> Maybe (TxOut CtxUTxO)
+toHeadOutput out = case Exp.useEra @era of
+  Exp.ConwayEra -> Just out
+  Exp.DijkstraEra -> do
+    let Api.TxOut address value datum ref = out
+    script <- case ref of
+      Api.ReferenceScriptNone -> pure ReferenceScriptNone
+      Api.ReferenceScript _ s -> ReferenceScript s <$ toScriptInEra ShelleyBasedEraConway s
+    let headDatum = case datum of
+          Api.TxOutDatumNone -> TxOutDatumNone
+          Api.TxOutDatumHash _ h -> TxOutDatumHash h
+          Api.TxOutDatumInline _ d -> TxOutDatumInline d
+    pure $ TxOut (fromShelleyAddr ShelleyBasedEraConway $ toShelleyAddr address) (txOutValueToValue value) headDatum script

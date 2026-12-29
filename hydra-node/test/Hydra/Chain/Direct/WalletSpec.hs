@@ -34,6 +34,7 @@ import Cardano.Ledger.Api (
   setMinCoinTxOut,
   pattern SpendingPurpose,
  )
+import Cardano.Ledger.Api qualified as L1
 import Cardano.Ledger.Api.PParams (getLanguageView)
 import Cardano.Ledger.Babbage.TxBody (BabbageTxOut (..))
 import Cardano.Ledger.BaseTypes qualified as Ledger
@@ -45,7 +46,6 @@ import Cardano.Ledger.Plutus.Language (Language (PlutusV3))
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Ledger.Slot (EpochInfo)
 import Cardano.Ledger.Val (Val (..), invert)
-import Control.Concurrent (MVar, newEmptyMVar, putMVar, takeMVar)
 import Control.Lens (view, (.~), (<>~), (^.))
 import Control.Tracer (nullTracer)
 import Data.Map.Strict qualified as Map
@@ -69,7 +69,6 @@ import Hydra.Cardano.Api (
 import Hydra.Cardano.Api qualified as Api
 import Hydra.Cardano.Api.Prelude (fromShelleyPaymentCredential)
 import Hydra.Cardano.Api.Pretty (renderTx)
-import Hydra.Chain.CardanoClient (QueryPoint (..))
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Chain.Direct.Wallet (
   Address,
@@ -124,6 +123,31 @@ spec = parallel $ do
     prop "only reduces the UTXO set when no address is ours" prop_reducesWhenNotOurs
     prop "Seen inputs are consumed and not in the resulting UTXO" prop_seenInputsAreConsumed
 
+    it "spends only collateral and credits its return at the original Dijkstra index" $ do
+      Just output <- pure $ Map.lookup smallAdaInput mixedWalletUTxO
+      let change = L1.upgradeTxOut @L1.DijkstraEra output
+          body =
+            mkBasicTxBody
+              & inputsTxBodyL .~ Set.singleton smallAdaInput
+              & collateralInputsTxBodyL .~ Set.singleton largeAdaInput
+              & outputsTxBodyL .~ StrictSeq.singleton change
+              & L1.collateralReturnTxBodyL .~ pure change
+          tx = fromLedgerTx @CApi.DijkstraEra $ mkBasicTx body & L1.isPhase2ValidTxL .~ L1.Phase2Invalid
+          returned = toLedgerTxIn $ Api.mkTxIn tx 1
+      applyTxs [tx] (const True) mixedWalletUTxO
+        `shouldBe` Map.insert returned output (Map.delete largeAdaInput mixedWalletUTxO)
+
+    it "keeps the index of fuel after an unsupported reference script" $ do
+      Just output <- pure $ Map.lookup smallAdaInput mixedWalletUTxO
+      let fuel = L1.upgradeTxOut @L1.DijkstraEra output
+          CApi.TxOut addr val datum _ = fromLedgerTxOut @CApi.DijkstraEra fuel
+          script = CApi.PlutusScript CApi.PlutusScriptV4 (CApi.PlutusScriptSerialised "script")
+          ref = CApi.ReferenceScript CApi.babbageBasedEra (CApi.toScriptInAnyLang script)
+          unsupported = Api.toLedgerTxOut $ CApi.TxOut addr val datum ref
+          body = mkBasicTxBody & outputsTxBodyL .~ StrictSeq.fromList [unsupported, fuel]
+          tx = fromLedgerTx @CApi.DijkstraEra $ mkBasicTx body
+      applyTxs [tx] (const True) mempty `shouldBe` Map.singleton (toLedgerTxIn $ Api.mkTxIn tx 1) output
+
   describe "coverFee" $ do
     it "reports an unused redeemer without a partial execution-unit lookup" $ do
       datum <- generate (arbitrary @(Data LedgerEra))
@@ -172,38 +196,20 @@ spec = parallel $ do
         utxo <- atomically (getUTxO wallet)
         utxo `shouldSatisfy` \m -> Map.size m > 0
 
-    prop "re-queries UTxO from the tip, even on reset" $
-      forAll genKeyPair $ \(vk, sk) -> do
-        (queryFn, assertQueryPoint) <- setupQuery vk
-        wallet <- newTinyWallet nullTracer Fixture.testNetworkId (vk, mkSecret (CardanoSigningKey sk)) queryFn mockQueryEpochInfo mockQueryPParams
-        assertQueryPoint QueryTip
-        reset wallet
-        assertQueryPoint QueryTip
-
-setupQuery ::
-  VerificationKey PaymentKey ->
-  IO (ChainQuery IO, QueryPoint -> Expectation)
-setupQuery vk = do
-  queryPointMVar <- newEmptyMVar
-  pure (queryFn queryPointMVar, assertQueryPoint queryPointMVar)
- where
-  queryFn queryPointMVar point _addr = do
-    putMVar queryPointMVar point
-    walletUTxO <- Ledger.unUTxO . UTxO.toShelleyUTxO shelleyBasedEra <$> generate (genOneUTxOFor vk)
-    tip <- generate arbitrary
-    pure $
-      WalletInfoOnChain
-        { walletUTxO
-        , systemStart = Fixture.systemStart
-        , tip
-        }
-
-  assertQueryPoint :: MVar QueryPoint -> QueryPoint -> Expectation
-  assertQueryPoint queryPointMVar point =
-    takeMVar queryPointMVar `shouldReturn` point
+    it "replaces the wallet balance with a fresh tip on reset" $ do
+      let (vk, sk) = genKeyPair `generateWith` 42
+      balance <- newIORef mixedWalletUTxO
+      let query _ = do
+            walletUTxO <- readIORef balance
+            pure WalletInfoOnChain{walletUTxO, systemStart = Fixture.systemStart, tip = Api.ChainPointAtGenesis}
+      wallet <- newTinyWallet nullTracer Fixture.testNetworkId (vk, mkSecret $ CardanoSigningKey sk) query mockQueryEpochInfo mockQueryPParams
+      atomically (getUTxO wallet) `shouldReturn` mixedWalletUTxO
+      writeIORef balance mempty
+      reset wallet
+      atomically (getUTxO wallet) `shouldReturn` mempty
 
 mockChainQuery :: VerificationKey PaymentKey -> ChainQuery IO
-mockChainQuery vk _point addr = do
+mockChainQuery vk addr = do
   let Api.ShelleyAddress _ cred _ = addr
   fromShelleyPaymentCredential cred `shouldBe` PaymentCredentialByKey (verificationKeyHash vk)
   walletUTxO <- Ledger.unUTxO . UTxO.toShelleyUTxO shelleyBasedEra <$> generate (genOneUTxOFor vk)
@@ -257,7 +263,7 @@ prop_reducesWhenNotOurs :: Property
 prop_reducesWhenNotOurs =
   forAll genUTxO $ \utxo ->
     forAllBlind (genTxsSpending utxo) $ \txs ->
-      let utxo' = applyTxs (fromLedgerTx <$> txs) (const False) utxo
+      let utxo' = applyTxs (fromLedgerTx @Api.Era <$> txs) (const False) utxo
        in (length utxo' <= length utxo)
             & counterexample ("New UTXO: " <> show utxo')
             & counterexample ("UTXO size:     " <> show (length utxo))
@@ -267,7 +273,7 @@ prop_seenInputsAreConsumed :: Property
 prop_seenInputsAreConsumed =
   forAll genUTxO $ \utxo ->
     forAllBlind (genTxsSpending utxo) $ \txs ->
-      let utxo' = applyTxs (fromLedgerTx <$> txs) (isOurs utxo) utxo
+      let utxo' = applyTxs (fromLedgerTx @Api.Era <$> txs) (isOurs utxo) utxo
           seenInputs = fromList $ ourDirectInputs utxo txs
        in null (Map.restrictKeys utxo' seenInputs)
             & counterexample ("Seen inputs: " <> show seenInputs)
@@ -428,7 +434,8 @@ genTxsSpending utxo = scale (round @Double . sqrt . fromIntegral) $ do
     body <- genBody
     lift $ do
       tx <- arbitrary
-      pure $ tx & bodyTxL .~ body
+      -- The generator tracks ordinary spends. Collateral is tested separately.
+      pure $ tx & bodyTxL .~ body & L1.isPhase2ValidTxL .~ L1.Phase2Valid
 
   -- Generate a TxBody by consuming a UTXO from the state, and generating a new
   -- one. The number of UTXO in the state after calling this function remains
@@ -505,7 +512,7 @@ newFuelWallet walletUTxO =
   newTinyWallet nullTracer Fixture.testNetworkId (vk, mkSecret $ CardanoSigningKey sk) query mockQueryEpochInfo (pure fuelPParams)
  where
   (vk, sk) = genKeyPair `generateWith` 42
-  query _ _ = pure WalletInfoOnChain{walletUTxO, systemStart = Fixture.systemStart, tip = Api.ChainPointAtGenesis}
+  query _ = pure WalletInfoOnChain{walletUTxO, systemStart = Fixture.systemStart, tip = Api.ChainPointAtGenesis}
 
 allTxIns :: [Tx TopTx LedgerEra] -> Set TxIn
 allTxIns txs =

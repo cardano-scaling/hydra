@@ -174,13 +174,14 @@ isMalformedInit = \case
   NotAHeadPolicy -> False
   NoTokensMinted -> False
 
--- | Identify a init tx by checking the output value for holding tokens that are
+-- | Identify an init tx by checking the output value for holding tokens that are
 -- valid head tokens (checked by seed + policy).
 observeInitTx ::
-  Tx ->
+  Exp.IsEra era =>
+  Api.Tx era ->
   Either NotAnInitReason InitObservation
 observeInitTx tx = do
-  (headOut, headState) <-
+  (headValue, headState) <-
     findFirst matchHeadOutput (txOuts' tx) ?> NoHeadOutput
 
   -- check that we have a proper head
@@ -198,7 +199,7 @@ observeInitTx tx = do
     Left NoTokensMinted
 
   -- check that ST is present in the head output
-  unless (selectAsset (txOutValue headOut) stAssetId == 1) $
+  unless (selectAsset headValue stAssetId == 1) $
     Left NoSTFound
 
   -- check that we are using the same seed and headId matches
@@ -216,7 +217,7 @@ observeInitTx tx = do
   unless (accumulatorHash == initialAccumulator) $ Left InvalidInitialAccumulator
   -- The initial snapshot is empty. Only the minted Head tokens and the datum's
   -- ADA overhead belong in its output; Close preserves both version and overhead.
-  unless (txOutValue headOut == headTokens <> lovelaceToValue (Coin headAdaOverhead)) $
+  unless (headValue == headTokens <> lovelaceToValue (Coin headAdaOverhead)) $
     Left InvalidInitialHeadValue
 
   parties <-
@@ -236,10 +237,10 @@ observeInitTx tx = do
       , participants = assetNameToOnChainId <$> mintedTokenNames pid
       }
  where
-  matchHeadOutput :: FromData a => TxOut CtxTx -> Maybe (TxOut CtxTx, a)
-  matchHeadOutput out = do
+  matchHeadOutput :: FromData a => Api.TxOut CtxTx era -> Maybe (Value, a)
+  matchHeadOutput out@(Api.TxOut _ value _ _) = do
     guard $ isScriptTxOut Head.validatorScript out
-    (out,) <$> (fromScriptData =<< txOutScriptData out)
+    (txOutValueToValue value,) <$> (fromScriptData =<< txOutScriptData out)
 
   mintedTokenNames pid =
     [ assetName

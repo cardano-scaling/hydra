@@ -39,15 +39,31 @@ use Blockfrost. Transaction construction and observation live in `hydra-tx`;
 the node coordinates chain access and its fuel wallet. See
 [chain configuration](../../configuration.md).
 
-Hydra currently requires Conway on layer 1 and uses Conway ledger rules
-inside each head. When querying a local Cardano node, the client reads the
-era and the requested protocol parameters or UTxO at the same chain point.
+Hydra uses Conway ledger rules inside each head. When querying a local
+Cardano node, the client reads the era and the requested protocol parameters
+or UTxO at the same chain point.
 It keeps Conway and Dijkstra results in their original era. Operations that
 require Conway reject Dijkstra results.
 
-The transaction library can build an Init body for either era. The caller
-supplies protocol parameters and inputs from that era for balancing, script
-evaluation and signing. The node still uses Conway for the Head lifecycle.
+The transaction library can build and observe Head lifecycle transactions in
+either era. Observation reads the transaction and its input UTxO in the same
+L1 era. Payouts keep their L1 transaction ID and output index. If a payout
+contains a reference script that Conway cannot represent, the observer
+rejects the entire payout instead of dropping the script.
+
+The Direct backend follows Conway and Dijkstra blocks. On startup and
+rollback it reads the fuel wallet balance and chain point together. The
+wallet and persisted chain state keep only outputs that Conway can represent.
+If a required Head or deposit output cannot be stored, Direct logs
+`UnsupportedObservationOutput` and skips the observation. Unsupported change
+does not prevent observation.
+
+The standalone chain observer follows both eras over a local socket or
+Blockfrost. It keeps the observed UTxO in the current L1 era. Both Blockfrost
+followers use the protocol version from each block's epoch to decode its
+transactions, since the same bytes can be valid in both eras.
+
+The running node still requires Conway to prepare and submit transactions.
 Running a head across the Dijkstra hard fork is still unsupported.
 
 #### Wallet

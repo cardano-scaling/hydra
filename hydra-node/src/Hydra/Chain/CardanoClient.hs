@@ -149,10 +149,15 @@ queryL1 ::
   (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) ->
   IO (InAnyShelleyBasedEra f)
 queryL1 connectInfo queryPoint query =
-  runQueryExpr connectInfo queryPoint $
-    queryForCurrentEraInConwayEraOnwardsExpr $ \(era :: ConwayEraOnwards era) ->
-      let sbe = convert era
-       in inAnyShelleyBasedEra sbe <$> query sbe
+  runQueryExpr connectInfo queryPoint $ queryL1Expr query
+
+queryL1Expr ::
+  (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) ->
+  LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (InAnyShelleyBasedEra f)
+queryL1Expr query =
+  queryForCurrentEraInConwayEraOnwardsExpr $ \(era :: ConwayEraOnwards era) ->
+    let sbe = convert era
+     in inAnyShelleyBasedEra sbe <$> query sbe
 
 -- | Keep Conway callers from interpreting another era's data as Conway.
 requireConway :: InAnyShelleyBasedEra f -> IO (f ConwayEra)
@@ -213,6 +218,20 @@ queryL1UTxO ::
 queryL1UTxO connectInfo queryPoint utxoFilter =
   queryL1 connectInfo queryPoint $ \era ->
     queryInShelleyBasedEraExpr era (QueryUTxO utxoFilter)
+
+-- | The wallet must skip replayed blocks up to the point its balance comes
+-- from. Read both from one acquisition, even if the tip moves mid-query.
+queryL1WalletUTxO ::
+  LocalNodeConnectInfo ->
+  QueryPoint ->
+  Address ShelleyAddr ->
+  IO (ChainPoint, InAnyShelleyBasedEra UTxO.UTxO)
+queryL1WalletUTxO connectInfo queryPoint address =
+  runQueryExpr connectInfo queryPoint $ do
+    point <- queryExpr QueryChainPoint >>= liftIO . throwOnUnsupportedNtcVersion
+    let byAddress = QueryUTxOByAddress $ Set.singleton $ AddressShelley address
+    outputs <- queryL1Expr $ \era -> queryInShelleyBasedEraExpr era (QueryUTxO byAddress)
+    pure (point, outputs)
 
 -- | Query Conway outputs for the given addresses.
 queryUTxO :: LocalNodeConnectInfo -> QueryPoint -> [Address ShelleyAddr] -> IO UTxO

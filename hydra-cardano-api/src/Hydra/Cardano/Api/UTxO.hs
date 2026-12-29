@@ -24,18 +24,19 @@ parseUTxOFromJSON = fmap forceUTxO . parseJSON
 -- | Construct a UTxO from a transaction. This constructs artificial `TxIn`
 -- (a.k.a output reference) from the transaction itself, zipping them to the
 -- outputs they correspond to.
-utxoFromTx :: Tx Era -> UTxO Era
-utxoFromTx (ShelleyTx _ tx) =
-  let ledgerBody = tx ^. bodyTxL
-      txOuts = toList $ ledgerBody ^. outputsTxBodyL
-      txIns =
-        [ Ledger.TxIn (txIdTxBody ledgerBody) ix
-        | ix <- [Ledger.TxIx 0 ..]
-        ]
-   in forceUTxO (UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.UTxO $ Map.fromList $ zip txIns txOuts)
+utxoFromTx :: Tx era -> UTxO era
+utxoFromTx (ShelleyTx era tx) =
+  shelleyBasedEraConstraints era $
+    let ledgerBody = tx ^. bodyTxL
+        txOuts = toList $ ledgerBody ^. outputsTxBodyL
+        txIns =
+          [ Ledger.TxIn (txIdTxBody ledgerBody) ix
+          | ix <- [Ledger.TxIx 0 ..]
+          ]
+     in forceUTxO (UTxO.fromShelleyUTxO era $ Ledger.UTxO $ Map.fromList $ zip txIns txOuts)
 
 -- | Resolve tx inputs in a given UTxO
-resolveInputsUTxO :: UTxO Era -> Tx Era -> UTxO Era
+resolveInputsUTxO :: UTxO era -> Tx era -> UTxO era
 resolveInputsUTxO utxo tx =
   UTxO.fromList $
     mapMaybe (\txIn -> (txIn,) <$> UTxO.resolveTxIn txIn utxo) (txIns' tx)
@@ -43,7 +44,7 @@ resolveInputsUTxO utxo tx =
 -- | Force every entry in the UTxO: keys via 'forceTxIn' and outputs via
 -- 'forceTxOut'. Map keys are only kept in WHNF by 'Map', so thunks inside a
 -- 'TxIn' (e.g. from JSON parsing) must be forced explicitly.
-forceUTxO :: UTxO Era -> UTxO Era
+forceUTxO :: UTxO era -> UTxO era
 forceUTxO = UTxO.UTxO . Map.mapKeysMonotonic forceTxIn . Map.map forceTxOut . UTxO.unUTxO
 
 -- | Merge a freshly-derived UTxO with the UTxO it was derived from, forcing

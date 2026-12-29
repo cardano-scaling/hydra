@@ -4,25 +4,33 @@ import Hydra.Prelude
 import Test.Hspec
 
 import Blockfrost.Client qualified as Client
+import Cardano.Api qualified as Api
+import Cardano.Ledger.Api qualified as Ledger
 import Control.Concurrent.Class.MonadSTM (newTVarIO, takeTMVar, writeTQueue)
 import Control.Exception (IOException)
+import Control.Lens ((.~))
 import Control.Retry (RetryAction (..), RetryPolicyM, limitRetries)
 import Control.Tracer (nullTracer)
 import Control.Tracer.JSON (Tracer)
+import Data.Aeson qualified as Aeson
+import Data.List qualified as List
 import Data.Map.Strict qualified as Map
+import Data.Sequence.Strict qualified as StrictSeq
 import Data.Text qualified as T
 import Hydra.Cardano.Api (serialiseToRawBytesHexText)
-import Hydra.Chain.Blockfrost (blockfrostSubmissionClient, memoizeIO, retryOnBlockfrostError)
+import Hydra.Cardano.Api qualified as Cardano
+import Hydra.Chain.Blockfrost (blockfrostSubmissionClient, cachedProtocolVersion, decodeBlock, memoizeIO, newBlockReader, retryOnBlockfrostError)
 import Hydra.Chain.Blockfrost.Client (APIBlockfrostError (..), BlockfrostException (..), TxHash (..), isRetryable, toCardanoAssetName)
 import Hydra.Chain.Blockfrost.Client qualified as Blockfrost
 import Hydra.Chain.Direct.Handlers (CardanoChainLog)
+import Hydra.Ledger.Cardano (BlockTransactions (..), l1TxId, upgradeOutput)
 import Network.HTTP.Types (hContentType, status200, status429, status500)
 import Network.Wai qualified as Wai
 import Network.Wai.Handler.Warp qualified as Warp
 import System.IO (hClose, hPutStr)
 import System.IO.Temp (withSystemTempFile)
 import Test.Hydra.Prelude (failAfter)
-import Test.Hydra.Tx.Gen ()
+import Test.Hydra.Tx.Gen (genTxOutAdaOnly)
 import Test.QuickCheck (arbitrary, generate)
 
 retry :: RetryPolicyM IO
@@ -30,6 +38,87 @@ retry = limitRetries 3
 
 spec :: Spec
 spec = do
+  describe "block transactions" $ do
+    let tx = Cardano.fromLedgerTx @Api.ConwayEra $ Ledger.mkBasicTx Ledger.mkBasicTxBody
+        txHash = TxHash $ serialiseToRawBytesHexText $ Cardano.getTxId $ Cardano.getTxBody tx
+        hex = encodeBase16 $ Cardano.serialiseToCBOR tx
+        cbor = Client.TransactionCBOR hex
+        row = Client.TxHashCBOR (txHash, cbor)
+        decodeFailure = \case
+          err@DecodeError{} -> not $ isRetryable err
+          _ -> False
+
+    it "retries a partial block without parsing V4 cost models or refetching the epoch" $ do
+      let respond :: Int -> Wai.Request -> Wai.Response
+          respond n req
+            | List.lookup "project_id" (Wai.requestHeaders req) /= Just "stub" = stubServerError
+            | otherwise = case (n, Wai.pathInfo req) of
+                (0, ["api", "v0", "epochs", "20", "parameters"]) ->
+                  json "{\"epoch\":20,\"protocol_major_ver\":12,\"cost_models_raw\":{\"PlutusV4\":[1]}}"
+                (1, ["api", "v0", "blocks", "abc", "txs", "cbor"]) -> json "[]"
+                (_, ["api", "v0", "blocks", "abc", "txs", "cbor"]) -> json $ Aeson.encode [Aeson.object ["tx_hash" Aeson..= txHash, "cbor" Aeson..= hex]]
+                _ -> stubServerError
+          json = Wai.responseLBS status200 [(hContentType, "application/json")]
+          incomplete = \case
+            err@(IncompleteBlock (Client.BlockHash "abc") 1 0) -> isRetryable err
+            _ -> False
+      withStubRequests respond $ \prj requests -> do
+        readBlock <- newBlockReader (Blockfrost.runBlockfrostM prj)
+        readBlock providerBlock `shouldThrow` incomplete
+        DijkstraTransactions [decoded] <- readBlock providerBlock
+        l1TxId decoded `shouldBe` l1TxId tx
+        requests `shouldReturn` 3
+
+    it "rejects parameters for a different epoch before fetching transactions" $ do
+      let mismatch = Wai.responseLBS status200 [(hContentType, "application/json")] "{\"epoch\":21,\"protocol_major_ver\":12}"
+      withStubApi (const mismatch) $ \prj requests -> do
+        readBlock <- newBlockReader (Blockfrost.runBlockfrostM prj)
+        readBlock providerBlock `shouldThrow` providerDecodeError
+        requests `shouldReturn` 1
+
+    it "uses the block era when identical CBOR decodes in both eras" $ do
+      ConwayTransactions [original] <- decodeBlock 11 (pure [row])
+      original `shouldBe` tx
+      DijkstraTransactions [upgraded] <- decodeBlock 12 (pure [row])
+      l1TxId upgraded `shouldBe` l1TxId original
+
+    it "preserves a Dijkstra-only reference script and its transaction ID" $ do
+      output <- generate $ genTxOutAdaOnly =<< arbitrary
+      let Api.TxOut addr value datum _ = upgradeOutput output
+          script = Api.PlutusScript Api.PlutusScriptV4 (Api.PlutusScriptSerialised "script")
+          ref = Api.ReferenceScript Api.babbageBasedEra (Api.toScriptInAnyLang script)
+          out = Cardano.toLedgerTxOut $ Api.TxOut addr value datum ref
+          body = Ledger.mkBasicTxBody & Ledger.outputsTxBodyL .~ StrictSeq.singleton out
+          original = Cardano.fromLedgerTx @Api.DijkstraEra $ Ledger.mkBasicTx body
+          payload = Client.TransactionCBOR $ encodeBase16 $ Cardano.serialiseToCBOR original
+          Cardano.TxIn expected _ = Cardano.mkTxIn original 0
+          entry = Client.TxHashCBOR (TxHash $ serialiseToRawBytesHexText expected, payload)
+      DijkstraTransactions [decoded] <- decodeBlock 12 (pure [entry])
+      decoded `shouldBe` original
+      l1TxId decoded `shouldBe` expected
+      decodeBlock 11 (pure [entry]) `shouldThrow` decodeFailure
+
+    it "rejects corrupt or mismatched data without retrying" $ do
+      forM_ [11, 12] $ \major -> do
+        forM_ ["zz", "ff"] $ \bad ->
+          decodeBlock major (pure [Client.TxHashCBOR (txHash, Client.TransactionCBOR bad)]) `shouldThrow` decodeFailure
+        let wrong = TxHash (T.replicate 64 "0")
+        decodeBlock major (pure [Client.TxHashCBOR (wrong, cbor)]) `shouldThrow` decodeFailure
+
+    it "skips earlier blocks and rejects unknown versions before fetching transactions" $ do
+      let unexpected :: IO [Client.TxHashCBOR]
+          unexpected = fail "Unexpected fetch"
+      NoTransactions <- decodeBlock 8 unexpected
+      decodeBlock 99 unexpected `shouldThrow` decodeFailure
+
+    it "looks up the historical epoch once and refreshes on change in either direction" $ do
+      calls <- newIORef []
+      versionFor <- cachedProtocolVersion $ \epoch -> do
+        modifyIORef' calls (<> [epoch])
+        pure $ if epoch == Client.Epoch 20 then 12 else 11
+      traverse (versionFor . Client.Epoch) [19, 19, 20, 20, 19] `shouldReturn` [11, 11, 12, 12, 11]
+      readIORef calls `shouldReturn` map Client.Epoch [19, 20, 19]
+
   describe "provider identifiers" $ do
     forM_ [-1, 65536, 2 ^ (64 :: Int)] $ \index ->
       it ("rejects output index " <> show index) $
@@ -309,12 +398,15 @@ spec = do
 -- counting from 0, gets @respondTo n@. The action receives the project for the
 -- stub and a reader of the number of requests served.
 withStubApi :: (Int -> Wai.Response) -> (Client.Project -> IO Int -> IO a) -> IO a
-withStubApi respondTo action = do
+withStubApi respondTo = withStubRequests (const . respondTo)
+
+withStubRequests :: (Int -> Wai.Request -> Wai.Response) -> (Client.Project -> IO Int -> IO a) -> IO a
+withStubRequests respondTo action = do
   served <- newIORef (0 :: Int)
   let app :: Wai.Application
-      app _ sendResponse = do
+      app req sendResponse = do
         n <- atomicModifyIORef' served $ \previous -> (previous + 1, previous)
-        sendResponse (respondTo n)
+        sendResponse (respondTo n req)
   Warp.testWithApplication (pure app) $ \port ->
     action (Client.Project (Client.CustomURL $ "http://127.0.0.1:" <> show port) "stub") (readIORef served)
 
@@ -339,11 +431,34 @@ providerDecodeError = \case
     FailedEraHistory -> False
   BlockfrostError{} -> False
   DecodeError{} -> False
+  IncompleteBlock{} -> False
   MissingBlockNo{} -> False
   MissingBlockSlot{} -> False
   BlockfrostRateLimited -> False
   MissingNextBlockHash{} -> False
   NotEnoughBlockConfirmations{} -> False
+
+providerBlock :: Client.Block
+providerBlock =
+  Client.Block
+    { Client._blockTime = 0
+    , Client._blockHeight = Just 42
+    , Client._blockHash = Client.BlockHash "abc"
+    , Client._blockSlot = Just $ Client.Slot 100
+    , Client._blockEpoch = Just $ Client.Epoch 20
+    , Client._blockEpochSlot = Nothing
+    , Client._blockSlotLeader = "pool"
+    , Client._blockSize = 100
+    , Client._blockTxCount = 1
+    , Client._blockOutput = Nothing
+    , Client._blockFees = Nothing
+    , Client._blockBlockVrf = Nothing
+    , Client._blockOpCert = Nothing
+    , Client._blockOpCertCounter = Nothing
+    , Client._blockPreviousBlock = Nothing
+    , Client._blockNextBlock = Nothing
+    , Client._blockConfirmations = 10
+    }
 
 providerGenesis :: Client.Genesis
 providerGenesis =

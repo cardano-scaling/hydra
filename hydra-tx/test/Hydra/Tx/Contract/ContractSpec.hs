@@ -6,13 +6,14 @@ module Hydra.Tx.Contract.ContractSpec where
 import Hydra.Prelude hiding (label)
 import Test.Hydra.Prelude
 
+import Cardano.Api qualified as Cardano
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Crypto.Util (SignableRepresentation (getSignableRepresentation))
 import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Babbage.TxInfo (transTxOutV2)
 import Cardano.Ledger.BaseTypes qualified as Ledger
 import Cardano.Ledger.Plutus.TxInfo (TxOutSource (TxOutFromOutput))
-import Control.Lens ((^.))
+import Control.Lens ((%~), (.~), (^.))
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.List qualified as List
@@ -76,6 +77,7 @@ import Hydra.Tx.Contract.Contest.Healthy (healthyContestTx)
 import Hydra.Tx.Contract.Decrement (decrementWithIncompleteSignatures, genDecrementMutation, healthyDecrementTx, healthySnapshot)
 import Hydra.Tx.Contract.Deposit (genDepositMutation, genHealthyDepositTx, healthyDeadline)
 import Hydra.Tx.Contract.FanOut (fanoutTxWithOverlappingSets, genFanoutMutation, healthyFanoutTx, healthyFanoutTxWithWalletChange)
+import Hydra.Tx.Contract.FanOut qualified as FanOut
 import Hydra.Tx.Contract.FanoutSnapshotIdentity (FanoutIdentityScenario (..), excludedUTxO, fanoutIdentityScenarios, liveUTxO, substitutedFullUTxO, victimUTxO)
 import Hydra.Tx.Contract.FinalPartialFanout (genFinalPartialFanoutMutation, healthyFinalPartialFanoutTx)
 import Hydra.Tx.Contract.Increment (genIncrementMutation, healthyDeposited, healthyIncrementTx, incrementWithIncompleteSignatures)
@@ -84,6 +86,7 @@ import Hydra.Tx.Contract.PartialFanout (genPartialFanoutMutation, healthyInterme
 import Hydra.Tx.Contract.PartialFanout qualified as PartialFanout
 import Hydra.Tx.Contract.Recover (genRecoverMutation, healthyRecoverTx)
 import Hydra.Tx.Crypto (aggregate, sign, toPlutusSignatures)
+import Hydra.Tx.Deposit qualified as Deposit
 import Hydra.Tx.DepositPeriod qualified as DP
 import Hydra.Tx.HeadParameters (HeadParameters (..))
 import Hydra.Tx.Init (mkHeadOutput)
@@ -123,8 +126,78 @@ txOutHashingProps = do
   prop "OnChain.hashPreSerializedCommits == OnChain.hashTxOuts (on sorted tx outs)" prop_consistentHashPreSerializedCommits
   prop "does care about ordering of TxOut" prop_hashingCaresAboutOrderingOfTxOuts
 
+-- Change the fee so an observer using the original Conway ID fails the test.
+dijkstraFixture :: (Tx, UTxO) -> IO (Cardano.Tx Cardano.DijkstraEra, Cardano.UTxO Cardano.DijkstraEra)
+dijkstraFixture (tx, utxo) = do
+  upgraded <- either (failure . show) pure $ Ledger.upgradeTx @Ledger.DijkstraEra (Api.toLedgerTx tx)
+  let tx' = Api.fromLedgerTx $ upgraded & Ledger.bodyTxL . Ledger.feeTxBodyL %~ (+ 1)
+      upgrade :: TxOut CtxUTxO -> Cardano.TxOut CtxUTxO Cardano.DijkstraEra
+      upgrade = Api.fromLedgerTxOut . Ledger.upgradeTxOut . toLedgerTxOut
+  pure (tx', UTxO.fromList $ second upgrade <$> UTxO.toList utxo)
+
 spec :: Spec
 spec = parallel $ do
+  describe "Dijkstra observation" $ do
+    forM_
+      [ ("Init", healthyInitTx)
+      , ("Increment", healthyIncrementTx)
+      , ("Recover", healthyRecoverTx)
+      , ("Close", healthyCloseCurrentTx)
+      , ("Contest", healthyContestTx)
+      ]
+      $ \(name, fixture@(tx, inputs)) ->
+        it ("preserves the Conway " <> name <> " observation") $ do
+          (upgraded, inputs') <- dijkstraFixture fixture
+          let expected = Observation.observeHeadTx testNetworkId inputs tx
+          expected `shouldNotBe` Observation.NoHeadTx
+          Observation.observeHeadTx testNetworkId inputs' upgraded `shouldBe` expected
+
+    it "identifies a deposit by its Dijkstra transaction ID" $ do
+      let fixture@(tx, inputs) = genHealthyDepositTx `generateWith` 42
+      (upgraded, inputs') <- dijkstraFixture fixture
+      Observation.Deposit deposit <- pure $ Observation.observeHeadTx testNetworkId inputs tx
+      let Api.TxIn depositId _ = Api.mkTxIn upgraded 0
+      Observation.observeHeadTx testNetworkId inputs' upgraded
+        `shouldBe` Observation.Deposit deposit{Deposit.depositTxId = depositId}
+
+    forM_
+      [ ("Decrement", healthyDecrementTx)
+      , ("PartialFanout", healthyPartialFanoutTx)
+      , ("Fanout", healthyFanoutTxWithWalletChange)
+      , ("FinalPartialFanout", healthyFinalPartialFanoutTx)
+      ]
+      $ \(name, fixture@(tx, inputs)) ->
+        it ("preserves " <> name <> " payouts with their Dijkstra references") $ do
+          (upgraded, inputs') <- dijkstraFixture fixture
+          let payouts = UTxO.fromList . fmap (first reindex) . UTxO.toList
+              reindex (Api.TxIn _ (Api.TxIx ix)) = Api.mkTxIn upgraded ix
+              observed = Observation.observeHeadTx testNetworkId inputs' upgraded
+          case Observation.observeHeadTx testNetworkId inputs tx of
+            Observation.Decrement d@Observation.DecrementObservation{distributedUTxO} ->
+              observed `shouldBe` Observation.Decrement d{Observation.distributedUTxO = payouts distributedUTxO}
+            Observation.PartialFanout f@Observation.PartialFanoutObservation{distributedOutputs} ->
+              observed `shouldBe` Observation.PartialFanout f{Observation.distributedOutputs = payouts distributedOutputs}
+            Observation.Fanout f@Observation.FanoutObservation{fanoutUTxO} ->
+              observed `shouldBe` Observation.Fanout f{Observation.fanoutUTxO = payouts fanoutUTxO}
+            Observation.FinalPartialFanout f@Observation.FanoutObservation{fanoutUTxO} ->
+              observed `shouldBe` Observation.FinalPartialFanout f{Observation.fanoutUTxO = payouts fanoutUTxO}
+            other -> expectationFailure $ "Expected a payout, got " <> show other
+
+    it "ignores a transaction that failed phase two" $ do
+      (tx, inputs) <- dijkstraFixture healthyInitTx
+      let failed = Api.fromLedgerTx $ Api.toLedgerTx tx & Ledger.isPhase2ValidTxL .~ Ledger.Phase2Invalid
+      Observation.observeHeadTxWithReason testNetworkId inputs failed `shouldBe` (Observation.NoHeadTx, Nothing)
+
+    it "rejects a fanout instead of dropping a Plutus V4 reference script" $ do
+      (tx, inputs) <- dijkstraFixture healthyFanoutTx
+      let script = Cardano.PlutusScript Cardano.PlutusScriptV4 (Cardano.PlutusScriptSerialised "script")
+          ref = Cardano.ReferenceScript Cardano.babbageBasedEra (Cardano.toScriptInAnyLang script)
+          addScript output =
+            let Cardano.TxOut addr val datum _ = Api.fromLedgerTxOut output
+             in toLedgerTxOut $ Cardano.TxOut addr val datum ref
+          withScripts = Api.fromLedgerTx $ Api.toLedgerTx tx & Ledger.bodyTxL . Ledger.outputsTxBodyL %~ fmap addScript
+      Observation.observeHeadTx testNetworkId inputs withScripts `shouldBe` Observation.NoHeadTx
+
   describe "Signature validator" $ do
     prop "verifies snapshot multi-signature" prop_verifySnapshotSignatures
 
@@ -362,6 +435,18 @@ spec = parallel $ do
   describe "Fanout" $ do
     prop "is healthy" $
       propTransactionEvaluates healthyFanoutTx
+    prop "observes all available payouts when the redeemer count exceeds the output count" $
+      let (tx, _) = healthyFanoutTx
+       in case Api.findRedeemerSpending @Head.Input tx FanOut.healthyHeadInput of
+            Just redeemer@Head.Fanout{} ->
+              let larger = redeemer{Head.numberOfFanoutOutputs = toInteger (length $ txOuts' tx) + 1}
+                  change = ChangeInput FanOut.healthyHeadInput FanOut.healthyHeadOutput (Just $ toScriptData larger)
+                  fixture@(tx', inputs) = applyMutation change healthyFanoutTx
+               in case Observation.observeHeadTx testNetworkId inputs tx' of
+                    Observation.Fanout Observation.FanoutObservation{fanoutUTxO}
+                      | fanoutUTxO == Api.utxoFromTx tx' -> propTransactionEvaluates fixture
+                    other -> counterexample ("Missing fanout payouts: " <> show other) False
+            other -> counterexample ("Expected a Fanout redeemer: " <> show other) False
     prop "accepts trailing wallet change output" $
       propTransactionEvaluates healthyFanoutTxWithWalletChange
     prop "does not survive random adversarial mutations" $

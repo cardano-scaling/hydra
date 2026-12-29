@@ -28,6 +28,7 @@ import Blockfrost.Client (
   unSlot,
  )
 import Blockfrost.Client qualified as Blockfrost
+import Blockfrost.Client.Types qualified as BF
 import Cardano.Chain.Genesis (mainnetProtocolMagicId)
 import Cardano.Crypto.ProtocolMagic (ProtocolMagicId (..))
 import Data.Map.Strict qualified as Map
@@ -60,6 +61,7 @@ import Cardano.Slotting.Time (RelativeTime (..), mkSlotLength)
 import Conduit (MonadUnliftIO (..))
 import Control.Lens ((.~), (^.))
 import Control.Retry (RetryAction (..), RetryPolicyM, capDelay, fullJitterBackoff, limitRetries, limitRetriesByCumulativeDelay, natTransformRetryPolicy, retrying, retryingDynamic)
+import Data.Aeson.Types qualified as Aeson
 import Data.SOP.NonEmpty (nonEmptyFromList)
 import Data.Set qualified as Set
 import Data.Text qualified as T
@@ -68,7 +70,8 @@ import Hydra.Tx (ScriptRegistry, newScriptRegistry, txId)
 import Money qualified
 import Ouroboros.Consensus.Block (GenesisWindow (..))
 import Ouroboros.Consensus.HardFork.History (Bound (..), EraEnd (..), EraParams (..), EraSummary (..), SafeZone (..), Summary (..), initBound, pattern NoPerasEnabled)
-import Servant.Client (ClientEnv, runClientM)
+import Servant.API (Capture, Get, Header', JSON, Required, Strict, (:>))
+import Servant.Client (ClientEnv, client, runClientM)
 import System.IO.Error (userError)
 
 data BlockfrostException
@@ -85,6 +88,7 @@ data APIBlockfrostError
   = BlockfrostError Text
   | BlockfrostClientError BlockfrostException
   | DecodeError Text
+  | IncompleteBlock BlockHash Integer Int
   | MissingBlockNo BlockHash
   | MissingBlockSlot (Maybe Slot)
   | BlockfrostRateLimited
@@ -100,6 +104,7 @@ isRetryable = \case
   -- Deterministic: the same CBOR fails the same way on every retry, and both
   -- poll loops retry without limit, so this must crash rather than spin.
   DecodeError _ -> False
+  IncompleteBlock{} -> True
   MissingBlockNo _ -> True
   MissingBlockSlot _ -> True
   BlockfrostRateLimited -> True
@@ -271,6 +276,30 @@ runBlockfrostWith bfEnv (BlockfrostClientT action) = runReaderT (runExceptT acti
 -- is rate limited (HTTP 429) using 'blockfrostRetryPolicy'.
 runBlockfrost :: Blockfrost.Project -> BlockfrostClientT IO a -> IO (Either Blockfrost.BlockfrostError a)
 runBlockfrost prj action = newBlockfrostClientEnv (pure ()) blockfrostRetryPolicy prj >>= (`runBlockfrostWith` action)
+
+-- | The pinned Blockfrost client cannot decode Plutus V4 cost models.
+-- Chain sync only needs the protocol version for the requested epoch.
+type EpochParametersAPI =
+  "api"
+    :> "v0"
+    :> Header' '[Required, Strict] "project_id" Text
+    :> "epochs"
+    :> Capture "number" Integer
+    :> "parameters"
+    :> Get '[JSON] Aeson.Value
+
+queryEpochProtocolMajor :: MonadIO m => Blockfrost.Epoch -> BlockfrostClientT m Integer
+queryEpochProtocolMajor epoch = BF.go $ \prj -> do
+  params <-
+    Blockfrost.liftBlockfrostClient $
+      client (Proxy @EpochParametersAPI) (Blockfrost.projectId prj) (Blockfrost.unEpoch epoch)
+  (actual, major) <- either (providerFailure . toText) pure $ Aeson.parseEither parseVersion params
+  unless (actual == Blockfrost.unEpoch epoch) $
+    providerFailure "Blockfrost returned parameters for a different epoch"
+  pure major
+ where
+  parseVersion = Aeson.withObject "epoch parameters" $ \o ->
+    (,) <$> o Aeson..: "epoch" <*> o Aeson..: "protocol_major_ver"
 
 -- | Query for 'TxIn's in the search for outputs containing all the reference
 -- scripts of the 'ScriptRegistry'.

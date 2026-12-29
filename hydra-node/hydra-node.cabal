@@ -238,6 +238,7 @@ library
     , safe-money
     , secret
     , serialise
+    , servant
     , servant-client
     , singletons-base
     , sop-extras
