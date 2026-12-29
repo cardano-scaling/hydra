@@ -10,6 +10,10 @@ changes.
 
 ## [UNRELEASED]
 
+- Support for the Conway to Dijkstra hard fork on Cardano L1. Existing Heads
+can continue operating across the transition while retaining Conway transaction
+rules on L2.
+
 - Show native token names, quantities and policy IDs alongside ADA in the Hydra TUI.
 
 - Improved transaction validation and snapshot processing performance
