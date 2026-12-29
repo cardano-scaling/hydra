@@ -50,6 +50,7 @@ import Cardano.Api qualified as Api
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (IsPhase2Valid (..), bodyTxL, isPhase2ValidTxL, ppMaxTxExUnitsL, ppMaxTxSizeL, vldtTxBodyL)
 import Cardano.Ledger.Api qualified as L1
+import Cardano.Ledger.Api.PParams (emptyPParams)
 import Cardano.Ledger.Shelley.API qualified as Ledger
 import Cardano.Slotting.EpochInfo (fixedEpochInfo)
 import Cardano.Slotting.Slot (EpochSize (..))
@@ -63,16 +64,22 @@ import Data.Sequence.Strict qualified as StrictSeq
 import Data.Text qualified as Text
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
 import Hydra.Cardano.Api qualified as Cardano
-import Hydra.Chain (Chain (postTx), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
+import Hydra.Chain (Chain (draftDepositTx, postTx, submitTx), ChainEvent (..), OnChainTx (..), PostChainTx (..), PostTxError (..), currentState, initHistory, maximumNumberOfParties)
+import Hydra.Chain.Backend (L1Parameters (..))
 import Hydra.Chain.ChainState (chainStateSlot)
 import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
   ChainSyncHandler (..),
   FanoutChunkSource (..),
   GetTimeHandle,
+  L1Tx (..),
+  Submission (..),
+  SubmissionResult (..),
   TimeConversionException (..),
   canBeVerifiedOnChain,
   chainSyncHandler,
+  conwaySubmission,
+  finalizeTxWith,
   findFittingFanoutTx,
   findLargestFitting,
   fitsTx,
@@ -84,6 +91,8 @@ import Hydra.Chain.Direct.Handlers (
   pushNew,
   rejectOversizedDeposit,
   rejectUnobservableDeposit,
+  submissionError,
+  submitSigned,
  )
 import Hydra.Chain.Direct.State (
   ChainContext (..),
@@ -98,14 +107,15 @@ import Hydra.Chain.Direct.State (
   initialize,
  )
 import Hydra.Chain.Direct.TimeHandle (TimeHandle (..), TimeHandleParams (..), mkTimeHandle)
-import Hydra.Chain.Direct.Wallet (TinyWallet (..), coverFee_)
+import Hydra.Chain.Direct.Wallet (ErrCoverFee (ErrNoFuelUTxOFound), TinyWallet (..), coverFee_)
 import Hydra.Data.ContestationPeriod qualified as OnChain
+import Hydra.Ledger.Cardano (asConwayTx, l1TxId)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, evaluateTxWith)
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
-import Hydra.Tx (ConfirmedSnapshot (..), HeadId, mkHeadId, mkSimpleBlueprintTx, txInToHeadSeed)
+import Hydra.Tx (CommitBlueprintTx (..), ConfirmedSnapshot (..), HeadId, mkHeadId, mkSimpleBlueprintTx, txInToHeadSeed)
 import Hydra.Tx.Accumulator (deployedFanoutBatchSize)
 import Hydra.Tx.ContestationPeriod (ContestationPeriod)
-import Hydra.Tx.Deposit (observeDepositTx)
+import Hydra.Tx.Deposit (DepositDeadline (..), observeDepositTx)
 import Hydra.Tx.Observe (InitObservation (..), NotAnInitReason (..), observeInitTx)
 import Hydra.Tx.Snapshot (Snapshot (number), getSnapshot)
 import Ouroboros.Consensus.Block (GenesisWindow (..))
@@ -366,6 +376,7 @@ spec = do
           invalid = withOutputs [unsupported]
           valid = withOutputs [deposit, unsupported]
           timeHandle = mkTimeHandle 2 Fixture.systemStart eraHistoryWithoutHorizon
+      asConwayTx valid `shouldSatisfy` isLeft
       (handler, getEvents) <- recordEventsHandler cctx initialChainState (const $ pure timeHandle)
       onRollForward handler header [invalid, valid]
       [Tick{}, Observation{observedTx = OnDepositTx{}, newChainState}] <- getEvents
@@ -740,26 +751,157 @@ spec = do
                       && UTxO.size rest == utxoSize - expectedFirst
                       && UTxO.toList (first' <> rest) == UTxO.toList (utxo :: UTxO)
 
-  describe "finalizeTx" $ do
-    it "refreshes parameters before balancing an Init even if drafting used older parameters" $ do
-      ctx <- generate $ genHydraContextFor 1
-      cctx <- generate $ pickChainContext ctx
-      seedInput <- generate arbitrary
-      chainState <- newLocalChainState (initHistory initialChainState)
+  describe "posting across an era change" $ do
+    it "discards an Init balanced with stale parameters before submission" $ do
       let updated = defaultPParams & ppMaxTxSizeL .~ 12_345
-      balancedWith <- newIORef []
       params <- newIORef defaultPParams
+      balancedWith <- newIORef Nothing
+      submittedWith <- newIORef []
       let wallet =
             permissiveWallet
-              { getSeedInput = pure (Just seedInput)
-              , getPParams = readIORef params <* writeIORef params updated
-              , coverFee = \current _ tx -> do
-                  modifyIORef' balancedWith (current :)
+              { getPParams = ConwayParameters <$> readIORef params <* writeIORef params updated
+              , coverFee = \current _ tx -> inConway tx $ do
+                  writeIORef balancedWith (Just current)
                   pure (Right tx)
               }
-          chain = mkChain nullTracer (pure incrementTimeHandle) wallet cctx dperiod chainState (const $ pure ())
-      postTx chain $ InitTx (ctxParticipants ctx) (ctxHeadParameters ctx)
-      readIORef balancedWith `shouldReturn` [updated]
+          submit _ = do
+            seen <- readIORef balancedWith
+            modifyIORef' submittedWith (seen :)
+            pure Accepted
+      (chain, request) <- initPostingChain wallet submit
+      postTx chain request
+      readIORef submittedWith `shouldReturn` [Just updated]
+
+    it "rebuilds a Conway Init on Dijkstra if the fork happens before submission" $ do
+      params <- newIORef (ConwayParameters defaultPParams)
+      sent <- newIORef []
+      let wallet = permissiveWallet{getPParams = readIORef params <* writeIORef params (DijkstraParameters emptyPParams)}
+          submit signed = Accepted <$ modifyIORef' sent (postingEra signed :)
+      (chain, request) <- initPostingChain wallet submit
+      postTx chain request
+      readIORef sent `shouldReturn` [Api.AnyCardanoEra Api.DijkstraEra]
+
+    it "rebuilds after an explicit era rejection from the queue" $ do
+      params <- newIORef (ConwayParameters defaultPParams)
+      sent <- newIORef []
+      let wallet = permissiveWallet{getPParams = readIORef params}
+          submit signed = do
+            modifyIORef' sent (postingEra signed :)
+            case signed of
+              ConwayTx tx -> do
+                writeIORef params $ DijkstraParameters emptyPParams
+                pure $ RebuildRequired $ FailedToPostTx "era mismatch" tx
+              DijkstraTx{} -> pure Accepted
+      (chain, request) <- initPostingChain wallet submit
+      postTx chain request
+      reverse <$> readIORef sent `shouldReturn` [Api.AnyCardanoEra Api.ConwayEra, Api.AnyCardanoEra Api.DijkstraEra]
+
+    it "stops after one rebuild and never retries a signed API submission" $ do
+      calls <- newIORef (0 :: Int)
+      let err = UnexpectedPostTxError @Tx "rejected"
+          submit _ = RebuildRequired err <$ modifyIORef' calls (+ 1)
+      (chain, request) <- initPostingChain permissiveWallet submit
+      postTx chain request `shouldThrow` (== err)
+      readIORef calls `shouldReturn` 2
+      signed <- generate arbitrary
+      submitTx chain signed `shouldThrow` (== err)
+      readIORef calls `shouldReturn` 3
+
+    it "returns ordinary rejections without rebuilding or retrying" $ do
+      calls <- newIORef (0 :: Int)
+      signed <- generate arbitrary
+      let err = FailedToPostTx "bad inputs" signed
+          submit _ = Rejected err <$ modifyIORef' calls (+ 1)
+      (chain, request) <- initPostingChain permissiveWallet submit
+      postTx chain request `shouldThrow` (== err)
+      readIORef calls `shouldReturn` 1
+      submitTx chain signed `shouldThrow` (== err)
+      readIORef calls `shouldReturn` 2
+
+    it "does not resubmit when the result is unknown" $ do
+      calls <- newIORef (0 :: Int)
+      let submit _ = modifyIORef' calls (+ 1) >> throwIO (userError "connection lost")
+      (chain, request) <- initPostingChain permissiveWallet submit
+      postTx chain request `shouldThrow` \e -> ioeGetErrorString e == "connection lost"
+      readIORef calls `shouldReturn` 1
+
+    it "forwards signed Conway transactions without querying Blockfrost parameters" $ do
+      ctx <- generate $ genHydraContextFor 1 >>= pickChainContext
+      chainState <- newLocalChainState (initHistory initialChainState)
+      tx <- generate arbitrary
+      let wallet = permissiveWallet{getPParams = fail "Unexpected parameter query"}
+          chain = mkChain nullTracer (pure incrementTimeHandle) wallet ctx dperiod chainState (conwaySubmission (`shouldBe` tx))
+      submitTx chain tx
+
+    it "preserves the witnesses and ID of a signed API transaction submitted on Dijkstra" $ do
+      sk <- Api.generateSigningKey Api.AsPaymentKey
+      let signed = Cardano.signTx sk $ fromLedgerTx @Api.ConwayEra $ L1.mkBasicTx L1.mkBasicTxBody
+      calls <- newIORef (0 :: Int)
+      let submit = \case
+            ConwayTx{} -> failure "Expected Dijkstra"
+            DijkstraTx tx -> do
+              modifyIORef' calls (+ 1)
+              fmap serialiseToCBOR (asConwayTx tx) `shouldBe` Right (serialiseToCBOR signed)
+              Cardano.mkTxIn tx 0 `shouldBe` Cardano.mkTxIn signed 0
+              pure Accepted
+      submitSigned (Api.AnyCardanoEra Api.DijkstraEra) submit signed
+      readIORef calls `shouldReturn` 1
+
+    it "preserves the missing fuel error when posting on Dijkstra" $ do
+      let wallet =
+            permissiveWallet
+              { getPParams = pure $ DijkstraParameters emptyPParams
+              , coverFee = \_ _ _ -> pure $ Left ErrNoFuelUTxOFound
+              }
+      (chain, request) <- initPostingChain wallet (const $ failure "Unexpected submission")
+      postTx chain request `shouldThrow` \(err :: PostTxError Tx) -> case err of
+        NoFuelUTXOFound{} -> True
+        _ -> False
+
+    it "reports the Close template on wallet failure and its actual L1 ID on rejection" $ do
+      (ctx, open, extra, tx, _) <- generate $ Transition.genCloseTx 1
+      let inputs = getKnownUTxO ctx <> getKnownUTxO open <> extra
+          finalize wallet = finalizeTxWith wallet inputs (DijkstraParameters emptyPParams) tx
+          noFuel = permissiveWallet{coverFee = \_ _ _ -> pure $ Left ErrNoFuelUTxOFound}
+      finalize noFuel `shouldThrow` (== NoFuelUTXOFound tx)
+      DijkstraTx close <- finalize permissiveWallet
+      asConwayTx close `shouldSatisfy` isLeft
+      submissionError (DijkstraTx close) "rejected" `shouldBe` FailedToPostL1Tx "rejected" (l1TxId close)
+
+    it "rejects a stale deposit draft and preserves required signers on a fresh Dijkstra draft" $ do
+      (ctx, st@OpenState{headId}, inputs, _) <- generate $ genDepositTx 1
+      cctx <- generate $ pickChainContext ctx
+      chainState <- newLocalChainState (initHistory ChainStateAt{spendableUTxO = getKnownUTxO st, recordedAt = Nothing})
+      params <- newIORef $ ConwayParameters pparamsWithMainnetValueLimit
+      sk <- Api.generateSigningKey Api.AsPaymentKey
+      required <- generate arbitrary
+      stake <- generate arbitrary
+      let wallet =
+            permissiveWallet
+              { sign = Cardano.signTx sk
+              , getPParams = readIORef params
+              , coverFee = \_ _ tx -> do
+                  writeIORef params $ DijkstraParameters (emptyPParams & ppMaxTxSizeL .~ 16384 & L1.ppMaxValSizeL .~ 5000)
+                  pure (Right tx)
+              }
+          chain = mkChain nullTracer (pure incrementTimeHandle) wallet cctx dperiod chainState (conwaySubmission $ const $ failure "Unexpected submission")
+          deadline = DepositDeadline $ posixSecondsToUTCTime 5000000000
+          funded = UTxO.fromList $ second (modifyTxOutValue (<> lovelaceToValue 20_000_000)) <$> UTxO.toList inputs
+          blueprint@CommitBlueprintTx{blueprintTx} = mkSimpleBlueprintTx funded
+          withSigners = toLedgerTx blueprintTx & bodyTxL . L1.reqSignerHashesTxBodyL .~ fromList [required]
+          draft body = draftDepositTx chain headId defaultPParams InitialSnapshot{headId} blueprint{blueprintTx = fromLedgerTx body} deadline Nothing
+      draft withSigners `shouldReturn` Left (FailedToConstructDepositTx "L1 parameters changed. Please draft the deposit again.")
+      fresh <- draft withSigners >>= either (failure . show) pure
+      observeDepositTx Fixture.testNetworkId fresh `shouldSatisfy` isJust
+      toLedgerTx fresh ^. bodyTxL . L1.reqSignerHashesTxBodyL `shouldBe` fromList [required]
+      let submit = \case
+            ConwayTx{} -> failure "Expected Dijkstra"
+            DijkstraTx tx -> Accepted <$ (asConwayTx tx `shouldBe` Right fresh)
+      submitSigned (Api.AnyCardanoEra Api.DijkstraEra) submit fresh
+      let unsupported = withSigners & bodyTxL . L1.certsTxBodyL .~ StrictSeq.singleton (L1.RegTxCert stake)
+      draft unsupported >>= \case
+        Left FailedToConstructDepositTx{} -> pure ()
+        _ -> failure "Expected a deposit construction error for a legacy registration certificate"
 
   describe "findFittingFanoutTx" $ do
     it "reuses the last confirmed size, searches below a miss and remembers the smaller batch" $ do
@@ -780,7 +922,7 @@ spec = do
           submit tx = do
             modifyIORef' submitted (chunkSizeOf tx :)
             atomically $ pushNew chainState ChainStateAt{spendableUTxO = utxoFromTx tx, recordedAt = Nothing}
-          chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState submit
+          chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState (conwaySubmission submit)
           headSeed = txInToHeadSeed seedTxIn
           continue distributed newLimit = do
             writeIORef checks []
@@ -809,7 +951,7 @@ spec = do
           submit tx = do
             modifyIORef' submitted (chunkSizeOf tx :)
             atomically $ pushNew chainState ChainStateAt{spendableUTxO = utxoFromTx tx, recordedAt = Nothing}
-          chain = mkChain nullTracer (pure timeHandle) permissiveWallet ctx dperiod chainState submit
+          chain = mkChain nullTracer (pure timeHandle) permissiveWallet ctx dperiod chainState (conwaySubmission submit)
           headSeed = txInToHeadSeed seedTxIn
           select count utxoForProof = do
             let utxoToDistribute = UTxO.fromList $ take count $ UTxO.toList utxoForProof
@@ -828,8 +970,8 @@ spec = do
       params <- newIORef defaultPParams
       let wallet =
             permissiveWallet
-              { getPParams = readIORef params <* writeIORef params reduced
-              , evaluateScriptCosts = \current tx _ -> do
+              { getPParams = ConwayParameters <$> readIORef params <* writeIORef params reduced
+              , evaluateScriptCosts = \current tx _ -> inConway tx $ do
                   when (tx == preferred) $ modifyIORef' preferredChecks (current :)
                   pure $
                     if current == reduced && tx == preferred
@@ -838,16 +980,16 @@ spec = do
               }
       (checked, _, selected) <- findFittingFanoutTx nullTracer wallet ctx spendableUTxO seedTxIn Nothing (RemainingUTxO (Just preferred)) outputs deadlineSlot
       reverse <$> readIORef preferredChecks `shouldReturn` [defaultPParams, reduced]
-      checked `shouldBe` reduced
+      checked `shouldBe` ConwayParameters reduced
       selected `shouldNotBe` preferred
       chunkSizeOf selected `shouldBe` 3
 
     -- Use one unit of size per distributed output so the largest fitting
     -- batch is known independently of serialization and the search algorithm.
     forM_
-      [ ("shares one set of limits across candidates and refreshes before balancing", [5, 5], Just 5)
-      , ("discards the old winner when the limit shrinks", [5, 2, 2], Just 2)
-      , ("retries an empty search when the limit increases", [0, 4, 4], Just 4)
+      [ ("shares one set of limits across candidates and refreshes before balancing", [5, 5, 5], Just 5)
+      , ("discards the old winner when the limit shrinks", [5, 2, 2, 2], Just 2)
+      , ("retries an empty search when the limit increases", [0, 4, 4, 4], Just 4)
       , ("does not submit the old winner when nothing fits anymore", [5, 0, 0], Nothing)
       , ("stops without submitting when the limits change twice", [5, 2, 3], Nothing)
       ]
@@ -868,21 +1010,21 @@ spec = do
                         writeIORef remaining rest
                         let params = defaultPParams & ppMaxTxSizeL .~ limit
                         writeIORef current (Just params)
-                        pure params
-                , isTxWithinSizeLimits = \params tx -> do
+                        pure $ ConwayParameters params
+                , isTxWithinSizeLimits = \params tx -> inConway tx $ do
                     readIORef current `shouldReturn` Just params
                     pure $ fromIntegral (chunkSizeOf tx) <= params ^. ppMaxTxSizeL
-                , evaluateScriptCosts = \params _ _ -> do
+                , evaluateScriptCosts = \params tx _ -> inConway tx $ do
                     readIORef current `shouldReturn` Just params
                     pure $ Right Map.empty
-                , coverFee = \params _ tx -> do
+                , coverFee = \params _ tx -> inConway tx $ do
                     readIORef current `shouldReturn` Just params
                     modifyIORef' balanced (chunkSizeOf tx :)
                     pure $ Right tx
                 }
             timeHandle = mkTimeHandle deadlineSlot Fixture.systemStart eraHistoryWithoutHorizon
             submit tx = modifyIORef' submitted (chunkSizeOf tx :)
-            chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState submit
+            chain = mkChain nullTracer (pure timeHandle) wallet ctx dperiod chainState (conwaySubmission submit)
             headSeed = txInToHeadSeed seedTxIn
             utxoToDistribute = UTxO.fromList $ take 7 $ UTxO.toList utxoForProof
             post = postTx chain PartialFanoutTx{utxoToDistribute, utxoForProof, headSeed, contestationDeadline}
@@ -1154,7 +1296,7 @@ withinSizeLimits tx =
 
 -- | Number of outputs a fanout transaction distributes. Output 0 is the
 -- continuing head output; the rest are the chunk.
-chunkSizeOf :: Tx -> Int
+chunkSizeOf :: Api.Tx era -> Int
 chunkSizeOf tx = length (txOuts' tx) - 1
 
 -- | A wallet that answers 'findFittingFanoutTx' truthfully - real script
@@ -1168,10 +1310,10 @@ chunkSizeOf tx = length (txOuts' tx) - 1
 countingWallet :: IORef Int -> TinyWallet IO
 countingWallet counter =
   permissiveWallet
-    { evaluateScriptCosts = \_ tx utxo -> pure (evaluateTx tx utxo)
+    { evaluateScriptCosts = \_ tx utxo -> inConway tx $ pure (evaluateTx tx utxo)
     , isTxWithinSizeLimits = \_ tx -> do
         modifyIORef' counter (+ 1)
-        pure (withinSizeLimits tx)
+        inConway tx $ pure (withinSizeLimits tx)
     }
 
 -- | Run the chunk search against a closed head, returning how many candidate
@@ -1242,7 +1384,7 @@ permissiveWallet =
     , coverFee = \_ _ tx -> pure (Right tx)
     , evaluateScriptCosts = \_ _ _ -> pure $ Right Map.empty
     , isTxWithinSizeLimits = \_ _ -> pure True
-    , getPParams = pure defaultPParams
+    , getPParams = pure $ ConwayParameters defaultPParams
     , reset = pure ()
     , update = \_ _ -> pure ()
     }
@@ -1430,3 +1572,27 @@ shouldEvaluateScripts :: Either EvaluationError EvaluationReport -> Expectation
 shouldEvaluateScripts = \case
   Left err -> expectationFailure $ show err
   Right report -> Map.elems report `shouldSatisfy` all isRight
+
+-- | Conway-specific test wallets also check that posting selected Conway.
+inConway :: Api.Tx era -> (era ~ Api.ConwayEra => IO a) -> IO a
+inConway (Api.ShelleyTx Api.ShelleyBasedEraConway _) action = action
+inConway _ _ = failure "Expected a Conway transaction"
+
+initPostingChain :: TinyWallet IO -> (L1Tx -> IO SubmissionResult) -> IO (Chain Tx IO, PostChainTx Tx)
+initPostingChain wallet submit = do
+  ctx <- generate $ genHydraContextFor 1
+  cctx <- generate $ pickChainContext ctx
+  seed <- generate arbitrary
+  chainState <- newLocalChainState (initHistory initialChainState)
+  let submission =
+        Submission
+          { submitUserTx = submitSigned (Api.AnyCardanoEra Api.ConwayEra) submit
+          , submitNodeTx = submit
+          }
+      chain = mkChain nullTracer (pure incrementTimeHandle) wallet{getSeedInput = pure $ Just seed} cctx dperiod chainState submission
+  pure (chain, InitTx (ctxParticipants ctx) (ctxHeadParameters ctx))
+
+postingEra :: L1Tx -> Api.AnyCardanoEra
+postingEra = \case
+  ConwayTx{} -> Api.AnyCardanoEra Api.ConwayEra
+  DijkstraTx{} -> Api.AnyCardanoEra Api.DijkstraEra

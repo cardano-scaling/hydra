@@ -23,8 +23,11 @@ import Cardano.Ledger.Alonzo.Rules (
   FailureDescription (..),
   TagMismatchDescription (FailedUnexpectedly),
  )
+import Cardano.Ledger.Alonzo.Tx qualified as Alonzo
 import Cardano.Ledger.Api (allInputsTxBodyF, bodyTxL, unWithdrawals, withdrawalsTxBodyL)
+import Cardano.Ledger.Api qualified as L1
 import Cardano.Ledger.BaseTypes qualified as Ledger
+import Cardano.Ledger.Binary qualified as Binary
 import Cardano.Ledger.Coin (CompactForm (CompactCoin))
 import Cardano.Ledger.Conway (ApplyTxError (ConwayApplyTxError))
 import Cardano.Ledger.Conway.Rules (
@@ -267,3 +270,60 @@ l1TxId tx =
 
 upgradeOutput :: TxOut CtxUTxO -> Api.TxOut CtxUTxO Api.DijkstraEra
 upgradeOutput = fromLedgerTxOut . Core.upgradeTxOut . toLedgerTxOut
+
+-- | The API uses the four-field Conway envelope. Dijkstra accepts it for
+-- valid transactions but omits the validity flag when sending to the mempool.
+-- Use the ledger encoder to compare all fields, including the original
+-- witnesses and auxiliary data, in the same envelope.
+conwayEncoding :: forall era. Exp.IsEra era => Api.Tx era -> ByteString
+conwayEncoding tx = case Exp.useEra @era of
+  Exp.ConwayEra -> serialiseToCBOR tx
+  Exp.DijkstraEra ->
+    let signed = toLedgerTx tx
+        envelope =
+          Alonzo.AlonzoTx
+            (signed ^. bodyTxL)
+            (signed ^. Core.witsTxL)
+            (signed ^. Alonzo.isPhase2ValidTxL)
+            (signed ^. Core.auxDataTxL)
+     in Binary.serialize' (Core.eraProtVerLow @LedgerEra) $ Alonzo.toCBORForMempoolSubmission envelope
+
+-- | Reinterpret a transaction only when the target decoder accepts it and
+-- the signed payload and transaction ID are preserved.
+redecodeTx ::
+  (Exp.IsEra from, Exp.IsEra to, Api.IsShelleyBasedEra to) =>
+  Api.AsType (Api.Tx to) ->
+  Api.Tx from ->
+  Either Text (Api.Tx to)
+redecodeTx target tx = do
+  let bytes = conwayEncoding tx
+  decoded <- first show $ Api.deserialiseFromCBOR target bytes
+  unless (conwayEncoding decoded == bytes && l1TxId decoded == l1TxId tx) $
+    Left "Changing the transaction era would invalidate its witnesses"
+  pure decoded
+
+asConwayTx :: Api.Tx Api.DijkstraEra -> Either Text Tx
+asConwayTx = redecodeTx (Api.AsTx Api.AsConwayEra)
+
+asDijkstraTx :: Tx -> Either Text (Api.Tx Api.DijkstraEra)
+asDijkstraTx = redecodeTx (Api.AsTx Api.AsDijkstraEra)
+
+-- | Only unsigned drafts may be upgraded. The upgrade can change the body
+-- and its ID, unlike 'asDijkstraTx' for signed transactions.
+upgradeDraft :: Tx -> Either Text (Api.Tx Api.DijkstraEra)
+upgradeDraft = fmap fromLedgerTx . first show . L1.upgradeTx @L1.DijkstraEra . toLedgerTx
+
+-- | Dijkstra encodes required signers as credentials. Before signing a
+-- deposit, restore the original key hashes in the Conway API draft. Require
+-- that upgrading the draft reproduces the entire balanced transaction.
+asConwayDeposit :: Tx -> Api.Tx Api.DijkstraEra -> Either Text Tx
+asConwayDeposit original balanced = do
+  let signers = toLedgerTx original ^. bodyTxL . L1.reqSignerHashesTxBodyL
+      withoutGuards = toLedgerTx balanced & bodyTxL . L1.guardsTxBodyL .~ mempty
+  stripped <- asConwayTx (fromLedgerTx @Api.DijkstraEra withoutGuards)
+  let draft = fromLedgerTx $ toLedgerTx stripped & bodyTxL . L1.reqSignerHashesTxBodyL .~ signers
+  upgraded <- upgradeDraft draft
+  unless (upgraded == balanced) $
+    Left "The deposit cannot be represented in Conway without changing its contents"
+  void $ asDijkstraTx draft
+  pure draft

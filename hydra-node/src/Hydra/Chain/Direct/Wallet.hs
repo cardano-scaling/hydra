@@ -25,7 +25,6 @@ import Cardano.Ledger.Alonzo.TxWits (
 import Cardano.Ledger.Alonzo.UTxO (AlonzoEraUTxO, AlonzoScriptsNeeded)
 import Cardano.Ledger.Api (
   AlonzoEraTx,
-  ConwayEra,
   IsPhase2Valid (..),
   PParams,
   TransactionScriptFailure (..),
@@ -92,7 +91,7 @@ import Hydra.Cardano.Api (
   verificationKeyHash,
  )
 import Hydra.Cardano.Api qualified as Api
-import Hydra.Ledger.Cardano ()
+import Hydra.Chain.Backend (L1Parameters)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError, EvaluationReport, evaluateTxWith)
 import Hydra.Tx.Utils (toHeadOutput)
 
@@ -114,27 +113,29 @@ data TinyWallet m = TinyWallet
   -- ^ Returns the /seed input/
   -- This is the special input needed by `Direct` chain component to initialise
   -- a head
-  , sign :: Api.Tx -> Api.Tx
+  , sign :: forall era. (Exp.IsEra era, Cardano.IsShelleyBasedEra era) => Cardano.Tx era -> Cardano.Tx era
   , coverFee ::
-      PParams LedgerEra ->
-      Api.UTxO ->
-      Api.Tx ->
-      m (Either ErrCoverFee Api.Tx)
-  -- ^ Balance with the layer 1 parameters refreshed by the caller.
+      forall era.
+      Exp.IsEra era =>
+      PParams (Exp.LedgerEra era) ->
+      UTxO.UTxO era ->
+      Cardano.Tx era ->
+      m (Either ErrCoverFee (Cardano.Tx era))
   , evaluateScriptCosts ::
-      PParams LedgerEra ->
-      Api.Tx ->
-      Api.UTxO ->
+      forall era.
+      Exp.IsEra era =>
+      PParams (Exp.LedgerEra era) ->
+      Cardano.Tx era ->
+      UTxO.UTxO era ->
       m (Either EvaluationError EvaluationReport)
-  -- ^ Evaluate script execution costs using the supplied protocol parameters.
   , isTxWithinSizeLimits ::
-      PParams LedgerEra ->
-      Api.Tx ->
+      forall era.
+      Exp.IsEra era =>
+      PParams (Exp.LedgerEra era) ->
+      Cardano.Tx era ->
       m Bool
-  -- ^ Check whether the serialised transaction fits within the maximum
-  -- transaction size permitted by the supplied protocol parameters.
-  , getPParams :: m (PParams LedgerEra)
-  -- ^ Query current protocol parameters.
+  , getPParams :: m L1Parameters
+  -- ^ Query the current L1 era and its parameters together.
   , reset :: m ()
   -- ^ Re-initialize the wallet against the latest tip of the node and start to
   -- ignore 'update' calls until reaching that tip.
@@ -166,7 +167,7 @@ newTinyWallet ::
   ChainQuery IO ->
   IO (EpochInfo (Either Text)) ->
   -- | A means to query some pparams.
-  IO (PParams ConwayEra) ->
+  IO L1Parameters ->
   IO (TinyWallet IO)
 newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySomePParams = do
   walletInfoVar <- newLabelledTVarIO "tiny-wallet" =<< initialize
@@ -179,14 +180,13 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
       , coverFee = \pparams lookupUTxO partialTx -> do
           WalletInfoOnChain{walletUTxO, systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
-          pure $ coverFeeWith pparams systemStart epochInfo lookupUTxO walletUTxO partialTx
+          pure $ coverFeeWith pparams systemStart epochInfo lookupUTxO (fuelInEra partialTx walletUTxO) partialTx
       , evaluateScriptCosts = \pparams tx lookupUTxO -> do
           WalletInfoOnChain{systemStart} <- readTVarIO walletInfoVar
           epochInfo <- queryEpochInfo
           pure $ evaluateTxWith systemStart epochInfo pparams tx lookupUTxO
       , isTxWithinSizeLimits = \pparams tx -> do
-          let txBytes = fromIntegral $ BS.length $ serialiseToCBOR tx
-          pure $ txBytes <= pparams ^. ppMaxTxSizeL
+          pure $ withinLimits pparams tx
       , getPParams = querySomePParams
       , reset = initialize >>= atomically . writeTVar walletInfoVar
       , update = \header txs -> do
@@ -204,6 +204,17 @@ newTinyWallet tracer networkId (vk, sk) queryWalletInfo queryEpochInfo querySome
               traceWith tracer $ EndUpdate (UTxO.fromShelleyUTxO Api.shelleyBasedEra (Ledger.UTxO utxo'))
       }
  where
+  -- The wallet tracks Conway-compatible outputs with their original keys.
+  fuelInEra :: forall era. Exp.IsEra era => Cardano.Tx era -> Map TxIn TxOut -> Map TxIn (Ledger.TxOut (Exp.LedgerEra era))
+  fuelInEra _ = case Exp.useEra @era of
+    Exp.ConwayEra -> id
+    Exp.DijkstraEra -> Map.map Ledger.upgradeTxOut
+
+  withinLimits :: forall era. Exp.IsEra era => PParams (Exp.LedgerEra era) -> Cardano.Tx era -> Bool
+  withinLimits pparams tx =
+    Exp.obtainCommonConstraints (Exp.useEra @era) $
+      fromIntegral (BS.length $ serialiseToCBOR tx) <= pparams ^. ppMaxTxSizeL
+
   initialize = do
     traceWith tracer BeginInitialize
     walletInfo@WalletInfoOnChain{walletUTxO, tip} <- queryWalletInfo address

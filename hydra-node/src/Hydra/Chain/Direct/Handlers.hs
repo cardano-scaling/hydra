@@ -13,6 +13,7 @@ import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api (ppMaxValSizeL)
+import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.BaseTypes (ProtVer (..))
 import Cardano.Ledger.Binary (serialize)
 import Cardano.Ledger.Core (PParams, ppMaxTxSizeL, ppProtocolVersionL)
@@ -43,8 +44,6 @@ import Hydra.Cardano.Api (
   findTxOutByAddress,
   fromCtxUTxOTxOut,
   getChainPoint,
-  getTxBody,
-  getTxId,
   liftEither,
   selectLovelace,
   serialiseToCBOR,
@@ -72,6 +71,7 @@ import Hydra.Chain (
   pushNewState,
   rollbackHistory,
  )
+import Hydra.Chain.Backend (L1Parameters (..))
 import Hydra.Chain.ChainState (
   ChainSlot,
   ChainStateType,
@@ -93,7 +93,6 @@ import Hydra.Chain.Direct.State (
   fanout,
   finalPartialFanout,
   getKnownUTxO,
-  initialize,
   partialFanoutFromPlan,
   prepareIncrement,
   preparePartialFanout,
@@ -106,7 +105,7 @@ import Hydra.Chain.Direct.Wallet (
   TinyWalletLog,
  )
 import Hydra.Contract.Head qualified as Head
-import Hydra.Ledger.Cardano (compatibleUTxO, fromChainSlot, l1TxId, replaceOutputs, upgradeOutput)
+import Hydra.Ledger.Cardano (asConwayDeposit, asConwayTx, asDijkstraTx, compatibleUTxO, fromChainSlot, l1TxId, replaceOutputs, upgradeDraft, upgradeOutput)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, renderEvaluationReport)
 import Hydra.Plutus.Extras.Time (posixToUTCTime)
 import Hydra.Tx (
@@ -125,6 +124,7 @@ import Hydra.Tx.ContestationPeriod (toNominalDiffTime)
 import Hydra.Tx.Deposit (DepositDeadline (..), DepositObservation (..), decodeDepositDatum, depositAddress, depositTx, observeDepositTx)
 import Hydra.Tx.DepositPeriod (DepositPeriod)
 import Hydra.Tx.DepositPeriod qualified as DepositPeriod
+import Hydra.Tx.Init (initTx)
 import Hydra.Tx.IsTx (combinedUTxO)
 import Hydra.Tx.Observe (
   CloseObservation (..),
@@ -194,21 +194,78 @@ newLocalChainState chainState = do
 -- | A callback used to actually submit a transaction to the chain.
 type SubmitTx m = Tx -> m ()
 
+-- | Only the L1 transaction crosses this boundary. The Head stays on Conway.
+data L1Tx
+  = ConwayTx Tx
+  | DijkstraTx (Api.Tx Api.DijkstraEra)
+
+submissionId :: L1Tx -> TxId
+submissionId = \case
+  ConwayTx tx -> l1TxId tx
+  DijkstraTx tx -> l1TxId tx
+
+-- | A node-built transaction can be rebuilt if its parameters changed before
+-- submission or the node explicitly rejected its era. A lost reply is never
+-- enough to retry.
+data SubmissionResult
+  = Accepted
+  | RebuildRequired (PostTxError Tx)
+  | Rejected (PostTxError Tx)
+  deriving stock (Eq)
+
+-- | User-signed transactions can be forwarded once, never rebuilt.
+submitSigned ::
+  MonadThrow m =>
+  Api.AnyCardanoEra ->
+  (L1Tx -> m SubmissionResult) ->
+  SubmitTx m
+submitSigned era submit signed = do
+  let reject reason = throwIO $ FailedToPostTx reason signed
+  prepared <- case era of
+    Api.AnyCardanoEra Api.ConwayEra -> pure $ ConwayTx signed
+    Api.AnyCardanoEra Api.DijkstraEra ->
+      either reject (pure . DijkstraTx) $ asDijkstraTx signed
+    other -> reject $ "Unsupported L1 era: " <> show other
+  submit prepared >>= requireAccepted
+
+requireAccepted :: MonadThrow m => SubmissionResult -> m ()
+requireAccepted = \case
+  Accepted -> pure ()
+  RebuildRequired err -> throwIO err
+  Rejected err -> throwIO err
+
+-- | Use the actual L1 ID if the submitted transaction cannot be represented
+-- by the API. The ID of its original unsigned template can be different.
+submissionError :: L1Tx -> Text -> PostTxError Tx
+submissionError tx reason = case tx of
+  ConwayTx signed -> FailedToPostTx reason signed
+  DijkstraTx signed -> case asConwayTx signed of
+    Right compatible -> FailedToPostTx reason compatible
+    Left _ -> FailedToPostL1Tx reason (submissionId tx)
+
+upgradeUTxO :: UTxO -> Api.UTxO Api.DijkstraEra
+upgradeUTxO = UTxO.UTxO . Map.map upgradeOutput . UTxO.unUTxO
+
+-- | User-signed transactions can only be forwarded. The node can rebuild
+-- its own transactions when the backend reports an era mismatch.
+data Submission m = Submission
+  { submitUserTx :: SubmitTx m
+  , submitNodeTx :: L1Tx -> m SubmissionResult
+  }
+
+-- | Blockfrost and the simulation submit Conway transactions.
+conwaySubmission :: Monad m => SubmitTx m -> Submission m
+conwaySubmission submit =
+  Submission
+    { submitUserTx = submit
+    , submitNodeTx = \case
+        ConwayTx tx -> Accepted <$ submit tx
+        DijkstraTx{} -> pure $ Rejected $ UnexpectedPostTxError "Backend requires Conway"
+    }
+
 -- | A way to acquire a 'TimeHandle'
 type GetTimeHandle m = m TimeHandle
 
--- | Create a `Chain` component for posting "real" cardano transactions.
---
--- This component does not actually interact with a cardano-node, but creates
--- cardano transactions from `PostChainTx` transactions emitted by a
--- `HydraNode`, balancing and signing them using given `TinyWallet`, before
--- handing it off to the given 'SubmitTx' callback. There is also a 'draftTx'
--- option for drafting a commit tx on behalf of the user using their selected
--- utxo.
---
--- NOTE: Given the constraints on `m` this function should work within `IOSim`
--- and does not require any actual `IO` to happen which makes it highly suitable
--- for simulations and testing.
 mkChain ::
   (MonadSTM m, MonadThrow (STM m), MonadCatch m) =>
   Tracer m CardanoChainLog ->
@@ -219,16 +276,16 @@ mkChain ::
   -- | Configured deposit period, bounding the validity of deposit txs.
   DepositPeriod ->
   LocalChainState m Tx ->
-  SubmitTx m ->
+  Submission m ->
   Chain Tx m
-mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLatest, lastFanoutBatch} submitTx =
+mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLatest, lastFanoutBatch} Submission{submitUserTx, submitNodeTx} =
   Chain
     { postTx = \tx -> do
         -- Assertions in the ledger libraries (calls to 'error', e.g. on a
         -- negative value) would otherwise bring down the node. Report them as
         -- a failure to post, with their own tag so they are not mistaken for
         -- a chain rejection.
-        postTx' tx `catch` \(ErrorCallWithLocation reason location) ->
+        postWithOneRetry tx `catch` \(ErrorCallWithLocation reason location) ->
           throwIO (UnexpectedPostTxError{failureReason = toText $ reason <> "\n" <> location} :: PostTxError Tx)
     , draftDepositTx = \headId pparams currentSnapshot commitBlueprintTx deadline@(DepositDeadline deadlineTime) changeAddress -> do
         let CommitBlueprintTx{lookupUTxO} = commitBlueprintTx
@@ -259,30 +316,65 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
                 first (\input -> FailedToConstructDepositTx{failureReason = "Unsupported output in deposit: " <> show input}) $
                   depositTx (networkId ctx) pparams policyId commitBlueprintTx validBeforeSlot deadline changeAddress
             l1PParams <- lift $ getPParams wallet
-            liftEither $ rejectOversizedDeposit l1PParams ctx spendableUTxO headId currentSnapshot depositDraftTx validBeforeSlot
-            finalizedTx <- lift $ finalizeTx wallet ctx spendableUTxO lookupUTxO depositDraftTx
+            liftEither $ case l1PParams of
+              ConwayParameters pp -> rejectOversizedDeposit pp ctx spendableUTxO headId currentSnapshot depositDraftTx validBeforeSlot
+              DijkstraParameters pp -> rejectOversizedDeposit pp ctx spendableUTxO headId currentSnapshot depositDraftTx validBeforeSlot
+            let inputs = getKnownUTxO ctx <> spendableUTxO <> lookupUTxO
+            balanced <- balanceDraft wallet inputs l1PParams depositDraftTx FailedToConstructDepositTx
+            current <- lift $ getPParams wallet
+            when (current /= l1PParams) $
+              throwError $
+                FailedToConstructDepositTx "L1 parameters changed. Please draft the deposit again."
+            draft <- liftEither $ case balanced of
+              ConwayTx tx -> pure tx
+              DijkstraTx tx -> first FailedToConstructDepositTx $ asConwayDeposit depositDraftTx tx
+            let finalizedTx = sign wallet draft
             liftEither $ rejectUnobservableDeposit (networkId ctx) finalizedTx
             pure finalizedTx
-    , -- Submit a cardano transaction to the cardano-node using the
-      -- LocalTxSubmission protocol.
-      submitTx
+    , submitTx = submitUserTx
     }
  where
-  postTx' tx = do
+  postWithOneRetry tx =
+    postOnce tx >>= \case
+      RebuildRequired _ -> postOnce tx >>= requireAccepted
+      Accepted -> pure ()
+      Rejected err -> throwIO err
+
+  submitIfCurrent params signed = do
+    current <- getPParams wallet
+    if current == params
+      then submitNodeTx signed
+      else pure $ RebuildRequired $ submissionError signed "L1 parameters changed before submission"
+
+  postOnce tx = do
     ChainStateAt{spendableUTxO} <- atomically getLatest
     traceWith tracer $ ToPost{toPost = tx}
     timeHandle <- queryTimeHandle
     let TimeHandle{slotFromUTCTime} = timeHandle
+        inputs = getKnownUTxO ctx <> spendableUTxO
+        finalize = finalizeTxWith wallet inputs
+
+        -- Init needs the active era's parameters to calculate minimum ADA.
+        finalizeInit params seedInput participants headParameters = case params of
+          ConwayParameters pp ->
+            finalize params $ initTx (networkId ctx) pp seedInput participants headParameters
+          DijkstraParameters pp -> do
+            let draft = initTx (networkId ctx) pp seedInput participants headParameters
+            signBalanced wallet $ balanceDijkstra wallet inputs pp draft Nothing
+
         submitFanout seedTxIn source outputs deadlineSlot = do
           previous <- readTVarIO lastFanoutBatch
           (pparams, count, candidate) <- findFittingFanoutTx tracer wallet ctx spendableUTxO seedTxIn previous source outputs deadlineSlot
-          signed <- finalizeTxWith wallet ctx spendableUTxO mempty pparams candidate
-          submitTx signed
-          -- Finishing a selection must not constrain a later user request.
-          let next
-                | count < UTxO.size outputs = Just $! FanoutBatch (getTxId $ getTxBody signed) count
-                | otherwise = Nothing
-          atomically $ writeTVar lastFanoutBatch $! next
+          signed <- finalize pparams candidate
+          result <- submitIfCurrent pparams signed
+          when (result == Accepted) $ do
+            -- Finishing a selection must not constrain a later user request.
+            let next
+                  | count < UTxO.size outputs = Just $! FanoutBatch (submissionId signed) count
+                  | otherwise = Nothing
+            atomically $ writeTVar lastFanoutBatch $! next
+          pure result
+
         resolveHeadInfo headSeed deadline = do
           slot <-
             either
@@ -319,13 +411,14 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
         seedInput <-
           atomically $
             getSeedInput wallet >>= maybe (throwSTM (NoSeedInput @Tx)) pure
-        pparams <- getPParams wallet
-        finalizeTx wallet ctx spendableUTxO mempty (initialize ctx pparams seedInput participants headParameters)
-          >>= submitTx
-      _ ->
-        atomically (prepareTxToPost timeHandle ctx spendableUTxO tx)
-          >>= finalizeTx wallet ctx spendableUTxO mempty
-          >>= submitTx
+        params <- getPParams wallet
+        signed <- finalizeInit params seedInput participants headParameters
+        submitIfCurrent params signed
+      _ -> do
+        params <- getPParams wallet
+        partial <- atomically (prepareTxToPost timeHandle ctx spendableUTxO tx)
+        signed <- finalize params partial
+        submitIfCurrent params signed
 
 -- | Reject a drafted deposit the node would never observe on chain.
 --
@@ -378,9 +471,10 @@ rejectByronAddresses utxo =
 -- it would violate layer 1 ledger limits - the maximum transaction size, or
 -- the maximum serialized value size of the merged head output.
 rejectOversizedDeposit ::
+  Ledger.AlonzoEraPParams era =>
   -- | Layer 1 protocol parameters (from 'getPParams' of the wallet, NOT the L2
   -- ledger parameters passed to the draft endpoint).
-  PParams LedgerEra ->
+  PParams era ->
   ChainContext ->
   -- | Spendable UTxO containing the current head output.
   UTxO ->
@@ -408,7 +502,7 @@ rejectOversizedDeposit pparams ctx spendableUTxO headId currentSnapshot depositD
 -- | Serialized size of a value, computed exactly like the ledger's
 -- OutputTooBigUTxO check. NOTE: Keep in sync with
 -- 'Cardano.Ledger.Alonzo.Rules.validateOutputTooBigUTxO'.
-serializedValueSize :: PParams LedgerEra -> Value -> Natural
+serializedValueSize :: Ledger.EraPParams era => PParams era -> Value -> Natural
 serializedValueSize pparams =
   fromIntegral . BSL.length . serialize (pvMajor (pparams ^. ppProtocolVersionL)) . toLedgerValue
 
@@ -423,67 +517,60 @@ serializedValueSize pparams =
 incrementTxBalancingMargin :: Natural
 incrementTxBalancingMargin = 512
 
--- | Balance and sign the given partial transaction.
-finalizeTx ::
-  MonadThrow m =>
-  TinyWallet m ->
-  ChainContext ->
-  UTxO ->
-  UTxO ->
-  Tx ->
-  m Tx
-finalizeTx wallet ctx utxo userUTxO partialTx = do
-  -- Protocol parameters can change between drafting and balancing.
-  pparams <- getPParams wallet
-  finalizeTxWith wallet ctx utxo userUTxO pparams partialTx
+finalizeTxWith :: MonadThrow m => TinyWallet m -> UTxO -> L1Parameters -> Tx -> m L1Tx
+finalizeTxWith wallet inputs params draft =
+  signBalanced wallet $ balanceDraft wallet inputs params draft (`FailedToPostTx` draft)
 
--- | Fanout already refreshes the parameters when it checks the search result.
--- Balance with that same set so there is no intervening parameter query.
-finalizeTxWith ::
-  MonadThrow m =>
+-- | Keep the original template for wallet errors. The upgraded body may
+-- have Dijkstra-only fields even when it came from a Conway template.
+balanceDraft ::
+  Monad m =>
   TinyWallet m ->
-  ChainContext ->
   UTxO ->
-  UTxO ->
-  PParams LedgerEra ->
+  L1Parameters ->
   Tx ->
-  m Tx
-finalizeTxWith TinyWallet{sign, coverFee} ctx utxo userUTxO pparams partialTx = do
-  let headUTxO = getKnownUTxO ctx <> utxo <> userUTxO
-  coverFee pparams headUTxO partialTx >>= \case
-    Left ErrNoFuelUTxOFound ->
-      throwIO NoFuelUTXOFound{failingTx = partialTx}
-    Left ErrNotEnoughFunds{} ->
-      throwIO NotEnoughFuel{failingTx = partialTx}
-    Left ErrScriptExecutionFailed{redeemerPointer, scriptFailure} ->
-      throwIO
-        ( ScriptFailedInWallet
-            { redeemerPtr = redeemerPointer
-            , failureReason = scriptFailure
-            , failingTx = partialTx
-            } ::
-            PostTxError Tx
-        )
-    Left ErrMissingScript{scriptHash, purpose} ->
-      throwIO
-        ( ScriptFailedInWallet
-            { redeemerPtr = purpose
-            , failureReason = "Missing script witness for " <> scriptHash
-            , failingTx = partialTx
-            } ::
-            PostTxError Tx
-        )
-    Left e ->
-      throwIO
-        ( InternalWalletError
-            { headUTxO
-            , reason = show e
-            , failingTx = partialTx
-            } ::
-            PostTxError Tx
-        )
-    Right balancedTx ->
-      pure $ sign balancedTx
+  (Text -> PostTxError Tx) ->
+  ExceptT (PostTxError Tx) m L1Tx
+balanceDraft wallet inputs params partialTx onUpgradeError = case params of
+  ConwayParameters pp -> do
+    result <- lift $ coverFee wallet pp inputs partialTx
+    ConwayTx <$> liftEither (first (walletError inputs partialTx) result)
+  DijkstraParameters pp -> do
+    draft <- liftEither $ first onUpgradeError $ upgradeDraft partialTx
+    balanceDijkstra wallet inputs pp draft (Just partialTx)
+
+balanceDijkstra ::
+  Monad m =>
+  TinyWallet m ->
+  UTxO ->
+  PParams Ledger.DijkstraEra ->
+  Api.Tx Api.DijkstraEra ->
+  Maybe Tx ->
+  ExceptT (PostTxError Tx) m L1Tx
+balanceDijkstra wallet inputs pp draft original = do
+  result <- lift $ coverFee wallet pp (upgradeUTxO inputs) draft
+  DijkstraTx <$> liftEither (first report result)
+ where
+  report err = case original <|> rightToMaybe (asConwayTx draft) of
+    Just tx -> walletError inputs tx err
+    Nothing -> FailedToPostL1Tx (show err) (l1TxId draft)
+
+signBalanced :: MonadThrow m => TinyWallet m -> ExceptT (PostTxError Tx) m L1Tx -> m L1Tx
+signBalanced wallet action =
+  runExceptT action >>= \case
+    Left err -> throwIO err
+    Right (ConwayTx tx) -> pure $ ConwayTx $ sign wallet tx
+    Right (DijkstraTx tx) -> pure $ DijkstraTx $ sign wallet tx
+
+walletError :: UTxO -> Tx -> ErrCoverFee -> PostTxError Tx
+walletError headUTxO failingTx = \case
+  ErrNoFuelUTxOFound -> NoFuelUTXOFound{failingTx}
+  ErrNotEnoughFunds{} -> NotEnoughFuel{failingTx}
+  ErrScriptExecutionFailed{redeemerPointer, scriptFailure} ->
+    ScriptFailedInWallet{redeemerPtr = redeemerPointer, failureReason = scriptFailure, failingTx}
+  ErrMissingScript{scriptHash, purpose} ->
+    ScriptFailedInWallet{redeemerPtr = purpose, failureReason = "Missing script witness for " <> scriptHash, failingTx}
+  err -> InternalWalletError{headUTxO, reason = show err, failingTx}
 
 -- * Following the Chain
 
@@ -770,10 +857,10 @@ findLargestFitting tryTx = go Nothing 1
 fitsTx ::
   Monad m =>
   Tracer m CardanoChainLog ->
-  (Tx -> m Bool) ->
-  (Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) ->
-  UTxO ->
-  Tx ->
+  (Api.Tx era -> m Bool) ->
+  (Api.Tx era -> Api.UTxO era -> m (Either EvaluationError EvaluationReport)) ->
+  Api.UTxO era ->
+  Api.Tx era ->
   m Bool
 fitsTx tracer withinSizeLimits evalCosts evalUTxO tx = do
   withinSize <- withinSizeLimits tx
@@ -830,7 +917,7 @@ findFittingFanoutTx ::
   UTxO ->
   -- | Contestation deadline as SlotNo
   SlotNo ->
-  m (PParams LedgerEra, Int, Tx)
+  m (L1Parameters, Int, Tx)
 findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithinSizeLimits} ctx spendableUTxO seedTxIn previous source fullUTxO deadlineSlot =
   getPParams >>= search (1 :: Int)
  where
@@ -902,7 +989,13 @@ findFittingFanoutTx tracer TinyWallet{getPParams, evaluateScriptCosts, isTxWithi
         -- 'Closed' and the client notification.
         _ -> FailedToConstructPartialFanoutTx @Tx
 
-  fits pparams = fitsTx tracer (isTxWithinSizeLimits pparams) (evaluateScriptCosts pparams) evalUTxO
+  fits params candidate = case params of
+    ConwayParameters pp -> fitsTx tracer (isTxWithinSizeLimits pp) (evaluateScriptCosts pp) evalUTxO candidate
+    DijkstraParameters pp -> case upgradeDraft candidate of
+      Left reason -> throwIO $ FailedToPostTx reason candidate
+      Right draft -> fitsTx tracer (isTxWithinSizeLimits pp) (evaluateScriptCosts pp) dijkstraUTxO draft
+
+  dijkstraUTxO = upgradeUTxO evalUTxO
 
   evalUTxO = spendableUTxO <> getKnownUTxO ctx
 
@@ -933,6 +1026,7 @@ data CardanoChainLog
   | PostingTx {txId :: TxId}
   | PostedTx {txId :: TxId}
   | PostingFailed {tx :: Tx, postTxError :: PostTxError Tx}
+  | DijkstraPostingFailed {txId :: TxId, reason :: Text}
   | RolledForward {point :: ChainPoint, receivedTxIds :: [TxId]}
   | RolledBackward {point :: ChainPoint}
   | Wallet TinyWalletLog

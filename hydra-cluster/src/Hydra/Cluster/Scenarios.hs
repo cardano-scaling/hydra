@@ -1311,23 +1311,23 @@ canSubmitTransactionThroughAPI tracer workDir opts hydraScriptsTxId =
         Right tx -> do
           let unsignedTx = makeSignedTransaction [] $ getTxBody tx
           let unsignedRequest = toJSON unsignedTx
-          sendRequest n1 unsignedRequest
+          submitViaApi n1 unsignedRequest
             `shouldThrow` expectErrorStatus 400 (Just "MissingVKeyWitnessesUTXOW")
 
           let signedTx = signTx cardanoBobSk unsignedTx
           let signedRequest = toJSON signedTx
-          (sendRequest n1 signedRequest <&> responseBody)
+          (submitViaApi n1 signedRequest <&> responseBody)
             `shouldReturn` TransactionSubmitted
- where
-  sendRequest :: (MonadIO m, ToJSON tx) => HydraClient -> tx -> m (JsonResponse TransactionSubmitted)
-  sendRequest client tx =
-    runReq defaultHttpConfig $
-      req
-        POST
-        (http "127.0.0.1" /: "cardano-transaction")
-        (ReqBodyJson tx)
-        (Proxy :: Proxy (JsonResponse TransactionSubmitted))
-        (hydraApiPort client)
+
+submitViaApi :: (MonadIO m, ToJSON tx) => HydraClient -> tx -> m (JsonResponse TransactionSubmitted)
+submitViaApi client tx =
+  runReq defaultHttpConfig $
+    req
+      POST
+      (http "127.0.0.1" /: "cardano-transaction")
+      (ReqBodyJson tx)
+      (Proxy :: Proxy (JsonResponse TransactionSubmitted))
+      (hydraApiPort client)
 
 -- | Three hydra nodes open a head and we assert that none of them sees errors.
 -- This was particularly misleading when everyone tries to post the collect

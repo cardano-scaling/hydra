@@ -40,9 +40,6 @@ import Hydra.Cardano.Api (
   connectToLocalNode,
   getBlockHeader,
   getBlockTxs,
-  getTxBody,
-  getTxId,
-  shelleyBasedEra,
  )
 import Hydra.Cardano.Api qualified as Cardano
 import Hydra.Chain (
@@ -51,17 +48,23 @@ import Hydra.Chain (
   PostTxError (..),
   prefixOf,
  )
-import Hydra.Chain.Backend (ChainBackend (..))
+import Hydra.Chain.Backend (ChainBackend (..), L1Parameters (..))
 import Hydra.Chain.CardanoClient qualified as CardanoClient
 import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
   ChainSyncHandler,
+  L1Tx (..),
   StartingDecision (..),
+  Submission (..),
+  SubmissionResult (..),
   chainSyncHandler,
   mkChain,
   newLocalChainState,
   onRollBackward,
   onRollForward,
+  submissionError,
+  submissionId,
+  submitSigned,
  )
 import Hydra.Chain.Direct.State (ChainContext (..))
 import Hydra.Chain.Direct.TimeHandle (newCachedTimeHandle, queryTimeHandle)
@@ -128,6 +131,13 @@ instance ChainBackend DirectBackend where
 
   queryProtocolParameters queryPoint = withNodeConn $ \ci ->
     CardanoClient.queryProtocolParameters ci queryPoint
+
+  queryPostingParameters = withNodeConn $ \ci ->
+    CardanoClient.queryL1ProtocolParameters ci CardanoClient.QueryTip >>= \case
+      Api.InAnyShelleyBasedEra Api.ShelleyBasedEraConway (Api.LedgerProtocolParameters pp) -> pure $ ConwayParameters pp
+      Api.InAnyShelleyBasedEra Api.ShelleyBasedEraDijkstra (Api.LedgerProtocolParameters pp) -> pure $ DijkstraParameters pp
+      Api.InAnyShelleyBasedEra era _ ->
+        throwIO $ CardanoClient.QueryProtocolParamsEraNotSupported (Api.AnyCardanoEra $ Api.toCardanoEra era)
 
   queryStakePools queryPoint = withNodeConn $ \ci ->
     CardanoClient.queryStakePools ci queryPoint
@@ -197,7 +207,10 @@ withDirectChain opts tracer config ctx wallet chainStateHistory callback action 
           ctx
           depositPeriod
           localChainState
-          (submitTx queue)
+          Submission
+            { submitUserTx = submitUserSigned queue
+            , submitNodeTx = submitTx queue
+            }
 
   let handler = chainSyncHandler tracer callback cachedTimeHandle ctx localChainState
   res <-
@@ -234,14 +247,23 @@ withDirectChain opts tracer config ctx wallet chainStateHistory callback action 
       , localTxMonitoringClient = Nothing
       }
 
-  submitTx :: TQueue IO (Tx, TMVar IO (Maybe (PostTxError Tx))) -> Tx -> IO ()
+  submitUserSigned queue signed = do
+    let query = CardanoClient.runQuery (connectInfo networkId nodeSocket) CardanoClient.QueryTip Api.QueryCurrentEra
+        reject :: forall e. Show e => e -> IO Api.AnyCardanoEra
+        reject err = throwIO $ FailedToPostTx (show err) signed
+    era <-
+      query
+        `catch` (reject @CardanoClient.QueryException)
+        `catch` (reject @IOException)
+    submitSigned era (submitTx queue) signed
+
+  submitTx :: SubmissionQueue IO -> L1Tx -> IO SubmissionResult
   submitTx queue tx = do
     response <- atomically $ do
       response <- newLabelledEmptyTMVar "direct-chain-submit-tx-response"
       writeTQueue queue (tx, response)
       return response
-    atomically (takeTMVar response)
-      >>= maybe (pure ()) throwIO
+    atomically $ takeTMVar response
 
   onIOException :: IOException -> IO ()
   onIOException ioException =
@@ -359,6 +381,8 @@ chainSyncClient handler wallet prefix =
           pure clientStIdle
       }
 
+type SubmissionQueue m = TQueue m (L1Tx, TMVar m SubmissionResult)
+
 txSubmissionClient ::
   forall m.
   (MonadSTM m, MonadDelay m) =>
@@ -367,7 +391,7 @@ txSubmissionClient ::
   -- the delay before reporting 'PostTxError' so the observing side has a chance
   -- to process a competing transaction.
   m NominalDiffTime ->
-  TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) ->
+  SubmissionQueue m ->
   LocalTxSubmissionClient TxInMode TxValidationErrorInCardanoMode m ()
 txSubmissionClient tracer queryBlockTime queue =
   LocalTxSubmissionClient clientStIdle
@@ -375,26 +399,27 @@ txSubmissionClient tracer queryBlockTime queue =
   clientStIdle :: m (LocalTxClientStIdle TxInMode TxValidationErrorInCardanoMode m ())
   clientStIdle = do
     (tx, response) <- atomically $ readTQueue queue
-    let txId = getTxId $ getTxBody tx
+    let txId = submissionId tx
+        inMode = case tx of
+          ConwayTx signed -> TxInMode Api.ShelleyBasedEraConway signed
+          DijkstraTx signed -> TxInMode Api.ShelleyBasedEraDijkstra signed
     traceWith tracer PostingTx{txId}
-    pure $
-      SendMsgSubmitTx
-        (TxInMode shelleyBasedEra tx)
-        ( \case
-            SubmitSuccess -> do
-              traceWith tracer PostedTx{txId}
-              atomically (putTMVar response Nothing)
-              clientStIdle
-            SubmitFail err -> do
-              -- XXX: Very complicated / opaque show instance and no unpacking
-              -- possible because of missing data constructors from cardano-api
-              let postTxError = FailedToPostTx{failureReason = show err, failingTx = tx}
-              traceWith tracer PostingFailed{tx, postTxError}
-              -- NOTE: Delay callback for one block time so the observing side
-              -- has a chance to process a competing transaction; business
-              -- logic might then ignore this error.
+    pure $ SendMsgSubmitTx inMode $ \reply -> do
+      result <- case reply of
+        SubmitSuccess -> do
+          traceWith tracer PostedTx{txId}
+          pure Accepted
+        SubmitFail err -> do
+          let failure = submissionError tx (show err)
+          case failure of
+            FailedToPostTx{failingTx} -> traceWith tracer PostingFailed{tx = failingTx, postTxError = failure}
+            _ -> traceWith tracer $ DijkstraPostingFailed txId (show err)
+          case err of
+            Api.TxValidationEraMismatch{} -> pure $ RebuildRequired failure
+            Api.TxValidationErrorInCardanoMode{} -> do
+              -- Give chain sync time to observe a competing transaction.
               blockTime <- queryBlockTime
               threadDelay (realToFrac blockTime)
-              atomically (putTMVar response (Just postTxError))
-              clientStIdle
-        )
+              pure $ Rejected failure
+      atomically $ putTMVar response result
+      clientStIdle
