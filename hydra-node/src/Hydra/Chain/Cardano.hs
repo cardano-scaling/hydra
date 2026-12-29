@@ -96,7 +96,7 @@ mkTinyWallet runM tracer config = do
 
   queryEpochInfo = runM $ unLedgerEpochInfo . toLedgerEpochInfo <$> queryEraHistory QueryTip
 
-  querySomePParams = runM $ queryProtocolParameters QueryTip
+  querySomePParams = runM queryPostingParameters
 
   queryWalletInfo address = runM $ do
     (point, outputs) <- queryWalletUTxO address

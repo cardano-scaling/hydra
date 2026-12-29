@@ -42,6 +42,7 @@ import Hydra.Chain (
   PostTxError (FailedToPostTx, failingTx, failureReason),
   initHistory,
  )
+import Hydra.Chain.Backend (L1Parameters (..))
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
@@ -49,6 +50,7 @@ import Hydra.Chain.Direct.Handlers (
   LocalChainState (..),
   SubmitTx,
   chainSyncHandler,
+  conwaySubmission,
   mkChain,
   newLocalChainState,
   onRollBackward,
@@ -66,7 +68,7 @@ import Hydra.HeadLogic (
  )
 import Hydra.Ledger (Ledger (..), ValidationError (..))
 import Hydra.Ledger.Cardano (adjustUTxO, fromChainSlot)
-import Hydra.Ledger.Cardano.Evaluate (renderEvaluationReport)
+import Hydra.Ledger.Cardano.Evaluate (evaluateTxWith, renderEvaluationReport)
 import Hydra.Model.Payment (CardanoSigningKey (..))
 import Hydra.Network (Network (..))
 import Hydra.Network.Message (Message (..))
@@ -88,6 +90,7 @@ import Hydra.Tx.Utils (verificationKeyToOnChainId)
 import Test.Gen.Cardano.Api.Typed (genBlockHeaderAt)
 import Test.Hydra.Ledger (collectTransactions)
 import Test.Hydra.Ledger.Cardano.Fixtures (eraHistoryWithoutHorizon, evaluateTx)
+import Test.Hydra.Ledger.Cardano.Fixtures qualified as LedgerFixture
 import Test.Hydra.Tx.Fixture (defaultPParams, testNetworkId)
 import Test.Hydra.Tx.Gen (genScriptRegistry, genTxOutAdaOnly)
 import Test.QuickCheck.Hedgehog (hedgehog)
@@ -642,9 +645,9 @@ createMockChain tracer ctx depositPeriod submitTx timeHandle seedInput chainStat
           , getSeedInput = pure (Just seedInput)
           , sign = id
           , coverFee = \_ _ tx -> pure (Right tx)
-          , evaluateScriptCosts = \_ tx utxo -> pure $ evaluateTx tx utxo
+          , evaluateScriptCosts = \pp tx utxo -> pure $ evaluateTxWith LedgerFixture.systemStart LedgerFixture.epochInfo pp tx utxo
           , isTxWithinSizeLimits = \_ _ -> pure True
-          , getPParams = pure defaultPParams
+          , getPParams = pure $ ConwayParameters LedgerFixture.pparams
           , reset = pure ()
           , update = \_ _ -> pure ()
           }
@@ -655,7 +658,7 @@ createMockChain tracer ctx depositPeriod submitTx timeHandle seedInput chainStat
         ctx
         depositPeriod
         chainState
-        submitTx
+        (conwaySubmission submitTx)
 
 -- NOTE: This is a workaround until the upstream PR is merged:
 -- https://github.com/input-output-hk/io-sim/issues/133

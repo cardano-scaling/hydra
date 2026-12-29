@@ -63,8 +63,21 @@ Blockfrost. It keeps the observed UTxO in the current L1 era. Both Blockfrost
 followers use the protocol version from each block's epoch to decode its
 transactions, since the same bytes can be valid in both eras.
 
-The running node still requires Conway to prepare and submit transactions.
-Running a head across the Dijkstra hard fork is still unsupported.
+Direct prepares, balances and signs L1 transactions using the active era and
+its protocol parameters. It checks both again before submission. If either
+has changed, or if `cardano-node` rejects the transaction because the era
+changed, Direct refreshes the chain state and rebuilds once. An accepted
+transaction or a lost response requires reconciliation before any retry.
+
+The HTTP API still uses Conway transaction encoding. Direct forwards a
+user-signed transaction on Dijkstra only if the transaction body, witnesses,
+metadata and transaction ID are preserved. It never rebuilds a user-signed
+transaction. If the era or parameters change while drafting a deposit, the
+client must request a fresh draft. Before signing a Dijkstra deposit, Direct
+checks that the API draft preserves all required signers and reconstructs
+the balanced transaction. If a rejected L1 transaction cannot be encoded in
+Conway, `FailedToPostL1Tx` reports its L1 transaction ID and the reason for
+rejection. Blockfrost submission still uses Conway.
 
 #### Wallet
 

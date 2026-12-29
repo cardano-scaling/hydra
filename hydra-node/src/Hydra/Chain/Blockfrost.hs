@@ -39,6 +39,7 @@ import Hydra.Chain.Direct.Handlers (
   CardanoChainLog (..),
   ChainSyncHandler (..),
   chainSyncHandler,
+  conwaySubmission,
   mkChain,
   newLocalChainState,
  )
@@ -186,7 +187,7 @@ withBlockfrostChain initialEnv tracer config ctx wallet chainStateHistory callba
           ctx
           depositPeriod
           localChainState
-          (submitTx queue)
+          (conwaySubmission $ submitTx queue)
 
   let handler = chainSyncHandler tracer callback cachedTimeHandle ctx localChainState
   let getGenesis = liftIO (runBlockfrostBackendWith env cachedGenesis)

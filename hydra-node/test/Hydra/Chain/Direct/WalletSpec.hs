@@ -69,6 +69,7 @@ import Hydra.Cardano.Api (
 import Hydra.Cardano.Api qualified as Api
 import Hydra.Cardano.Api.Prelude (fromShelleyPaymentCredential)
 import Hydra.Cardano.Api.Pretty (renderTx)
+import Hydra.Chain.Backend (L1Parameters (..))
 import Hydra.Chain.ChainState (ChainSlot (..))
 import Hydra.Chain.Direct.Wallet (
   Address,
@@ -181,7 +182,7 @@ spec = parallel $ do
 
     it "reports missing fuel when the wallet contains only token-bearing outputs" $ do
       wallet <- newFuelWallet $ Map.restrictKeys mixedWalletUTxO (Set.singleton tokenInput)
-      coverFee wallet fuelPParams mempty (fromLedgerTx $ mkBasicTx mkBasicTxBody) >>= \case
+      coverFee wallet fuelPParams mempty (fromLedgerTx @CApi.ConwayEra $ mkBasicTx mkBasicTxBody) >>= \case
         Left ErrNoFuelUTxOFound -> pure ()
         other -> expectationFailure $ "Expected ErrNoFuelUTxOFound, got " <> show other
 
@@ -224,8 +225,8 @@ mockChainQuery vk addr = do
 mockQueryEpochInfo :: IO (EpochInfo (Either Text))
 mockQueryEpochInfo = pure Fixture.epochInfo
 
-mockQueryPParams :: IO (PParams ConwayEra)
-mockQueryPParams = pure Fixture.pparams
+mockQueryPParams :: IO L1Parameters
+mockQueryPParams = pure $ ConwayParameters Fixture.pparams
 
 --
 -- Generators
@@ -509,7 +510,7 @@ fuelPParams = Fixture.pparams & ppCollateralPercentageL .~ 150 & ppMaxCollateral
 
 newFuelWallet :: Map TxIn TxOut -> IO (TinyWallet IO)
 newFuelWallet walletUTxO =
-  newTinyWallet nullTracer Fixture.testNetworkId (vk, mkSecret $ CardanoSigningKey sk) query mockQueryEpochInfo (pure fuelPParams)
+  newTinyWallet nullTracer Fixture.testNetworkId (vk, mkSecret $ CardanoSigningKey sk) query mockQueryEpochInfo (pure $ ConwayParameters fuelPParams)
  where
   (vk, sk) = genKeyPair `generateWith` 42
   query _ = pure WalletInfoOnChain{walletUTxO, systemStart = Fixture.systemStart, tip = Api.ChainPointAtGenesis}

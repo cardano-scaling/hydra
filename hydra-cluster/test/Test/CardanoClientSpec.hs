@@ -37,9 +37,10 @@ import Hydra.Chain.Direct (runDirectBackend, withDirectChain)
 import Hydra.Chain.Direct.State (ChainStateAt (..), initialChainState)
 import Hydra.Chain.Direct.TimeHandle (slotFromUTCTimeWith, slotToUTCTimeWith)
 import Hydra.Chain.Direct.Wallet qualified as Wallet
-import Hydra.Cluster.Faucet (publishHydraScriptsAs)
-import Hydra.Cluster.Fixture (Actor (Faucet))
-import Hydra.Cluster.Util (activationDelayFor, chainConfigFor', keysFor)
+import Hydra.Cluster.Faucet (publishHydraScriptsAs, seedFromFaucet)
+import Hydra.Cluster.Fixture (Actor (Alice, Faucet))
+import Hydra.Cluster.Scenarios (submitViaApi)
+import Hydra.Cluster.Util (activationDelayFor, chainConfigFor, chainConfigFor', keysFor, mkTestTiming)
 import Hydra.Contract (headScriptSize, hydraScriptCatalogue)
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
@@ -57,7 +58,7 @@ import Hydra.Tx.ScriptRegistry (registryUTxO)
 import Hydra.Tx.Snapshot (ConfirmedSnapshot (InitialSnapshot))
 import Hydra.Tx.Utils (IncrementalAction (NoThing), toHeadOutput, verificationKeyToOnChainId)
 import Hydra.Utils (readJsonFileThrow)
-import HydraNode (HydraClient, waitMatch, withSoloHydraNode)
+import HydraNode (HydraClient, input, requestCommitTx, send, waitMatch, withSoloHydraNode)
 import System.FilePath ((</>))
 import Test.ChainObserverSpec (ChainObserverHandle, chainObserverSees, withChainObserver, writeCurrentScriptHashes)
 import Test.EndToEndSpec (withClusterTempDir)
@@ -100,11 +101,7 @@ spec =
     it "uses Conway reference scripts to open, close and fan out a Head on Dijkstra" $ \tracer ->
       failAfter 60 $
         withClusterTempDir $ \tmpDir -> do
-          args <- setupCardanoDevnet tmpDir
-          let configFile = tmpDir </> nodeConfigFile args
-          config <- readJsonFileThrow (Aeson.withObject "node config" pure) configFile
-          -- Allow 25 seconds to publish the scripts and sync both processes in Conway.
-          Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 50) config
+          args <- setupForkDevnet tmpDir
           -- Put just the last byte of the Head script in the second price tier.
           let genesisFile = tmpDir </> nodeDijkstraGenesisFile args
           genesis <- readJsonFileThrow (Aeson.withObject "Dijkstra genesis" pure) genesisFile
@@ -119,6 +116,55 @@ spec =
               chainConfigFor' Faucet tmpDir (Direct opts) scriptIds [] Fixture.cperiod Fixture.dperiod (activationDelayFor Fixture.dperiod)
             withSoloHydraNode nullTracer blockTime chainConfig tmpDir 1 Fixture.aliceSk [] $ \node ->
               withChainObserver opts hashes (checkDijkstraLifecycle expectedLimit opts cfg node)
+
+    it "posts across the fork and opens a second Head on Dijkstra without restarting hydra-node" $ \tracer ->
+      failAfter 90 $
+        withClusterTempDir $ \tmpDir -> do
+          args <- setupForkDevnet tmpDir
+          withCardanoNode tracer tmpDir args{nodePort = Just 0} $ \blockTime opts@DirectOptions{networkId, nodeSocket} -> do
+            scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
+            (vk, sk) <- keysFor Alice
+            funds <- seedFromFaucet (Direct opts) vk (Api.lovelaceToValue 50_000_000) nullTracer
+            cfg <- chainConfigFor Faucet tmpDir (Direct opts) scriptIds [] (mkTestTiming blockTime)
+            withSoloHydraNode nullTracer blockTime cfg tmpDir 1 Fixture.aliceSk [] $ \node -> do
+              let client = Client.localNodeConnectInfo networkId nodeSocket
+                  open = do
+                    send node $ input "Init" []
+                    waitMatch 10 node $ \msg -> do
+                      guard $ msg ^? key "tag" == Just "HeadIsOpen"
+                      msg ^? key "headId"
+                  settle hid = do
+                    let await tag = waitMatch 15 node $ \msg -> do
+                          guard $ msg ^? key "tag" == Just tag
+                          guard $ msg ^? key "headId" == Just hid
+                    send node $ input "Close" []
+                    await "HeadIsClosed"
+                    await "ReadyToFanout"
+                    send node $ input "Fanout" []
+                    await "HeadIsFinalized"
+              firstHead <- open
+              Client.runQuery client QueryTip Api.QueryCurrentEra `shouldReturn` Api.AnyCardanoEra Api.ConwayEra
+              waitForDijkstra client
+              settle firstHead
+              secondHead <- open
+              secondHead `shouldNotBe` firstHead
+              draft <- requestCommitTx node funds
+              let deposit = withSecret sk (`Api.signTx` draft)
+              void $ submitViaApi node deposit
+              waitMatch 20 node $ \msg -> do
+                guard $ msg ^? key "tag" == Just "CommitFinalized"
+                guard $ msg ^? key "headId" == Just secondHead
+                guard $ msg ^? key "depositTxId" == Just (Aeson.toJSON $ Api.getTxId $ Api.getTxBody deposit)
+              settle secondHead
+
+setupForkDevnet :: FilePath -> IO CardanoNodeArgs
+setupForkDevnet tmpDir = do
+  args <- setupCardanoDevnet tmpDir
+  let configFile = tmpDir </> nodeConfigFile args
+  config <- readJsonFileThrow (Aeson.withObject "node config" pure) configFile
+  -- Allow 25 seconds for publication and startup in Conway.
+  Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 50) config
+  pure args
 
 parseMaxRefScriptSizePerTx :: Aeson.Value -> Parser Word32
 parseMaxRefScriptSizePerTx = Aeson.withObject "Dijkstra protocol parameters" (.: "maxRefScriptSizePerTx")
@@ -240,9 +286,9 @@ checkDijkstraLifecycle expectedLimit opts@DirectOptions{networkId, nodeSocket} c
   ctx <- runDirectBackend opts $ loadChainContext cfg Fixture.alice
   wallet <- mkTinyWallet (runDirectBackend opts) nullTracer cfg
   let checkFuel fuel = do
-        [(input, output)] <- pure $ UTxO.toList fuel
+        [(fuelInput, output)] <- pure $ UTxO.toList fuel
         Just expected <- pure $ toHeadOutput output
-        atomically (Wallet.getUTxO wallet) `shouldReturn` Wallet.toLedgerMap (UTxO.singleton input expected)
+        atomically (Wallet.getUTxO wallet) `shouldReturn` Wallet.toLedgerMap (UTxO.singleton fuelInput expected)
   checkFuel (closed `UTxO.difference` closedHead)
   events <- newLabelledTQueueIO "fork-observations"
   let callback = \case

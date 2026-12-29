@@ -2999,6 +2999,23 @@ components:
               type: string
             failingTx:
               $ref: "api.yaml#/components/schemas/Transaction"
+        - title: FailedToPostL1Tx
+          type: object
+          additionalProperties: false
+          required:
+          - tag
+          - failureReason
+          - failingTxId
+          description: >-
+            An L1 transaction failed and its full contents cannot be represented in the Head's transaction format.
+          properties:
+            tag:
+              type: string
+              enum: ["FailedToPostL1Tx"]
+            failureReason:
+              type: string
+            failingTxId:
+              $ref: "api.yaml#/components/schemas/TxId"
         - title: InvalidSeed
           description: |
             Raised when the head seed used to construct a transaction is invalid.

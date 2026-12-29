@@ -207,6 +207,8 @@ data PostTxError tx
     -- ledger libraries) fired while constructing or posting a transaction.
     -- Reported instead of crashing the node.
     UnexpectedPostTxError {failureReason :: Text}
+  | -- | The L1 transaction cannot be encoded in the Head's transaction format.
+    FailedToPostL1Tx {failureReason :: Text, failingTxId :: TxIdType tx}
   deriving stock (Generic)
 
 deriving stock instance IsChainState tx => Eq (PostTxError tx)

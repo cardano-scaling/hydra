@@ -6,6 +6,7 @@ import Cardano.Api qualified as Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.UTxO qualified as UTxO
+import Cardano.Ledger.Api qualified as Ledger
 import Control.Monad (foldM)
 import Data.Map.Strict qualified as Map
 import Hydra.Cardano.Api
@@ -27,6 +28,13 @@ instance Error BuildTransactionError where
 blockfrostProjectPath :: FilePath
 blockfrostProjectPath = "blockfrost-project.txt"
 
+-- | Parameters obtained in one acquisition of the L1 state. The Head ledger
+-- continues to use Conway even when the node posts transactions on Dijkstra.
+data L1Parameters
+  = ConwayParameters (PParams LedgerEra)
+  | DijkstraParameters (PParams Ledger.DijkstraEra)
+  deriving stock (Eq, Show)
+
 class ChainBackend m where
   queryGenesisParameters :: m (GenesisParameters ShelleyEra)
   queryScriptRegistry :: [TxId] -> m ScriptRegistry
@@ -42,6 +50,9 @@ class ChainBackend m where
   queryEraHistory :: CardanoClient.QueryPoint -> m EraHistory
   querySystemStart :: CardanoClient.QueryPoint -> m SystemStart
   queryProtocolParameters :: CardanoClient.QueryPoint -> m (PParams LedgerEra)
+  queryPostingParameters :: Monad m => m L1Parameters
+  queryPostingParameters = ConwayParameters <$> queryProtocolParameters CardanoClient.QueryTip
+
   queryStakePools :: CardanoClient.QueryPoint -> m (Set PoolId)
   queryUTxOFor :: CardanoClient.QueryPoint -> VerificationKey PaymentKey -> m UTxO
   submitTransaction :: Tx -> m ()
