@@ -102,10 +102,12 @@ spec :: Spec
 --   counting from 0, gets <tt>respondTo n</tt>. The action receives the
 --   project for the stub and a reader of the number of requests served.
 withStubApi :: (Int -> Response) -> (Project -> IO Int -> IO a) -> IO a
+withStubRequests :: (Int -> Request -> Response) -> (Project -> IO Int -> IO a) -> IO a
 stubTooManyRequests :: Response
 stubServerError :: Response
 stubHealthy :: Response
 providerDecodeError :: APIBlockfrostError -> Bool
+providerBlock :: Block
 providerGenesis :: Genesis
 
 module Hydra.Chain.Direct.HandlersSpec
@@ -247,7 +249,6 @@ txInsTotalValue :: UTxO -> [TxIn] -> Value
 
 module Hydra.Chain.Direct.WalletSpec
 spec :: Spec
-setupQuery :: VerificationKey PaymentKey -> IO (ChainQuery IO, QueryPoint -> Expectation)
 mockChainQuery :: VerificationKey PaymentKey -> ChainQuery IO
 mockQueryEpochInfo :: IO (EpochInfo (Either Text))
 mockQueryPParams :: IO (PParams ConwayEra)

@@ -1626,6 +1626,7 @@ module Hydra.Tx.Contract.ContractSpec
 
 -- | Shared by the per-commit (throttled) and nightly (deep) hashing runs.
 txOutHashingProps :: Spec
+dijkstraFixture :: (Tx, UTxO) -> IO (Tx DijkstraEra, UTxO DijkstraEra)
 spec :: Spec
 prop_serializingCommitRoundtrip :: Property
 prop_consistentOnAndOffChainHashOfTxOuts :: Property

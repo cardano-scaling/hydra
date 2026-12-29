@@ -1278,27 +1278,18 @@ setIncrementalActionMaybe :: Maybe UTxO -> Maybe UTxO -> Maybe IncrementalAction
 
 -- | Find (if it exists) the head identifier contained in given
 --   <a>TxOut</a>.
-findStateToken :: TxOut ctx -> Maybe HeadId
-findHeadAssetId :: TxOut ctx -> Maybe (PolicyId, AssetName)
+findStateToken :: TxOut ctx era -> Maybe HeadId
+findHeadAssetId :: TxOut ctx era -> Maybe (PolicyId, AssetName)
+
+-- | Only the payout range belongs to the Head. Keep its original L1
+--   references and ignore any change the wallet added after it.
+observePayouts :: IsEra era => Tx era -> Word -> Integer -> Maybe UTxO
+
+-- | Keep the original datum and reference script. A script that Conway
+--   cannot represent makes the whole payout unobservable.
+toHeadOutput :: forall era. IsEra era => TxOut CtxUTxO era -> Maybe (TxOut CtxUTxO)
 instance GHC.Show.Show Hydra.Tx.Utils.IncrementalAction
 instance GHC.Classes.Eq Hydra.Tx.Utils.IncrementalAction
-
-module Hydra.Tx.Recover
-
--- | Builds a recover transaction to recover locked funds from the
---   v_deposit script.
-recoverTx :: (IsEra era, IsShelleyBasedEra era) => TxId -> UTxO -> SlotNo -> Tx era
-data RecoverObservation
-RecoverObservation :: HeadId -> TxId -> UTxO -> RecoverObservation
-[$sel:headId:RecoverObservation] :: RecoverObservation -> HeadId
-[$sel:recoveredTxId:RecoverObservation] :: RecoverObservation -> TxId
-[$sel:recoveredUTxO:RecoverObservation] :: RecoverObservation -> UTxO
-observeRecoverTx :: NetworkId -> UTxO -> Tx -> Maybe RecoverObservation
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Recover.RecoverObservation
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Recover.RecoverObservation
-instance GHC.Generics.Generic Hydra.Tx.Recover.RecoverObservation
-instance GHC.Classes.Eq Hydra.Tx.Recover.RecoverObservation
-instance GHC.Show.Show Hydra.Tx.Recover.RecoverObservation
 
 module Hydra.Tx.Init
 
@@ -1338,9 +1329,9 @@ NoTokensMinted :: NotAnInitReason
 --   chain, and for every increment/decrement.
 isMalformedInit :: NotAnInitReason -> Bool
 
--- | Identify a init tx by checking the output value for holding tokens
+-- | Identify an init tx by checking the output value for holding tokens
 --   that are valid head tokens (checked by seed + policy).
-observeInitTx :: Tx -> Either NotAnInitReason InitObservation
+observeInitTx :: IsEra era => Tx era -> Either NotAnInitReason InitObservation
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Init.InitObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Init.InitObservation
 instance GHC.Generics.Generic Hydra.Tx.Init.InitObservation
@@ -1350,26 +1341,6 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Init.NotAnInitReason
 instance GHC.Generics.Generic Hydra.Tx.Init.NotAnInitReason
 instance GHC.Classes.Eq Hydra.Tx.Init.NotAnInitReason
 instance GHC.Show.Show Hydra.Tx.Init.NotAnInitReason
-
-module Hydra.Tx.Increment
-
--- | Construct a _increment_ transaction which takes as input some
---   <a>UTxO</a> locked at v_deposit and make it available on L2.
-incrementTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO era) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx era
-data IncrementObservation
-IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> IncrementObservation
-[$sel:headId:IncrementObservation] :: IncrementObservation -> HeadId
-[$sel:newVersion:IncrementObservation] :: IncrementObservation -> SnapshotVersion
-[$sel:depositTxId:IncrementObservation] :: IncrementObservation -> TxId
-[$sel:deposited:IncrementObservation] :: IncrementObservation -> UTxO
-[$sel:snapshotNumber:IncrementObservation] :: IncrementObservation -> SnapshotNumber
-[$sel:signatures:IncrementObservation] :: IncrementObservation -> MultiSignature (Snapshot Tx)
-observeIncrementTx :: NetworkId -> UTxO -> Tx -> Maybe IncrementObservation
-instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Increment.IncrementObservation
-instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Increment.IncrementObservation
-instance GHC.Generics.Generic Hydra.Tx.Increment.IncrementObservation
-instance GHC.Classes.Eq Hydra.Tx.Increment.IncrementObservation
-instance GHC.Show.Show Hydra.Tx.Increment.IncrementObservation
 
 module Hydra.Tx.Fanout
 
@@ -1399,7 +1370,7 @@ FanoutObservation :: HeadId -> UTxO -> FanoutObservation
 
 -- | Identify a fanout tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeFanoutTx :: UTxO -> Tx -> Maybe FanoutObservation
+observeFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe FanoutObservation
 data PartialFanoutObservation
 PartialFanoutObservation :: HeadId -> UTxO -> PartialFanoutObservation
 [$sel:headId:PartialFanoutObservation] :: PartialFanoutObservation -> HeadId
@@ -1407,12 +1378,12 @@ PartialFanoutObservation :: HeadId -> UTxO -> PartialFanoutObservation
 
 -- | Identify a partial fanout tx by looking up the input spending the Head
 --   output and decoding its redeemer as PartialFanout.
-observePartialFanoutTx :: UTxO -> Tx -> Maybe PartialFanoutObservation
+observePartialFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe PartialFanoutObservation
 
 -- | Identify a final partial fanout tx by looking up the input spending
 --   the Head output and decoding its redeemer as FinalPartialFanout.
 --   Returns a FanoutObservation since this is the finalizing step.
-observeFinalPartialFanoutTx :: UTxO -> Tx -> Maybe FanoutObservation
+observeFinalPartialFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe FanoutObservation
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Fanout.FanoutObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Fanout.FanoutObservation
 instance GHC.Generics.Generic Hydra.Tx.Fanout.FanoutObservation
@@ -1434,7 +1405,7 @@ DepositDeadline :: UTCTime -> DepositDeadline
 depositTx :: HasCallStack => NetworkId -> PParams LedgerEra -> PolicyId -> CommitBlueprintTx Tx -> SlotNo -> DepositDeadline -> Maybe AddressInEra -> Either TxIn Tx
 mkDepositOutput :: NetworkId -> PolicyId -> CommittedUTxO -> DepositDeadline -> TxOut ctx
 constructDepositUTxO :: TxId -> [TxOut CtxTx] -> UTxO
-depositAddress :: NetworkId -> AddressInEra
+depositAddress :: IsShelleyBasedEra era => NetworkId -> AddressInEra era
 data DepositObservation
 DepositObservation :: HeadId -> TxId -> UTxO -> SlotNo -> UTCTime -> DepositObservation
 [$sel:headId:DepositObservation] :: DepositObservation -> HeadId
@@ -1449,13 +1420,13 @@ DepositObservation :: HeadId -> TxId -> UTxO -> SlotNo -> UTCTime -> DepositObse
 --   classifying arbitrary chain transactions use <a>observeHeadTx</a>,
 --   which tries the head observers first and skips this one for any
 --   transaction spending a head output.
-observeDepositTx :: NetworkId -> Tx -> Maybe DepositObservation
+observeDepositTx :: forall era. IsEra era => NetworkId -> Tx era -> Maybe DepositObservation
 
 -- | Decode head id, deposited UTxO and deadline from a deposit output's
 --   datum. Does NOT check the datum against the output's value;
 --   <a>observeDepositTxOut</a> adds that guard.
-decodeDepositDatum :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
-observeDepositTxOut :: Network -> TxOut CtxUTxO -> Maybe (HeadId, UTxO, POSIXTime)
+decodeDepositDatum :: Network -> TxOut CtxUTxO era -> Maybe (HeadId, UTxO, POSIXTime)
+observeDepositTxOut :: Network -> TxOut CtxUTxO era -> Maybe (HeadId, UTxO, POSIXTime)
 deserializeRoundTripping :: Network -> Commit -> Maybe (TxIn, TxOut CtxUTxO)
 instance GHC.Show.Show Hydra.Tx.Deposit.DepositDeadline
 instance GHC.Classes.Eq Hydra.Tx.Deposit.DepositDeadline
@@ -1464,6 +1435,43 @@ instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Deposit.DepositObservation
 instance GHC.Generics.Generic Hydra.Tx.Deposit.DepositObservation
 instance GHC.Classes.Eq Hydra.Tx.Deposit.DepositObservation
 instance GHC.Show.Show Hydra.Tx.Deposit.DepositObservation
+
+module Hydra.Tx.Recover
+
+-- | Builds a recover transaction to recover locked funds from the
+--   v_deposit script.
+recoverTx :: (IsEra era, IsShelleyBasedEra era) => TxId -> UTxO -> SlotNo -> Tx era
+data RecoverObservation
+RecoverObservation :: HeadId -> TxId -> UTxO -> RecoverObservation
+[$sel:headId:RecoverObservation] :: RecoverObservation -> HeadId
+[$sel:recoveredTxId:RecoverObservation] :: RecoverObservation -> TxId
+[$sel:recoveredUTxO:RecoverObservation] :: RecoverObservation -> UTxO
+observeRecoverTx :: IsEra era => NetworkId -> UTxO era -> Tx era -> Maybe RecoverObservation
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Recover.RecoverObservation
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Recover.RecoverObservation
+instance GHC.Generics.Generic Hydra.Tx.Recover.RecoverObservation
+instance GHC.Classes.Eq Hydra.Tx.Recover.RecoverObservation
+instance GHC.Show.Show Hydra.Tx.Recover.RecoverObservation
+
+module Hydra.Tx.Increment
+
+-- | Construct a _increment_ transaction which takes as input some
+--   <a>UTxO</a> locked at v_deposit and make it available on L2.
+incrementTx :: (IsEra era, IsBabbageBasedEra era) => ScriptRegistry -> VerificationKey PaymentKey -> (TxIn, PolicyId) -> HeadParameters -> (TxIn, TxOut CtxUTxO era) -> Snapshot Tx -> (TxIn, TxOut CtxUTxO era) -> SlotNo -> MultiSignature (Snapshot Tx) -> Tx era
+data IncrementObservation
+IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> IncrementObservation
+[$sel:headId:IncrementObservation] :: IncrementObservation -> HeadId
+[$sel:newVersion:IncrementObservation] :: IncrementObservation -> SnapshotVersion
+[$sel:depositTxId:IncrementObservation] :: IncrementObservation -> TxId
+[$sel:deposited:IncrementObservation] :: IncrementObservation -> UTxO
+[$sel:snapshotNumber:IncrementObservation] :: IncrementObservation -> SnapshotNumber
+[$sel:signatures:IncrementObservation] :: IncrementObservation -> MultiSignature (Snapshot Tx)
+observeIncrementTx :: IsEra era => NetworkId -> UTxO era -> Tx era -> Maybe IncrementObservation
+instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Increment.IncrementObservation
+instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Increment.IncrementObservation
+instance GHC.Generics.Generic Hydra.Tx.Increment.IncrementObservation
+instance GHC.Classes.Eq Hydra.Tx.Increment.IncrementObservation
+instance GHC.Show.Show Hydra.Tx.Increment.IncrementObservation
 
 module Hydra.Tx.Decrement
 
@@ -1478,7 +1486,7 @@ DecrementObservation :: HeadId -> SnapshotVersion -> UTxO -> SnapshotNumber -> M
 [$sel:distributedUTxO:DecrementObservation] :: DecrementObservation -> UTxO
 [$sel:snapshotNumber:DecrementObservation] :: DecrementObservation -> SnapshotNumber
 [$sel:signatures:DecrementObservation] :: DecrementObservation -> MultiSignature (Snapshot Tx)
-observeDecrementTx :: UTxO -> Tx -> Maybe DecrementObservation
+observeDecrementTx :: IsEra era => UTxO era -> Tx era -> Maybe DecrementObservation
 instance Data.Aeson.Types.FromJSON.FromJSON Hydra.Tx.Decrement.DecrementObservation
 instance Data.Aeson.Types.ToJSON.ToJSON Hydra.Tx.Decrement.DecrementObservation
 instance GHC.Generics.Generic Hydra.Tx.Decrement.DecrementObservation
@@ -1530,7 +1538,7 @@ CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snaps
 
 -- | Identify a close tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeCloseTx :: UTxO -> Tx -> Maybe CloseObservation
+observeCloseTx :: IsEra era => UTxO era -> Tx era -> Maybe CloseObservation
 instance GHC.Generics.Generic (Hydra.Tx.Close.OpenThreadOutput era)
 instance GHC.Show.Show (Hydra.Tx.Close.OpenThreadOutput era)
 instance GHC.Classes.Eq (Hydra.Tx.Close.OpenThreadOutput era)
@@ -1562,7 +1570,7 @@ ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> Mul
 
 -- | Identify a contest tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeContestTx :: UTxO -> Tx -> Maybe ContestObservation
+observeContestTx :: IsEra era => UTxO era -> Tx era -> Maybe ContestObservation
 instance GHC.Generics.Generic (Hydra.Tx.Contest.ClosedThreadOutput era)
 instance GHC.Show.Show (Hydra.Tx.Contest.ClosedThreadOutput era)
 instance GHC.Classes.Eq (Hydra.Tx.Contest.ClosedThreadOutput era)
@@ -1591,7 +1599,7 @@ Fanout :: FanoutObservation -> HeadObservation
 FinalPartialFanout :: FanoutObservation -> HeadObservation
 
 -- | Observe any Hydra head transaction.
-observeHeadTx :: NetworkId -> UTxO -> Tx -> HeadObservation
+observeHeadTx :: forall era. IsEra era => NetworkId -> UTxO era -> Tx era -> HeadObservation
 
 -- | Like <a>observeHeadTx</a>, but also reports why a transaction that
 --   really did mint a head's tokens was rejected as an init (see
@@ -1599,7 +1607,7 @@ observeHeadTx :: NetworkId -> UTxO -> Tx -> HeadObservation
 --   hence the <a>HeadObservation</a> is unaffected - but it is worth
 --   logging, as the minting policy constrains none of the datum fields
 --   involved.
-observeHeadTxWithReason :: NetworkId -> UTxO -> Tx -> (HeadObservation, Maybe NotAnInitReason)
+observeHeadTxWithReason :: forall era. IsEra era => NetworkId -> UTxO era -> Tx era -> (HeadObservation, Maybe NotAnInitReason)
 
 -- | Data which can be observed from an <a>initTx</a>.
 data InitObservation
@@ -1628,9 +1636,9 @@ NoTokensMinted :: NotAnInitReason
 --   chain, and for every increment/decrement.
 isMalformedInit :: NotAnInitReason -> Bool
 
--- | Identify a init tx by checking the output value for holding tokens
+-- | Identify an init tx by checking the output value for holding tokens
 --   that are valid head tokens (checked by seed + policy).
-observeInitTx :: Tx -> Either NotAnInitReason InitObservation
+observeInitTx :: IsEra era => Tx era -> Either NotAnInitReason InitObservation
 data DecrementObservation
 DecrementObservation :: HeadId -> SnapshotVersion -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> DecrementObservation
 [$sel:headId:DecrementObservation] :: DecrementObservation -> HeadId
@@ -1638,7 +1646,7 @@ DecrementObservation :: HeadId -> SnapshotVersion -> UTxO -> SnapshotNumber -> M
 [$sel:distributedUTxO:DecrementObservation] :: DecrementObservation -> UTxO
 [$sel:snapshotNumber:DecrementObservation] :: DecrementObservation -> SnapshotNumber
 [$sel:signatures:DecrementObservation] :: DecrementObservation -> MultiSignature (Snapshot Tx)
-observeDecrementTx :: UTxO -> Tx -> Maybe DecrementObservation
+observeDecrementTx :: IsEra era => UTxO era -> Tx era -> Maybe DecrementObservation
 data DepositObservation
 DepositObservation :: HeadId -> TxId -> UTxO -> SlotNo -> UTCTime -> DepositObservation
 [$sel:headId:DepositObservation] :: DepositObservation -> HeadId
@@ -1653,7 +1661,7 @@ DepositObservation :: HeadId -> TxId -> UTxO -> SlotNo -> UTCTime -> DepositObse
 --   classifying arbitrary chain transactions use <a>observeHeadTx</a>,
 --   which tries the head observers first and skips this one for any
 --   transaction spending a head output.
-observeDepositTx :: NetworkId -> Tx -> Maybe DepositObservation
+observeDepositTx :: forall era. IsEra era => NetworkId -> Tx era -> Maybe DepositObservation
 data IncrementObservation
 IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNumber -> MultiSignature (Snapshot Tx) -> IncrementObservation
 [$sel:headId:IncrementObservation] :: IncrementObservation -> HeadId
@@ -1662,13 +1670,13 @@ IncrementObservation :: HeadId -> SnapshotVersion -> TxId -> UTxO -> SnapshotNum
 [$sel:deposited:IncrementObservation] :: IncrementObservation -> UTxO
 [$sel:snapshotNumber:IncrementObservation] :: IncrementObservation -> SnapshotNumber
 [$sel:signatures:IncrementObservation] :: IncrementObservation -> MultiSignature (Snapshot Tx)
-observeIncrementTx :: NetworkId -> UTxO -> Tx -> Maybe IncrementObservation
+observeIncrementTx :: IsEra era => NetworkId -> UTxO era -> Tx era -> Maybe IncrementObservation
 data RecoverObservation
 RecoverObservation :: HeadId -> TxId -> UTxO -> RecoverObservation
 [$sel:headId:RecoverObservation] :: RecoverObservation -> HeadId
 [$sel:recoveredTxId:RecoverObservation] :: RecoverObservation -> TxId
 [$sel:recoveredUTxO:RecoverObservation] :: RecoverObservation -> UTxO
-observeRecoverTx :: NetworkId -> UTxO -> Tx -> Maybe RecoverObservation
+observeRecoverTx :: IsEra era => NetworkId -> UTxO era -> Tx era -> Maybe RecoverObservation
 data CloseObservation
 CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snapshot Tx) -> CloseObservation
 [$sel:headId:CloseObservation] :: CloseObservation -> HeadId
@@ -1681,7 +1689,7 @@ CloseObservation :: HeadId -> SnapshotNumber -> UTCTime -> MultiSignature (Snaps
 
 -- | Identify a close tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeCloseTx :: UTxO -> Tx -> Maybe CloseObservation
+observeCloseTx :: IsEra era => UTxO era -> Tx era -> Maybe CloseObservation
 data ContestObservation
 ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> MultiSignature (Snapshot Tx) -> ContestObservation
 [$sel:headId:ContestObservation] :: ContestObservation -> HeadId
@@ -1694,7 +1702,7 @@ ContestObservation :: HeadId -> SnapshotNumber -> UTCTime -> [PubKeyHash] -> Mul
 
 -- | Identify a contest tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeContestTx :: UTxO -> Tx -> Maybe ContestObservation
+observeContestTx :: IsEra era => UTxO era -> Tx era -> Maybe ContestObservation
 data FanoutObservation
 FanoutObservation :: HeadId -> UTxO -> FanoutObservation
 [$sel:headId:FanoutObservation] :: FanoutObservation -> HeadId
@@ -1706,16 +1714,16 @@ PartialFanoutObservation :: HeadId -> UTxO -> PartialFanoutObservation
 
 -- | Identify a fanout tx by lookup up the input spending the Head output
 --   and decoding its redeemer.
-observeFanoutTx :: UTxO -> Tx -> Maybe FanoutObservation
+observeFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe FanoutObservation
 
 -- | Identify a final partial fanout tx by looking up the input spending
 --   the Head output and decoding its redeemer as FinalPartialFanout.
 --   Returns a FanoutObservation since this is the finalizing step.
-observeFinalPartialFanoutTx :: UTxO -> Tx -> Maybe FanoutObservation
+observeFinalPartialFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe FanoutObservation
 
 -- | Identify a partial fanout tx by looking up the input spending the Head
 --   output and decoding its redeemer as PartialFanout.
-observePartialFanoutTx :: UTxO -> Tx -> Maybe PartialFanoutObservation
+observePartialFanoutTx :: IsEra era => UTxO era -> Tx era -> Maybe PartialFanoutObservation
 instance GHC.Generics.Generic Hydra.Tx.Observe.HeadObservation
 instance GHC.Show.Show Hydra.Tx.Observe.HeadObservation
 instance GHC.Classes.Eq Hydra.Tx.Observe.HeadObservation

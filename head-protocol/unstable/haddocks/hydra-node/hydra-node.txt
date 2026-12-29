@@ -76,6 +76,7 @@ data APIBlockfrostError
 BlockfrostError :: Text -> APIBlockfrostError
 BlockfrostClientError :: BlockfrostException -> APIBlockfrostError
 DecodeError :: Text -> APIBlockfrostError
+IncompleteBlock :: BlockHash -> Integer -> Int -> APIBlockfrostError
 MissingBlockNo :: BlockHash -> APIBlockfrostError
 MissingBlockSlot :: Maybe Slot -> APIBlockfrostError
 BlockfrostRateLimited :: APIBlockfrostError
@@ -108,6 +109,10 @@ BlockfrostClientT :: ExceptT BlockfrostError (ReaderT BlockfrostClientEnv m) a -
 --   not used.
 data BlockfrostClientEnv
 BlockfrostClientEnv :: ClientEnv -> ClientConfig -> IO () -> RetryPolicyM IO -> BlockfrostClientEnv
+
+-- | The pinned Blockfrost client cannot decode Plutus V4 cost models.
+--   Chain sync only needs the protocol version for the requested epoch.
+type EpochParametersAPI = "api" :> "v0" :> Header' '[Required, Strict] "project_id" Text :> "epochs" :> Capture "number" Integer :> "parameters" :> Get '[JSON] Value
 data BlockfrostConversion
 BlockfrostConversion :: NonNegativeInterval -> UnitInterval -> UnitInterval -> NonNegativeInterval -> NonNegativeInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> UnitInterval -> Quantity -> Quantity -> Quantity -> Integer -> Integer -> Quantity -> NonNegativeInterval -> BlockfrostConversion
 [$sel:a0:BlockfrostConversion] :: BlockfrostConversion -> NonNegativeInterval
@@ -235,6 +240,8 @@ requestRetryAction :: BlockfrostError -> RetryAction
 --   blockfrost-client's <a>runBlockfrost</a>, retrying each request that
 --   is rate limited (HTTP 429) using <a>blockfrostRetryPolicy</a>.
 runBlockfrost :: Project -> BlockfrostClientT IO a -> IO (Either BlockfrostError a)
+queryEpochProtocolMajor :: MonadIO m => Epoch -> BlockfrostClientT m Integer
+providerFailure :: MonadIO m => Text -> m a
 
 -- | Query the Blockfrost API to get the <a>UTxO</a> for <a>TxIn</a> and
 --   convert to cardano <a>UTxO</a>. Awaits the tx being indexed by
@@ -248,7 +255,6 @@ queryProtocolParameters :: MonadIO m => BlockfrostClientT m (PParams LedgerEra)
 --   ledger code.
 nonNegativeProviderInteger :: (Integral a, MonadIO m) => Text -> Integer -> m a
 toCardanoCostModels :: MonadIO m => CostModelsRaw -> m CostModels
-providerFailure :: MonadIO m => Text -> m a
 scriptTypeToPlutusVersion :: ScriptType -> Maybe Language
 boundedProviderInteger :: forall a m. (Integral a, Bounded a, MonadIO m) => Text -> Integer -> m a
 toCardanoUTxO :: NetworkId -> TxIn -> Address -> Maybe ScriptHash -> Maybe DatumHash -> [Amount] -> Maybe InlineDatum -> BlockfrostClientT IO UTxO
@@ -428,6 +434,7 @@ queryEraHistory :: LocalNodeConnectInfo -> QueryPoint -> IO EraHistory
 
 -- | Read the L1 era and the result from the same local state acquisition.
 queryL1 :: LocalNodeConnectInfo -> QueryPoint -> (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) -> IO (InAnyShelleyBasedEra f)
+queryL1Expr :: (forall era. ShelleyBasedEra era -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (f era)) -> LocalStateQueryExpr BlockInMode ChainPoint QueryInMode () IO (InAnyShelleyBasedEra f)
 
 -- | Keep Conway callers from interpreting another era's data as Conway.
 requireConway :: InAnyShelleyBasedEra f -> IO (f ConwayEra)
@@ -456,6 +463,10 @@ computeBlockTime :: NominalDiffTime -> Rational -> NominalDiffTime
 
 -- | Query unspent outputs in the era of the requested L1 state.
 queryL1UTxO :: LocalNodeConnectInfo -> QueryPoint -> QueryUTxOFilter -> IO (InAnyShelleyBasedEra UTxO)
+
+-- | The wallet must skip replayed blocks up to the point its balance comes
+--   from. Read both from one acquisition, even if the tip moves mid-query.
+queryL1WalletUTxO :: LocalNodeConnectInfo -> QueryPoint -> Address ShelleyAddr -> IO (ChainPoint, InAnyShelleyBasedEra UTxO)
 
 -- | Query Conway outputs for the given addresses.
 queryUTxO :: LocalNodeConnectInfo -> QueryPoint -> [Address ShelleyAddr] -> IO UTxO
@@ -513,6 +524,9 @@ queryGenesisParameters :: ChainBackend m => m (GenesisParameters ShelleyEra)
 queryScriptRegistry :: ChainBackend m => [TxId] -> m ScriptRegistry
 queryNetworkId :: ChainBackend m => m NetworkId
 queryTip :: ChainBackend m => m ChainPoint
+
+-- | Read the current wallet balance and its chain point.
+queryWalletUTxO :: (ChainBackend m, Monad m) => Address ShelleyAddr -> m (ChainPoint, UTxO)
 queryUTxO :: ChainBackend m => [Address ShelleyAddr] -> m UTxO
 queryUTxOByTxIn :: ChainBackend m => [TxIn] -> m UTxO
 queryEraHistory :: ChainBackend m => QueryPoint -> m EraHistory
@@ -948,12 +962,8 @@ module Hydra.Chain.ScriptRegistry
 -- | Query for <a>TxIn</a>s in the search for outputs containing all the
 --   reference scripts of the <a>ScriptRegistry</a>.
 --   
---   This is implemented by repeated querying until we have all necessary
---   reference scripts as we do only know the transaction id, not the
---   indices.
---   
 --   Can throw at least <tt>NewScriptRegistryException</tt> on failure.
-queryScriptRegistry :: (ChainBackend m, MonadThrow m) => [TxId] -> m ScriptRegistry
+queryScriptRegistry :: MonadThrow m => ([TxIn] -> m UTxO) -> [TxId] -> m ScriptRegistry
 publishHydraScripts :: (ChainBackend m, MonadIO m, MonadCatch m) => Secret CardanoSigningKey -> m [TxId]
 handleError :: MonadThrow m => SomeException -> m a
 
@@ -2011,16 +2021,26 @@ instance Hydra.Tx.IsTx.Core.IsTx tx => Cardano.Binary.FromCBOR.FromCBOR (Hydra.A
 
 module Hydra.Ledger.Cardano
 
--- | Utility function to "adjust" a <a>UTxO</a> set given a <a>Tx</a>
---   
---   The inputs from the <a>Tx</a> are removed from the internal map of the
---   <a>UTxO</a> and the outputs added, correctly indexed by the
---   <a>TxIn</a>. This function is useful to manually maintain a
---   <a>UTxO</a> set without caring too much about the <a>Ledger</a> rules.
-adjustUTxO :: Tx -> UTxO -> UTxO
+-- | The block determines the era of every transaction, including those
+--   whose CBOR is valid in both eras.
+data BlockTransactions
+NoTransactions :: BlockTransactions
+ConwayTransactions :: [Tx] -> BlockTransactions
+DijkstraTransactions :: [Tx DijkstraEra] -> BlockTransactions
+l1TxId :: forall era. IsEra era => Tx era -> TxId
+
+-- | The wallet and persisted chain state can only spend Conway-compatible
+--   outputs. Keep their L1 references even when a neighbouring output has
+--   an unsupported reference script. Payouts are checked separately as a
+--   whole.
+compatibleUTxO :: forall era. IsEra era => UTxO era -> UTxO
 
 -- | Simple conversion from a generic slot to a specific local one.
 fromChainSlot :: ChainSlot -> SlotNo
+
+-- | Apply already indexed outputs without rebuilding the unspent entries.
+replaceOutputs :: [TxIn] -> UTxO era -> UTxO era -> UTxO era
+upgradeOutput :: TxOut CtxUTxO -> TxOut CtxUTxO DijkstraEra
 
 -- | Use the cardano-ledger as an in-hydra <a>Ledger</a>.
 cardanoLedger :: Globals -> LedgerEnv LedgerEra -> Ledger Tx
@@ -2034,6 +2054,14 @@ mkTransferTx :: MonadFail m => NetworkId -> UTxO -> Secret (SigningKey PaymentKe
 
 -- | Build a zero-fee payment transaction.
 mkSimpleTx :: (TxIn, TxOut CtxUTxO) -> (AddressInEra, Value) -> Secret (SigningKey PaymentKey) -> Either TransactionConstructionError Tx
+
+-- | Utility function to "adjust" a <a>UTxO</a> set given a <a>Tx</a>
+--   
+--   The inputs from the <a>Tx</a> are removed from the internal map of the
+--   <a>UTxO</a> and the outputs added, correctly indexed by the
+--   <a>TxIn</a>. This function is useful to manually maintain a
+--   <a>UTxO</a> set without caring too much about the <a>Ledger</a> rules.
+adjustUTxO :: Tx era -> UTxO era -> UTxO era
 data () => ShelleyGenesis
 ShelleyGenesis :: !UTCTime -> !Word32 -> !Network -> !PositiveUnitInterval -> !NonZero Word64 -> !EpochSize -> !Word64 -> !Word64 -> !NominalDiffTimeMicro -> !Word64 -> !Word64 -> !PParams ShelleyEra -> !Map (KeyHash 'GenesisRole) GenDelegPair -> ListMap Addr Coin -> ShelleyGenesisStaking -> !StrictMaybe ShelleyExtraConfig -> ShelleyGenesis
 [sgSystemStart] :: ShelleyGenesis -> !UTCTime
@@ -2074,7 +2102,7 @@ type TxOut = TxOut LedgerEra
 --   <a>$sel:reset:TinyWallet</a>. Otherwise it can be fed blocks via
 --   <a>$sel:update:TinyWallet</a> as the chain rolls forward.
 data TinyWallet m
-TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)) -> (PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> (PParams LedgerEra -> Tx -> m Bool) -> m (PParams LedgerEra) -> m () -> (BlockHeader -> [Tx] -> m ()) -> TinyWallet m
+TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (PParams LedgerEra -> UTxO -> Tx -> m (Either ErrCoverFee Tx)) -> (PParams LedgerEra -> Tx -> UTxO -> m (Either EvaluationError EvaluationReport)) -> (PParams LedgerEra -> Tx -> m Bool) -> m (PParams LedgerEra) -> m () -> (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> TinyWallet m
 
 -- | Return all known UTxO addressed to this wallet.
 [$sel:getUTxO:TinyWallet] :: TinyWallet m -> STM m (Map TxIn TxOut)
@@ -2098,13 +2126,13 @@ TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (Tx -> Tx) -> (PPa
 -- | Query current protocol parameters.
 [$sel:getPParams:TinyWallet] :: TinyWallet m -> m (PParams LedgerEra)
 
--- | Re-initializ wallet against the latest tip of the node and start to
---   ignore <a>$sel:update:TinyWallet</a> calls until reaching that tip.
+-- | Re-initialize the wallet against the latest tip of the node and start
+--   to ignore <a>$sel:update:TinyWallet</a> calls until reaching that tip.
 [$sel:reset:TinyWallet] :: TinyWallet m -> m ()
 
 -- | Update the wallet state given a block and list of txs. May be ignored
 --   if wallet is still initializing.
-[$sel:update:TinyWallet] :: TinyWallet m -> BlockHeader -> [Tx] -> m ()
+[$sel:update:TinyWallet] :: TinyWallet m -> forall era. IsEra era => BlockHeader -> [Tx era] -> m ()
 data WalletInfoOnChain
 WalletInfoOnChain :: Map TxIn TxOut -> SystemStart -> ChainPoint -> WalletInfoOnChain
 [$sel:walletUTxO:WalletInfoOnChain] :: WalletInfoOnChain -> Map TxIn TxOut
@@ -2112,7 +2140,7 @@ WalletInfoOnChain :: Map TxIn TxOut -> SystemStart -> ChainPoint -> WalletInfoOn
 
 -- | Latest point on chain the wallet knows of.
 [$sel:tip:WalletInfoOnChain] :: WalletInfoOnChain -> ChainPoint
-type ChainQuery m = QueryPoint -> Address ShelleyAddr -> m WalletInfoOnChain
+type ChainQuery m = Address ShelleyAddr -> m WalletInfoOnChain
 
 -- | Create a new tiny wallet handle.
 newTinyWallet :: Tracer IO TinyWalletLog -> NetworkId -> (VerificationKey PaymentKey, Secret CardanoSigningKey) -> ChainQuery IO -> IO (EpochInfo (Either Text)) -> IO (PParams ConwayEra) -> IO (TinyWallet IO)
@@ -2123,7 +2151,7 @@ newTinyWallet :: Tracer IO TinyWalletLog -> NetworkId -> (VerificationKey Paymen
 --   
 --   To determine whether a produced output is ours, we apply the given
 --   function checking the output's address.
-applyTxs :: [Tx] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
+applyTxs :: forall era. IsEra era => [Tx era] -> (Address -> Bool) -> Map TxIn TxOut -> Map TxIn TxOut
 
 -- | This are all the error that can happen during coverFee.
 data ErrCoverFee
@@ -2282,8 +2310,8 @@ finalizeTxWith :: MonadThrow m => TinyWallet m -> ChainContext -> UTxO -> UTxO -
 
 -- | A <i>handler</i> that takes care of following the chain.
 data ChainSyncHandler m
-ChainSyncHandler :: (BlockHeader -> [Tx] -> m ()) -> (ChainPoint -> m ()) -> ChainSyncHandler m
-[$sel:onRollForward:ChainSyncHandler] :: ChainSyncHandler m -> BlockHeader -> [Tx] -> m ()
+ChainSyncHandler :: (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> (ChainPoint -> m ()) -> ChainSyncHandler m
+[$sel:onRollForward:ChainSyncHandler] :: ChainSyncHandler m -> forall era. IsEra era => BlockHeader -> [Tx era] -> m ()
 [$sel:onRollBackward:ChainSyncHandler] :: ChainSyncHandler m -> ChainPoint -> m ()
 
 -- | Conversion of a slot number to a time failed. This can be usually be
@@ -2308,6 +2336,15 @@ TimeConversionException :: SlotNo -> Text -> TimeConversionException
 --   <a>SlotNo</a> cannot be converted to a <a>UTCTime</a> with the given
 --   <a>TimeHandle</a>.
 chainSyncHandler :: forall m. (MonadSTM m, MonadThrow m) => Tracer m CardanoChainLog -> ChainCallback Tx m -> (SlotNo -> GetTimeHandle m) -> ChainContext -> LocalChainState m Tx -> ChainSyncHandler m
+
+-- | Never announce a transition without retaining the output needed to
+--   follow it. Unrelated change may use a script the Head cannot
+--   represent.
+hasRequiredOutput :: OnChainTx Tx -> UTxO -> Bool
+
+-- | Upgrade only the cached outputs spent by this transaction. A Dijkstra
+--   transaction can spend outputs created before the hard fork.
+observationInputs :: forall era. IsEra era => UTxO -> Tx era -> UTxO era
 convertObservation :: TimeHandle -> HeadObservation -> Maybe (OnChainTx Tx)
 prepareTxToPost :: forall m. (MonadSTM m, MonadThrow (STM m)) => TimeHandle -> ChainContext -> UTxOType Tx -> PostChainTx Tx -> STM m Tx
 
@@ -2405,6 +2442,8 @@ BlockfrostTransientError :: Text -> Int -> CardanoChainLog
 [$sel:retryDelay:ToPost] :: CardanoChainLog -> Int
 PartialFanoutFailed :: Text -> CardanoChainLog
 [$sel:reason:ToPost] :: CardanoChainLog -> Text
+UnsupportedObservationOutput :: TxId -> CardanoChainLog
+[$sel:txId:ToPost] :: CardanoChainLog -> TxId
 
 -- | A transaction minted a head's tokens but carries a datum this node
 --   cannot use, so it was not observed as an init. The head minting policy
@@ -7231,15 +7270,14 @@ DirectConnectException :: IOException -> SocketPath -> NetworkId -> DirectConnec
 newtype IntersectionNotFoundException
 IntersectionNotFound :: NonEmpty ChainPoint -> IntersectionNotFoundException
 [$sel:requestedPoints:IntersectionNotFound] :: IntersectionNotFoundException -> NonEmpty ChainPoint
-data EraNotSupportedException
+newtype EraNotSupportedException
 EraNotSupportedAnymore :: Text -> EraNotSupportedException
-[$sel:otherEraName:EraNotSupportedAnymore] :: EraNotSupportedException -> Text
-EraNotSupportedYet :: Text -> EraNotSupportedException
 [$sel:otherEraName:EraNotSupportedAnymore] :: EraNotSupportedException -> Text
 runDirectBackend :: DirectOptions -> DirectBackend a -> IO a
 withDirectChain :: DirectOptions -> Tracer IO CardanoChainLog -> CardanoChainConfig -> ChainContext -> TinyWallet IO -> ChainStateHistory Tx -> ChainComponent Tx IO a
 chainSyncClient :: forall m. (MonadSTM m, MonadThrow m) => ChainSyncHandler m -> TinyWallet m -> NonEmpty ChainPoint -> ChainSyncClient BlockType ChainPoint ChainTip m ()
 withNodeConn :: (LocalNodeConnectInfo -> IO a) -> DirectBackend a
+compatibleOutputs :: InAnyShelleyBasedEra UTxO -> IO UTxO
 txSubmissionClient :: forall m. (MonadSTM m, MonadDelay m) => Tracer m CardanoChainLog -> m NominalDiffTime -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> LocalTxSubmissionClient TxInMode TxValidationErrorInCardanoMode m ()
 instance Control.Monad.Class.MonadThrow.MonadCatch Hydra.Chain.Direct.DirectBackend
 instance Control.Monad.Class.MonadThrow.MonadThrow Hydra.Chain.Direct.DirectBackend
@@ -7286,7 +7324,7 @@ BlockfrostConnectException :: IOException -> BlockfrostConnectException
 [$sel:ioException:BlockfrostConnectException] :: BlockfrostConnectException -> IOException
 blockfrostChain :: (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadAsync m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
 blockfrostChainFollow :: forall m. (MonadUnliftIO m, MonadFail m, MonadCatch m, MonadDelay m, MonadLabelledSTM m, MonadMask m) => Tracer m CardanoChainLog -> Project -> m Genesis -> NonEmpty ChainPoint -> ChainSyncHandler m -> TinyWallet m -> m ()
-processBlock :: (MonadUnliftIO m, MonadThrow m) => Tracer m CardanoChainLog -> Project -> ChainSyncHandler m -> TinyWallet m -> Block -> m ()
+processBlock :: forall m. MonadThrow m => (Block -> m BlockTransactions) -> ChainSyncHandler m -> TinyWallet m -> Block -> m ()
 blockfrostSubmissionClient :: forall m. MonadSTM m => Tracer m CardanoChainLog -> (Tx -> m (Either Text TxHash)) -> TQueue m (Tx, TMVar m (Maybe (PostTxError Tx))) -> m ()
 
 -- | Submit a transaction via Blockfrost, rendering both transport and API
@@ -7298,7 +7336,17 @@ toChainPoint :: Block -> ChainPoint
 --   page size limit).
 maxBlockBatch :: Int
 retryOnBlockfrostError :: (MonadIO m, MonadMask m) => Tracer m CardanoChainLog -> RetryPolicyM m -> (RetryStatus -> m a) -> m a
-toTx :: MonadThrow m => TransactionCBOR -> m Tx
+
+-- | Both followers query the block's own epoch, never the latest one.
+--   Cache just the last epoch for this connection, including across poll
+--   retries.
+newBlockReader :: (MonadIO m, MonadThrow m) => (forall a. BlockfrostClientT IO a -> m a) -> m (Block -> m BlockTransactions)
+cachedProtocolVersion :: MonadIO m => (Epoch -> m Integer) -> m (Epoch -> m Integer)
+
+-- | Older blocks contain no transactions supported by the observer. Never
+--   guess the era from a successful decode: the encodings overlap.
+decodeBlock :: MonadThrow m => Integer -> m [TxHashCBOR] -> m BlockTransactions
+toTx :: (MonadThrow m, IsEra era, IsShelleyBasedEra era) => AsType era -> TxHashCBOR -> m (Tx era)
 instance Control.Monad.Class.MonadThrow.MonadCatch Hydra.Chain.Blockfrost.BlockfrostBackend
 instance Control.Monad.Class.MonadThrow.MonadThrow Hydra.Chain.Blockfrost.BlockfrostBackend
 instance Control.Monad.IO.Class.MonadIO Hydra.Chain.Blockfrost.BlockfrostBackend
