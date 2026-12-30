@@ -7,11 +7,14 @@ import Test.Hydra.Prelude
 
 import Cardano.Api qualified as Cardano
 import Cardano.Api.Experimental.Tx qualified as Exp
+import Cardano.Api.Governance qualified as Gov
+import Cardano.Api.Ledger qualified as L
 import Cardano.Api.UTxO qualified as UTxO
+import Cardano.Ledger.Api (ppGovActionDepositL)
 import CardanoClient (QueryPoint (..), buildAddress)
 import CardanoClient qualified as Client
 import CardanoNode (
-  CardanoNodeArgs (nodeConfigFile, nodeDijkstraGenesisFile, nodePort),
+  CardanoNodeArgs (nodeConfigFile, nodeConwayGenesisFile, nodeDijkstraGenesisFile, nodeExecutable, nodePort, nodeShelleyGenesisFile),
   cliQueryProtocolParameters,
   runBackend,
   setupCardanoDevnet,
@@ -19,19 +22,21 @@ import CardanoNode (
   withCardanoNodeDevnet,
  )
 import Control.Concurrent.STM (readTQueue, writeTQueue)
-import Control.Lens ((^?))
+import Control.Lens ((.~), (^.), (^?))
 import Control.Tracer.JSON (nullTracer, showLogsOnFailure)
 import Data.Aeson ((.:), (.=))
 import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Lens (key, _JSON)
 import Data.Aeson.Types (Parser, parseEither)
+import Data.Default (def)
 import Data.Secret (Secret, withSecret)
 import Data.Set qualified as Set
 import Hydra.Cardano.Api (GenesisParameters (..), InAnyShelleyBasedEra (..), ShelleyBasedEra (..))
 import Hydra.Cardano.Api qualified as Api
 import Hydra.Chain (ChainEvent (..), OnChainTx (..), initHistory)
-import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithBodyAndChange)
+import Hydra.Chain.Backend (BuiltTransaction (..), ChainBackend (..), buildTransactionWithBody, buildTransactionWithBodyAndChange)
 import Hydra.Chain.Cardano (loadChainContext, mkTinyWallet)
 import Hydra.Chain.Direct (runDirectBackend, withDirectChain)
 import Hydra.Chain.Direct.State (ChainStateAt (..), initialChainState)
@@ -44,6 +49,7 @@ import Hydra.Cluster.Util (activationDelayFor, chainConfigFor, chainConfigFor', 
 import Hydra.Contract (headScriptSize, hydraScriptCatalogue)
 import Hydra.Contract.HeadTokens qualified as HeadTokens
 import Hydra.Ledger.Cardano (compatibleUTxO, mkTransferTx)
+import Hydra.Ledger.Cardano.Builder qualified as Builder
 import Hydra.Ledger.Cardano.Evaluate (estimateMinFeeWith, evaluateTxWith, usedExecutionUnits)
 import Hydra.Options (CardanoChainConfig (hydraScriptsTxId, startChainFrom), ChainBackendOptions (..), ChainConfig (Cardano), DirectOptions (..))
 import Hydra.Tx (txId)
@@ -76,6 +82,7 @@ import HydraNode (
   withPreparedHydraNode,
   withSoloHydraNode,
  )
+import System.Environment (getEnv)
 import System.FilePath ((</>))
 import Test.ChainObserverSpec (ChainObserverHandle, chainObserverSees, withChainObserver, writeCurrentScriptHashes)
 import Test.EndToEndSpec (withClusterTempDir)
@@ -127,7 +134,7 @@ spec =
               KeyMap.insert "refScriptCostMultiplier" (Aeson.Number 2) genesis
           expectedLimit <- readJsonFileThrow parseMaxRefScriptSizePerTx genesisFile
           hashes <- writeCurrentScriptHashes tmpDir
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} $ \blockTime opts -> do
+          withCardanoNode tracer tmpDir args $ \blockTime opts -> do
             scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
             chainConfig@(Cardano cfg) <-
               chainConfigFor' Faucet tmpDir (Direct opts) scriptIds [] Fixture.cperiod Fixture.dperiod (activationDelayFor Fixture.dperiod)
@@ -137,8 +144,8 @@ spec =
     it "confirms payments across the fork and decommits from a new Dijkstra Head without restarting hydra-node" $ \tracer ->
       failAfter 90 $
         withClusterTempDir $ \tmpDir -> do
-          args <- setupForkDevnet tmpDir
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} $ \blockTime opts@DirectOptions{networkId, nodeSocket} -> do
+          (args, stake) <- setupGovernanceDevnet tmpDir
+          withCardanoNode tracer tmpDir args $ \blockTime opts@DirectOptions{networkId, nodeSocket} -> do
             scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
             (vk, sk) <- keysFor Alice
             [firstFunds, secondFunds] <-
@@ -165,8 +172,7 @@ spec =
 
               -- The deposit is snapshot 1. Each payment spends the previous snapshot's output.
               conwayFunds <- pay 2 Alice Bob firstFunds >>= pay 3 Bob Alice
-              Client.runQuery client QueryTip Api.QueryCurrentEra `shouldReturn` Api.AnyCardanoEra Api.ConwayEra
-              waitForDijkstra client
+              forkToDijkstra client stake
               payout <- pay 4 Alice Bob conwayFunds >>= pay 5 Bob Carol
               closeAndFanout client node firstHead 5 payout
 
@@ -187,8 +193,8 @@ spec =
     it "resumes a funded Conway Head after restarting hydra-node on Dijkstra" $ \tracer ->
       failAfter 90 $
         withClusterTempDir $ \tmpDir -> do
-          args <- setupForkDevnet tmpDir
-          withCardanoNode tracer tmpDir args{nodePort = Just 0} $ \blockTime opts@DirectOptions{networkId, nodeSocket} -> do
+          (args, stake) <- setupGovernanceDevnet tmpDir
+          withCardanoNode tracer tmpDir args $ \blockTime opts@DirectOptions{networkId, nodeSocket} -> do
             scriptIds <- publishHydraScriptsAs (Direct opts) Faucet
             (vk, sk) <- keysFor Alice
             funds <- seedFromFaucet (Direct opts) vk (Api.lovelaceToValue 50_000_000) nullTracer
@@ -212,8 +218,7 @@ spec =
               snapshot <- getSnapshotConfirmed node
               pure (headId, snapshot)
 
-            Client.runQuery client QueryTip Api.QueryCurrentEra `shouldReturn` Api.AnyCardanoEra Api.ConwayEra
-            waitForDijkstra client
+            forkToDijkstra client stake
 
             withNode $ \node -> do
               getSnapshotConfirmed node `shouldReturn` snapshot
@@ -257,12 +262,68 @@ checkPayout client expected distributed = do
       Client.queryL1UTxO client QueryTip (Api.QueryUTxOByTxIn $ UTxO.inputSet distributed)
     compatibleUTxO paid `shouldBe` distributed
 
+setupDijkstraDevnet :: FilePath -> IO CardanoNodeArgs
+setupDijkstraDevnet tmpDir = do
+  devnet <- getEnv "HYDRA_DIJKSTRA_DEVNET"
+  args <- setupCardanoDevnet tmpDir
+  readFileBS (devnet </> "genesis-dijkstra.json")
+    >>= writeFileBS (tmpDir </> nodeDijkstraGenesisFile args)
+  pure args{nodeExecutable = devnet </> "cardano-node", nodePort = Just 0}
+
+-- Let a hard-fork proposal pass without votes on this single-pool devnet.
+setupGovernanceDevnet :: FilePath -> IO (CardanoNodeArgs, Cardano.StakeCredential)
+setupGovernanceDevnet tmpDir = do
+  args <- setupDijkstraDevnet tmpDir
+  let shelleyFile = tmpDir </> nodeShelleyGenesisFile args
+      conwayFile = tmpDir </> nodeConwayGenesisFile args
+  shelley <- readJsonFileThrow pure shelleyFile
+  conway <- readJsonFileThrow pure conwayFile
+  -- The stability window must fit inside an epoch for the fork to be announced.
+  Aeson.encodeFile shelleyFile $
+    shelley
+      & key "securityParam" .~ Aeson.Number 12
+      & key "epochLength" .~ Aeson.Number 120
+  Aeson.encodeFile conwayFile $
+    conway
+      & key "poolVotingThresholds" . key "hardForkInitiation" .~ Aeson.Number 0
+      & key "dRepVotingThresholds" . key "hardForkInitiation" .~ Aeson.Number 0
+      & key "committeeMinSize" .~ Aeson.Number 0
+      & key "committee" . key "threshold" . key "numerator" .~ Aeson.Number 0
+  -- The proposal deposit must return to a registered stake credential.
+  Just (Aeson.Object stakes) <- pure $ shelley ^? key "staking" . key "stake"
+  [registered] <- pure $ KeyMap.keys stakes
+  stake <- either (failure . show) pure $ Api.deserialiseFromRawBytesHex (encodeUtf8 $ Key.toText registered)
+  pure (args, Cardano.StakeCredentialByKey stake)
+
+forkToDijkstra :: Api.LocalNodeConnectInfo -> Cardano.StakeCredential -> IO ()
+forkToDijkstra client stake = do
+  params <- Client.queryProtocolParameters client QueryTip
+  conway <- L.mkVersion (11 :: Int)
+  dijkstra <- L.mkVersion (12 :: Int)
+  L.pvMajor (params ^. L.ppProtocolVersionL) `shouldBe` conway
+  (vk, sk) <- keysFor Faucet
+  funds <- Client.queryUTxOFor client QueryTip vk
+  start <- Client.querySystemStart client QueryTip
+  history <- Client.queryEraHistory client QueryTip
+  let action = Gov.InitiateHardfork L.SNothing (L.ProtVer dijkstra 0)
+      Gov.Proposal proposal = Gov.createProposalProcedure ShelleyBasedEraConway L.Testnet (params ^. ppGovActionDepositL) stake action def
+      body =
+        Exp.defaultTxBodyContent
+          & Builder.addKeyInputs (toList $ UTxO.inputSet funds)
+          & Exp.setTxProposalProcedures (Exp.mkTxProposalProcedures @Api.ConwayEra [(proposal, Exp.AnyKeyWitnessPlaceholder)])
+      change = Api.mkVkAddress (Api.localNodeNetworkId client) vk
+  tx <- either (failure . show) pure $ buildTransactionWithBody params start history mempty change body funds
+  Client.submitTransaction client $ withSecret sk (`Api.signTx` tx)
+  waitForDijkstra client
+  InAnyShelleyBasedEra ShelleyBasedEraDijkstra (Api.LedgerProtocolParameters updated) <- Client.queryL1ProtocolParameters client QueryTip
+  L.pvMajor (updated ^. L.ppProtocolVersionL) `shouldBe` dijkstra
+
 setupForkDevnet :: FilePath -> IO CardanoNodeArgs
 setupForkDevnet tmpDir = do
-  args <- setupCardanoDevnet tmpDir
+  args <- setupDijkstraDevnet tmpDir
   let configFile = tmpDir </> nodeConfigFile args
   config <- readJsonFileThrow (Aeson.withObject "node config" pure) configFile
-  -- Allow 25 seconds to publish scripts, open the Head and confirm payments in Conway.
+  -- Allow 25 seconds to publish scripts and capture the Conway point for historical queries.
   Aeson.encodeFile configFile $ KeyMap.insert "TestDijkstraHardForkAtEpoch" (Aeson.Number 50) config
   pure args
 

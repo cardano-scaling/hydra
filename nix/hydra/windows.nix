@@ -47,6 +47,8 @@
         cabalProjectLocal = ''
           constraints: any.Cabal installed
         '' + lib.optionalString pkgs.stdenv.hostPlatform.isWindows ''
+          -- The MinGW TH linker cannot resolve strdup in unix-time 0.5.1.
+          constraints: unix-time < 0.5.1
           package hydra-plutus
             flags: +precompiled-scripts
           package bitvec

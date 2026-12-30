@@ -42,6 +42,10 @@ allow-newer:
   haskell-accumulator:cardano-crypto-class
 
 constraints:
+  -- Brick 3.1 changes the arguments to customMain.
+  brick < 3.1,
+  -- Keep the HTTP/2 idle timeout so broadcasts retry when etcd lacks quorum.
+  grapesy == 1.2.1,
   cardano-crypto-class ^>=2.7,
   plutus-core == 1.73.0.0,
   plutus-tx == 1.73.0.0,

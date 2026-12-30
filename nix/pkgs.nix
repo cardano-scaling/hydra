@@ -42,6 +42,10 @@
             weeder = pkgs.haskell-nix.tool compiler "weeder" "2.9.0";
             inherit (inputs.cardano-node.packages.${system}) cardano-cli;
             inherit (inputs.cardano-node.packages.${system}) cardano-node;
+            dijkstra-devnet = pkgs.linkFarm "dijkstra-devnet" {
+              cardano-node = "${inputs.cardano-node-dijkstra.packages.${system}.cardano-node}/bin/cardano-node";
+              "genesis-dijkstra.json" = "${inputs.cardano-node-dijkstra}/configuration/cardano/testnet-template-dijkstra.json";
+            };
             inherit (inputs.mithril.packages.${system}) mithril-client-cli;
             pumba = inputs.pumba.packages.${system}.default;
           })

@@ -153,6 +153,7 @@
 
         hydra-cluster-tests = pkgs.mkShellNoCC {
           name = "hydra-cluster-tests";
+          HYDRA_DIJKSTRA_DEVNET = pkgs.dijkstra-devnet;
           buildInputs =
             [
               nativePkgs.hydra-cluster.components.tests.tests
