@@ -20,6 +20,7 @@ import Cardano.Ledger.Api (ensureMinCoinTxOut)
 import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Conway (ApplyTxError (ConwayApplyTxError))
 import Cardano.Ledger.Credential (Credential (..))
+import Cardano.Ledger.MempoolTx.Internal (MempoolTx (UnsafeMkMempoolTx))
 import Cardano.Ledger.Plutus qualified as Plutus
 import Cardano.Ledger.Shelley.API.Mempool qualified as Ledger
 import Cardano.Ledger.Shelley.LedgerState qualified as Ledger
@@ -114,8 +115,8 @@ spec =
           forAll genNonCanonicalHashableScriptData $ \datum ->
             let (vk, _) = genKeyPair `generateWith` 42
                 TxIn ident (TxIx ix) = seed
-                scriptInput = TxIn ident (TxIx $ (ix + 1) `mod` 65536)
-                reference = TxIn ident (TxIx $ (ix + 2) `mod` 65536)
+                scriptInput = TxIn ident (TxIx (ix + 1))
+                reference = TxIn ident (TxIx (ix + 2))
                 script = HeadTokens.mkHeadTokenScript seed
                 policy = PolicyId $ hashScript $ PlutusScript script
                 assets = PolicyAssets $ Map.singleton (either (error . show) id $ deserialiseFromRawBytes AsAssetName "migration") 1
@@ -168,7 +169,7 @@ spec =
       prop "Dijkstra recovery returns the assets of a Conway deposit" $
         forAll (arbitrary @TxIn) $ \input@(TxIn txId' _) ->
           let (vk, _) = genKeyPair `generateWith` 42
-              asset = AssetId (HeadTokens.headPolicyId input) (UnsafeAssetName "asset")
+              asset = AssetId (HeadTokens.headPolicyId input) (unsafeAssetName "asset")
               value = lovelaceToValue 5_000_000 <> fromList [(asset, 1)]
               output = TxOut (mkVkAddress testNetworkId vk) value TxOutDatumNone ReferenceScriptNone
               recovered = recoverTx @DijkstraEra txId' (UTxO.singleton input output) 10
@@ -343,6 +344,13 @@ spec =
       prop "JSON decoding yields a thunk-free UTxO" prop_jsonDecodeThunkFree
       prop "CBOR decoding yields a thunk-free UTxO" prop_cborDecodeThunkFree
 
+    describe "TxIn" $
+      it "rejects a JSON output index that would wrap to zero" $ do
+        ident <- generate arbitrary
+        let parseIndex ix = parseEither (parseJSON @TxIn) $ Aeson.String $ serialiseToRawBytesHexText ident <> "#" <> ix
+        parseIndex "65535" `shouldBe` Right (TxIn ident (TxIx 65535))
+        parseIndex "65536" `shouldSatisfy` isLeft
+
     describe "Tx" $ do
       prop "JSON encoding of Tx according to schema" $
         prop_validateJSONSchema @Tx "api.json" $
@@ -426,7 +434,7 @@ applyTransactionsEquivalence =
 -- These fixtures have no withdrawals or Hydra-specific output errors.
 applyWithFullUTxO :: UTxO -> Tx -> Either (Tx, ValidationError) UTxO
 applyWithFullUTxO utxo tx =
-  case Ledger.applyTxWithFullValidation defaultGlobals defaultLedgerEnv fullState (toLedgerTx tx) of
+  case Ledger.applyTxWithFullValidation defaultGlobals defaultLedgerEnv fullState (UnsafeMkMempoolTx $ toLedgerTx tx) of
     Left (ConwayApplyTxError (err :| _)) -> Left (tx, ValidationError $ show err)
     Right (Ledger.LedgerState{Ledger.lsUTxOState = us}, _) ->
       Right . forceNewEntries utxo . UTxO.fromShelleyUTxO shelleyBasedEra $ Ledger.utxosUtxo us
@@ -474,11 +482,6 @@ checkScriptPayment validity script = do
   actual <- either (fail . show . snd) pure $ apply utxo
   utxoNoThunks actual >>= (`shouldSatisfy` isNothing)
   Right actual `shouldBe` applyWithFullUTxO utxo tx
-  -- The API permits wider indices than the ledger. An oversized index
-  -- must never wrap around and satisfy the spending input at index zero.
-  let oversized = TxIn ident (TxIx 65_536)
-      wrongIndex = UTxO $ Map.insert oversized scriptOut (Map.delete spending $ UTxO.unUTxO utxo)
-  apply wrongIndex `shouldSatisfy` isLeft
   forM_ [spending, reference, collateral] $ \missing -> do
     let incomplete = UTxO $ Map.delete missing (UTxO.unUTxO utxo)
     apply incomplete `shouldSatisfy` isLeft

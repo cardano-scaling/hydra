@@ -56,9 +56,17 @@ spec = do
       fromPlutusAddress @Era (toShelleyNetwork testNetworkId) (addressWithStakingHashOfLength 28)
         `shouldSatisfy` isJust
 
-  describe "fromPlutusTxOutRef" $
+  describe "fromPlutusTxOutRef" $ do
     it "returns Nothing for a TxId hash of the wrong length" $
       fromPlutusTxOutRef wrongLengthTxOutRef `shouldBe` (Nothing :: Maybe TxIn)
+
+    let ref = Plutus.TxOutRef (Plutus.TxId $ Plutus.toBuiltin $ BS.replicate 32 0)
+    forM_ [-1, 65536] $ \ix ->
+      it ("rejects an invalid output index " <> show ix) $
+        fromPlutusTxOutRef (ref ix) `shouldBe` Nothing
+
+    it "accepts the largest output index" $
+      fromPlutusTxOutRef (ref 65535) `shouldSatisfy` isJust
 
   describe "fromPlutusTxOut" $ do
     forM_ [-1, 2 ^ (64 :: Int)] $ \quantity ->

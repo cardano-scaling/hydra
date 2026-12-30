@@ -113,11 +113,11 @@ scrollableViewport name = clickable name . viewport name Vertical
 renderAda :: Value -> Text
 renderAda v =
   let Coin l = selectLovelace v
-      (ada, frac) = abs l `divMod` 1_000_000
+      (whole, frac) = abs l `divMod` 1_000_000
       fracStr = show frac
       padded = replicate (6 - length fracStr) '0' <> fracStr
       sign = if l < 0 then "-" else ""
-   in sign <> "₳ " <> show ada <> "." <> toText padded
+   in sign <> "₳ " <> show whole <> "." <> toText padded
 
 -- | Format a time duration as "Xd Xh Xm Xs".
 renderTime :: (Ord t, Num t, FormatTime t) => t -> String

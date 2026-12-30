@@ -10,7 +10,7 @@ import Test.Hydra.Prelude
 import Data.Time (UTCTime (..), fromGregorian)
 import Hydra.API.ClientInput (ClientInput (Init))
 import Hydra.API.ServerOutput (ApiMessage (..), ClientMessage (RejectedInputBecauseUnsynced), Greetings (..), NetworkInfo (..), ServerOutput (..), TimedServerOutput (..))
-import Hydra.Cardano.Api (AssetId (AssetId), AssetName (UnsafeAssetName), Tx, lovelaceToValue, modifyTxOutValue, serialiseToRawBytesHexText)
+import Hydra.Cardano.Api (AssetId (AssetId), Tx, lovelaceToValue, modifyTxOutValue, serialiseToRawBytesHexText, unsafeAssetName)
 import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Fixture (aliceSk)
 import Hydra.Network (Host (..), StallReason (..))
@@ -27,7 +27,7 @@ spec = parallel $ do
         policyHex = serialiseToRawBytesHexText policy
         value =
           lovelaceToValue 2_000_001
-            <> fromList [(AssetId policy (UnsafeAssetName "Gold"), 7), (AssetId policy (UnsafeAssetName "\xff"), 3)]
+            <> fromList [(AssetId policy (unsafeAssetName "Gold"), 7), (AssetId policy (unsafeAssetName "\xff"), 3)]
         output = modifyTxOutValue (const value) (generateWith arbitrary 42)
         deposit = CommitRecorded headA (fromList [(generateWith arbitrary 42, output)]) (generateWith arbitrary 42) now
         (_, logs) = updateLog True now (event deposit) emptyLogState

@@ -494,7 +494,7 @@ mixedWalletUTxO =
   Map.fromList
     [ (smallAdaInput, output $ Api.lovelaceToValue 20_000_000)
     , (largeAdaInput, output $ Api.lovelaceToValue 40_000_000)
-    , (tokenInput, output $ Api.lovelaceToValue 100_000_000 <> fromList [(Api.AssetId Fixture.testPolicyId (Api.UnsafeAssetName "old-token"), 1)])
+    , (tokenInput, output $ Api.lovelaceToValue 100_000_000 <> fromList [(Api.AssetId Fixture.testPolicyId (Api.unsafeAssetName "old-token"), 1)])
     ]
  where
   (vk, _) = genKeyPair `generateWith` 42

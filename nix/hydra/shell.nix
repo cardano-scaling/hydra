@@ -91,6 +91,7 @@
       }).overrideAttrs {
 
         CREATE_MISSING_GOLDEN = 1;
+        HYDRA_DIJKSTRA_DEVNET = pkgs.dijkstra-devnet;
 
         # Force a UTF-8 locale because many Haskell programs and tests
         # assume this.
@@ -102,6 +103,7 @@
       # A "cabal-only" shell which does not use haskell.nix
       cabalShell = pkgs.mkShell {
         name = "hydra-node-cabal-shell";
+        HYDRA_DIJKSTRA_DEVNET = pkgs.dijkstra-devnet;
 
         buildInputs = libs ++ [
           pkgs.buildPackages.haskell-nix.compiler.${compiler}

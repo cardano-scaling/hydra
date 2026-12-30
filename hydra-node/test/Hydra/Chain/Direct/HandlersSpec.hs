@@ -93,6 +93,7 @@ import Hydra.Chain.Direct.Handlers (
   rejectUnobservableDeposit,
   submissionError,
   submitSigned,
+  upgradeUTxO,
  )
 import Hydra.Chain.Direct.State (
   ChainContext (..),
@@ -109,7 +110,7 @@ import Hydra.Chain.Direct.State (
 import Hydra.Chain.Direct.TimeHandle (TimeHandle (..), TimeHandleParams (..), mkTimeHandle)
 import Hydra.Chain.Direct.Wallet (ErrCoverFee (ErrNoFuelUTxOFound), TinyWallet (..), coverFee_)
 import Hydra.Data.ContestationPeriod qualified as OnChain
-import Hydra.Ledger.Cardano (asConwayTx, l1TxId)
+import Hydra.Ledger.Cardano (asConwayTx, compatibleUTxO, l1TxId)
 import Hydra.Ledger.Cardano.Evaluate (EvaluationError (..), EvaluationReport, evaluateTxWith)
 import Hydra.Ledger.Cardano.Time (slotNoToUTCTime)
 import Hydra.Tx (CommitBlueprintTx (..), ConfirmedSnapshot (..), HeadId, mkHeadId, mkSimpleBlueprintTx, txInToHeadSeed)
@@ -387,17 +388,18 @@ spec = do
       upgraded <- either (failure . show) pure $ L1.upgradeTx @L1.DijkstraEra $ toLedgerTx tx
       TestBlock openHeader _ <- generate $ genBlockAt 1 []
       TestBlock closeHeader _ <- generate $ genBlockAt 2 []
+      TestBlock replacement _ <- generate $ genBlockAt 3 []
       let point = getChainPoint openHeader
           original = ChainStateAt (getKnownUTxO open <> extra) (Just point)
           close = fromLedgerTx @Api.DijkstraEra upgraded
-          timeHandle = mkTimeHandle 2 Fixture.systemStart eraHistoryWithoutHorizon
+          timeHandle = mkTimeHandle 3 Fixture.systemStart eraHistoryWithoutHorizon
       (handler, getEvents) <- recordEventsHandler ctx original (const $ pure timeHandle)
       onRollForward handler closeHeader [close]
       onRollBackward handler point
-      onRollForward handler closeHeader [close]
-      [Tick{}, replay, Rollback{rolledBackChainState}, Tick{}, originalEvent@Observation{observedTx = OnCloseTx{}, newChainState}] <- getEvents
+      onRollForward handler replacement [close]
+      [Observation{observedTx = closed@OnCloseTx{}, newChainState}, Tick{}, Rollback{rolledBackChainState}, replay, Tick{}] <- reverse <$> getEvents
       rolledBackChainState `shouldBe` original
-      replay `shouldBe` originalEvent
+      replay `shouldBe` Observation closed newChainState{recordedAt = Just (getChainPoint replacement)}
       UTxO.resolveTxIn (mkTxIn close 0) (spendableUTxO newChainState) `shouldSatisfy` isJust
 
     prop "observes valid transactions onRollForward" . monadicIO $ do
@@ -752,6 +754,9 @@ spec = do
                       && UTxO.toList (first' <> rest) == UTxO.toList (utxo :: UTxO)
 
   describe "posting across an era change" $ do
+    prop "preserves Conway inputs and outputs through a Dijkstra round trip" $ \utxo ->
+      compatibleUTxO (upgradeUTxO utxo) === utxo
+
     it "discards an Init balanced with stale parameters before submission" $ do
       let updated = defaultPParams & ppMaxTxSizeL .~ 12_345
       params <- newIORef defaultPParams

@@ -20,7 +20,7 @@ import Hydra.Tx.OnChainId (OnChainId (..))
 import PlutusLedgerApi.V3 (fromBuiltin, getPubKeyHash)
 
 hydraHeadV2AssetName :: AssetName
-hydraHeadV2AssetName = UnsafeAssetName (fromBuiltin hydraHeadV2)
+hydraHeadV2AssetName = unsafeAssetName (fromBuiltin hydraHeadV2)
 
 -- | The metadata label used for identifying Hydra protocol transactions. As
 -- suggested by a friendly large language model: The number most commonly
@@ -38,10 +38,10 @@ mkHydraHeadV2TxName name =
   TxMetadata $ Map.fromList [(hydraMetadataLabel, TxMetaText $ "HydraV2/" <> name)]
 
 assetNameToOnChainId :: AssetName -> OnChainId
-assetNameToOnChainId (UnsafeAssetName bs) = UnsafeOnChainId bs
+assetNameToOnChainId = UnsafeOnChainId . serialiseToRawBytes
 
 onChainIdToAssetName :: OnChainId -> AssetName
-onChainIdToAssetName = UnsafeAssetName . serialiseToRawBytes
+onChainIdToAssetName = unsafeAssetName . serialiseToRawBytes
 
 -- | Find first occurrence including a transformation.
 findFirst :: Foldable t => (a -> Maybe b) -> t a -> Maybe b
@@ -113,7 +113,7 @@ findHeadAssetId (Api.TxOut _ value _ _) =
 
 -- | Only the payout range belongs to the Head. Keep its original L1 references
 -- and ignore any change the wallet added after it.
-observePayouts :: Exp.IsEra era => Api.Tx era -> Word -> Integer -> Maybe UTxO
+observePayouts :: Exp.IsEra era => Api.Tx era -> Word16 -> Integer -> Maybe UTxO
 observePayouts tx offset count = do
   let payouts = List.genericTake count $ List.genericDrop offset $ txOuts' tx
   outputs <- traverse (toHeadOutput . toCtxUTxOTxOut) payouts

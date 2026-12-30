@@ -177,9 +177,11 @@ test-suite tests
     , base                  >=4.7 && <5
     , bytestring
     , cardano-api
+    , cardano-ledger-api
     , containers
     , contra-tracer
     , contra-tracer-json
+    , data-default
     , directory
     , filepath
     , hspec-golden-aeson

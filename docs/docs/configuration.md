@@ -465,7 +465,6 @@ hydra-node \
 ```
 
 The service must answer the endpoints the Blockfrost chain backend uses, including `/blocks/{hash}/next`, `/blocks/{hash}/txs/cbor`, `/epochs/{number}/parameters`, `/network/eras` and `/pools`.
-The backend uses the protocol version of the block’s epoch when decoding historical transactions.
 
 :::info
 The `hydra-node` is compatible with the Cardano `mainnet` network, and can consequently operate using **real funds**. Please be sure to read the [known issues](/docs/known-issues) to fully understand the limitations and consequences of running Hydra nodes on mainnet. To choose `mainnet`, use `--mainnet` instead of `--testnet-magic`.

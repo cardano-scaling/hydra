@@ -350,13 +350,13 @@ getSnapshotUTxO HydraClient{apiHost = Host{hostname, port}} =
 -- reported as a mismatch, rather than as a bare timeout.
 waitForSnapshotUTxO :: HasCallStack => NominalDiffTime -> HydraClient -> UTxO -> IO ()
 waitForSnapshotUTxO delay node expected = do
-  lastSeen <- newIORef mempty
+  lastSeen <- newIORef Nothing
   void . timeout (realToFrac delay) $ poll lastSeen
-  readIORef lastSeen >>= (`shouldBe` expected)
+  readIORef lastSeen >>= (`shouldBe` Just expected)
  where
   poll lastSeen = do
     utxo <- getSnapshotUTxO node
-    writeIORef lastSeen utxo
+    writeIORef lastSeen (Just utxo)
     unless (utxo == expected) $ threadDelay 0.1 >> poll lastSeen
 
 -- | Get the latest snapshot from the hydra-node. NOTE: While we usually

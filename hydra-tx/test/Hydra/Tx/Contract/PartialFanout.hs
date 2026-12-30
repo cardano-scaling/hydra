@@ -225,7 +225,7 @@ healthyPartialFanoutTxWithDuplicates =
 -- head. This is the kind of "unburned token" that can leave a head stuck (#2334).
 unburnedToken :: Value
 unburnedToken =
-  fromList [(AssetId (scriptPolicyId (PlutusScript CRS.validatorScript)) (UnsafeAssetName "unburned"), 1)]
+  fromList [(AssetId (scriptPolicyId (PlutusScript CRS.validatorScript)) (unsafeAssetName "unburned"), 1)]
 
 -- | A partial fanout whose head output additionally carries an 'unburnedToken'.
 -- #2334: even though this token can never be burned (so the final, token-burning
@@ -462,7 +462,7 @@ genPartialFanoutMutation (tx, _utxo) =
         pure (TxValidityLowerBound lb, TxValidityNoUpperBound)
     , SomeMutation (pure $ toErrorCode MintingOrBurningIsForbidden) MutatePartialFanoutBurnTokens <$> do
         let headTokenScript = mkHeadTokenScript testSeedInput
-        changeMintedTokens tx (fromList [(AssetId (scriptPolicyId (PlutusScript headTokenScript)) (UnsafeAssetName ""), -1)])
+        changeMintedTokens tx (fromList [(AssetId (scriptPolicyId (PlutusScript headTokenScript)) (unsafeAssetName ""), -1)])
     , SomeMutation [toErrorCode PartialFanoutMembershipFailed, toErrorCode HeadValueIsNotPreserved] MutatePartialFanoutOutputValue <$> do
         let outs = txOuts' tx
             numDistributed = UTxO.size healthyDistributeUTxO

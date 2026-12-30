@@ -112,7 +112,7 @@ mkDepositOutput networkId headId depositUTxO (DepositDeadline deadline) =
 
 constructDepositUTxO :: TxId -> [TxOut CtxTx] -> UTxO
 constructDepositUTxO txid outputs =
-  UTxO.fromList $ (\(txOut, n) -> (TxIn txid (TxIx n), toCtxUTxOTxOut txOut)) <$> zip outputs [0 .. fromIntegral (length outputs)]
+  UTxO.fromList $ (\(txOut, n) -> (TxIn txid (TxIx n), toCtxUTxOTxOut txOut)) <$> zip outputs [0 ..]
 
 depositAddress :: IsShelleyBasedEra era => NetworkId -> Api.AddressInEra era
 depositAddress networkId = mkScriptAddress networkId depositValidatorScript

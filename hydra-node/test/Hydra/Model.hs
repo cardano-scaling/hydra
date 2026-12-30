@@ -1514,7 +1514,7 @@ mkTxOut :: CardanoSigningKey -> Value -> TxOut CtxUTxO
 mkTxOut (CardanoSigningKey sk) val =
   TxOut (mkVkAddress testNetworkId (getVerificationKey sk)) val TxOutDatumNone ReferenceScriptNone
 
-mkMockTxIn :: CardanoSigningKey -> Word -> TxIn
+mkMockTxIn :: CardanoSigningKey -> Word16 -> TxIn
 mkMockTxIn (CardanoSigningKey sk) ix =
   TxIn (TxId tid) (TxIx ix)
  where

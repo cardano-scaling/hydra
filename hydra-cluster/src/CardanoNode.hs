@@ -120,7 +120,8 @@ newtype NodeId = NodeId Int
 
 -- | Arguments given to the 'cardano-node' command-line to run a node.
 data CardanoNodeArgs = CardanoNodeArgs
-  { nodeSocket :: FilePath
+  { nodeExecutable :: FilePath
+  , nodeSocket :: FilePath
   , nodeConfigFile :: FilePath
   , nodeByronGenesisFile :: FilePath
   , nodeShelleyGenesisFile :: FilePath
@@ -140,7 +141,8 @@ data CardanoNodeArgs = CardanoNodeArgs
 defaultCardanoNodeArgs :: CardanoNodeArgs
 defaultCardanoNodeArgs =
   CardanoNodeArgs
-    { nodeSocket = "node.socket"
+    { nodeExecutable = "cardano-node"
+    , nodeSocket = "node.socket"
     , nodeConfigFile = "cardano-node.json"
     , nodeByronGenesisFile = "genesis-byron.json"
     , nodeShelleyGenesisFile = "genesis-shelley.json"
@@ -520,10 +522,11 @@ waitForNodeReady opts =
 -- | Generate command-line arguments for launching @cardano-node@.
 cardanoNodeProcess :: Maybe FilePath -> CardanoNodeArgs -> CreateProcess
 cardanoNodeProcess cwd args =
-  (proc "cardano-node" strArgs){cwd}
+  (proc nodeExecutable strArgs){cwd}
  where
   CardanoNodeArgs
-    { nodeConfigFile
+    { nodeExecutable
+    , nodeConfigFile
     , nodeTopologyFile
     , nodeDatabaseDir
     , nodeSocket

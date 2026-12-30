@@ -41,19 +41,6 @@ import Cardano.Ledger.BaseTypes (EpochInterval (..), NonNegativeInterval, UnitIn
 import Cardano.Ledger.Binary.Version (mkVersion)
 import Cardano.Ledger.Coin (CompactForm (CompactCoin))
 import Cardano.Ledger.Compactible (fromCompact, toCompact)
-import Cardano.Ledger.Conway.Core (
-  DRepVotingThresholds (..),
-  PoolVotingThresholds (..),
-  ppCommitteeMaxTermLengthL,
-  ppCommitteeMinSizeL,
-  ppDRepActivityL,
-  ppDRepDepositL,
-  ppDRepVotingThresholdsL,
-  ppGovActionDepositL,
-  ppGovActionLifetimeL,
-  ppPoolVotingThresholdsL,
- )
-import Cardano.Ledger.Conway.PParams (ppMinFeeRefScriptCostPerByteL)
 import Cardano.Ledger.Plutus (ExUnits (..), Language (..), Prices (..))
 import Cardano.Ledger.Plutus.CostModels (CostModel, CostModels, mkCostModel, mkCostModels)
 import Cardano.Ledger.Shelley.API (ProtVer (..))
@@ -480,7 +467,7 @@ toCardanoTxIn :: MonadIO m => Text -> Integer -> m TxIn
 toCardanoTxIn hash index = do
   txid <- parseProviderHex hash
   outputIndex <- boundedProviderInteger @Word16 "output index" index
-  pure $ TxIn txid (TxIx $ fromIntegral outputIndex)
+  pure $ TxIn txid (TxIx outputIndex)
 
 toCardanoTxOut :: NetworkId -> Text -> Value -> Maybe Text -> Maybe Text -> Maybe PlutusScript -> BlockfrostClientT IO (TxOut ctx)
 toCardanoTxOut networkId addrTxt val mDatumHash mInlineDatum plutusScript = do

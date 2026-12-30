@@ -22,12 +22,22 @@
             ];
         };
         projectFileName = "cabal.project";
+        # haskell.nix builds the Hooks setup in ghc-paths 0.1.0.13 with two
+        # versions of Cabal, making Distribution.Simple ambiguous.
+        cabalProjectLocal = "constraints: any.ghc-paths < 0.1.0.13";
 
         inherit inputMap;
 
         compiler-nix-name = compiler;
 
         modules = [
+          # Miso 1.8 re-exports Data.Text.fromString since text 2.1.5.
+          {
+            packages.miso.postPatch = ''
+              substituteInPlace src/Miso/Html/Types.hs \
+                --replace-fail 'text . fromString' 'text . Data.String.fromString'
+            '';
+          }
           # Strip debugging symbols from exes (smaller closures)
           {
             # weeder (nix/coding-standards.nix) reads the `hie` output of every component of

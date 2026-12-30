@@ -233,7 +233,7 @@ genUTxOWithUniquePolicyTokensOfSize numUTxO =
         out = TxOut (mkVkAddress (Testnet $ NetworkMagic 42) vk) baseValue TxOutDatumNone ReferenceScriptNone
     pure $ UTxO.singleton txIn (ensureMinAda out)
 
-  assetName = UnsafeAssetName "unique-policy-token"
+  assetName = unsafeAssetName "unique-policy-token"
 
 -- | Generate a single UTXO owned by 'vk'.
 genOneUTxOFor :: VerificationKey PaymentKey -> Gen UTxO
@@ -257,7 +257,7 @@ genUTxOWithSimplifiedAddresses =
 -- * Others
 
 instance Arbitrary AssetName where
-  arbitrary = UnsafeAssetName . BS.take 32 <$> arbitrary
+  arbitrary = unsafeAssetName . BS.take 32 <$> arbitrary
 
 instance Arbitrary PolicyAssets where
   arbitrary = PolicyAssets <$> arbitrary
