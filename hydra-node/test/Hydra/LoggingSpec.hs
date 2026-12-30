@@ -3,8 +3,11 @@ module Hydra.LoggingSpec where
 import Hydra.Prelude
 import Test.Hydra.Prelude
 
+import Control.Concurrent.Class.MonadSTM (newEmptyTMVarIO, putTMVar, takeTMVar)
 import Control.Exception (AsyncException (StackOverflow), IOException, throw)
-import Control.Tracer.JSON (defaultLogBuffering, defaultQueueSize, traceWith, withTracerOutputTo)
+import Control.Monad.Class.MonadFork (forkIO)
+import Control.Monad.IOSim (IOSim, runSimOrThrow)
+import Control.Tracer.JSON (Envelope (..), defaultLogBuffering, defaultQueueSize, mkEnvelope, traceWith, withTracerOutputTo)
 import Data.Aeson (object, (.=))
 import Data.Text.IO qualified as Text.IO
 import System.FilePath ((</>))
@@ -35,6 +38,18 @@ spec = do
         -- written and flushed the entry.
         line <- failAfter 5 $ Text.IO.hGetLine readEnd
         toString line `shouldContain` "{\"foo\":42}"
+
+  -- io-sim shows its thread ids as "ThreadId [..]", which used to parse to 0
+  -- for every thread and made simulated traces impossible to tell apart.
+  it "gives entries from different simulated threads different thread ids" $ do
+    let (mainId, forkedId) = runSimOrThrow $ do
+          here <- threadIdOf
+          result <- newEmptyTMVarIO
+          _ <- forkIO $ threadIdOf >>= atomically . putTMVar result
+          there <- atomically $ takeTMVar result
+          pure (here, there)
+    mainId `shouldNotBe` forkedId
+    forM_ [mainId, forkedId] (`shouldNotBe` 0)
 
   it "keeps logging after the reader of its output has gone away" $
     withPipe $ \(readEnd, writeEnd) ->
@@ -67,6 +82,9 @@ spec = do
           nextLine <- failAfter 5 $ Text.IO.hGetLine readEnd
           toString nextLine `shouldContain` "{\"foo\":42}"
  where
+  threadIdOf :: IOSim s Int
+  threadIdOf = threadId <$> mkEnvelope "test" ()
+
   withPipe :: ((Handle, Handle) -> IO a) -> IO a
   withPipe = bracket createPipe $ \(readEnd, writeEnd) ->
     forM_ [readEnd, writeEnd] $ \h ->
