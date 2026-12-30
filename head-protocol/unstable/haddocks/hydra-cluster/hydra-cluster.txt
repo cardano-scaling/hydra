@@ -604,7 +604,8 @@ NodeId :: Int -> NodeId
 
 -- | Arguments given to the 'cardano-node' command-line to run a node.
 data CardanoNodeArgs
-CardanoNodeArgs :: FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe Port -> CardanoNodeArgs
+CardanoNodeArgs :: FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe FilePath -> Maybe Port -> CardanoNodeArgs
+[$sel:nodeExecutable:CardanoNodeArgs] :: CardanoNodeArgs -> FilePath
 [$sel:nodeSocket:CardanoNodeArgs] :: CardanoNodeArgs -> FilePath
 [$sel:nodeConfigFile:CardanoNodeArgs] :: CardanoNodeArgs -> FilePath
 [$sel:nodeByronGenesisFile:CardanoNodeArgs] :: CardanoNodeArgs -> FilePath

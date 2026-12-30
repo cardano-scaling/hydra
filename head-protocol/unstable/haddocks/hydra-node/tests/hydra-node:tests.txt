@@ -1966,7 +1966,7 @@ toTxOuts :: [(CardanoSigningKey, Value)] -> [TxOut CtxUTxO]
 --   entry to a mocked <a>TxIn</a> on the real cardano domain.
 toRealUTxO :: UTxOType Payment -> UTxOType Tx
 mkTxOut :: CardanoSigningKey -> Value -> TxOut CtxUTxO
-mkMockTxIn :: CardanoSigningKey -> Word -> TxIn
+mkMockTxIn :: CardanoSigningKey -> Word16 -> TxIn
 waitForUTxOToSpend :: forall m. MonadDelay m => UTxO -> CardanoSigningKey -> Value -> TestHydraClient Tx m -> m (Either UTxO (TxIn, TxOut CtxUTxO))
 headUTxO :: (IsTx tx, MonadDelay m) => TestHydraClient tx m -> m (UTxOType tx)
 isOwned :: CardanoSigningKey -> (TxIn, TxOut ctx) -> Bool

@@ -27,8 +27,8 @@
 </span><span id="line-27"></span><span class="hs-comment">-- | Create the fanout transaction, which distributes the closed state</span><span>
 </span><span id="line-28"></span><span class="hs-comment">-- accordingly. The head validator allows fanout only &gt; deadline, so we need</span><span>
 </span><span id="line-29"></span><span class="hs-comment">-- to set the lower bound to be deadline + 1 slot.</span><span>
-</span><span id="line-30"></span><span id="local-6989586621679554188"><span class="annot"><a href="Hydra.Tx.Fanout.html#fanoutTx"><span class="hs-identifier hs-type">fanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-31"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554188"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554188"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-30"></span><span id="local-6989586621679569513"><span class="annot"><a href="Hydra.Tx.Fanout.html#fanoutTx"><span class="hs-identifier hs-type">fanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-31"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569513"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569513"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-32"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Published Hydra scripts to reference.</span></span><span>
 </span><span id="line-33"></span><span>  </span><span class="annot"><a href="Hydra.Tx.ScriptRegistry.html#ScriptRegistry"><span class="hs-identifier hs-type">ScriptRegistry</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-34"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Snapshotted UTxO to fanout on layer 1</span></span><span>
@@ -38,12 +38,12 @@
 </span><span id="line-38"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Snapshotted decommit UTxO to fanout on layer 1</span></span><span>
 </span><span id="line-39"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-40"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Everything needed to spend the Head state-machine output.</span></span><span>
-</span><span id="line-41"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679554188"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-41"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679569513"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-42"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Contestation deadline as SlotNo, used to set lower tx validity bound.</span></span><span>
 </span><span id="line-43"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">SlotNo</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-44"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Minting Policy script, made from initial seed</span></span><span>
 </span><span id="line-45"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">PlutusScript</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-46"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679554188"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span><span>
+</span><span id="line-46"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679569513"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span><span>
 </span><span id="line-47"></span><span id="fanoutTx"><span class="annot"><span class="annottext">fanoutTx :: forall era.
 (IsEra era, IsShelleyBasedEra era) =&gt;
 ScriptRegistry
@@ -54,21 +54,21 @@ ScriptRegistry
 -&gt; SlotNo
 -&gt; PlutusScript
 -&gt; Either Text (Tx era)
-</span><a href="Hydra.Tx.Fanout.html#fanoutTx"><span class="hs-identifier hs-var hs-var">fanoutTx</span></a></span></span><span> </span><span id="local-6989586621679554601"><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554601"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679554602"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554602"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679554603"><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554603"><span class="hs-identifier hs-var">utxoToCommit</span></a></span></span><span> </span><span id="local-6989586621679554604"><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554604"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679554605"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554605"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679554607"><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679554607"><span class="hs-identifier hs-var">headValue</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
+</span><a href="Hydra.Tx.Fanout.html#fanoutTx"><span class="hs-identifier hs-var hs-var">fanoutTx</span></a></span></span><span> </span><span id="local-6989586621679569926"><span class="annot"><span class="annottext">ScriptRegistry
+</span><a href="#local-6989586621679569926"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679569927"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679569927"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679569928"><span class="annot"><span class="annottext">Maybe UTxO
+</span><a href="#local-6989586621679569928"><span class="hs-identifier hs-var">utxoToCommit</span></a></span></span><span> </span><span id="local-6989586621679569929"><span class="annot"><span class="annottext">Maybe UTxO
+</span><a href="#local-6989586621679569929"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679569930"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679569930"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679569932"><span class="annot"><span class="annottext">TxOutValue era
+</span><a href="#local-6989586621679569932"><span class="hs-identifier hs-var">headValue</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
-</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679554608"><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554608"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679554609"><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554609"><span class="hs-identifier hs-var">headTokenScript</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-48"></span><span>  </span><span id="local-6989586621679554610"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554610"><span class="hs-identifier hs-var">fanoutProof</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Either Text BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554611"><span class="hs-identifier hs-var">computeFanoutProof</span></a></span><span>
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679569933"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621679569933"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679569934"><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621679569934"><span class="hs-identifier hs-var">headTokenScript</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-48"></span><span>  </span><span id="local-6989586621679569935"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569935"><span class="hs-identifier hs-var">fanoutProof</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Either Text BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569936"><span class="hs-identifier hs-var">computeFanoutProof</span></a></span><span>
 </span><span id="line-49"></span><span>  </span><span class="annot"><span class="annottext">Tx era -&gt; Either Text (Tx era)
 forall a. a -&gt; Either Text a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -100,10 +100,10 @@ forall era.
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addInputs"><span class="hs-identifier hs-var">Builder.addInputs</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554605"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569930"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
 -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554616"><span class="hs-identifier hs-var">headWitness</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554610"><span class="hs-identifier hs-var">fanoutProof</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679569941"><span class="hs-identifier hs-var">headWitness</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569935"><span class="hs-identifier hs-var">fanoutProof</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
 </span><span id="line-53"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -119,8 +119,8 @@ TxInsReference era -&gt; BodyContent l era -&gt; BodyContent l era
 -&gt; TxInsReference (ShelleyLedgerEra era)
 forall era. [TxIn] -&gt; Set (Datum CtxTx era) -&gt; TxInsReference era
 </span><span class="hs-identifier hs-var">Exp.TxInsReference</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554619"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554620"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
+</span><a href="#local-6989586621679569944"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679569945"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
 forall a. Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#empty"><span class="hs-identifier hs-var">Set.empty</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-54"></span><span>        </span><span class="hs-comment">-- Three ascending groups rather than one pass over 'allToFanout': the</span><span>
@@ -142,13 +142,13 @@ IsShelleyBasedEra era =&gt;
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addOutputs"><span class="hs-identifier hs-var">Builder.addOutputs</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[TxOut CtxTx era]
-</span><a href="#local-6989586621679554623"><span class="hs-identifier hs-var">orderedTxOutsToFanout</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era] -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
+</span><a href="#local-6989586621679569948"><span class="hs-identifier hs-var">orderedTxOutsToFanout</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era] -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era]
-</span><a href="#local-6989586621679554624"><span class="hs-identifier hs-var">orderedTxOutsToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era] -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
+</span><a href="#local-6989586621679569949"><span class="hs-identifier hs-var">orderedTxOutsToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era] -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era]
-</span><a href="#local-6989586621679554625"><span class="hs-identifier hs-var">orderedTxOutsToDecommit</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569950"><span class="hs-identifier hs-var">orderedTxOutsToDecommit</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-60"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -167,9 +167,9 @@ PlutusScript
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#burnAssets"><span class="hs-identifier hs-var">Builder.burnAssets</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554609"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="annot"><span class="annottext">MintAction
+</span><a href="#local-6989586621679569934"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="annot"><span class="annottext">MintAction
 </span><span class="hs-identifier hs-var">Burn</span></span><span> </span><span class="annot"><span class="annottext">PolicyAssets
-</span><a href="#local-6989586621679554628"><span class="hs-identifier hs-var">headTokens</span></a></span><span>
+</span><a href="#local-6989586621679569953"><span class="hs-identifier hs-var">headTokens</span></a></span><span>
 </span><span id="line-61"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -181,7 +181,7 @@ forall a b. a -&gt; (a -&gt; b) -&gt; b
 forall (l :: TxLevel) era.
 SlotNo -&gt; BodyContent l era -&gt; BodyContent l era
 </span><span class="hs-identifier hs-var">Exp.setTxValidityLowerBound</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554608"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
+</span><a href="#local-6989586621679569933"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span>
@@ -199,10 +199,10 @@ TxMetadata -&gt; BodyContent l era -&gt; BodyContent l era
 </span><a href="Hydra.Tx.Utils.html#mkHydraHeadV2TxName"><span class="hs-identifier hs-var">mkHydraHeadV2TxName</span></a></span><span> </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;FanoutTx&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-63"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-64"></span><span>  </span><span id="local-6989586621679554616"><span class="annot"><span class="annottext">headWitness :: BuiltinBLS12_381_G1_Element
+</span><span id="line-64"></span><span>  </span><span id="local-6989586621679569941"><span class="annot"><span class="annottext">headWitness :: BuiltinBLS12_381_G1_Element
 -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554616"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span id="local-6989586621679554632"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554632"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="#local-6989586621679569941"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span id="local-6989586621679569957"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569957"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-65"></span><span>    </span><span class="annot"><span class="annottext">PlutusScriptOrReferenceInput PlutusScriptV3
 -&gt; ScriptRedeemer -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
 forall era.
@@ -212,52 +212,52 @@ PlutusScriptOrReferenceInput PlutusScriptV3
 </span><a href="Hydra.Ledger.Cardano.Builder.html#spendingWitness"><span class="hs-identifier hs-var">Builder.spendingWitness</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn -&gt; PlutusScriptOrReferenceInput PlutusScriptV3
 forall lang. TxIn -&gt; PlutusScriptOrReferenceInput lang
 </span><span class="hs-identifier hs-var">PReferenceScript</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554619"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
-</span><a href="#local-6989586621679554635"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554632"><span class="hs-identifier hs-var">proof</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569944"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
+</span><a href="#local-6989586621679569960"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569957"><span class="hs-identifier hs-var">proof</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-66"></span><span>
-</span><span id="line-67"></span><span>  </span><span id="local-6989586621679554619"><span class="annot"><span class="annottext">headScriptRef :: TxIn
-</span><a href="#local-6989586621679554619"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-67"></span><span>  </span><span id="local-6989586621679569944"><span class="annot"><span class="annottext">headScriptRef :: TxIn
+</span><a href="#local-6989586621679569944"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-68"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AheadReference%3AScriptRegistry"><span class="hs-identifier hs-var">headReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554601"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569926"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-69"></span><span>
-</span><span id="line-70"></span><span>  </span><span id="local-6989586621679554620"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
-</span><a href="#local-6989586621679554620"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-70"></span><span>  </span><span id="local-6989586621679569945"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
+</span><a href="#local-6989586621679569945"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-71"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AcrsReference%3AScriptRegistry"><span class="hs-identifier hs-var">crsReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554601"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569926"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-72"></span><span>
 </span><span id="line-73"></span><span>  </span><span class="hs-comment">-- The closed datum commits to exactly the set the head still owes, which is</span><span>
 </span><span id="line-74"></span><span>  </span><span class="hs-comment">-- what this transaction distributes, so the accumulator the proof is built</span><span>
 </span><span id="line-75"></span><span>  </span><span class="hs-comment">-- against is the one over 'allToFanout'. The validator also requires the</span><span>
 </span><span id="line-76"></span><span>  </span><span class="hs-comment">-- proof to be the empty-set commitment, i.e. nothing may be left out.</span><span>
-</span><span id="line-77"></span><span>  </span><span id="local-6989586621679554639"><span class="annot"><span class="annottext">accumulator :: HydraAccumulator
-</span><a href="#local-6989586621679554639"><span class="hs-identifier hs-var hs-var">accumulator</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-77"></span><span>  </span><span id="local-6989586621679569964"><span class="annot"><span class="annottext">accumulator :: HydraAccumulator
+</span><a href="#local-6989586621679569964"><span class="hs-identifier hs-var hs-var">accumulator</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-78"></span><span>    </span><span class="annot"><span class="annottext">forall tx. IsTx tx =&gt; UTxOType tx -&gt; HydraAccumulator
 </span><a href="Hydra.Tx.Accumulator.Core.html#buildFromUTxO"><span class="hs-identifier hs-var">Accumulator.buildFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="annot"><span class="annottext">UTxO
 UTxOType Tx
-</span><a href="#local-6989586621679554641"><span class="hs-identifier hs-var">allToFanout</span></a></span><span>
+</span><a href="#local-6989586621679569966"><span class="hs-identifier hs-var">allToFanout</span></a></span><span>
 </span><span id="line-79"></span><span>
 </span><span id="line-80"></span><span>  </span><span class="hs-comment">-- Everything this transaction distributes. The on-chain check reads the</span><span>
 </span><span id="line-81"></span><span>  </span><span class="hs-comment">-- membership proof against the first 'numberOfFanoutOutputs' outputs, so the</span><span>
 </span><span id="line-82"></span><span>  </span><span class="hs-comment">-- count, the proof and the outputs all have to describe the same set; taking</span><span>
 </span><span id="line-83"></span><span>  </span><span class="hs-comment">-- all three from here is what keeps them from drifting.</span><span>
-</span><span id="line-84"></span><span>  </span><span id="local-6989586621679554641"><span class="annot"><span class="annottext">allToFanout :: UTxO
-</span><a href="#local-6989586621679554641"><span class="hs-identifier hs-var hs-var">allToFanout</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Maybe UTxO -&gt; Maybe UTxO -&gt; UTxO
+</span><span id="line-84"></span><span>  </span><span id="local-6989586621679569966"><span class="annot"><span class="annottext">allToFanout :: UTxO
+</span><a href="#local-6989586621679569966"><span class="hs-identifier hs-var hs-var">allToFanout</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Maybe UTxO -&gt; Maybe UTxO -&gt; UTxO
 forall a. Monoid a =&gt; a -&gt; Maybe a -&gt; Maybe a -&gt; a
 </span><a href="Hydra.Tx.IsTx.Core.html#combinedUTxO"><span class="hs-identifier hs-var">combinedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554602"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554603"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554604"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span>
+</span><a href="#local-6989586621679569927"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
+</span><a href="#local-6989586621679569928"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
+</span><a href="#local-6989586621679569929"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span>
 </span><span id="line-85"></span><span>
-</span><span id="line-86"></span><span>  </span><span id="local-6989586621679554635"><span class="annot"><span class="annottext">headRedeemer :: BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
-</span><a href="#local-6989586621679554635"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span id="local-6989586621679554642"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554642"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-86"></span><span>  </span><span id="local-6989586621679569960"><span class="annot"><span class="annottext">headRedeemer :: BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
+</span><a href="#local-6989586621679569960"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span id="local-6989586621679569967"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569967"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-87"></span><span>    </span><span class="annot"><span class="annottext">Input -&gt; ScriptRedeemer
 forall a. ToScriptData a =&gt; a -&gt; ScriptRedeemer
 </span><span class="hs-identifier hs-var">toScriptData</span></span><span> </span><span class="annot"><span class="annottext">(Input -&gt; ScriptRedeemer) -&gt; Input -&gt; ScriptRedeemer
@@ -270,35 +270,35 @@ forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO -&gt; Int
 forall era. UTxO era -&gt; Int
 </span><span class="hs-identifier hs-var">UTxO.size</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554641"><span class="hs-identifier hs-var">allToFanout</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569966"><span class="hs-identifier hs-var">allToFanout</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-90"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:proof:Increment :: BuiltinBLS12_381_G1_Element
 </span><span class="hs-identifier hs-var">proof</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554642"><span class="hs-identifier hs-var">proof</span></a></span><span>
+</span><a href="#local-6989586621679569967"><span class="hs-identifier hs-var">proof</span></a></span><span>
 </span><span id="line-91"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:crsRef:Increment :: TxOutRef
 </span><span class="hs-identifier hs-var">crsRef</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxIn -&gt; TxOutRef
 </span><span class="hs-identifier hs-var">toPlutusTxOutRef</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554620"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
+</span><a href="#local-6989586621679569945"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
 </span><span id="line-92"></span><span>        </span><span class="hs-special">}</span><span>
 </span><span id="line-93"></span><span>
-</span><span id="line-94"></span><span>  </span><span id="local-6989586621679554611"><span class="annot"><span class="annottext">computeFanoutProof :: Either Text BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554611"><span class="hs-identifier hs-var hs-var">computeFanoutProof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-95"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679554650"><span class="annot"><span class="annottext">crs :: [Point1]
-</span><a href="#local-6989586621679554650"><span class="hs-identifier hs-var hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [Point1]
+</span><span id="line-94"></span><span>  </span><span id="local-6989586621679569936"><span class="annot"><span class="annottext">computeFanoutProof :: Either Text BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679569936"><span class="hs-identifier hs-var hs-var">computeFanoutProof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-95"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679569975"><span class="annot"><span class="annottext">crs :: [Point1]
+</span><a href="#local-6989586621679569975"><span class="hs-identifier hs-var hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [Point1]
 </span><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier hs-var">Accumulator.crsG1Points</span></a></span><span> </span><span class="annot"><span class="annottext">(Int -&gt; [Point1]) -&gt; Int -&gt; [Point1]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Int
 </span><a href="Hydra.Tx.Accumulator.Core.html#requiredCRSPointCount"><span class="hs-identifier hs-var">Accumulator.requiredCRSPointCount</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554639"><span class="hs-identifier hs-var">accumulator</span></a></span><span>
-</span><span id="line-96"></span><span>    </span><span id="local-6989586621679554653"><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679554653"><span class="hs-identifier hs-var">proofBytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">forall tx.
+</span><a href="#local-6989586621679569964"><span class="hs-identifier hs-var">accumulator</span></a></span><span>
+</span><span id="line-96"></span><span>    </span><span id="local-6989586621679569978"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679569978"><span class="hs-identifier hs-var">proofBytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">forall tx.
 IsTx tx =&gt;
 UTxOType tx
 -&gt; HydraAccumulator -&gt; [Point1] -&gt; Either Text ByteString
 </span><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-var">Accumulator.createMembershipProofFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="annot"><span class="annottext">UTxO
 UTxOType Tx
-</span><a href="#local-6989586621679554641"><span class="hs-identifier hs-var">allToFanout</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554639"><span class="hs-identifier hs-var">accumulator</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679554650"><span class="hs-identifier hs-var">crs</span></a></span><span>
+</span><a href="#local-6989586621679569966"><span class="hs-identifier hs-var">allToFanout</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679569964"><span class="hs-identifier hs-var">accumulator</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679569975"><span class="hs-identifier hs-var">crs</span></a></span><span>
 </span><span id="line-97"></span><span>    </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
 -&gt; Either Text BuiltinBLS12_381_G1_Element
 forall a. a -&gt; Either Text a
@@ -315,19 +315,19 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ToBuiltin ByteString
 forall a. HasToBuiltin a =&gt; a -&gt; ToBuiltin a
 </span><span class="hs-identifier hs-var">toBuiltin</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679554653"><span class="hs-identifier hs-var">proofBytes</span></a></span><span>
+</span><a href="#local-6989586621679569978"><span class="hs-identifier hs-var">proofBytes</span></a></span><span>
 </span><span id="line-98"></span><span>
-</span><span id="line-99"></span><span>  </span><span id="local-6989586621679554628"><span class="annot"><span class="annottext">headTokens :: PolicyAssets
-</span><a href="#local-6989586621679554628"><span class="hs-identifier hs-var hs-var">headTokens</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-99"></span><span>  </span><span id="local-6989586621679569953"><span class="annot"><span class="annottext">headTokens :: PolicyAssets
+</span><a href="#local-6989586621679569953"><span class="hs-identifier hs-var hs-var">headTokens</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-100"></span><span>    </span><span class="annot"><span class="annottext">PlutusScript -&gt; Value -&gt; PolicyAssets
 </span><a href="Hydra.Tx.Utils.html#headTokensFromValue"><span class="hs-identifier hs-var">headTokensFromValue</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554609"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOutValue era -&gt; Value
+</span><a href="#local-6989586621679569934"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOutValue era -&gt; Value
 forall era. TxOutValue era -&gt; Value
 </span><span class="hs-identifier hs-var">txOutValueToValue</span></span><span> </span><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679554607"><span class="hs-identifier hs-var">headValue</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569932"><span class="hs-identifier hs-var">headValue</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-101"></span><span>
-</span><span id="line-102"></span><span>  </span><span id="local-6989586621679554623"><span class="annot"><span class="annottext">orderedTxOutsToFanout :: [TxOut CtxTx era]
-</span><a href="#local-6989586621679554623"><span class="hs-identifier hs-var hs-var">orderedTxOutsToFanout</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-102"></span><span>  </span><span id="local-6989586621679569948"><span class="annot"><span class="annottext">orderedTxOutsToFanout :: [TxOut CtxTx era]
+</span><a href="#local-6989586621679569948"><span class="hs-identifier hs-var hs-var">orderedTxOutsToFanout</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-103"></span><span>    </span><span class="annot"><span class="annottext">TxOut CtxUTxO -&gt; TxOut CtxTx era
 forall era. IsEra era =&gt; TxOut CtxUTxO -&gt; TxOut CtxTx era
 </span><a href="Hydra.Ledger.Cardano.Builder.html#fromHeadOutput"><span class="hs-identifier hs-var">Builder.fromHeadOutput</span></a></span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO -&gt; TxOut CtxTx era)
@@ -336,7 +336,7 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; [TxOut CtxUTxO]
 forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span class="hs-identifier hs-var">UTxO.txOutputs</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554602"><span class="hs-identifier hs-var">utxo</span></a></span><span>
+</span><a href="#local-6989586621679569927"><span class="hs-identifier hs-var">utxo</span></a></span><span>
 </span><span id="line-104"></span><span>
 </span><span id="line-105"></span><span>  </span><span class="hs-comment">-- Emitting a group whole would repeat an output an earlier group already</span><span>
 </span><span id="line-106"></span><span>  </span><span class="hs-comment">-- carried, and the validator reads its membership proof against the first</span><span>
@@ -345,14 +345,14 @@ forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span id="line-109"></span><span>  </span><span class="hs-comment">-- snapshot is built, so this subtracts nothing in practice; it is what makes</span><span>
 </span><span id="line-110"></span><span>  </span><span class="hs-comment">-- the emitted count equal 'UTxO.size allToFanout' by construction rather than</span><span>
 </span><span id="line-111"></span><span>  </span><span class="hs-comment">-- by that invariant holding.</span><span>
-</span><span id="line-112"></span><span>  </span><span id="local-6989586621679554624"><span class="annot"><span class="annottext">orderedTxOutsToCommit :: [TxOut CtxTx era]
-</span><a href="#local-6989586621679554624"><span class="hs-identifier hs-var hs-var">orderedTxOutsToCommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-112"></span><span>  </span><span id="local-6989586621679569949"><span class="annot"><span class="annottext">orderedTxOutsToCommit :: [TxOut CtxTx era]
+</span><a href="#local-6989586621679569949"><span class="hs-identifier hs-var hs-var">orderedTxOutsToCommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-113"></span><span>    </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554603"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621679569928"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-114"></span><span>      </span><span class="annot"><span class="annottext">Maybe UTxO
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
-</span><span id="line-115"></span><span>      </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679554659"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554659"><span class="hs-identifier hs-var">commitUTxO</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-115"></span><span>      </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679569984"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679569984"><span class="hs-identifier hs-var">commitUTxO</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-116"></span><span>        </span><span class="annot"><span class="annottext">TxOut CtxUTxO -&gt; TxOut CtxTx era
 forall era. IsEra era =&gt; TxOut CtxUTxO -&gt; TxOut CtxTx era
 </span><a href="Hydra.Ledger.Cardano.Builder.html#fromHeadOutput"><span class="hs-identifier hs-var">Builder.fromHeadOutput</span></a></span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO -&gt; TxOut CtxTx era)
@@ -361,19 +361,19 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; [TxOut CtxUTxO]
 forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span class="hs-identifier hs-var">UTxO.txOutputs</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554659"><span class="hs-identifier hs-var">commitUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
+</span><a href="#local-6989586621679569984"><span class="hs-identifier hs-var">commitUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
 forall era. UTxO era -&gt; UTxO era -&gt; UTxO era
 </span><span class="hs-operator hs-var">`UTxO.difference`</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554602"><span class="hs-identifier hs-var">utxo</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569927"><span class="hs-identifier hs-var">utxo</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-117"></span><span>
-</span><span id="line-118"></span><span>  </span><span id="local-6989586621679554625"><span class="annot"><span class="annottext">orderedTxOutsToDecommit :: [TxOut CtxTx era]
-</span><a href="#local-6989586621679554625"><span class="hs-identifier hs-var hs-var">orderedTxOutsToDecommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-118"></span><span>  </span><span id="local-6989586621679569950"><span class="annot"><span class="annottext">orderedTxOutsToDecommit :: [TxOut CtxTx era]
+</span><a href="#local-6989586621679569950"><span class="hs-identifier hs-var hs-var">orderedTxOutsToDecommit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-119"></span><span>    </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554604"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621679569929"><span class="hs-identifier hs-var">utxoToDecommit</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-120"></span><span>      </span><span class="annot"><span class="annottext">Maybe UTxO
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="hs-special">]</span><span>
-</span><span id="line-121"></span><span>      </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679554661"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554661"><span class="hs-identifier hs-var">decommitUTxO</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-121"></span><span>      </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679569986"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679569986"><span class="hs-identifier hs-var">decommitUTxO</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-122"></span><span>        </span><span class="annot"><span class="annottext">TxOut CtxUTxO -&gt; TxOut CtxTx era
 forall era. IsEra era =&gt; TxOut CtxUTxO -&gt; TxOut CtxTx era
 </span><a href="Hydra.Ledger.Cardano.Builder.html#fromHeadOutput"><span class="hs-identifier hs-var">Builder.fromHeadOutput</span></a></span><span>
@@ -383,16 +383,16 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; [TxOut CtxUTxO]
 forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span class="hs-identifier hs-var">UTxO.txOutputs</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554661"><span class="hs-identifier hs-var">decommitUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
+</span><a href="#local-6989586621679569986"><span class="hs-identifier hs-var">decommitUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
 forall era. UTxO era -&gt; UTxO era -&gt; UTxO era
 </span><span class="hs-operator hs-var">`UTxO.difference`</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554602"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
+</span><a href="#local-6989586621679569927"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO -&gt; UTxO
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO -&gt; UTxO
 forall m. Monoid m =&gt; Maybe m -&gt; m
 forall (t :: * -&gt; *) m. (Foldable t, Monoid m) =&gt; t m -&gt; m
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#fold"><span class="hs-identifier hs-var">fold</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe UTxO
-</span><a href="#local-6989586621679554603"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679569928"><span class="hs-identifier hs-var">utxoToCommit</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span>
 </span><span id="line-124"></span><span>
 </span><span id="line-125"></span><span class="hs-comment">-- | Create a partial fanout transaction that distributes a subset of UTxOs</span><span>
 </span><span id="line-126"></span><span class="hs-comment">-- and produces a 'FanoutProgress' head output with an updated accumulator.</span><span>
@@ -401,21 +401,21 @@ forall (t :: * -&gt; *) m. (Foldable t, Monoid m) =&gt; t m -&gt; m
 </span><span id="line-129"></span><span class="hs-comment">--</span><span>
 </span><span id="line-130"></span><span class="hs-comment">-- The continuing head output is the first output, followed by the distributed</span><span>
 </span><span id="line-131"></span><span class="hs-comment">-- UTxOs. No tokens are burned (that happens on the final full fanout).</span><span>
-</span><span id="line-132"></span><span id="local-6989586621679554291"><span class="annot"><a href="Hydra.Tx.Fanout.html#partialFanoutTx"><span class="hs-identifier hs-type">partialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-133"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554291"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsBabbageBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554291"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-132"></span><span id="local-6989586621679569616"><span class="annot"><a href="Hydra.Tx.Fanout.html#partialFanoutTx"><span class="hs-identifier hs-type">partialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-133"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569616"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsBabbageBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569616"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-134"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Published Hydra scripts to reference.</span></span><span>
 </span><span id="line-135"></span><span>  </span><span class="annot"><a href="Hydra.Tx.ScriptRegistry.html#ScriptRegistry"><span class="hs-identifier hs-type">ScriptRegistry</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-136"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Subset of UTxOs to distribute in this partial fanout</span></span><span>
 </span><span id="line-137"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-138"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Head state-machine output to spend</span></span><span>
-</span><span id="line-139"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679554291"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-139"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679569616"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-140"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Contestation deadline as SlotNo, used to set lower tx validity bound.</span></span><span>
 </span><span id="line-141"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">SlotNo</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-142"></span><span>  </span><span class="annot"><span class="hs-comment">-- | FanoutProgressDatum from the current head output (the caller converts ClosedDatum if needed)</span></span><span>
 </span><span id="line-143"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Head.FanoutProgressDatum</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-144"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Remaining accumulator after removing the distributed subset</span></span><span>
 </span><span id="line-145"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-146"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679554291"><span class="hs-identifier hs-type">era</span></a></span></span><span>
+</span><span id="line-146"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679569616"><span class="hs-identifier hs-type">era</span></a></span></span><span>
 </span><span id="line-147"></span><span id="partialFanoutTx"><span class="annot"><span class="annottext">partialFanoutTx :: forall era.
 (IsEra era, IsBabbageBasedEra era) =&gt;
 ScriptRegistry
@@ -425,14 +425,14 @@ ScriptRegistry
 -&gt; FanoutProgressDatum
 -&gt; HydraAccumulator
 -&gt; Tx era
-</span><a href="Hydra.Tx.Fanout.html#partialFanoutTx"><span class="hs-identifier hs-var hs-var">partialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679554696"><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554696"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679554697"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554697"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679554698"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554698"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554699"><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679554699"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679554700"><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554700"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679554701"><span class="annot"><span class="annottext">FanoutProgressDatum
-</span><a href="#local-6989586621679554701"><span class="hs-identifier hs-var">progressDatum</span></a></span></span><span> </span><span id="local-6989586621679554702"><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554702"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Tx.Fanout.html#partialFanoutTx"><span class="hs-identifier hs-var hs-var">partialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679570021"><span class="annot"><span class="annottext">ScriptRegistry
+</span><a href="#local-6989586621679570021"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679570022"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679570022"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570023"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570023"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570024"><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679570024"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679570025"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621679570025"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679570026"><span class="annot"><span class="annottext">FanoutProgressDatum
+</span><a href="#local-6989586621679570026"><span class="hs-identifier hs-var">progressDatum</span></a></span></span><span> </span><span id="local-6989586621679570027"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679570027"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-148"></span><span>  </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era) -&gt; Tx era
 forall era.
 (HasCallStack, IsEra era) =&gt;
@@ -458,8 +458,8 @@ forall era.
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addInputs"><span class="hs-identifier hs-var">Builder.addInputs</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554698"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554703"><span class="hs-identifier hs-var">headWitness</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679570023"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuildTxWith BuildTx (Witness WitCtxTxIn era)
+</span><a href="#local-6989586621679570028"><span class="hs-identifier hs-var">headWitness</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
 </span><span id="line-151"></span><span>      </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -475,8 +475,8 @@ TxInsReference era -&gt; BodyContent l era -&gt; BodyContent l era
 -&gt; TxInsReference (ShelleyLedgerEra era)
 forall era. [TxIn] -&gt; Set (Datum CtxTx era) -&gt; TxInsReference era
 </span><span class="hs-identifier hs-var">Exp.TxInsReference</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554704"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554705"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
+</span><a href="#local-6989586621679570029"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570030"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
 forall a. Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#empty"><span class="hs-identifier hs-var">Set.empty</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-152"></span><span>      </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
@@ -493,10 +493,10 @@ IsShelleyBasedEra era =&gt;
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addOutputs"><span class="hs-identifier hs-var">Builder.addOutputs</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOut CtxTx era
-</span><a href="#local-6989586621679554706"><span class="hs-identifier hs-var">headOutputAfter</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx era -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
+</span><a href="#local-6989586621679570031"><span class="hs-identifier hs-var">headOutputAfter</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx era -&gt; [TxOut CtxTx era] -&gt; [TxOut CtxTx era]
 forall a. a -&gt; [a] -&gt; [a]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-var">:</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era]
-</span><a href="#local-6989586621679554707"><span class="hs-identifier hs-var">orderedDistributedOutputs</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570032"><span class="hs-identifier hs-var">orderedDistributedOutputs</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-153"></span><span>      </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -508,7 +508,7 @@ forall a b. a -&gt; (a -&gt; b) -&gt; b
 forall (l :: TxLevel) era.
 SlotNo -&gt; BodyContent l era -&gt; BodyContent l era
 </span><span class="hs-identifier hs-var">Exp.setTxValidityLowerBound</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554700"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
+</span><a href="#local-6989586621679570025"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span>
@@ -526,8 +526,8 @@ TxMetadata -&gt; BodyContent l era -&gt; BodyContent l era
 </span><a href="Hydra.Tx.Utils.html#mkHydraHeadV2TxName"><span class="hs-identifier hs-var">mkHydraHeadV2TxName</span></a></span><span> </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;PartialFanoutTx&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-155"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-156"></span><span>  </span><span id="local-6989586621679554703"><span class="annot"><span class="annottext">headWitness :: BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554703"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-156"></span><span>  </span><span id="local-6989586621679570028"><span class="annot"><span class="annottext">headWitness :: BuildTxWith BuildTx (Witness WitCtxTxIn era)
+</span><a href="#local-6989586621679570028"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-157"></span><span>    </span><span class="annot"><span class="annottext">PlutusScriptOrReferenceInput PlutusScriptV3
 -&gt; ScriptRedeemer -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
 forall era.
@@ -537,27 +537,27 @@ PlutusScriptOrReferenceInput PlutusScriptV3
 </span><a href="Hydra.Ledger.Cardano.Builder.html#spendingWitness"><span class="hs-identifier hs-var">Builder.spendingWitness</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn -&gt; PlutusScriptOrReferenceInput PlutusScriptV3
 forall lang. TxIn -&gt; PlutusScriptOrReferenceInput lang
 </span><span class="hs-identifier hs-var">PReferenceScript</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554704"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ScriptRedeemer
-</span><a href="#local-6989586621679554708"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span>
+</span><a href="#local-6989586621679570029"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">ScriptRedeemer
+</span><a href="#local-6989586621679570033"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span>
 </span><span id="line-158"></span><span>
-</span><span id="line-159"></span><span>  </span><span id="local-6989586621679554704"><span class="annot"><span class="annottext">headScriptRef :: TxIn
-</span><a href="#local-6989586621679554704"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-159"></span><span>  </span><span id="local-6989586621679570029"><span class="annot"><span class="annottext">headScriptRef :: TxIn
+</span><a href="#local-6989586621679570029"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-160"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AheadReference%3AScriptRegistry"><span class="hs-identifier hs-var">headReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554696"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570021"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-161"></span><span>
-</span><span id="line-162"></span><span>  </span><span id="local-6989586621679554705"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
-</span><a href="#local-6989586621679554705"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-162"></span><span>  </span><span id="local-6989586621679570030"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
+</span><a href="#local-6989586621679570030"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-163"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AcrsReference%3AScriptRegistry"><span class="hs-identifier hs-var">crsReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554696"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570021"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-164"></span><span>
-</span><span id="line-165"></span><span>  </span><span id="local-6989586621679554708"><span class="annot"><span class="annottext">headRedeemer :: ScriptRedeemer
-</span><a href="#local-6989586621679554708"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-165"></span><span>  </span><span id="local-6989586621679570033"><span class="annot"><span class="annottext">headRedeemer :: ScriptRedeemer
+</span><a href="#local-6989586621679570033"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-166"></span><span>    </span><span class="annot"><span class="annottext">Input -&gt; ScriptRedeemer
 forall a. ToScriptData a =&gt; a -&gt; ScriptRedeemer
 </span><span class="hs-identifier hs-var">toScriptData</span></span><span> </span><span class="annot"><span class="annottext">(Input -&gt; ScriptRedeemer) -&gt; Input -&gt; ScriptRedeemer
@@ -570,19 +570,19 @@ forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO -&gt; Int
 forall era. UTxO era -&gt; Int
 </span><span class="hs-identifier hs-var">UTxO.size</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554697"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570022"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-169"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:crsRef:Increment :: TxOutRef
 </span><span class="hs-identifier hs-var">crsRef</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxIn -&gt; TxOutRef
 </span><span class="hs-identifier hs-var">toPlutusTxOutRef</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554705"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
+</span><a href="#local-6989586621679570030"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
 </span><span id="line-170"></span><span>        </span><span class="hs-special">}</span><span>
 </span><span id="line-171"></span><span>
 </span><span id="line-172"></span><span>  </span><span class="hs-comment">-- Continuing head output with FanoutProgressDatum and reduced value.</span><span>
 </span><span id="line-173"></span><span>  </span><span class="hs-comment">-- The head output value is reduced by the sum of distributed output values,</span><span>
 </span><span id="line-174"></span><span>  </span><span class="hs-comment">-- satisfying the on-chain mustConserveValue check:</span><span>
 </span><span id="line-175"></span><span>  </span><span class="hs-comment">--   headInValue == headOutValue &lt;&gt; foldMap txOutValue distributedOutputs</span><span>
-</span><span id="line-176"></span><span>  </span><span id="local-6989586621679554706"><span class="annot"><span class="annottext">headOutputAfter :: TxOut CtxTx era
-</span><a href="#local-6989586621679554706"><span class="hs-identifier hs-var hs-var">headOutputAfter</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-176"></span><span>  </span><span id="local-6989586621679570031"><span class="annot"><span class="annottext">headOutputAfter :: TxOut CtxTx era
+</span><a href="#local-6989586621679570031"><span class="hs-identifier hs-var hs-var">headOutputAfter</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-177"></span><span>    </span><span class="annot"><span class="annottext">(TxOutDatum CtxUTxO era -&gt; TxOutDatum CtxTx era)
 -&gt; TxOut CtxUTxO era -&gt; TxOut CtxTx era
 forall ctx0 era ctx1.
@@ -592,7 +592,7 @@ forall ctx0 era ctx1.
 -&gt; TxOutDatum CtxUTxO era -&gt; TxOutDatum CtxTx era
 forall a b. a -&gt; b -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#const"><span class="hs-identifier hs-var">const</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era
-</span><a href="#local-6989586621679554713"><span class="hs-identifier hs-var">headDatumAfter</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO era -&gt; TxOut CtxTx era)
+</span><a href="#local-6989586621679570038"><span class="hs-identifier hs-var">headDatumAfter</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO era -&gt; TxOut CtxTx era)
 -&gt; TxOut CtxUTxO era -&gt; TxOut CtxTx era
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
@@ -604,37 +604,37 @@ IsMaryBasedEra era =&gt;
 forall a. Semigroup a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Value -&gt; Value
 </span><span class="hs-identifier hs-var">negateValue</span></span><span> </span><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621679554716"><span class="hs-identifier hs-var">distributedValue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679554699"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
+</span><a href="#local-6989586621679570041"><span class="hs-identifier hs-var">distributedValue</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679570024"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
 </span><span id="line-179"></span><span>
-</span><span id="line-180"></span><span>  </span><span id="local-6989586621679554716"><span class="annot"><span class="annottext">distributedValue :: Value
-</span><a href="#local-6989586621679554716"><span class="hs-identifier hs-var hs-var">distributedValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Value
+</span><span id="line-180"></span><span>  </span><span id="local-6989586621679570041"><span class="annot"><span class="annottext">distributedValue :: Value
+</span><a href="#local-6989586621679570041"><span class="hs-identifier hs-var hs-var">distributedValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Value
 forall era. UTxO era -&gt; Value
 </span><span class="hs-identifier hs-var">UTxO.totalValue</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554697"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
+</span><a href="#local-6989586621679570022"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
 </span><span id="line-181"></span><span>
 </span><span id="line-182"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Head.FanoutProgressDatum</span></span><span>
-</span><span id="line-183"></span><span>    </span><span class="hs-special">{</span><span> </span><span id="local-6989586621679554719"><span class="annot"><span class="annottext">CurrencySymbol
+</span><span id="line-183"></span><span>    </span><span class="hs-special">{</span><span> </span><span id="local-6989586621679570044"><span class="annot"><span class="annottext">CurrencySymbol
 headId :: CurrencySymbol
 $sel:headId:FanoutProgressDatum :: FanoutProgressDatum -&gt; CurrencySymbol
-</span><a href="#local-6989586621679554719"><span class="hs-identifier hs-var hs-var">Head.headId</span></a></span></span><span>
-</span><span id="line-184"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554721"><span class="annot"><span class="annottext">[Party]
+</span><a href="#local-6989586621679570044"><span class="hs-identifier hs-var hs-var">Head.headId</span></a></span></span><span>
+</span><span id="line-184"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570046"><span class="annot"><span class="annottext">[Party]
 parties :: [Party]
 $sel:parties:FanoutProgressDatum :: FanoutProgressDatum -&gt; [Party]
-</span><a href="#local-6989586621679554721"><span class="hs-identifier hs-var hs-var">Head.parties</span></a></span></span><span>
-</span><span id="line-185"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554723"><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679570046"><span class="hs-identifier hs-var hs-var">Head.parties</span></a></span></span><span>
+</span><span id="line-185"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570048"><span class="annot"><span class="annottext">POSIXTime
 contestationDeadline :: POSIXTime
 $sel:contestationDeadline:FanoutProgressDatum :: FanoutProgressDatum -&gt; POSIXTime
-</span><a href="#local-6989586621679554723"><span class="hs-identifier hs-var hs-var">Head.contestationDeadline</span></a></span></span><span>
-</span><span id="line-186"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554725"><span class="annot"><span class="annottext">Integer
+</span><a href="#local-6989586621679570048"><span class="hs-identifier hs-var hs-var">Head.contestationDeadline</span></a></span></span><span>
+</span><span id="line-186"></span><span>    </span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570050"><span class="annot"><span class="annottext">Integer
 headAdaOverhead :: Integer
 $sel:headAdaOverhead:FanoutProgressDatum :: FanoutProgressDatum -&gt; Integer
-</span><a href="#local-6989586621679554725"><span class="hs-identifier hs-var hs-var">Head.headAdaOverhead</span></a></span></span><span>
+</span><a href="#local-6989586621679570050"><span class="hs-identifier hs-var hs-var">Head.headAdaOverhead</span></a></span></span><span>
 </span><span id="line-187"></span><span>    </span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">FanoutProgressDatum
-</span><a href="#local-6989586621679554701"><span class="hs-identifier hs-var">progressDatum</span></a></span><span>
+</span><a href="#local-6989586621679570026"><span class="hs-identifier hs-var">progressDatum</span></a></span><span>
 </span><span id="line-188"></span><span>
-</span><span id="line-189"></span><span>  </span><span id="local-6989586621679554713"><span class="annot"><span class="annottext">headDatumAfter :: TxOutDatum CtxTx era
-</span><a href="#local-6989586621679554713"><span class="hs-identifier hs-var hs-var">headDatumAfter</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-189"></span><span>  </span><span id="local-6989586621679570038"><span class="annot"><span class="annottext">headDatumAfter :: TxOutDatum CtxTx era
+</span><a href="#local-6989586621679570038"><span class="hs-identifier hs-var hs-var">headDatumAfter</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-190"></span><span>    </span><span class="annot"><span class="annottext">State -&gt; TxOutDatum CtxTx era
 forall era a ctx.
 (ToScriptData a, IsBabbageBasedEra era) =&gt;
@@ -648,27 +648,27 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><span id="line-193"></span><span>          </span><span class="hs-special">{</span><span> </span><span class="annot"><span class="annottext">CurrencySymbol
 headId :: CurrencySymbol
 $sel:headId:FanoutProgressDatum :: CurrencySymbol
-</span><a href="#local-6989586621679554719"><span class="hs-identifier hs-var hs-var">Head.headId</span></a></span><span>
+</span><a href="#local-6989586621679570044"><span class="hs-identifier hs-var hs-var">Head.headId</span></a></span><span>
 </span><span id="line-194"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Party]
 parties :: [Party]
 $sel:parties:FanoutProgressDatum :: [Party]
-</span><a href="#local-6989586621679554721"><span class="hs-identifier hs-var hs-var">Head.parties</span></a></span><span>
+</span><a href="#local-6989586621679570046"><span class="hs-identifier hs-var hs-var">Head.parties</span></a></span><span>
 </span><span id="line-195"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">POSIXTime
 contestationDeadline :: POSIXTime
 $sel:contestationDeadline:FanoutProgressDatum :: POSIXTime
-</span><a href="#local-6989586621679554723"><span class="hs-identifier hs-var hs-var">Head.contestationDeadline</span></a></span><span>
+</span><a href="#local-6989586621679570048"><span class="hs-identifier hs-var hs-var">Head.contestationDeadline</span></a></span><span>
 </span><span id="line-196"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:accumulatorCommitment:FanoutProgressDatum :: BuiltinBLS12_381_G1_Element
 </span><span class="hs-identifier hs-var">Head.accumulatorCommitment</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; BuiltinBLS12_381_G1_Element
 </span><a href="Hydra.Tx.Accumulator.html#getAccumulatorCommitment"><span class="hs-identifier hs-var">Accumulator.getAccumulatorCommitment</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554702"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span>
+</span><a href="#local-6989586621679570027"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span>
 </span><span id="line-197"></span><span>          </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Integer
 headAdaOverhead :: Integer
 $sel:headAdaOverhead:FanoutProgressDatum :: Integer
-</span><a href="#local-6989586621679554725"><span class="hs-identifier hs-var hs-var">Head.headAdaOverhead</span></a></span><span>
+</span><a href="#local-6989586621679570050"><span class="hs-identifier hs-var hs-var">Head.headAdaOverhead</span></a></span><span>
 </span><span id="line-198"></span><span>          </span><span class="hs-special">}</span><span>
 </span><span id="line-199"></span><span>
-</span><span id="line-200"></span><span>  </span><span id="local-6989586621679554707"><span class="annot"><span class="annottext">orderedDistributedOutputs :: [TxOut CtxTx era]
-</span><a href="#local-6989586621679554707"><span class="hs-identifier hs-var hs-var">orderedDistributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-200"></span><span>  </span><span id="local-6989586621679570032"><span class="annot"><span class="annottext">orderedDistributedOutputs :: [TxOut CtxTx era]
+</span><a href="#local-6989586621679570032"><span class="hs-identifier hs-var hs-var">orderedDistributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-201"></span><span>    </span><span class="annot"><span class="annottext">TxOut CtxUTxO -&gt; TxOut CtxTx era
 forall era. IsEra era =&gt; TxOut CtxUTxO -&gt; TxOut CtxTx era
 </span><a href="Hydra.Ledger.Cardano.Builder.html#fromHeadOutput"><span class="hs-identifier hs-var">Builder.fromHeadOutput</span></a></span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO -&gt; TxOut CtxTx era)
@@ -677,12 +677,12 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; [TxOut CtxUTxO]
 forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span class="hs-identifier hs-var">UTxO.txOutputs</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554697"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
+</span><a href="#local-6989586621679570022"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
 </span><span id="line-202"></span><span>
 </span><span id="line-203"></span><span class="hs-comment">-- | Create the final partial fanout transaction that distributes all remaining</span><span>
 </span><span id="line-204"></span><span class="hs-comment">-- UTxOs and burns all head tokens. Transitions FanoutProgress &#8594; Final.</span><span>
-</span><span id="line-205"></span><span id="local-6989586621679554317"><span class="annot"><a href="Hydra.Tx.Fanout.html#finalPartialFanoutTx"><span class="hs-identifier hs-type">finalPartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-206"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554317"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554317"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-205"></span><span id="local-6989586621679569642"><span class="annot"><a href="Hydra.Tx.Fanout.html#finalPartialFanoutTx"><span class="hs-identifier hs-type">finalPartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-206"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569642"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569642"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-207"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Published Hydra scripts to reference.</span></span><span>
 </span><span id="line-208"></span><span>  </span><span class="annot"><a href="Hydra.Tx.ScriptRegistry.html#ScriptRegistry"><span class="hs-identifier hs-type">ScriptRegistry</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-209"></span><span>  </span><span class="annot"><span class="hs-comment">-- | All remaining UTxOs to distribute in this final fanout</span></span><span>
@@ -693,12 +693,12 @@ forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span id="line-214"></span><span>  </span><span class="hs-comment">-- makes the on-chain identity @A = P_distribute * G1@ hold.</span><span>
 </span><span id="line-215"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Accumulator.Core.html#HydraAccumulator"><span class="hs-identifier hs-type">HydraAccumulator</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-216"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Head state-machine output to spend</span></span><span>
-</span><span id="line-217"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679554317"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-217"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679569642"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-218"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Contestation deadline as SlotNo, used to set lower tx validity bound.</span></span><span>
 </span><span id="line-219"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">SlotNo</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-220"></span><span>  </span><span class="annot"><span class="hs-comment">-- | Minting Policy script, made from initial seed</span></span><span>
 </span><span id="line-221"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">PlutusScript</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-222"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679554317"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span><span>
+</span><span id="line-222"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span> </span><span class="annot"><span class="hs-identifier hs-type">Text</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679569642"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span><span>
 </span><span id="line-223"></span><span id="finalPartialFanoutTx"><span class="annot"><span class="annottext">finalPartialFanoutTx :: forall era.
 (IsEra era, IsShelleyBasedEra era) =&gt;
 ScriptRegistry
@@ -708,20 +708,20 @@ ScriptRegistry
 -&gt; SlotNo
 -&gt; PlutusScript
 -&gt; Either Text (Tx era)
-</span><a href="Hydra.Tx.Fanout.html#finalPartialFanoutTx"><span class="hs-identifier hs-var hs-var">finalPartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679554760"><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554760"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679554761"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554761"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span></span><span> </span><span id="local-6989586621679554762"><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554762"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679554763"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554763"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679554764"><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679554764"><span class="hs-identifier hs-var">headValue</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
+</span><a href="Hydra.Tx.Fanout.html#finalPartialFanoutTx"><span class="hs-identifier hs-var hs-var">finalPartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679570085"><span class="annot"><span class="annottext">ScriptRegistry
+</span><a href="#local-6989586621679570085"><span class="hs-identifier hs-var">scriptRegistry</span></a></span></span><span> </span><span id="local-6989586621679570086"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679570086"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span></span><span> </span><span id="local-6989586621679570087"><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679570087"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570088"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570088"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679570089"><span class="annot"><span class="annottext">TxOutValue era
+</span><a href="#local-6989586621679570089"><span class="hs-identifier hs-var">headValue</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
-</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679554765"><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554765"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679554766"><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554766"><span class="hs-identifier hs-var">headTokenScript</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-224"></span><span>  </span><span id="local-6989586621679554767"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554767"><span class="hs-identifier hs-var">fanoutProof</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Either Text BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554768"><span class="hs-identifier hs-var">computeFanoutProof</span></a></span><span>
+</span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621679570090"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621679570090"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span></span><span> </span><span id="local-6989586621679570091"><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621679570091"><span class="hs-identifier hs-var">headTokenScript</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-224"></span><span>  </span><span id="local-6989586621679570092"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570092"><span class="hs-identifier hs-var">fanoutProof</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Either Text BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570093"><span class="hs-identifier hs-var">computeFanoutProof</span></a></span><span>
 </span><span id="line-225"></span><span>  </span><span class="annot"><span class="annottext">Tx era -&gt; Either Text (Tx era)
 forall a. a -&gt; Either Text a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -753,10 +753,10 @@ forall era.
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addInputs"><span class="hs-identifier hs-var">Builder.addInputs</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554763"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570088"><span class="hs-identifier hs-var">headInput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
 -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554769"><span class="hs-identifier hs-var">headWitness</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554767"><span class="hs-identifier hs-var">fanoutProof</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679570094"><span class="hs-identifier hs-var">headWitness</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570092"><span class="hs-identifier hs-var">fanoutProof</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
 </span><span id="line-229"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -772,8 +772,8 @@ TxInsReference era -&gt; BodyContent l era -&gt; BodyContent l era
 -&gt; TxInsReference (ShelleyLedgerEra era)
 forall era. [TxIn] -&gt; Set (Datum CtxTx era) -&gt; TxInsReference era
 </span><span class="hs-identifier hs-var">Exp.TxInsReference</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554770"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554771"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
+</span><a href="#local-6989586621679570095"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570096"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span class="hs-special">]</span><span> </span><span class="annot"><span class="annottext">Set (Datum CtxTx (ShelleyLedgerEra era))
 forall a. Set a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/containers-0.6.7/src/Data.Set.Internal.html#empty"><span class="hs-identifier hs-var">Set.empty</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-230"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
@@ -790,7 +790,7 @@ IsShelleyBasedEra era =&gt;
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#addOutputs"><span class="hs-identifier hs-var">Builder.addOutputs</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx era]
-</span><a href="#local-6989586621679554772"><span class="hs-identifier hs-var">orderedDistributedOutputs</span></a></span><span>
+</span><a href="#local-6989586621679570097"><span class="hs-identifier hs-var">orderedDistributedOutputs</span></a></span><span>
 </span><span id="line-231"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -809,9 +809,9 @@ PlutusScript
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 -&gt; TxBodyContent (ShelleyLedgerEra era)
 </span><a href="Hydra.Ledger.Cardano.Builder.html#burnAssets"><span class="hs-identifier hs-var">Builder.burnAssets</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554766"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="annot"><span class="annottext">MintAction
+</span><a href="#local-6989586621679570091"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="annot"><span class="annottext">MintAction
 </span><span class="hs-identifier hs-var">Burn</span></span><span> </span><span class="annot"><span class="annottext">PolicyAssets
-</span><a href="#local-6989586621679554773"><span class="hs-identifier hs-var">headTokens</span></a></span><span>
+</span><a href="#local-6989586621679570098"><span class="hs-identifier hs-var">headTokens</span></a></span><span>
 </span><span id="line-232"></span><span>        </span><span class="annot"><span class="annottext">TxBodyContent (ShelleyLedgerEra era)
 -&gt; (TxBodyContent (ShelleyLedgerEra era)
     -&gt; TxBodyContent (ShelleyLedgerEra era))
@@ -823,7 +823,7 @@ forall a b. a -&gt; (a -&gt; b) -&gt; b
 forall (l :: TxLevel) era.
 SlotNo -&gt; BodyContent l era -&gt; BodyContent l era
 </span><span class="hs-identifier hs-var">Exp.setTxValidityLowerBound</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679554765"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
+</span><a href="#local-6989586621679570090"><span class="hs-identifier hs-var">deadlineSlotNo</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; SlotNo -&gt; SlotNo
 forall a. Num a =&gt; a -&gt; a -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Num.html#%2B"><span class="hs-operator hs-var">+</span></a></span><span> </span><span class="annot"><span class="annottext">SlotNo
 </span><span class="hs-number">1</span></span><span class="hs-special">)</span><span>
@@ -841,10 +841,10 @@ TxMetadata -&gt; BodyContent l era -&gt; BodyContent l era
 </span><a href="Hydra.Tx.Utils.html#mkHydraHeadV2TxName"><span class="hs-identifier hs-var">mkHydraHeadV2TxName</span></a></span><span> </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;FinalPartialFanoutTx&quot;</span></span><span class="hs-special">)</span><span>
 </span><span id="line-234"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-235"></span><span>  </span><span id="local-6989586621679554769"><span class="annot"><span class="annottext">headWitness :: BuiltinBLS12_381_G1_Element
+</span><span id="line-235"></span><span>  </span><span id="local-6989586621679570094"><span class="annot"><span class="annottext">headWitness :: BuiltinBLS12_381_G1_Element
 -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
-</span><a href="#local-6989586621679554769"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span id="local-6989586621679554774"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554774"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="#local-6989586621679570094"><span class="hs-identifier hs-var hs-var">headWitness</span></a></span></span><span> </span><span id="local-6989586621679570099"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570099"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-236"></span><span>    </span><span class="annot"><span class="annottext">PlutusScriptOrReferenceInput PlutusScriptV3
 -&gt; ScriptRedeemer -&gt; BuildTxWith BuildTx (Witness WitCtxTxIn era)
 forall era.
@@ -854,29 +854,29 @@ PlutusScriptOrReferenceInput PlutusScriptV3
 </span><a href="Hydra.Ledger.Cardano.Builder.html#spendingWitness"><span class="hs-identifier hs-var">Builder.spendingWitness</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn -&gt; PlutusScriptOrReferenceInput PlutusScriptV3
 forall lang. TxIn -&gt; PlutusScriptOrReferenceInput lang
 </span><span class="hs-identifier hs-var">PReferenceScript</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554770"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
-</span><a href="#local-6989586621679554775"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554774"><span class="hs-identifier hs-var">proof</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570095"><span class="hs-identifier hs-var">headScriptRef</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
+</span><a href="#local-6989586621679570100"><span class="hs-identifier hs-var">headRedeemer</span></a></span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570099"><span class="hs-identifier hs-var">proof</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-237"></span><span>
-</span><span id="line-238"></span><span>  </span><span id="local-6989586621679554770"><span class="annot"><span class="annottext">headScriptRef :: TxIn
-</span><a href="#local-6989586621679554770"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-238"></span><span>  </span><span id="local-6989586621679570095"><span class="annot"><span class="annottext">headScriptRef :: TxIn
+</span><a href="#local-6989586621679570095"><span class="hs-identifier hs-var hs-var">headScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-239"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AheadReference%3AScriptRegistry"><span class="hs-identifier hs-var">headReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554760"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570085"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-240"></span><span>
-</span><span id="line-241"></span><span>  </span><span id="local-6989586621679554771"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
-</span><a href="#local-6989586621679554771"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-241"></span><span>  </span><span id="local-6989586621679570096"><span class="annot"><span class="annottext">crsScriptRef :: TxIn
+</span><a href="#local-6989586621679570096"><span class="hs-identifier hs-var hs-var">crsScriptRef</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-242"></span><span>    </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO) -&gt; TxIn
 forall a b. (a, b) -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Tuple.html#fst"><span class="hs-identifier hs-var">fst</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ScriptRegistry -&gt; (TxIn, TxOut CtxUTxO)
 </span><a href="Hydra.Tx.ScriptRegistry.html#%24sel%3AcrsReference%3AScriptRegistry"><span class="hs-identifier hs-var">crsReference</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptRegistry
-</span><a href="#local-6989586621679554760"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570085"><span class="hs-identifier hs-var">scriptRegistry</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-243"></span><span>
-</span><span id="line-244"></span><span>  </span><span id="local-6989586621679554775"><span class="annot"><span class="annottext">headRedeemer :: BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
-</span><a href="#local-6989586621679554775"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span id="local-6989586621679554776"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554776"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-244"></span><span>  </span><span id="local-6989586621679570100"><span class="annot"><span class="annottext">headRedeemer :: BuiltinBLS12_381_G1_Element -&gt; ScriptRedeemer
+</span><a href="#local-6989586621679570100"><span class="hs-identifier hs-var hs-var">headRedeemer</span></a></span></span><span> </span><span id="local-6989586621679570101"><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570101"><span class="hs-identifier hs-var">proof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-245"></span><span>    </span><span class="annot"><span class="annottext">Input -&gt; ScriptRedeemer
 forall a. ToScriptData a =&gt; a -&gt; ScriptRedeemer
 </span><span class="hs-identifier hs-var">toScriptData</span></span><span> </span><span class="annot"><span class="annottext">(Input -&gt; ScriptRedeemer) -&gt; Input -&gt; ScriptRedeemer
@@ -889,35 +889,35 @@ forall a b. (Integral a, Num b) =&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">UTxO -&gt; Int
 forall era. UTxO era -&gt; Int
 </span><span class="hs-identifier hs-var">UTxO.size</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554761"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570086"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-248"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:proof:Increment :: BuiltinBLS12_381_G1_Element
 </span><span class="hs-identifier hs-var">proof</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554776"><span class="hs-identifier hs-var">proof</span></a></span><span>
+</span><a href="#local-6989586621679570101"><span class="hs-identifier hs-var">proof</span></a></span><span>
 </span><span id="line-249"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:crsRef:Increment :: TxOutRef
 </span><span class="hs-identifier hs-var">crsRef</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxIn -&gt; TxOutRef
 </span><span class="hs-identifier hs-var">toPlutusTxOutRef</span></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679554771"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
+</span><a href="#local-6989586621679570096"><span class="hs-identifier hs-var">crsScriptRef</span></a></span><span>
 </span><span id="line-250"></span><span>        </span><span class="hs-special">}</span><span>
 </span><span id="line-251"></span><span>
-</span><span id="line-252"></span><span>  </span><span id="local-6989586621679554768"><span class="annot"><span class="annottext">computeFanoutProof :: Either Text BuiltinBLS12_381_G1_Element
-</span><a href="#local-6989586621679554768"><span class="hs-identifier hs-var hs-var">computeFanoutProof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-253"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679554778"><span class="annot"><span class="annottext">crs :: [Point1]
-</span><a href="#local-6989586621679554778"><span class="hs-identifier hs-var hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [Point1]
+</span><span id="line-252"></span><span>  </span><span id="local-6989586621679570093"><span class="annot"><span class="annottext">computeFanoutProof :: Either Text BuiltinBLS12_381_G1_Element
+</span><a href="#local-6989586621679570093"><span class="hs-identifier hs-var hs-var">computeFanoutProof</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-253"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679570103"><span class="annot"><span class="annottext">crs :: [Point1]
+</span><a href="#local-6989586621679570103"><span class="hs-identifier hs-var hs-var">crs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Int -&gt; [Point1]
 </span><a href="Hydra.Tx.Accumulator.Commitment.html#crsG1Points"><span class="hs-identifier hs-var">Accumulator.crsG1Points</span></a></span><span> </span><span class="annot"><span class="annottext">(Int -&gt; [Point1]) -&gt; Int -&gt; [Point1]
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator -&gt; Int
 </span><a href="Hydra.Tx.Accumulator.Core.html#requiredCRSPointCount"><span class="hs-identifier hs-var">Accumulator.requiredCRSPointCount</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554762"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span>
-</span><span id="line-254"></span><span>    </span><span id="local-6989586621679554779"><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679554779"><span class="hs-identifier hs-var">proofBytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">forall tx.
+</span><a href="#local-6989586621679570087"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span>
+</span><span id="line-254"></span><span>    </span><span id="local-6989586621679570104"><span class="annot"><span class="annottext">ByteString
+</span><a href="#local-6989586621679570104"><span class="hs-identifier hs-var">proofBytes</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">forall tx.
 IsTx tx =&gt;
 UTxOType tx
 -&gt; HydraAccumulator -&gt; [Point1] -&gt; Either Text ByteString
 </span><a href="Hydra.Tx.Accumulator.html#createMembershipProofFromUTxO"><span class="hs-identifier hs-var">Accumulator.createMembershipProofFromUTxO</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><span class="hs-identifier hs-type">Tx</span></span><span> </span><span class="annot"><span class="annottext">UTxO
 UTxOType Tx
-</span><a href="#local-6989586621679554761"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
-</span><a href="#local-6989586621679554762"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
-</span><a href="#local-6989586621679554778"><span class="hs-identifier hs-var">crs</span></a></span><span>
+</span><a href="#local-6989586621679570086"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span> </span><span class="annot"><span class="annottext">HydraAccumulator
+</span><a href="#local-6989586621679570087"><span class="hs-identifier hs-var">remainingAccumulator</span></a></span><span> </span><span class="annot"><span class="annottext">[Point1]
+</span><a href="#local-6989586621679570103"><span class="hs-identifier hs-var">crs</span></a></span><span>
 </span><span id="line-255"></span><span>    </span><span class="annot"><span class="annottext">BuiltinBLS12_381_G1_Element
 -&gt; Either Text BuiltinBLS12_381_G1_Element
 forall a. a -&gt; Either Text a
@@ -934,19 +934,19 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">ByteString -&gt; ToBuiltin ByteString
 forall a. HasToBuiltin a =&gt; a -&gt; ToBuiltin a
 </span><span class="hs-identifier hs-var">toBuiltin</span></span><span> </span><span class="annot"><span class="annottext">ByteString
-</span><a href="#local-6989586621679554779"><span class="hs-identifier hs-var">proofBytes</span></a></span><span>
+</span><a href="#local-6989586621679570104"><span class="hs-identifier hs-var">proofBytes</span></a></span><span>
 </span><span id="line-256"></span><span>
-</span><span id="line-257"></span><span>  </span><span id="local-6989586621679554773"><span class="annot"><span class="annottext">headTokens :: PolicyAssets
-</span><a href="#local-6989586621679554773"><span class="hs-identifier hs-var hs-var">headTokens</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-257"></span><span>  </span><span id="local-6989586621679570098"><span class="annot"><span class="annottext">headTokens :: PolicyAssets
+</span><a href="#local-6989586621679570098"><span class="hs-identifier hs-var hs-var">headTokens</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-258"></span><span>    </span><span class="annot"><span class="annottext">PlutusScript -&gt; Value -&gt; PolicyAssets
 </span><a href="Hydra.Tx.Utils.html#headTokensFromValue"><span class="hs-identifier hs-var">headTokensFromValue</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
-</span><a href="#local-6989586621679554766"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOutValue era -&gt; Value
+</span><a href="#local-6989586621679570091"><span class="hs-identifier hs-var">headTokenScript</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOutValue era -&gt; Value
 forall era. TxOutValue era -&gt; Value
 </span><span class="hs-identifier hs-var">txOutValueToValue</span></span><span> </span><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679554764"><span class="hs-identifier hs-var">headValue</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679570089"><span class="hs-identifier hs-var">headValue</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-259"></span><span>
-</span><span id="line-260"></span><span>  </span><span id="local-6989586621679554772"><span class="annot"><span class="annottext">orderedDistributedOutputs :: [TxOut CtxTx era]
-</span><a href="#local-6989586621679554772"><span class="hs-identifier hs-var hs-var">orderedDistributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-260"></span><span>  </span><span id="local-6989586621679570097"><span class="annot"><span class="annottext">orderedDistributedOutputs :: [TxOut CtxTx era]
+</span><a href="#local-6989586621679570097"><span class="hs-identifier hs-var hs-var">orderedDistributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-261"></span><span>    </span><span class="annot"><span class="annottext">TxOut CtxUTxO -&gt; TxOut CtxTx era
 forall era. IsEra era =&gt; TxOut CtxUTxO -&gt; TxOut CtxTx era
 </span><a href="Hydra.Ledger.Cardano.Builder.html#fromHeadOutput"><span class="hs-identifier hs-var">Builder.fromHeadOutput</span></a></span><span> </span><span class="annot"><span class="annottext">(TxOut CtxUTxO -&gt; TxOut CtxTx era)
@@ -955,7 +955,7 @@ forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; [TxOut CtxUTxO]
 forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span class="hs-identifier hs-var">UTxO.txOutputs</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679554761"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
+</span><a href="#local-6989586621679570086"><span class="hs-identifier hs-var">utxoToDistribute</span></a></span><span>
 </span><span id="line-262"></span><span>
 </span><span id="line-263"></span><span class="annot"><span class="hs-comment">-- * Observation</span></span><span>
 </span><span id="line-264"></span><span>
@@ -965,7 +965,7 @@ forall era. UTxO era -&gt; [TxOut CtxUTxO era]
 </span><span id="line-267"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AfanoutUTxO%3AFanoutObservation"><span class="annot"><span class="annottext">FanoutObservation -&gt; UTxO
 </span><a href="Hydra.Tx.Fanout.html#%24sel%3AfanoutUTxO%3AFanoutObservation"><span class="hs-identifier hs-var hs-var">fanoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
 </span><span id="line-268"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-269"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679554784"><span id="local-6989586621679554790"><span class="annot"><span class="annottext">FanoutObservation -&gt; FanoutObservation -&gt; Bool
+</span><span id="line-269"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570109"><span id="local-6989586621679570115"><span class="annot"><span class="annottext">FanoutObservation -&gt; FanoutObservation -&gt; Bool
 (FanoutObservation -&gt; FanoutObservation -&gt; Bool)
 -&gt; (FanoutObservation -&gt; FanoutObservation -&gt; Bool)
 -&gt; Eq FanoutObservation
@@ -974,7 +974,7 @@ $c== :: FanoutObservation -&gt; FanoutObservation -&gt; Bool
 == :: FanoutObservation -&gt; FanoutObservation -&gt; Bool
 $c/= :: FanoutObservation -&gt; FanoutObservation -&gt; Bool
 /= :: FanoutObservation -&gt; FanoutObservation -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554795"><span id="local-6989586621679554803"><span id="local-6989586621679554807"><span class="annot"><span class="annottext">Int -&gt; FanoutObservation -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570120"><span id="local-6989586621679570128"><span id="local-6989586621679570132"><span class="annot"><span class="annottext">Int -&gt; FanoutObservation -&gt; ShowS
 [FanoutObservation] -&gt; ShowS
 FanoutObservation -&gt; String
 (Int -&gt; FanoutObservation -&gt; ShowS)
@@ -989,7 +989,7 @@ $cshow :: FanoutObservation -&gt; String
 show :: FanoutObservation -&gt; String
 $cshowList :: [FanoutObservation] -&gt; ShowS
 showList :: [FanoutObservation] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554811"><span id="local-6989586621679554813"><span class="annot"><span class="annottext">(forall x. FanoutObservation -&gt; Rep FanoutObservation x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570136"><span id="local-6989586621679570138"><span class="annot"><span class="annottext">(forall x. FanoutObservation -&gt; Rep FanoutObservation x)
 -&gt; (forall x. Rep FanoutObservation x -&gt; FanoutObservation)
 -&gt; Generic FanoutObservation
 forall x. Rep FanoutObservation x -&gt; FanoutObservation
@@ -1001,7 +1001,7 @@ from :: forall x. FanoutObservation -&gt; Rep FanoutObservation x
 $cto :: forall x. Rep FanoutObservation x -&gt; FanoutObservation
 to :: forall x. Rep FanoutObservation x -&gt; FanoutObservation
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-270"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679554817"><span id="local-6989586621679554824"><span id="local-6989586621679554827"><span id="local-6989586621679554830"><span id="local-6989586621679554833"><span class="annot"><span class="annottext">[FanoutObservation] -&gt; Value
+</span><span id="line-270"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570142"><span id="local-6989586621679570149"><span id="local-6989586621679570152"><span id="local-6989586621679570155"><span id="local-6989586621679570158"><span class="annot"><span class="annottext">[FanoutObservation] -&gt; Value
 [FanoutObservation] -&gt; Encoding
 FanoutObservation -&gt; Bool
 FanoutObservation -&gt; Value
@@ -1029,7 +1029,7 @@ $ctoEncodingList :: [FanoutObservation] -&gt; Encoding
 toEncodingList :: [FanoutObservation] -&gt; Encoding
 $comitField :: FanoutObservation -&gt; Bool
 omitField :: FanoutObservation -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679554936"><span id="local-6989586621679554943"><span id="local-6989586621679554946"><span class="annot"><span class="annottext">Maybe FanoutObservation
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570261"><span id="local-6989586621679570268"><span id="local-6989586621679570271"><span class="annot"><span class="annottext">Maybe FanoutObservation
 Value -&gt; Parser [FanoutObservation]
 Value -&gt; Parser FanoutObservation
 (Value -&gt; Parser FanoutObservation)
@@ -1049,59 +1049,59 @@ omittedField :: Maybe FanoutObservation
 </span><span id="line-271"></span><span>
 </span><span id="line-272"></span><span class="hs-comment">-- | Identify a fanout tx by lookup up the input spending the Head output and</span><span>
 </span><span id="line-273"></span><span class="hs-comment">-- decoding its redeemer.</span><span>
-</span><span id="line-274"></span><span id="local-6989586621679554519"><span class="annot"><a href="Hydra.Tx.Fanout.html#observeFanoutTx"><span class="hs-identifier hs-type">observeFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-275"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554519"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-274"></span><span id="local-6989586621679569844"><span class="annot"><a href="Hydra.Tx.Fanout.html#observeFanoutTx"><span class="hs-identifier hs-type">observeFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-275"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569844"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-276"></span><span>  </span><span class="annot"><span class="hs-comment">-- | A UTxO set to lookup tx inputs</span></span><span>
-</span><span id="line-277"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679554519"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-278"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679554519"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-277"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679569844"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-278"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679569844"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-279"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Fanout.html#FanoutObservation"><span class="hs-identifier hs-type">FanoutObservation</span></a></span></span><span>
 </span><span id="line-280"></span><span id="observeFanoutTx"><span class="annot"><span class="annottext">observeFanoutTx :: forall era.
 IsEra era =&gt;
 UTxO era -&gt; Tx era -&gt; Maybe FanoutObservation
-</span><a href="Hydra.Tx.Fanout.html#observeFanoutTx"><span class="hs-identifier hs-var hs-var">observeFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679555029"><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555029"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679555030"><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555030"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-281"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679555031"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
-</span><a href="#local-6989586621679555031"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
+</span><a href="Hydra.Tx.Fanout.html#observeFanoutTx"><span class="hs-identifier hs-var hs-var">observeFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679570356"><span class="annot"><span class="annottext">UTxO era
+</span><a href="#local-6989586621679570356"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679570357"><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570357"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-281"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679570358"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
+</span><a href="#local-6989586621679570358"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
 forall era. UTxO era -&gt; Tx era -&gt; UTxO era
 </span><span class="hs-identifier hs-var">resolveInputsUTxO</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555029"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555030"><span class="hs-identifier hs-var">tx</span></a></span><span>
-</span><span id="line-282"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679555033"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555033"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555034"><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555034"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
+</span><a href="#local-6989586621679570356"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570357"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><span id="line-282"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679570360"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570360"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570361"><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679570361"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 forall lang era.
 IsPlutusScriptLanguage lang =&gt;
 UTxO era -&gt; PlutusScript lang -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 </span><span class="hs-identifier hs-var">findTxOutByScript</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555031"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621679570358"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
 </span><span class="hs-identifier hs-var">Head.validatorScript</span></span><span>
-</span><span id="line-283"></span><span>  </span><span id="local-6989586621679555037"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679555037"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
+</span><span id="line-283"></span><span>  </span><span id="local-6989586621679570364"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679570364"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
 forall ctx era. TxOut ctx era -&gt; Maybe HeadId
 </span><a href="Hydra.Tx.Utils.html#findStateToken"><span class="hs-identifier hs-var">findStateToken</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555034"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
+</span><a href="#local-6989586621679570361"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
 </span><span id="line-284"></span><span>  </span><span class="annot"><span class="annottext">Tx era -&gt; TxIn -&gt; Maybe Input
 forall a era. (IsEra era, FromData a) =&gt; Tx era -&gt; TxIn -&gt; Maybe a
 </span><span class="hs-identifier hs-var">findRedeemerSpending</span></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555030"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555033"><span class="hs-identifier hs-var">headInput</span></a></span><span>
+</span><a href="#local-6989586621679570357"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570360"><span class="hs-identifier hs-var">headInput</span></a></span><span>
 </span><span id="line-285"></span><span>    </span><span class="annot"><span class="annottext">Maybe Input
 -&gt; (Input -&gt; Maybe FanoutObservation) -&gt; Maybe FanoutObservation
 forall a b. Maybe a -&gt; (a -&gt; Maybe b) -&gt; Maybe b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
-</span><span id="line-286"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.Fanout</span></span><span class="hs-special">{</span><span id="local-6989586621679555039"><span class="annot"><span class="annottext">Integer
+</span><span id="line-286"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.Fanout</span></span><span class="hs-special">{</span><span id="local-6989586621679570366"><span class="annot"><span class="annottext">Integer
 $sel:numberOfFanoutOutputs:Increment :: Input -&gt; Integer
 numberOfFanoutOutputs :: Integer
 </span><span class="hs-identifier hs-var hs-var">numberOfFanoutOutputs</span></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-287"></span><span>        </span><span id="local-6989586621679555040"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679555040"><span class="hs-identifier hs-var">fanoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
-forall era. IsEra era =&gt; Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
+</span><span id="line-287"></span><span>        </span><span id="local-6989586621679570367"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679570367"><span class="hs-identifier hs-var">fanoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
+forall era. IsEra era =&gt; Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
 </span><a href="Hydra.Tx.Utils.html#observePayouts"><span class="hs-identifier hs-var">observePayouts</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555030"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word
+</span><a href="#local-6989586621679570357"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word16
 </span><span class="hs-number">0</span></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621679555039"><span class="hs-identifier hs-var">numberOfFanoutOutputs</span></a></span><span>
+</span><a href="#local-6989586621679570366"><span class="hs-identifier hs-var">numberOfFanoutOutputs</span></a></span><span>
 </span><span id="line-288"></span><span>        </span><span class="annot"><span class="annottext">FanoutObservation -&gt; Maybe FanoutObservation
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -1123,7 +1123,7 @@ forall a. Maybe a
 </span><span id="line-293"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3AdistributedOutputs%3APartialFanoutObservation"><span class="annot"><span class="annottext">PartialFanoutObservation -&gt; UTxO
 </span><a href="Hydra.Tx.Fanout.html#%24sel%3AdistributedOutputs%3APartialFanoutObservation"><span class="hs-identifier hs-var hs-var">distributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
 </span><span id="line-294"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-295"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555045"><span id="local-6989586621679555049"><span class="annot"><span class="annottext">PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
+</span><span id="line-295"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570372"><span id="local-6989586621679570376"><span class="annot"><span class="annottext">PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
 (PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool)
 -&gt; (PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool)
 -&gt; Eq PartialFanoutObservation
@@ -1132,7 +1132,7 @@ $c== :: PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
 == :: PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
 $c/= :: PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
 /= :: PartialFanoutObservation -&gt; PartialFanoutObservation -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555053"><span id="local-6989586621679555058"><span id="local-6989586621679555062"><span class="annot"><span class="annottext">Int -&gt; PartialFanoutObservation -&gt; ShowS
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570380"><span id="local-6989586621679570385"><span id="local-6989586621679570389"><span class="annot"><span class="annottext">Int -&gt; PartialFanoutObservation -&gt; ShowS
 [PartialFanoutObservation] -&gt; ShowS
 PartialFanoutObservation -&gt; String
 (Int -&gt; PartialFanoutObservation -&gt; ShowS)
@@ -1147,7 +1147,7 @@ $cshow :: PartialFanoutObservation -&gt; String
 show :: PartialFanoutObservation -&gt; String
 $cshowList :: [PartialFanoutObservation] -&gt; ShowS
 showList :: [PartialFanoutObservation] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555065"><span id="local-6989586621679555067"><span class="annot"><span class="annottext">(forall x.
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570392"><span id="local-6989586621679570394"><span class="annot"><span class="annottext">(forall x.
  PartialFanoutObservation -&gt; Rep PartialFanoutObservation x)
 -&gt; (forall x.
     Rep PartialFanoutObservation x -&gt; PartialFanoutObservation)
@@ -1167,7 +1167,7 @@ Rep PartialFanoutObservation x -&gt; PartialFanoutObservation
 to :: forall x.
 Rep PartialFanoutObservation x -&gt; PartialFanoutObservation
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-296"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555070"><span id="local-6989586621679555077"><span id="local-6989586621679555080"><span id="local-6989586621679555083"><span id="local-6989586621679555086"><span class="annot"><span class="annottext">[PartialFanoutObservation] -&gt; Value
+</span><span id="line-296"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679570397"><span id="local-6989586621679570404"><span id="local-6989586621679570407"><span id="local-6989586621679570410"><span id="local-6989586621679570413"><span class="annot"><span class="annottext">[PartialFanoutObservation] -&gt; Value
 [PartialFanoutObservation] -&gt; Encoding
 PartialFanoutObservation -&gt; Bool
 PartialFanoutObservation -&gt; Value
@@ -1195,7 +1195,7 @@ $ctoEncodingList :: [PartialFanoutObservation] -&gt; Encoding
 toEncodingList :: [PartialFanoutObservation] -&gt; Encoding
 $comitField :: PartialFanoutObservation -&gt; Bool
 omitField :: PartialFanoutObservation -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555151"><span id="local-6989586621679555158"><span id="local-6989586621679555161"><span class="annot"><span class="annottext">Maybe PartialFanoutObservation
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570478"><span id="local-6989586621679570485"><span id="local-6989586621679570488"><span class="annot"><span class="annottext">Maybe PartialFanoutObservation
 Value -&gt; Parser [PartialFanoutObservation]
 Value -&gt; Parser PartialFanoutObservation
 (Value -&gt; Parser PartialFanoutObservation)
@@ -1215,60 +1215,60 @@ omittedField :: Maybe PartialFanoutObservation
 </span><span id="line-297"></span><span>
 </span><span id="line-298"></span><span class="hs-comment">-- | Identify a partial fanout tx by looking up the input spending the Head</span><span>
 </span><span id="line-299"></span><span class="hs-comment">-- output and decoding its redeemer as PartialFanout.</span><span>
-</span><span id="line-300"></span><span id="local-6989586621679554536"><span class="annot"><a href="Hydra.Tx.Fanout.html#observePartialFanoutTx"><span class="hs-identifier hs-type">observePartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-301"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679554536"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-300"></span><span id="local-6989586621679569861"><span class="annot"><a href="Hydra.Tx.Fanout.html#observePartialFanoutTx"><span class="hs-identifier hs-type">observePartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-301"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679569861"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-302"></span><span>  </span><span class="annot"><span class="hs-comment">-- | A UTxO set to lookup tx inputs</span></span><span>
-</span><span id="line-303"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679554536"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-304"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679554536"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-303"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679569861"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-304"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679569861"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-305"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Fanout.html#PartialFanoutObservation"><span class="hs-identifier hs-type">PartialFanoutObservation</span></a></span></span><span>
 </span><span id="line-306"></span><span id="observePartialFanoutTx"><span class="annot"><span class="annottext">observePartialFanoutTx :: forall era.
 IsEra era =&gt;
 UTxO era -&gt; Tx era -&gt; Maybe PartialFanoutObservation
-</span><a href="Hydra.Tx.Fanout.html#observePartialFanoutTx"><span class="hs-identifier hs-var hs-var">observePartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679555220"><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555220"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679555221"><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555221"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-307"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679555222"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
-</span><a href="#local-6989586621679555222"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
+</span><a href="Hydra.Tx.Fanout.html#observePartialFanoutTx"><span class="hs-identifier hs-var hs-var">observePartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679570548"><span class="annot"><span class="annottext">UTxO era
+</span><a href="#local-6989586621679570548"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679570549"><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570549"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-307"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679570550"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
+</span><a href="#local-6989586621679570550"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
 forall era. UTxO era -&gt; Tx era -&gt; UTxO era
 </span><span class="hs-identifier hs-var">resolveInputsUTxO</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555220"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555221"><span class="hs-identifier hs-var">tx</span></a></span><span>
-</span><span id="line-308"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679555223"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555223"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555224"><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555224"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
+</span><a href="#local-6989586621679570548"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570549"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><span id="line-308"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679570551"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570551"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570552"><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679570552"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 forall lang era.
 IsPlutusScriptLanguage lang =&gt;
 UTxO era -&gt; PlutusScript lang -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 </span><span class="hs-identifier hs-var">findTxOutByScript</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555222"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621679570550"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
 </span><span class="hs-identifier hs-var">Head.validatorScript</span></span><span>
-</span><span id="line-309"></span><span>  </span><span id="local-6989586621679555225"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679555225"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
+</span><span id="line-309"></span><span>  </span><span id="local-6989586621679570553"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679570553"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
 forall ctx era. TxOut ctx era -&gt; Maybe HeadId
 </span><a href="Hydra.Tx.Utils.html#findStateToken"><span class="hs-identifier hs-var">findStateToken</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555224"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
+</span><a href="#local-6989586621679570552"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
 </span><span id="line-310"></span><span>  </span><span class="annot"><span class="annottext">Tx era -&gt; TxIn -&gt; Maybe Input
 forall a era. (IsEra era, FromData a) =&gt; Tx era -&gt; TxIn -&gt; Maybe a
 </span><span class="hs-identifier hs-var">findRedeemerSpending</span></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555221"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555223"><span class="hs-identifier hs-var">headInput</span></a></span><span>
+</span><a href="#local-6989586621679570549"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570551"><span class="hs-identifier hs-var">headInput</span></a></span><span>
 </span><span id="line-311"></span><span>    </span><span class="annot"><span class="annottext">Maybe Input
 -&gt; (Input -&gt; Maybe PartialFanoutObservation)
 -&gt; Maybe PartialFanoutObservation
 forall a b. Maybe a -&gt; (a -&gt; Maybe b) -&gt; Maybe b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
-</span><span id="line-312"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.PartialFanout</span></span><span class="hs-special">{</span><span id="local-6989586621679555226"><span class="annot"><span class="annottext">Integer
+</span><span id="line-312"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.PartialFanout</span></span><span class="hs-special">{</span><span id="local-6989586621679570554"><span class="annot"><span class="annottext">Integer
 $sel:numberOfPartialOutputs:Increment :: Input -&gt; Integer
 numberOfPartialOutputs :: Integer
 </span><span class="hs-identifier hs-var hs-var">numberOfPartialOutputs</span></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-313"></span><span>        </span><span id="local-6989586621679555227"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679555227"><span class="hs-identifier hs-var">distributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
-forall era. IsEra era =&gt; Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
+</span><span id="line-313"></span><span>        </span><span id="local-6989586621679570555"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679570555"><span class="hs-identifier hs-var">distributedOutputs</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
+forall era. IsEra era =&gt; Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
 </span><a href="Hydra.Tx.Utils.html#observePayouts"><span class="hs-identifier hs-var">observePayouts</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555221"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word
+</span><a href="#local-6989586621679570549"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word16
 </span><span class="hs-number">1</span></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621679555226"><span class="hs-identifier hs-var">numberOfPartialOutputs</span></a></span><span>
+</span><a href="#local-6989586621679570554"><span class="hs-identifier hs-var">numberOfPartialOutputs</span></a></span><span>
 </span><span id="line-314"></span><span>        </span><span class="annot"><span class="annottext">PartialFanoutObservation -&gt; Maybe PartialFanoutObservation
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -1287,59 +1287,59 @@ forall a. Maybe a
 </span><span id="line-317"></span><span class="hs-comment">-- | Identify a final partial fanout tx by looking up the input spending the Head</span><span>
 </span><span id="line-318"></span><span class="hs-comment">-- output and decoding its redeemer as FinalPartialFanout.</span><span>
 </span><span id="line-319"></span><span class="hs-comment">-- Returns a FanoutObservation since this is the finalizing step.</span><span>
-</span><span id="line-320"></span><span id="local-6989586621679555228"><span class="annot"><a href="Hydra.Tx.Fanout.html#observeFinalPartialFanoutTx"><span class="hs-identifier hs-type">observeFinalPartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-321"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679555228"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-320"></span><span id="local-6989586621679570556"><span class="annot"><a href="Hydra.Tx.Fanout.html#observeFinalPartialFanoutTx"><span class="hs-identifier hs-type">observeFinalPartialFanoutTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-321"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679570556"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-322"></span><span>  </span><span class="annot"><span class="hs-comment">-- | A UTxO set to lookup tx inputs</span></span><span>
-</span><span id="line-323"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679555228"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-324"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679555228"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-323"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.UTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679570556"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-324"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679570556"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-325"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Fanout.html#FanoutObservation"><span class="hs-identifier hs-type">FanoutObservation</span></a></span></span><span>
 </span><span id="line-326"></span><span id="observeFinalPartialFanoutTx"><span class="annot"><span class="annottext">observeFinalPartialFanoutTx :: forall era.
 IsEra era =&gt;
 UTxO era -&gt; Tx era -&gt; Maybe FanoutObservation
-</span><a href="Hydra.Tx.Fanout.html#observeFinalPartialFanoutTx"><span class="hs-identifier hs-var hs-var">observeFinalPartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679555240"><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555240"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679555241"><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555241"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-327"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679555242"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
-</span><a href="#local-6989586621679555242"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
+</span><a href="Hydra.Tx.Fanout.html#observeFinalPartialFanoutTx"><span class="hs-identifier hs-var hs-var">observeFinalPartialFanoutTx</span></a></span></span><span> </span><span id="local-6989586621679570569"><span class="annot"><span class="annottext">UTxO era
+</span><a href="#local-6989586621679570569"><span class="hs-identifier hs-var">utxo</span></a></span></span><span> </span><span id="local-6989586621679570570"><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570570"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-327"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679570571"><span class="annot"><span class="annottext">inputUTxO :: UTxO era
+</span><a href="#local-6989586621679570571"><span class="hs-identifier hs-var hs-var">inputUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; Tx era -&gt; UTxO era
 forall era. UTxO era -&gt; Tx era -&gt; UTxO era
 </span><span class="hs-identifier hs-var">resolveInputsUTxO</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555240"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555241"><span class="hs-identifier hs-var">tx</span></a></span><span>
-</span><span id="line-328"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679555243"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555243"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555244"><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555244"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
+</span><a href="#local-6989586621679570569"><span class="hs-identifier hs-var">utxo</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679570570"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><span id="line-328"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679570572"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570572"><span class="hs-identifier hs-var">headInput</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679570573"><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679570573"><span class="hs-identifier hs-var">headOutput</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO era -&gt; PlutusScript -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 forall lang era.
 IsPlutusScriptLanguage lang =&gt;
 UTxO era -&gt; PlutusScript lang -&gt; Maybe (TxIn, TxOut CtxUTxO era)
 </span><span class="hs-identifier hs-var">findTxOutByScript</span></span><span> </span><span class="annot"><span class="annottext">UTxO era
-</span><a href="#local-6989586621679555242"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
+</span><a href="#local-6989586621679570571"><span class="hs-identifier hs-var">inputUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript
 </span><span class="hs-identifier hs-var">Head.validatorScript</span></span><span>
-</span><span id="line-329"></span><span>  </span><span id="local-6989586621679555245"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679555245"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
+</span><span id="line-329"></span><span>  </span><span id="local-6989586621679570574"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679570574"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era -&gt; Maybe HeadId
 forall ctx era. TxOut ctx era -&gt; Maybe HeadId
 </span><a href="Hydra.Tx.Utils.html#findStateToken"><span class="hs-identifier hs-var">findStateToken</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679555244"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
+</span><a href="#local-6989586621679570573"><span class="hs-identifier hs-var">headOutput</span></a></span><span>
 </span><span id="line-330"></span><span>  </span><span class="annot"><span class="annottext">Tx era -&gt; TxIn -&gt; Maybe Input
 forall a era. (IsEra era, FromData a) =&gt; Tx era -&gt; TxIn -&gt; Maybe a
 </span><span class="hs-identifier hs-var">findRedeemerSpending</span></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555241"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679555243"><span class="hs-identifier hs-var">headInput</span></a></span><span>
+</span><a href="#local-6989586621679570570"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679570572"><span class="hs-identifier hs-var">headInput</span></a></span><span>
 </span><span id="line-331"></span><span>    </span><span class="annot"><span class="annottext">Maybe Input
 -&gt; (Input -&gt; Maybe FanoutObservation) -&gt; Maybe FanoutObservation
 forall a b. Maybe a -&gt; (a -&gt; Maybe b) -&gt; Maybe b
 forall (m :: * -&gt; *) a b. Monad m =&gt; m a -&gt; (a -&gt; m b) -&gt; m b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%3E%3E%3D"><span class="hs-operator hs-var">&gt;&gt;=</span></a></span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
-</span><span id="line-332"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.FinalPartialFanout</span></span><span class="hs-special">{</span><span id="local-6989586621679555246"><span class="annot"><span class="annottext">Integer
+</span><span id="line-332"></span><span>      </span><span class="annot"><span class="hs-identifier hs-type">Head.FinalPartialFanout</span></span><span class="hs-special">{</span><span id="local-6989586621679570575"><span class="annot"><span class="annottext">Integer
 $sel:numberOfPartialOutputs:Increment :: Input -&gt; Integer
 numberOfPartialOutputs :: Integer
 </span><span class="hs-identifier hs-var hs-var">numberOfPartialOutputs</span></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-333"></span><span>        </span><span id="local-6989586621679555247"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679555247"><span class="hs-identifier hs-var">fanoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
-forall era. IsEra era =&gt; Tx era -&gt; Word -&gt; Integer -&gt; Maybe UTxO
+</span><span id="line-333"></span><span>        </span><span id="local-6989586621679570576"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679570576"><span class="hs-identifier hs-var">fanoutUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
+forall era. IsEra era =&gt; Tx era -&gt; Word16 -&gt; Integer -&gt; Maybe UTxO
 </span><a href="Hydra.Tx.Utils.html#observePayouts"><span class="hs-identifier hs-var">observePayouts</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679555241"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word
+</span><a href="#local-6989586621679570570"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Word16
 </span><span class="hs-number">0</span></span><span> </span><span class="annot"><span class="annottext">Integer
-</span><a href="#local-6989586621679555246"><span class="hs-identifier hs-var">numberOfPartialOutputs</span></a></span><span>
+</span><a href="#local-6989586621679570575"><span class="hs-identifier hs-var">numberOfPartialOutputs</span></a></span><span>
 </span><span id="line-334"></span><span>        </span><span class="annot"><span class="annottext">FanoutObservation -&gt; Maybe FanoutObservation
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a

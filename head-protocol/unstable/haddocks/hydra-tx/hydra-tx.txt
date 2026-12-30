@@ -1283,7 +1283,7 @@ findHeadAssetId :: TxOut ctx era -> Maybe (PolicyId, AssetName)
 
 -- | Only the payout range belongs to the Head. Keep its original L1
 --   references and ignore any change the wallet added after it.
-observePayouts :: IsEra era => Tx era -> Word -> Integer -> Maybe UTxO
+observePayouts :: IsEra era => Tx era -> Word16 -> Integer -> Maybe UTxO
 
 -- | Keep the original datum and reference script. A script that Conway
 --   cannot represent makes the whole payout unobservable.

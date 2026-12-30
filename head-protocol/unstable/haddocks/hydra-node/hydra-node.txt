@@ -981,7 +981,7 @@ type TxOut = TxOut LedgerEra
 --   <a>$sel:reset:TinyWallet</a>. Otherwise it can be fed blocks via
 --   <a>$sel:update:TinyWallet</a> as the chain rolls forward.
 data TinyWallet m
-TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (forall era. (IsEra era, IsShelleyBasedEra era) => Tx era -> Tx era) -> (forall era. IsEra era => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> m Bool) -> m L1Parameters -> m () -> (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> TinyWallet m
+TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (forall era. (IsEra era, IsShelleyBasedEra era) => Tx era -> Tx era) -> (forall era. (IsEra era, ApplyTx (LedgerEra era)) => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)) -> (forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> m Bool) -> m L1Parameters -> m () -> (forall era. IsEra era => BlockHeader -> [Tx era] -> m ()) -> TinyWallet m
 
 -- | Return all known UTxO addressed to this wallet.
 [$sel:getUTxO:TinyWallet] :: TinyWallet m -> STM m (Map TxIn TxOut)
@@ -990,7 +990,7 @@ TinyWallet :: STM m (Map TxIn TxOut) -> STM m (Maybe TxIn) -> (forall era. (IsEr
 --   <tt>Direct</tt> chain component to initialise a head
 [$sel:getSeedInput:TinyWallet] :: TinyWallet m -> STM m (Maybe TxIn)
 [$sel:sign:TinyWallet] :: TinyWallet m -> forall era. (IsEra era, IsShelleyBasedEra era) => Tx era -> Tx era
-[$sel:coverFee:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))
+[$sel:coverFee:TinyWallet] :: TinyWallet m -> forall era. (IsEra era, ApplyTx (LedgerEra era)) => PParams (LedgerEra era) -> UTxO era -> Tx era -> m (Either ErrCoverFee (Tx era))
 [$sel:evaluateScriptCosts:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> UTxO era -> m (Either EvaluationError EvaluationReport)
 [$sel:isTxWithinSizeLimits:TinyWallet] :: TinyWallet m -> forall era. IsEra era => PParams (LedgerEra era) -> Tx era -> m Bool
 
@@ -1045,14 +1045,14 @@ ChangeError :: Coin -> Coin -> ChangeError
 [$sel:outputBalance:ChangeError] :: ChangeError -> Coin
 
 -- | Balance a partial L1 transaction with the ledger rules of its era.
-coverFeeWith :: forall era. IsEra era => PParams (LedgerEra era) -> SystemStart -> EpochInfo (Either Text) -> UTxO era -> Map TxIn (TxOut (LedgerEra era)) -> Tx era -> Either ErrCoverFee (Tx era)
+coverFeeWith :: forall era. (IsEra era, ApplyTx (LedgerEra era)) => PParams (LedgerEra era) -> SystemStart -> EpochInfo (Either Text) -> UTxO era -> Map TxIn (TxOut (LedgerEra era)) -> Tx era -> Either ErrCoverFee (Tx era)
 toLedgerMap :: IsShelleyBasedEra era => UTxO era -> Map TxIn (TxOut (ShelleyLedgerEra era))
 
 -- | Cover fee for a transaction body using the given UTXO set. This
 --   calculate necessary fees and augments inputs <i> outputs </i>
 --   collateral accordingly to cover for the transaction cost and get the
 --   change back.
-coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
+coverFee_ :: forall era. (EraPlutusContext era, EraCertState era, ApplyTx era, AlonzoEraTx era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Tx TopTx era)
 
 -- | Select ada-only fuel because the fee input also serves as collateral
 --   and we do not construct a collateral return. Init uses the same
@@ -1065,7 +1065,7 @@ findLargestUTxO :: EraTxOut era => Map TxIn (TxOut era) -> Maybe (TxIn, TxOut er
 --   estimates because the transaction isn't sealed at this point and
 --   adding new elements to it like change outputs or script integrity hash
 --   may increase that cost a little.
-estimateScriptsCost :: forall era. (AlonzoEraTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Redeemers era)
+estimateScriptsCost :: forall era. (AlonzoEraTx era, ApplyTx era, EraPlutusContext era, ScriptsNeeded era ~ AlonzoScriptsNeeded era, AlonzoEraUTxO era, Inject (AlonzoContextError era) (ContextError era)) => PParams era -> SystemStart -> EpochInfo (Either Text) -> Map TxIn (TxOut era) -> Tx TopTx era -> Either ErrCoverFee (Redeemers era)
 data TinyWalletLog
 BeginInitialize :: TinyWalletLog
 EndInitialize :: UTxO -> ChainPoint -> TinyWalletLog

@@ -25,7 +25,7 @@
 </span><span id="line-25"></span><span>
 </span><span id="line-26"></span><span class="annot"><span class="hs-comment">-- | Absolute recovery time recorded in the deposit datum.</span></span><span>
 </span><span id="line-27"></span><span class="hs-keyword">newtype</span><span> </span><span id="DepositDeadline"><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositDeadline"><span class="hs-identifier hs-var">DepositDeadline</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="DepositDeadline"><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositDeadline"><span class="hs-identifier hs-var">DepositDeadline</span></a></span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.UTCTime.html#UTCTime"><span class="hs-identifier hs-type">UTCTime</span></a></span><span>
-</span><span id="line-28"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555717"><span id="local-6989586621679555721"><span class="annot"><span class="annottext">DepositDeadline -&gt; DepositDeadline -&gt; Bool
+</span><span id="line-28"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679571041"><span id="local-6989586621679571045"><span class="annot"><span class="annottext">DepositDeadline -&gt; DepositDeadline -&gt; Bool
 (DepositDeadline -&gt; DepositDeadline -&gt; Bool)
 -&gt; (DepositDeadline -&gt; DepositDeadline -&gt; Bool)
 -&gt; Eq DepositDeadline
@@ -35,7 +35,7 @@ $c== :: DepositDeadline -&gt; DepositDeadline -&gt; Bool
 $c/= :: DepositDeadline -&gt; DepositDeadline -&gt; Bool
 /= :: DepositDeadline -&gt; DepositDeadline -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-29"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555726"><span id="local-6989586621679555731"><span id="local-6989586621679555735"><span class="annot"><span class="annottext">Int -&gt; DepositDeadline -&gt; ShowS
+</span><span id="line-29"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">newtype</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679571050"><span id="local-6989586621679571055"><span id="local-6989586621679571059"><span class="annot"><span class="annottext">Int -&gt; DepositDeadline -&gt; ShowS
 [DepositDeadline] -&gt; ShowS
 DepositDeadline -&gt; String
 (Int -&gt; DepositDeadline -&gt; ShowS)
@@ -74,28 +74,28 @@ NetworkId
 -&gt; DepositDeadline
 -&gt; Maybe AddressInEra
 -&gt; Either TxIn Tx
-</span><a href="Hydra.Tx.Deposit.html#depositTx"><span class="hs-identifier hs-var hs-var">depositTx</span></a></span></span><span> </span><span id="local-6989586621679555787"><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555787"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679555788"><span class="annot"><span class="annottext">PParams LedgerEra
-</span><a href="#local-6989586621679555788"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621679555789"><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621679555789"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span id="local-6989586621679555790"><span class="annot"><span class="annottext">CommitBlueprintTx Tx
-</span><a href="#local-6989586621679555790"><span class="hs-identifier hs-var">commitBlueprintTx</span></a></span></span><span> </span><span id="local-6989586621679555791"><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679555791"><span class="hs-identifier hs-var">upperSlot</span></a></span></span><span> </span><span id="local-6989586621679555792"><span class="annot"><span class="annottext">DepositDeadline
-</span><a href="#local-6989586621679555792"><span class="hs-identifier hs-var">deadline</span></a></span></span><span> </span><span id="local-6989586621679555793"><span class="annot"><span class="annottext">Maybe AddressInEra
-</span><a href="#local-6989586621679555793"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-45"></span><span>  </span><span id="local-6989586621679555794"><span class="annot"><span class="annottext">CommittedUTxO
-</span><a href="#local-6989586621679555794"><span class="hs-identifier hs-var">deposits</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Either TxIn CommittedUTxO
+</span><a href="Hydra.Tx.Deposit.html#depositTx"><span class="hs-identifier hs-var hs-var">depositTx</span></a></span></span><span> </span><span id="local-6989586621679571111"><span class="annot"><span class="annottext">NetworkId
+</span><a href="#local-6989586621679571111"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679571112"><span class="annot"><span class="annottext">PParams LedgerEra
+</span><a href="#local-6989586621679571112"><span class="hs-identifier hs-var">pparams</span></a></span></span><span> </span><span id="local-6989586621679571113"><span class="annot"><span class="annottext">PolicyId
+</span><a href="#local-6989586621679571113"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span id="local-6989586621679571114"><span class="annot"><span class="annottext">CommitBlueprintTx Tx
+</span><a href="#local-6989586621679571114"><span class="hs-identifier hs-var">commitBlueprintTx</span></a></span></span><span> </span><span id="local-6989586621679571115"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621679571115"><span class="hs-identifier hs-var">upperSlot</span></a></span></span><span> </span><span id="local-6989586621679571116"><span class="annot"><span class="annottext">DepositDeadline
+</span><a href="#local-6989586621679571116"><span class="hs-identifier hs-var">deadline</span></a></span></span><span> </span><span id="local-6989586621679571117"><span class="annot"><span class="annottext">Maybe AddressInEra
+</span><a href="#local-6989586621679571117"><span class="hs-identifier hs-var">changeAddress</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-45"></span><span>  </span><span id="local-6989586621679571118"><span class="annot"><span class="annottext">CommittedUTxO
+</span><a href="#local-6989586621679571118"><span class="hs-identifier hs-var">deposits</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Either TxIn CommittedUTxO
 </span><a href="Hydra.Tx.CommittedUTxO.html#parseCommittedUTxO"><span class="hs-identifier hs-var">parseCommittedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">(UTxO -&gt; Either TxIn CommittedUTxO)
 -&gt; UTxO -&gt; Either TxIn CommittedUTxO
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Tx -&gt; [TxOut CtxTx Era]
 forall era. Tx era -&gt; [TxOut CtxTx era]
 </span><span class="hs-identifier hs-var">txOuts'</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-46"></span><span>    </span><span class="hs-special">[</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">UTxO
 UTxOType Tx
-</span><a href="#local-6989586621679555797"><span class="hs-identifier hs-var">lookupUTxO</span></a></span><span>
-</span><span id="line-47"></span><span>    </span><span id="local-6989586621679555798"><span class="annot"><span class="annottext">outs :: [TxOut CtxTx Era]
-</span><a href="#local-6989586621679555798"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOut CtxTx Era
+</span><a href="#local-6989586621679571121"><span class="hs-identifier hs-var">lookupUTxO</span></a></span><span>
+</span><span id="line-47"></span><span>    </span><span id="local-6989586621679571122"><span class="annot"><span class="annottext">outs :: [TxOut CtxTx Era]
+</span><a href="#local-6989586621679571122"><span class="hs-identifier hs-var">outs</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOut CtxTx Era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-type">:</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxId -&gt; [TxOut CtxTx Era] -&gt; UTxO
 </span><a href="Hydra.Tx.Deposit.html#constructDepositUTxO"><span class="hs-identifier hs-var">constructDepositUTxO</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxBody -&gt; TxId
@@ -103,10 +103,10 @@ UTxOType Tx
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Tx -&gt; TxBody
 </span><span class="hs-identifier hs-var">getTxBody</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
-</span><a href="#local-6989586621679555798"><span class="hs-identifier hs-var">outs</span></a></span><span>
-</span><span id="line-48"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679555802"><span class="annot"><span class="annottext">depositOutput :: TxOut LedgerEra
-</span><a href="#local-6989586621679555802"><span class="hs-identifier hs-var hs-var">depositOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era -&gt; TxOut LedgerEra
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
+</span><a href="#local-6989586621679571122"><span class="hs-identifier hs-var">outs</span></a></span><span>
+</span><span id="line-48"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679571126"><span class="annot"><span class="annottext">depositOutput :: TxOut LedgerEra
+</span><a href="#local-6989586621679571126"><span class="hs-identifier hs-var hs-var">depositOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era -&gt; TxOut LedgerEra
 forall era.
 (HasCallStack, IsShelleyBasedEra era) =&gt;
 TxOut CtxUTxO era -&gt; TxOut (ShelleyLedgerEra era)
@@ -122,22 +122,22 @@ forall ctx.
 NetworkId
 -&gt; PolicyId -&gt; CommittedUTxO -&gt; DepositDeadline -&gt; TxOut ctx
 </span><a href="Hydra.Tx.Deposit.html#mkDepositOutput"><span class="hs-identifier hs-var">mkDepositOutput</span></a></span><span> </span><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555787"><span class="hs-identifier hs-var">networkId</span></a></span><span> </span><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621679555789"><span class="hs-identifier hs-var">headId</span></a></span><span> </span><span class="annot"><span class="annottext">CommittedUTxO
-</span><a href="#local-6989586621679555794"><span class="hs-identifier hs-var">deposits</span></a></span><span> </span><span class="annot"><span class="annottext">DepositDeadline
-</span><a href="#local-6989586621679555792"><span class="hs-identifier hs-var">deadline</span></a></span><span>
-</span><span id="line-49"></span><span>      </span><span id="local-6989586621679555805"><span class="annot"><span class="annottext">blueprint :: Tx TopTx ConwayEra
-</span><a href="#local-6989586621679555805"><span class="hs-identifier hs-var hs-var">blueprint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="#local-6989586621679571111"><span class="hs-identifier hs-var">networkId</span></a></span><span> </span><span class="annot"><span class="annottext">PolicyId
+</span><a href="#local-6989586621679571113"><span class="hs-identifier hs-var">headId</span></a></span><span> </span><span class="annot"><span class="annottext">CommittedUTxO
+</span><a href="#local-6989586621679571118"><span class="hs-identifier hs-var">deposits</span></a></span><span> </span><span class="annot"><span class="annottext">DepositDeadline
+</span><a href="#local-6989586621679571116"><span class="hs-identifier hs-var">deadline</span></a></span><span>
+</span><span id="line-49"></span><span>      </span><span id="local-6989586621679571129"><span class="annot"><span class="annottext">blueprint :: Tx TopTx ConwayEra
+</span><a href="#local-6989586621679571129"><span class="hs-identifier hs-var hs-var">blueprint</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-50"></span><span>        </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Tx -&gt; [TxOut CtxTx Era]
 forall era. Tx era -&gt; [TxOut CtxTx era]
 </span><span class="hs-identifier hs-var">txOuts'</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-51"></span><span>          </span><span class="hs-special">[</span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-52"></span><span>            </span><span class="hs-comment">-- When blueprint tx doesn't contain any outputs we just construct outputs taking the whole of lookupUTxO</span><span>
 </span><span id="line-53"></span><span>            </span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
 </span><span id="line-54"></span><span>              </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; (Tx TopTx ConwayEra -&gt; Tx TopTx ConwayEra) -&gt; Tx TopTx ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -180,12 +180,12 @@ forall s t a b. ASetter s t a b -&gt; b -&gt; s -&gt; t
 forall a. a -&gt; StrictSeq a
 </span><span class="hs-identifier hs-var">StrictSeq.singleton</span></span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
 BabbageTxOut ConwayEra
-</span><a href="#local-6989586621679555802"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
+</span><a href="#local-6989586621679571126"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
 </span><span id="line-56"></span><span>          </span><span class="annot"><span class="annottext">TxOut CtxTx Era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#%3A"><span class="hs-glyph hs-type">:</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
 </span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-57"></span><span>            </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Maybe AddressInEra
-</span><a href="#local-6989586621679555793"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><a href="#local-6989586621679571117"><span class="hs-identifier hs-var">changeAddress</span></a></span><span> </span><span class="hs-keyword">of</span><span>
 </span><span id="line-58"></span><span>              </span><span class="annot"><span class="annottext">Maybe AddressInEra
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-59"></span><span>                </span><span class="hs-comment">-- In case change address is not specified we expect to see a fully balanced blueprint tx so we</span><span>
@@ -193,7 +193,7 @@ BabbageTxOut ConwayEra
 </span><span id="line-61"></span><span>                </span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
 </span><span id="line-62"></span><span>                  </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; (Tx TopTx ConwayEra -&gt; Tx TopTx ConwayEra) -&gt; Tx TopTx ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -236,12 +236,12 @@ forall s t a b. ASetter s t a b -&gt; b -&gt; s -&gt; t
 forall a. a -&gt; StrictSeq a
 </span><span class="hs-identifier hs-var">StrictSeq.singleton</span></span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
 BabbageTxOut ConwayEra
-</span><a href="#local-6989586621679555802"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
-</span><span id="line-64"></span><span>              </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679555810"><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621679555810"><span class="hs-identifier hs-var">addr</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><a href="#local-6989586621679571126"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
+</span><span id="line-64"></span><span>              </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621679571134"><span class="annot"><span class="annottext">AddressInEra
+</span><a href="#local-6989586621679571134"><span class="hs-identifier hs-var">addr</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-65"></span><span>                </span><span class="hs-comment">-- When change address is specified we balance the blueprint tx ourselves adding the change output to return to the user.</span><span>
-</span><span id="line-66"></span><span>                </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679555811"><span class="annot"><span class="annottext">balance :: UTxO ConwayEra -&gt; TxBody TopTx ConwayEra -&gt; Value ConwayEra
-</span><a href="#local-6989586621679555811"><span class="hs-identifier hs-var hs-var">balance</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PParams ConwayEra
+</span><span id="line-66"></span><span>                </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621679571135"><span class="annot"><span class="annottext">balance :: UTxO ConwayEra -&gt; TxBody TopTx ConwayEra -&gt; Value ConwayEra
+</span><a href="#local-6989586621679571135"><span class="hs-identifier hs-var hs-var">balance</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">PParams ConwayEra
 -&gt; (Credential Staking -&gt; Maybe Coin)
 -&gt; (KeyHash StakePool -&gt; Bool)
 -&gt; UTxO ConwayEra
@@ -257,7 +257,7 @@ PParams era
 -&gt; Value era
 </span><span class="hs-identifier hs-var">Ledger.evalBalanceTxBody</span></span><span> </span><span class="annot"><span class="annottext">PParams LedgerEra
 PParams ConwayEra
-</span><a href="#local-6989586621679555788"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe Coin -&gt; Credential Staking -&gt; Maybe Coin
+</span><a href="#local-6989586621679571112"><span class="hs-identifier hs-var">pparams</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Maybe Coin -&gt; Credential Staking -&gt; Maybe Coin
 forall a b. a -&gt; b -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#const"><span class="hs-identifier hs-var">const</span></a></span><span> </span><span class="annot"><span class="annottext">Maybe Coin
 forall a. Maybe a
@@ -266,8 +266,8 @@ forall a b. a -&gt; b -&gt; a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#const"><span class="hs-identifier hs-var">const</span></a></span><span> </span><span class="annot"><span class="annottext">Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Types.html#False"><span class="hs-identifier hs-var">False</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-67"></span><span>
-</span><span id="line-68"></span><span>                    </span><span id="local-6989586621679555814"><span class="annot"><span class="annottext">partialTx :: Tx
-</span><a href="#local-6989586621679555814"><span class="hs-identifier hs-var hs-var">partialTx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-68"></span><span>                    </span><span id="local-6989586621679571138"><span class="annot"><span class="annottext">partialTx :: Tx
+</span><a href="#local-6989586621679571138"><span class="hs-identifier hs-var hs-var">partialTx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-69"></span><span>                      </span><span class="annot"><span class="annottext">Tx TopTx LedgerEra -&gt; Tx
 forall era.
 IsShelleyBasedEra era =&gt;
@@ -278,7 +278,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><span id="line-70"></span><span>                        </span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
 </span><span id="line-71"></span><span>                          </span><span class="annot"><span class="annottext">Tx TopTx LedgerEra
 -&gt; (Tx TopTx LedgerEra -&gt; Tx TopTx LedgerEra) -&gt; Tx TopTx LedgerEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -320,19 +320,19 @@ forall s t a b. ASetter s t a b -&gt; b -&gt; s -&gt; t
 forall a. a -&gt; StrictSeq a
 </span><span class="hs-identifier hs-var">StrictSeq.singleton</span></span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
 BabbageTxOut ConwayEra
-</span><a href="#local-6989586621679555802"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
+</span><a href="#local-6989586621679571126"><span class="hs-identifier hs-var">depositOutput</span></a></span><span>
 </span><span id="line-72"></span><span>
-</span><span id="line-73"></span><span>                    </span><span id="local-6989586621679555816"><span class="annot"><span class="annottext">completeUTxO :: UTxO
-</span><a href="#local-6989586621679555816"><span class="hs-identifier hs-var hs-var">completeUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Tx -&gt; UTxO
+</span><span id="line-73"></span><span>                    </span><span id="local-6989586621679571140"><span class="annot"><span class="annottext">completeUTxO :: UTxO
+</span><a href="#local-6989586621679571140"><span class="hs-identifier hs-var hs-var">completeUTxO</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Tx -&gt; UTxO
 forall era. UTxO era -&gt; Tx era -&gt; UTxO era
 </span><span class="hs-identifier hs-var">resolveInputsUTxO</span></span><span> </span><span class="annot"><span class="annottext">UTxO
 UTxOType Tx
-</span><a href="#local-6989586621679555797"><span class="hs-identifier hs-var">lookupUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571121"><span class="hs-identifier hs-var">lookupUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">Tx
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
 </span><span id="line-74"></span><span>
-</span><span id="line-75"></span><span>                    </span><span id="local-6989586621679555818"><span class="annot"><span class="annottext">leftoverValue :: Value
-</span><a href="#local-6989586621679555818"><span class="hs-identifier hs-var hs-var">leftoverValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Value
-</span><a href="#local-6989586621679555819"><span class="hs-identifier hs-var">capNegative</span></a></span><span> </span><span class="annot"><span class="annottext">(Value -&gt; Value)
+</span><span id="line-75"></span><span>                    </span><span id="local-6989586621679571142"><span class="annot"><span class="annottext">leftoverValue :: Value
+</span><a href="#local-6989586621679571142"><span class="hs-identifier hs-var hs-var">leftoverValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Value
+</span><a href="#local-6989586621679571143"><span class="hs-identifier hs-var">capNegative</span></a></span><span> </span><span class="annot"><span class="annottext">(Value -&gt; Value)
 -&gt; (Value ConwayEra -&gt; Value) -&gt; Value ConwayEra -&gt; Value
 forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">Value ConwayEra -&gt; Value
@@ -340,16 +340,16 @@ MaryValue -&gt; Value
 </span><span class="hs-identifier hs-var">fromLedgerValue</span></span><span> </span><span class="annot"><span class="annottext">(Value ConwayEra -&gt; Value) -&gt; Value ConwayEra -&gt; Value
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO ConwayEra -&gt; TxBody TopTx ConwayEra -&gt; Value ConwayEra
-</span><a href="#local-6989586621679555811"><span class="hs-identifier hs-var">balance</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ShelleyBasedEra Era -&gt; UTxO -&gt; UTxO LedgerEra
+</span><a href="#local-6989586621679571135"><span class="hs-identifier hs-var">balance</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ShelleyBasedEra Era -&gt; UTxO -&gt; UTxO LedgerEra
 forall era.
 ShelleyBasedEra era -&gt; UTxO era -&gt; UTxO (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerUTxO</span></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra Era
 forall era. IsShelleyBasedEra era =&gt; ShelleyBasedEra era
 </span><span class="hs-identifier hs-var">shelleyBasedEra</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679555816"><span class="hs-identifier hs-var">completeUTxO</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
+</span><a href="#local-6989586621679571140"><span class="hs-identifier hs-var">completeUTxO</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555814"><span class="hs-identifier hs-var">partialTx</span></a></span><span> </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
+</span><a href="#local-6989586621679571138"><span class="hs-identifier hs-var">partialTx</span></a></span><span> </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; Getting
      (TxBody TopTx ConwayEra)
      (Tx TopTx ConwayEra)
@@ -366,8 +366,8 @@ Lens' (Tx l era) (TxBody l era)
 forall (l :: TxLevel). Lens' (Tx l ConwayEra) (TxBody l ConwayEra)
 </span><span class="hs-identifier hs-var">bodyTxL</span></span><span class="hs-special">)</span><span>
 </span><span id="line-76"></span><span>
-</span><span id="line-77"></span><span>                    </span><span id="local-6989586621679555819"><span class="annot"><span class="annottext">capNegative :: Value -&gt; Value
-</span><a href="#local-6989586621679555819"><span class="hs-identifier hs-var hs-var">capNegative</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-77"></span><span>                    </span><span id="local-6989586621679571143"><span class="annot"><span class="annottext">capNegative :: Value -&gt; Value
+</span><a href="#local-6989586621679571143"><span class="hs-identifier hs-var hs-var">capNegative</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-78"></span><span>                      </span><span class="annot"><span class="annottext">[(AssetId, Quantity)] -&gt; Value
 [Item Value] -&gt; Value
 forall l. IsList l =&gt; [Item l] -&gt; l
@@ -396,8 +396,8 @@ Value -&gt; [Item Value]
 forall l. IsList l =&gt; l -&gt; [Item l]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.IsList.html#toList"><span class="hs-identifier hs-var">IsList.toList</span></a></span><span>
 </span><span id="line-79"></span><span>
-</span><span id="line-80"></span><span>                    </span><span id="local-6989586621679555837"><span class="annot"><span class="annottext">changeOutput :: TxOut LedgerEra
-</span><a href="#local-6989586621679555837"><span class="hs-identifier hs-var hs-var">changeOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era -&gt; TxOut LedgerEra
+</span><span id="line-80"></span><span>                    </span><span id="local-6989586621679571161"><span class="annot"><span class="annottext">changeOutput :: TxOut LedgerEra
+</span><a href="#local-6989586621679571161"><span class="hs-identifier hs-var hs-var">changeOutput</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era -&gt; TxOut LedgerEra
 forall era.
 (HasCallStack, IsShelleyBasedEra era) =&gt;
 TxOut CtxUTxO era -&gt; TxOut (ShelleyLedgerEra era)
@@ -413,15 +413,15 @@ forall ctx.
 AddressInEra
 -&gt; Value -&gt; TxOutDatum ctx -&gt; ReferenceScript -&gt; TxOut ctx
 </span><span class="hs-identifier hs-var">TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra
-</span><a href="#local-6989586621679555810"><span class="hs-identifier hs-var">addr</span></a></span><span> </span><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621679555818"><span class="hs-identifier hs-var">leftoverValue</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO
+</span><a href="#local-6989586621679571134"><span class="hs-identifier hs-var">addr</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621679571142"><span class="hs-identifier hs-var">leftoverValue</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO
 forall ctx. TxOutDatum ctx
 </span><span class="hs-identifier hs-var">TxOutDatumNone</span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript
 </span><span class="hs-identifier hs-var">ReferenceScriptNone</span></span><span>
 </span><span id="line-81"></span><span>                 </span><span class="hs-keyword">in</span><span> </span><span class="annot"><span class="annottext">Tx -&gt; Tx TopTx LedgerEra
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555814"><span class="hs-identifier hs-var">partialTx</span></a></span><span>
+</span><a href="#local-6989586621679571138"><span class="hs-identifier hs-var">partialTx</span></a></span><span>
 </span><span id="line-82"></span><span>                      </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; (Tx TopTx ConwayEra -&gt; Tx TopTx ConwayEra) -&gt; Tx TopTx ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -464,9 +464,9 @@ forall s t a b. ASetter s t a b -&gt; b -&gt; s -&gt; t
 forall a. [a] -&gt; StrictSeq a
 </span><span class="hs-identifier hs-var">StrictSeq.fromList</span></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">TxOut LedgerEra
 BabbageTxOut ConwayEra
-</span><a href="#local-6989586621679555802"><span class="hs-identifier hs-var">depositOutput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
+</span><a href="#local-6989586621679571126"><span class="hs-identifier hs-var">depositOutput</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut LedgerEra
 BabbageTxOut ConwayEra
-</span><a href="#local-6989586621679555837"><span class="hs-identifier hs-var">changeOutput</span></a></span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679571161"><span class="hs-identifier hs-var">changeOutput</span></a></span><span class="hs-special">]</span><span>
 </span><span id="line-84"></span><span>  </span><span class="annot"><span class="annottext">Tx -&gt; Either TxIn Tx
 forall a. a -&gt; Either TxIn a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
@@ -481,7 +481,7 @@ Tx TopTx (ShelleyLedgerEra era) -&gt; Tx era
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
 </span><span id="line-86"></span><span>      </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
-</span><a href="#local-6989586621679555805"><span class="hs-identifier hs-var">blueprint</span></a></span><span>
+</span><a href="#local-6989586621679571129"><span class="hs-identifier hs-var">blueprint</span></a></span><span>
 </span><span id="line-87"></span><span>        </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; (Tx TopTx ConwayEra -&gt; Tx TopTx ConwayEra) -&gt; Tx TopTx ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -516,7 +516,7 @@ forall a. StrictMaybe a
 </span><span class="hs-identifier hs-var">invalidHereafter</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">SlotNo -&gt; StrictMaybe SlotNo
 forall a. a -&gt; StrictMaybe a
 </span><span class="hs-identifier hs-var">SJust</span></span><span> </span><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679555791"><span class="hs-identifier hs-var">upperSlot</span></a></span><span class="hs-special">}</span><span>
+</span><a href="#local-6989586621679571115"><span class="hs-identifier hs-var">upperSlot</span></a></span><span class="hs-special">}</span><span>
 </span><span id="line-88"></span><span>        </span><span class="annot"><span class="annottext">Tx TopTx ConwayEra
 -&gt; (Tx TopTx ConwayEra -&gt; Tx TopTx ConwayEra) -&gt; Tx TopTx ConwayEra
 forall a b. a -&gt; (a -&gt; b) -&gt; b
@@ -524,31 +524,31 @@ forall a b. a -&gt; (a -&gt; b) -&gt; b
 </span><a href="Hydra.Tx.Utils.html#addMetadata"><span class="hs-identifier hs-var">addMetadata</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Text -&gt; TxMetadata
 </span><a href="Hydra.Tx.Utils.html#mkHydraHeadV2TxName"><span class="hs-identifier hs-var">mkHydraHeadV2TxName</span></a></span><span> </span><span class="annot"><span class="annottext">Text
 </span><span class="hs-string">&quot;DepositTx&quot;</span></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var">blueprintTx</span></a></span><span>
 </span><span id="line-89"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-90"></span><span>  </span><span class="annot"><a href="Hydra.Tx.BlueprintTx.html#CommitBlueprintTx"><span class="hs-identifier hs-type">CommitBlueprintTx</span></a></span><span class="hs-special">{</span><span id="local-6989586621679555797"><span class="annot"><span class="annottext">UTxOType Tx
+</span><span id="line-90"></span><span>  </span><span class="annot"><a href="Hydra.Tx.BlueprintTx.html#CommitBlueprintTx"><span class="hs-identifier hs-type">CommitBlueprintTx</span></a></span><span class="hs-special">{</span><span id="local-6989586621679571121"><span class="annot"><span class="annottext">UTxOType Tx
 lookupUTxO :: UTxOType Tx
 $sel:lookupUTxO:CommitBlueprintTx :: forall tx. CommitBlueprintTx tx -&gt; UTxOType tx
-</span><a href="#local-6989586621679555797"><span class="hs-identifier hs-var hs-var">lookupUTxO</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555796"><span class="annot"><span class="annottext">Tx
+</span><a href="#local-6989586621679571121"><span class="hs-identifier hs-var hs-var">lookupUTxO</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571120"><span class="annot"><span class="annottext">Tx
 blueprintTx :: Tx
 $sel:blueprintTx:CommitBlueprintTx :: forall tx. CommitBlueprintTx tx -&gt; tx
-</span><a href="#local-6989586621679555796"><span class="hs-identifier hs-var hs-var">blueprintTx</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CommitBlueprintTx Tx
-</span><a href="#local-6989586621679555790"><span class="hs-identifier hs-var">commitBlueprintTx</span></a></span><span>
+</span><a href="#local-6989586621679571120"><span class="hs-identifier hs-var hs-var">blueprintTx</span></a></span></span><span class="hs-special">}</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CommitBlueprintTx Tx
+</span><a href="#local-6989586621679571114"><span class="hs-identifier hs-var">commitBlueprintTx</span></a></span><span>
 </span><span id="line-91"></span><span>
-</span><span id="line-92"></span><span id="local-6989586621679555300"><span class="annot"><a href="Hydra.Tx.Deposit.html#mkDepositOutput"><span class="hs-identifier hs-type">mkDepositOutput</span></a></span><span> </span><span class="hs-glyph">::</span><span>
+</span><span id="line-92"></span><span id="local-6989586621679570629"><span class="annot"><a href="Hydra.Tx.Deposit.html#mkDepositOutput"><span class="hs-identifier hs-type">mkDepositOutput</span></a></span><span> </span><span class="hs-glyph">::</span><span>
 </span><span id="line-93"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-94"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">PolicyId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-95"></span><span>  </span><span class="annot"><a href="Hydra.Tx.CommittedUTxO.html#CommittedUTxO"><span class="hs-identifier hs-type">CommittedUTxO</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-96"></span><span>  </span><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositDeadline"><span class="hs-identifier hs-type">DepositDeadline</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-97"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><a href="#local-6989586621679555300"><span class="hs-identifier hs-type">ctx</span></a></span></span><span>
+</span><span id="line-97"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><a href="#local-6989586621679570629"><span class="hs-identifier hs-type">ctx</span></a></span></span><span>
 </span><span id="line-98"></span><span id="mkDepositOutput"><span class="annot"><span class="annottext">mkDepositOutput :: forall ctx.
 NetworkId
 -&gt; PolicyId -&gt; CommittedUTxO -&gt; DepositDeadline -&gt; TxOut ctx
-</span><a href="Hydra.Tx.Deposit.html#mkDepositOutput"><span class="hs-identifier hs-var hs-var">mkDepositOutput</span></a></span></span><span> </span><span id="local-6989586621679555855"><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555855"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679555856"><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621679555856"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span id="local-6989586621679555857"><span class="annot"><span class="annottext">CommittedUTxO
-</span><a href="#local-6989586621679555857"><span class="hs-identifier hs-var">depositUTxO</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositDeadline"><span class="hs-identifier hs-type">DepositDeadline</span></a></span><span> </span><span id="local-6989586621679555858"><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621679555858"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Tx.Deposit.html#mkDepositOutput"><span class="hs-identifier hs-var hs-var">mkDepositOutput</span></a></span></span><span> </span><span id="local-6989586621679571179"><span class="annot"><span class="annottext">NetworkId
+</span><a href="#local-6989586621679571179"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679571180"><span class="annot"><span class="annottext">PolicyId
+</span><a href="#local-6989586621679571180"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span id="local-6989586621679571181"><span class="annot"><span class="annottext">CommittedUTxO
+</span><a href="#local-6989586621679571181"><span class="hs-identifier hs-var">depositUTxO</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositDeadline"><span class="hs-identifier hs-type">DepositDeadline</span></a></span><span> </span><span id="local-6989586621679571182"><span class="annot"><span class="annottext">UTCTime
+</span><a href="#local-6989586621679571182"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-99"></span><span>  </span><span class="annot"><span class="annottext">AddressInEra
 -&gt; Value -&gt; TxOutDatum ctx -&gt; ReferenceScript -&gt; TxOut ctx
 forall ctx.
@@ -558,88 +558,82 @@ AddressInEra
 </span><span id="line-100"></span><span>    </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NetworkId -&gt; AddressInEra
 forall era. IsShelleyBasedEra era =&gt; NetworkId -&gt; AddressInEra era
 </span><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-var">depositAddress</span></a></span><span> </span><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555855"><span class="hs-identifier hs-var">networkId</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679571179"><span class="hs-identifier hs-var">networkId</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-101"></span><span>    </span><span class="annot"><span class="annottext">Value
-</span><a href="#local-6989586621679555860"><span class="hs-identifier hs-var">depositValue</span></a></span><span>
+</span><a href="#local-6989586621679571184"><span class="hs-identifier hs-var">depositValue</span></a></span><span>
 </span><span id="line-102"></span><span>    </span><span class="annot"><span class="annottext">TxOutDatum ctx
-</span><a href="#local-6989586621679555861"><span class="hs-identifier hs-var">depositDatum</span></a></span><span>
+</span><a href="#local-6989586621679571185"><span class="hs-identifier hs-var">depositDatum</span></a></span><span>
 </span><span id="line-103"></span><span>    </span><span class="annot"><span class="annottext">ReferenceScript
 </span><span class="hs-identifier hs-var">ReferenceScriptNone</span></span><span>
 </span><span id="line-104"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-105"></span><span>  </span><span id="local-6989586621679555860"><span class="annot"><span class="annottext">depositValue :: Value
-</span><a href="#local-6989586621679555860"><span class="hs-identifier hs-var hs-var">depositValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Value
+</span><span id="line-105"></span><span>  </span><span id="local-6989586621679571184"><span class="annot"><span class="annottext">depositValue :: Value
+</span><a href="#local-6989586621679571184"><span class="hs-identifier hs-var hs-var">depositValue</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Value
 forall era. UTxO era -&gt; Value
 </span><span class="hs-identifier hs-var">UTxO.totalValue</span></span><span> </span><span class="annot"><span class="annottext">(UTxO -&gt; Value) -&gt; UTxO -&gt; Value
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">CommittedUTxO -&gt; UTxO
 </span><a href="Hydra.Tx.CommittedUTxO.html#committedUTxO"><span class="hs-identifier hs-var">committedUTxO</span></a></span><span> </span><span class="annot"><span class="annottext">CommittedUTxO
-</span><a href="#local-6989586621679555857"><span class="hs-identifier hs-var">depositUTxO</span></a></span><span>
+</span><a href="#local-6989586621679571181"><span class="hs-identifier hs-var">depositUTxO</span></a></span><span>
 </span><span id="line-106"></span><span>
-</span><span id="line-107"></span><span>  </span><span id="local-6989586621679555863"><span class="annot"><span class="annottext">deposits :: [Commit]
-</span><a href="#local-6989586621679555863"><span class="hs-identifier hs-var hs-var">deposits</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CommittedUTxO -&gt; [Commit]
+</span><span id="line-107"></span><span>  </span><span id="local-6989586621679571187"><span class="annot"><span class="annottext">deposits :: [Commit]
+</span><a href="#local-6989586621679571187"><span class="hs-identifier hs-var hs-var">deposits</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">CommittedUTxO -&gt; [Commit]
 </span><a href="Hydra.Tx.CommittedUTxO.html#serializedCommits"><span class="hs-identifier hs-var">serializedCommits</span></a></span><span> </span><span class="annot"><span class="annottext">CommittedUTxO
-</span><a href="#local-6989586621679555857"><span class="hs-identifier hs-var">depositUTxO</span></a></span><span>
+</span><a href="#local-6989586621679571181"><span class="hs-identifier hs-var">depositUTxO</span></a></span><span>
 </span><span id="line-108"></span><span>
-</span><span id="line-109"></span><span>  </span><span id="local-6989586621679555864"><span class="annot"><span class="annottext">depositPlutusDatum :: Datum
-</span><a href="#local-6989586621679555864"><span class="hs-identifier hs-var hs-var">depositPlutusDatum</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">DepositDatum -&gt; Datum
+</span><span id="line-109"></span><span>  </span><span id="local-6989586621679571188"><span class="annot"><span class="annottext">depositPlutusDatum :: Datum
+</span><a href="#local-6989586621679571188"><span class="hs-identifier hs-var hs-var">depositPlutusDatum</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">DepositDatum -&gt; Datum
 </span><span class="hs-identifier hs-var">Deposit.datum</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">PolicyId -&gt; CurrencySymbol
 </span><span class="hs-identifier hs-var">toPlutusCurrencySymbol</span></span><span> </span><span class="annot"><span class="annottext">PolicyId
-</span><a href="#local-6989586621679555856"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTCTime -&gt; POSIXTime
+</span><a href="#local-6989586621679571180"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTCTime -&gt; POSIXTime
 </span><span class="hs-identifier hs-var">posixFromUTCTime</span></span><span> </span><span class="annot"><span class="annottext">UTCTime
-</span><a href="#local-6989586621679555858"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Commit]
-</span><a href="#local-6989586621679555863"><span class="hs-identifier hs-var">deposits</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679571182"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Commit]
+</span><a href="#local-6989586621679571187"><span class="hs-identifier hs-var">deposits</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-110"></span><span>
-</span><span id="line-111"></span><span>  </span><span id="local-6989586621679555861"><span class="annot"><span class="annottext">depositDatum :: TxOutDatum ctx
-</span><a href="#local-6989586621679555861"><span class="hs-identifier hs-var hs-var">depositDatum</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Datum -&gt; TxOutDatum ctx
+</span><span id="line-111"></span><span>  </span><span id="local-6989586621679571185"><span class="annot"><span class="annottext">depositDatum :: TxOutDatum ctx
+</span><a href="#local-6989586621679571185"><span class="hs-identifier hs-var hs-var">depositDatum</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Datum -&gt; TxOutDatum ctx
 forall era a ctx.
 (ToScriptData a, IsBabbageBasedEra era) =&gt;
 a -&gt; TxOutDatum ctx era
 </span><span class="hs-identifier hs-var">mkTxOutDatumInline</span></span><span> </span><span class="annot"><span class="annottext">Datum
-</span><a href="#local-6989586621679555864"><span class="hs-identifier hs-var">depositPlutusDatum</span></a></span><span>
+</span><a href="#local-6989586621679571188"><span class="hs-identifier hs-var">depositPlutusDatum</span></a></span><span>
 </span><span id="line-112"></span><span>
 </span><span id="line-113"></span><span class="annot"><a href="Hydra.Tx.Deposit.html#constructDepositUTxO"><span class="hs-identifier hs-type">constructDepositUTxO</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">TxId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">[</span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxTx</span></span><span class="hs-special">]</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span>
 </span><span id="line-114"></span><span id="constructDepositUTxO"><span class="annot"><span class="annottext">constructDepositUTxO :: TxId -&gt; [TxOut CtxTx Era] -&gt; UTxO
-</span><a href="Hydra.Tx.Deposit.html#constructDepositUTxO"><span class="hs-identifier hs-var hs-var">constructDepositUTxO</span></a></span></span><span> </span><span id="local-6989586621679555868"><span class="annot"><span class="annottext">TxId
-</span><a href="#local-6989586621679555868"><span class="hs-identifier hs-var">txid</span></a></span></span><span> </span><span id="local-6989586621679555869"><span class="annot"><span class="annottext">[TxOut CtxTx Era]
-</span><a href="#local-6989586621679555869"><span class="hs-identifier hs-var">outputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><a href="Hydra.Tx.Deposit.html#constructDepositUTxO"><span class="hs-identifier hs-var hs-var">constructDepositUTxO</span></a></span></span><span> </span><span id="local-6989586621679571192"><span class="annot"><span class="annottext">TxId
+</span><a href="#local-6989586621679571192"><span class="hs-identifier hs-var">txid</span></a></span></span><span> </span><span id="local-6989586621679571193"><span class="annot"><span class="annottext">[TxOut CtxTx Era]
+</span><a href="#local-6989586621679571193"><span class="hs-identifier hs-var">outputs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
 </span><span id="line-115"></span><span>  </span><span class="annot"><span class="annottext">[(TxIn, TxOut CtxUTxO Era)] -&gt; UTxO
 forall era. [(TxIn, TxOut CtxUTxO era)] -&gt; UTxO era
 </span><span class="hs-identifier hs-var">UTxO.fromList</span></span><span> </span><span class="annot"><span class="annottext">([(TxIn, TxOut CtxUTxO Era)] -&gt; UTxO)
 -&gt; [(TxIn, TxOut CtxUTxO Era)] -&gt; UTxO
 forall a b. (a -&gt; b) -&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679555871"><span class="annot"><span class="annottext">TxOut CtxTx Era
-</span><a href="#local-6989586621679555871"><span class="hs-identifier hs-var">txOut</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555872"><span class="annot"><span class="annottext">Word
-</span><a href="#local-6989586621679555872"><span class="hs-identifier hs-var">n</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxId -&gt; TxIx -&gt; TxIn
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span class="hs-special">(</span><span id="local-6989586621679571195"><span class="annot"><span class="annottext">TxOut CtxTx Era
+</span><a href="#local-6989586621679571195"><span class="hs-identifier hs-var">txOut</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571196"><span class="annot"><span class="annottext">Word16
+</span><a href="#local-6989586621679571196"><span class="hs-identifier hs-var">n</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxId -&gt; TxIx -&gt; TxIn
 </span><span class="hs-identifier hs-var">TxIn</span></span><span> </span><span class="annot"><span class="annottext">TxId
-</span><a href="#local-6989586621679555868"><span class="hs-identifier hs-var">txid</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word -&gt; TxIx
-</span><span class="hs-identifier hs-var">TxIx</span></span><span> </span><span class="annot"><span class="annottext">Word
-</span><a href="#local-6989586621679555872"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx Era -&gt; TxOut CtxUTxO Era
+</span><a href="#local-6989586621679571192"><span class="hs-identifier hs-var">txid</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Word16 -&gt; TxIx
+</span><span class="hs-identifier hs-var">TxIx</span></span><span> </span><span class="annot"><span class="annottext">Word16
+</span><a href="#local-6989586621679571196"><span class="hs-identifier hs-var">n</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx Era -&gt; TxOut CtxUTxO Era
 forall era. TxOut CtxTx era -&gt; TxOut CtxUTxO era
 </span><span class="hs-identifier hs-var">toCtxUTxOTxOut</span></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx Era
-</span><a href="#local-6989586621679555871"><span class="hs-identifier hs-var">txOut</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((TxOut CtxTx Era, Word) -&gt; (TxIn, TxOut CtxUTxO Era))
--&gt; [(TxOut CtxTx Era, Word)] -&gt; [(TxIn, TxOut CtxUTxO Era)]
+</span><a href="#local-6989586621679571195"><span class="hs-identifier hs-var">txOut</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((TxOut CtxTx Era, Word16) -&gt; (TxIn, TxOut CtxUTxO Era))
+-&gt; [(TxOut CtxTx Era, Word16)] -&gt; [(TxIn, TxOut CtxUTxO Era)]
 forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era] -&gt; [Word] -&gt; [(TxOut CtxTx Era, Word)]
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era] -&gt; [Word16] -&gt; [(TxOut CtxTx Era, Word16)]
 forall a b. [a] -&gt; [b] -&gt; [(a, b)]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.List.html#zip"><span class="hs-identifier hs-var">zip</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
-</span><a href="#local-6989586621679555869"><span class="hs-identifier hs-var">outputs</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Word
-</span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">..</span><span> </span><span class="annot"><span class="annottext">Int -&gt; Word
-forall a b. (Integral a, Num b) =&gt; a -&gt; b
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Real.html#fromIntegral"><span class="hs-identifier hs-var">fromIntegral</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">[TxOut CtxTx Era] -&gt; Int
-forall a. [a] -&gt; Int
-forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[TxOut CtxTx Era]
-</span><a href="#local-6989586621679555869"><span class="hs-identifier hs-var">outputs</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span>
+</span><a href="#local-6989586621679571193"><span class="hs-identifier hs-var">outputs</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><span class="annottext">Word16
+</span><span class="hs-number">0</span></span><span> </span><span class="hs-glyph">..</span><span class="hs-special">]</span><span>
 </span><span id="line-116"></span><span>
-</span><span id="line-117"></span><span id="local-6989586621679555376"><span class="annot"><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-type">depositAddress</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679555376"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.AddressInEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679555376"><span class="hs-identifier hs-type">era</span></a></span></span><span>
+</span><span id="line-117"></span><span id="local-6989586621679570705"><span class="annot"><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-type">depositAddress</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">IsShelleyBasedEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679570705"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.AddressInEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679570705"><span class="hs-identifier hs-type">era</span></a></span></span><span>
 </span><span id="line-118"></span><span id="depositAddress"><span class="annot"><span class="annottext">depositAddress :: forall era. IsShelleyBasedEra era =&gt; NetworkId -&gt; AddressInEra era
-</span><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-var hs-var">depositAddress</span></a></span></span><span> </span><span id="local-6989586621679555882"><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555882"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">NetworkId -&gt; PlutusScript PlutusScriptV3 -&gt; AddressInEra era
+</span><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-var hs-var">depositAddress</span></a></span></span><span> </span><span id="local-6989586621679571205"><span class="annot"><span class="annottext">NetworkId
+</span><a href="#local-6989586621679571205"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">NetworkId -&gt; PlutusScript PlutusScriptV3 -&gt; AddressInEra era
 forall lang era.
 (IsShelleyBasedEra era, IsPlutusScriptLanguage lang) =&gt;
 NetworkId -&gt; PlutusScript lang -&gt; AddressInEra era
 </span><span class="hs-identifier hs-var">mkScriptAddress</span></span><span> </span><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679555882"><span class="hs-identifier hs-var">networkId</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript PlutusScriptV3
+</span><a href="#local-6989586621679571205"><span class="hs-identifier hs-var">networkId</span></a></span><span> </span><span class="annot"><span class="annottext">PlutusScript PlutusScriptV3
 </span><span class="hs-identifier hs-var">depositValidatorScript</span></span><span>
 </span><span id="line-119"></span><span>
 </span><span id="line-120"></span><span class="annot"><span class="hs-comment">-- * Observation</span></span><span>
@@ -656,7 +650,7 @@ NetworkId -&gt; PlutusScript lang -&gt; AddressInEra era
 </span><span id="line-127"></span><span>  </span><span class="hs-special">,</span><span> </span><span id="%24sel%3Adeadline%3ADepositObservation"><span class="annot"><span class="annottext">DepositObservation -&gt; UTCTime
 </span><a href="Hydra.Tx.Deposit.html#%24sel%3Adeadline%3ADepositObservation"><span class="hs-identifier hs-var hs-var">deadline</span></a></span></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/time-1.12.2/src/Data.Time.Clock.Internal.UTCTime.html#UTCTime"><span class="hs-identifier hs-type">UTCTime</span></a></span><span>
 </span><span id="line-128"></span><span>  </span><span class="hs-special">}</span><span>
-</span><span id="line-129"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555891"><span id="local-6989586621679555904"><span id="local-6989586621679555908"><span class="annot"><span class="annottext">Int -&gt; DepositObservation -&gt; ShowS
+</span><span id="line-129"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">stock</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679571214"><span id="local-6989586621679571227"><span id="local-6989586621679571231"><span class="annot"><span class="annottext">Int -&gt; DepositObservation -&gt; ShowS
 [DepositObservation] -&gt; ShowS
 DepositObservation -&gt; String
 (Int -&gt; DepositObservation -&gt; ShowS)
@@ -671,7 +665,7 @@ $cshow :: DepositObservation -&gt; String
 show :: DepositObservation -&gt; String
 $cshowList :: [DepositObservation] -&gt; ShowS
 showList :: [DepositObservation] -&gt; ShowS
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555911"><span id="local-6989586621679555922"><span class="annot"><span class="annottext">DepositObservation -&gt; DepositObservation -&gt; Bool
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571234"><span id="local-6989586621679571245"><span class="annot"><span class="annottext">DepositObservation -&gt; DepositObservation -&gt; Bool
 (DepositObservation -&gt; DepositObservation -&gt; Bool)
 -&gt; (DepositObservation -&gt; DepositObservation -&gt; Bool)
 -&gt; Eq DepositObservation
@@ -680,7 +674,7 @@ $c== :: DepositObservation -&gt; DepositObservation -&gt; Bool
 == :: DepositObservation -&gt; DepositObservation -&gt; Bool
 $c/= :: DepositObservation -&gt; DepositObservation -&gt; Bool
 /= :: DepositObservation -&gt; DepositObservation -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679555926"><span id="local-6989586621679555928"><span class="annot"><span class="annottext">(forall x. DepositObservation -&gt; Rep DepositObservation x)
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#Eq"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Eq</span></a></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571249"><span id="local-6989586621679571251"><span class="annot"><span class="annottext">(forall x. DepositObservation -&gt; Rep DepositObservation x)
 -&gt; (forall x. Rep DepositObservation x -&gt; DepositObservation)
 -&gt; Generic DepositObservation
 forall x. Rep DepositObservation x -&gt; DepositObservation
@@ -692,7 +686,7 @@ from :: forall x. DepositObservation -&gt; Rep DepositObservation x
 $cto :: forall x. Rep DepositObservation x -&gt; DepositObservation
 to :: forall x. Rep DepositObservation x -&gt; DepositObservation
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Generics.html#Generic"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var">Generic</span></a></span></span></span><span class="hs-special">)</span><span>
-</span><span id="line-130"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679555932"><span id="local-6989586621679555939"><span id="local-6989586621679555942"><span id="local-6989586621679555945"><span id="local-6989586621679555948"><span class="annot"><span class="annottext">[DepositObservation] -&gt; Value
+</span><span id="line-130"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span class="annot"><span class="hs-keyword">anyclass</span></span><span> </span><span class="hs-special">(</span><span id="local-6989586621679571255"><span id="local-6989586621679571262"><span id="local-6989586621679571265"><span id="local-6989586621679571268"><span id="local-6989586621679571271"><span class="annot"><span class="annottext">[DepositObservation] -&gt; Value
 [DepositObservation] -&gt; Encoding
 DepositObservation -&gt; Bool
 DepositObservation -&gt; Value
@@ -720,7 +714,7 @@ $ctoEncodingList :: [DepositObservation] -&gt; Encoding
 toEncodingList :: [DepositObservation] -&gt; Encoding
 $comitField :: DepositObservation -&gt; Bool
 omitField :: DepositObservation -&gt; Bool
-</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556106"><span id="local-6989586621679556113"><span id="local-6989586621679556116"><span class="annot"><span class="annottext">Maybe DepositObservation
+</span><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">ToJSON</span></span></span></span></span></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571429"><span id="local-6989586621679571436"><span id="local-6989586621679571439"><span class="annot"><span class="annottext">Maybe DepositObservation
 Value -&gt; Parser [DepositObservation]
 Value -&gt; Parser DepositObservation
 (Value -&gt; Parser DepositObservation)
@@ -745,38 +739,38 @@ omittedField :: Maybe DepositObservation
 </span><span id="line-136"></span><span class="hs-comment">-- tries the head observers first and skips this one for any transaction</span><span>
 </span><span id="line-137"></span><span class="hs-comment">-- spending a head output.</span><span>
 </span><span id="line-138"></span><span class="annot"><a href="Hydra.Tx.Deposit.html#observeDepositTx"><span class="hs-identifier hs-type">observeDepositTx</span></a></span><span> </span><span class="hs-glyph">::</span><span>
-</span><span id="line-139"></span><span>  </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621679555604"><span class="annot"><a href="#local-6989586621679555604"><span class="hs-identifier hs-type">era</span></a></span></span><span class="hs-operator">.</span><span>
-</span><span id="line-140"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679555604"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
+</span><span id="line-139"></span><span>  </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621679570929"><span class="annot"><a href="#local-6989586621679570929"><span class="hs-identifier hs-type">era</span></a></span></span><span class="hs-operator">.</span><span>
+</span><span id="line-140"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Exp.IsEra</span></span><span> </span><span class="annot"><a href="#local-6989586621679570929"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">=&gt;</span><span>
 </span><span id="line-141"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">NetworkId</span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
-</span><span id="line-142"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679555604"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-142"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.Tx</span></span><span> </span><span class="annot"><a href="#local-6989586621679570929"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span>
 </span><span id="line-143"></span><span>  </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="annot"><a href="Hydra.Tx.Deposit.html#DepositObservation"><span class="hs-identifier hs-type">DepositObservation</span></a></span><span>
 </span><span id="line-144"></span><span id="observeDepositTx"><span class="annot"><span class="annottext">observeDepositTx :: forall era.
 IsEra era =&gt;
 NetworkId -&gt; Tx era -&gt; Maybe DepositObservation
-</span><a href="Hydra.Tx.Deposit.html#observeDepositTx"><span class="hs-identifier hs-var hs-var">observeDepositTx</span></a></span></span><span> </span><span id="local-6989586621679556219"><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679556219"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679556220"><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679556220"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Era era
+</span><a href="Hydra.Tx.Deposit.html#observeDepositTx"><span class="hs-identifier hs-var hs-var">observeDepositTx</span></a></span></span><span> </span><span id="local-6989586621679571542"><span class="annot"><span class="annottext">NetworkId
+</span><a href="#local-6989586621679571542"><span class="hs-identifier hs-var">networkId</span></a></span></span><span> </span><span id="local-6989586621679571543"><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679571543"><span class="hs-identifier hs-var">tx</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Era era
 -&gt; (EraCommonConstraints era =&gt; Maybe DepositObservation)
 -&gt; Maybe DepositObservation
 forall era a. Era era -&gt; (EraCommonConstraints era =&gt; a) -&gt; a
 </span><span class="hs-identifier hs-var">Exp.obtainCommonConstraints</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall era. IsEra era =&gt; Era era
-</span><span class="hs-identifier hs-var">Exp.useEra</span></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679555604"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((EraCommonConstraints era =&gt; Maybe DepositObservation)
+</span><span class="hs-identifier hs-var">Exp.useEra</span></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621679570929"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((EraCommonConstraints era =&gt; Maybe DepositObservation)
  -&gt; Maybe DepositObservation)
 -&gt; (EraCommonConstraints era =&gt; Maybe DepositObservation)
 -&gt; Maybe DepositObservation
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-145"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span> </span><span id="local-6989586621679556248"><span class="annot"><span class="annottext">TxId
-</span><a href="#local-6989586621679556248"><span class="hs-identifier hs-var">depositTxId</span></a></span></span><span> </span><span id="local-6989586621679556249"><span class="annot"><span class="annottext">TxIx
-</span><a href="#local-6989586621679556249"><span class="hs-identifier hs-var">depositIx</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556250"><span class="annot"><span class="annottext">TxOut CtxTx era
-</span><a href="#local-6989586621679556250"><span class="hs-identifier hs-var">depositOut</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">AddressInEra era -&gt; Tx era -&gt; Maybe (TxIn, TxOut CtxTx era)
+</span><span id="line-145"></span><span>  </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span> </span><span id="local-6989586621679571572"><span class="annot"><span class="annottext">TxId
+</span><a href="#local-6989586621679571572"><span class="hs-identifier hs-var">depositTxId</span></a></span></span><span> </span><span id="local-6989586621679571573"><span class="annot"><span class="annottext">TxIx
+</span><a href="#local-6989586621679571573"><span class="hs-identifier hs-var">depositIx</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571574"><span class="annot"><span class="annottext">TxOut CtxTx era
+</span><a href="#local-6989586621679571574"><span class="hs-identifier hs-var">depositOut</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">AddressInEra era -&gt; Tx era -&gt; Maybe (TxIn, TxOut CtxTx era)
 forall era.
 AddressInEra era -&gt; Tx era -&gt; Maybe (TxIn, TxOut CtxTx era)
 </span><span class="hs-identifier hs-var">findTxOutByAddress</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NetworkId -&gt; AddressInEra era
 forall era. IsShelleyBasedEra era =&gt; NetworkId -&gt; AddressInEra era
 </span><a href="Hydra.Tx.Deposit.html#depositAddress"><span class="hs-identifier hs-var">depositAddress</span></a></span><span> </span><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679556219"><span class="hs-identifier hs-var">networkId</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679556220"><span class="hs-identifier hs-var">tx</span></a></span><span>
+</span><a href="#local-6989586621679571542"><span class="hs-identifier hs-var">networkId</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Tx era
+</span><a href="#local-6989586621679571543"><span class="hs-identifier hs-var">tx</span></a></span><span>
 </span><span id="line-146"></span><span>  </span><span class="hs-comment">-- A deposit is identified by its transaction id alone, which only works</span><span>
 </span><span id="line-147"></span><span>  </span><span class="hs-comment">-- because it is that transaction's first output: 'depositTx' builds it there,</span><span>
 </span><span id="line-148"></span><span>  </span><span class="hs-comment">-- 'recoverTx' spends @TxIn depositTxId (TxIx 0)@, and the increment validator</span><span>
@@ -788,24 +782,24 @@ forall (f :: * -&gt; *). Alternative f =&gt; Bool -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#guard"><span class="hs-identifier hs-var">guard</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool -&gt; Maybe ()) -&gt; Bool -&gt; Maybe ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">TxIx
-</span><a href="#local-6989586621679556249"><span class="hs-identifier hs-var">depositIx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIx -&gt; TxIx -&gt; Bool
+</span><a href="#local-6989586621679571573"><span class="hs-identifier hs-var">depositIx</span></a></span><span> </span><span class="annot"><span class="annottext">TxIx -&gt; TxIx -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
-</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Word -&gt; TxIx
-</span><span class="hs-identifier hs-var">TxIx</span></span><span> </span><span class="annot"><span class="annottext">Word
+</span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Word16 -&gt; TxIx
+</span><span class="hs-identifier hs-var">TxIx</span></span><span> </span><span class="annot"><span class="annottext">Word16
 </span><span class="hs-number">0</span></span><span>
-</span><span id="line-153"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679556252"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679556252"><span class="hs-identifier hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556253"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556253"><span class="hs-identifier hs-var">deposited</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556254"><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556254"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
+</span><span id="line-153"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679571576"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679571576"><span class="hs-identifier hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571577"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679571577"><span class="hs-identifier hs-var">deposited</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571578"><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679571578"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
 forall era.
 Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
 </span><a href="Hydra.Tx.Deposit.html#observeDepositTxOut"><span class="hs-identifier hs-var">observeDepositTxOut</span></a></span><span> </span><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556256"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOut CtxTx era -&gt; TxOut CtxUTxO era
+</span><a href="#local-6989586621679571580"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxOut CtxTx era -&gt; TxOut CtxUTxO era
 forall era. TxOut CtxTx era -&gt; TxOut CtxUTxO era
 </span><span class="hs-identifier hs-var">toCtxUTxOTxOut</span></span><span> </span><span class="annot"><span class="annottext">TxOut CtxTx era
-</span><a href="#local-6989586621679556250"><span class="hs-identifier hs-var">depositOut</span></a></span><span class="hs-special">)</span><span>
-</span><span id="line-154"></span><span>  </span><span id="local-6989586621679556257"><span class="annot"><span class="annottext">SlotNo
-</span><a href="#local-6989586621679556257"><span class="hs-identifier hs-var">created</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">StrictMaybe SlotNo -&gt; Maybe SlotNo
+</span><a href="#local-6989586621679571574"><span class="hs-identifier hs-var">depositOut</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-154"></span><span>  </span><span id="local-6989586621679571581"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621679571581"><span class="hs-identifier hs-var">created</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">StrictMaybe SlotNo -&gt; Maybe SlotNo
 forall a. StrictMaybe a -&gt; Maybe a
 </span><span class="hs-identifier hs-var">strictMaybeToMaybe</span></span><span> </span><span class="annot"><span class="annottext">(StrictMaybe SlotNo -&gt; Maybe SlotNo)
 -&gt; StrictMaybe SlotNo -&gt; Maybe SlotNo
@@ -817,7 +811,7 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 forall era. Tx era -&gt; Tx TopTx (ShelleyLedgerEra era)
 </span><span class="hs-identifier hs-var">toLedgerTx</span></span><span> </span><span class="annot"><span class="annottext">Tx era
-</span><a href="#local-6989586621679556220"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Tx TopTx (LedgerEra era)
+</span><a href="#local-6989586621679571543"><span class="hs-identifier hs-var">tx</span></a></span><span> </span><span class="annot"><span class="annottext">Tx TopTx (LedgerEra era)
 -&gt; Getting
      ValidityInterval (Tx TopTx (LedgerEra era)) ValidityInterval
 -&gt; ValidityInterval
@@ -874,53 +868,53 @@ created :: SlotNo
 </span><span id="line-161"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">$sel:deadline:DepositObservation :: UTCTime
 </span><a href="Hydra.Tx.Deposit.html#%24sel%3Adeadline%3ADepositObservation"><span class="hs-identifier hs-var">deadline</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">POSIXTime -&gt; UTCTime
 </span><span class="hs-identifier hs-var">posixToUTCTime</span></span><span> </span><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556254"><span class="hs-identifier hs-var">deadline</span></a></span><span>
+</span><a href="#local-6989586621679571578"><span class="hs-identifier hs-var">deadline</span></a></span><span>
 </span><span id="line-162"></span><span>      </span><span class="hs-special">}</span><span>
 </span><span id="line-163"></span><span> </span><span class="hs-keyword">where</span><span>
-</span><span id="line-164"></span><span>  </span><span id="local-6989586621679556256"><span class="annot"><span class="annottext">network :: Network
-</span><a href="#local-6989586621679556256"><span class="hs-identifier hs-var hs-var">network</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">NetworkId -&gt; Network
+</span><span id="line-164"></span><span>  </span><span id="local-6989586621679571580"><span class="annot"><span class="annottext">network :: Network
+</span><a href="#local-6989586621679571580"><span class="hs-identifier hs-var hs-var">network</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">NetworkId -&gt; Network
 </span><span class="hs-identifier hs-var">toShelleyNetwork</span></span><span> </span><span class="annot"><span class="annottext">NetworkId
-</span><a href="#local-6989586621679556219"><span class="hs-identifier hs-var">networkId</span></a></span><span>
+</span><a href="#local-6989586621679571542"><span class="hs-identifier hs-var">networkId</span></a></span><span>
 </span><span id="line-165"></span><span>
 </span><span id="line-166"></span><span class="hs-comment">-- | Decode head id, deposited UTxO and deadline from a deposit output's datum.</span><span>
 </span><span id="line-167"></span><span class="hs-comment">-- Does NOT check the datum against the output's value; 'observeDepositTxOut'</span><span>
 </span><span id="line-168"></span><span class="hs-comment">-- adds that guard.</span><span>
-</span><span id="line-169"></span><span id="local-6989586621679556259"><span class="annot"><a href="Hydra.Tx.Deposit.html#decodeDepositDatum"><span class="hs-identifier hs-type">decodeDepositDatum</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Network</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679556259"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">POSIXTime</span></span><span class="hs-special">)</span></span><span>
+</span><span id="line-169"></span><span id="local-6989586621679571583"><span class="annot"><a href="Hydra.Tx.Deposit.html#decodeDepositDatum"><span class="hs-identifier hs-type">decodeDepositDatum</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Network</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679571583"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">POSIXTime</span></span><span class="hs-special">)</span></span><span>
 </span><span id="line-170"></span><span id="decodeDepositDatum"><span class="annot"><span class="annottext">decodeDepositDatum :: forall era.
 Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
-</span><a href="Hydra.Tx.Deposit.html#decodeDepositDatum"><span class="hs-identifier hs-var hs-var">decodeDepositDatum</span></a></span></span><span> </span><span id="local-6989586621679556290"><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556290"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><a href="Hydra.Tx.Deposit.html#decodeDepositDatum"><span class="hs-identifier hs-var hs-var">decodeDepositDatum</span></a></span></span><span> </span><span id="local-6989586621679571615"><span class="annot"><span class="annottext">Network
+</span><a href="#local-6989586621679571615"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">TxOutValue era
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679556292"><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
-</span><a href="#local-6989586621679556292"><span class="hs-identifier hs-var">datum</span></a></span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679571617"><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
+</span><a href="#local-6989586621679571617"><span class="hs-identifier hs-var">datum</span></a></span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
 </span><span id="line-171"></span><span>  </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOutDatumInline</span></span><span> </span><span class="annot"><span class="annottext">BabbageEraOnwards era
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679556294"><span class="annot"><span class="annottext">HashableScriptData
-</span><a href="#local-6989586621679556294"><span class="hs-identifier hs-var">dat</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era -&gt; Maybe (TxOutDatum CtxUTxO era)
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679571619"><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621679571619"><span class="hs-identifier hs-var">dat</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era -&gt; Maybe (TxOutDatum CtxUTxO era)
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
-</span><a href="#local-6989586621679556292"><span class="hs-identifier hs-var">datum</span></a></span><span>
-</span><span id="line-172"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679556295"><span class="annot"><span class="annottext">CurrencySymbol
-</span><a href="#local-6989586621679556295"><span class="hs-identifier hs-var">headCurrencySymbol</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556296"><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556296"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556297"><span class="annot"><span class="annottext">[Commit]
-</span><a href="#local-6989586621679556297"><span class="hs-identifier hs-var">onChainDeposits</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">HashableScriptData -&gt; Maybe DepositDatum
+</span><a href="#local-6989586621679571617"><span class="hs-identifier hs-var">datum</span></a></span><span>
+</span><span id="line-172"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679571620"><span class="annot"><span class="annottext">CurrencySymbol
+</span><a href="#local-6989586621679571620"><span class="hs-identifier hs-var">headCurrencySymbol</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571621"><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679571621"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571622"><span class="annot"><span class="annottext">[Commit]
+</span><a href="#local-6989586621679571622"><span class="hs-identifier hs-var">onChainDeposits</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">HashableScriptData -&gt; Maybe DepositDatum
 forall a. FromScriptData a =&gt; HashableScriptData -&gt; Maybe a
 </span><span class="hs-identifier hs-var">fromScriptData</span></span><span> </span><span class="annot"><span class="annottext">HashableScriptData
-</span><a href="#local-6989586621679556294"><span class="hs-identifier hs-var">dat</span></a></span><span>
-</span><span id="line-173"></span><span>  </span><span id="local-6989586621679556299"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679556299"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">CurrencySymbol -&gt; Maybe HeadId
+</span><a href="#local-6989586621679571619"><span class="hs-identifier hs-var">dat</span></a></span><span>
+</span><span id="line-173"></span><span>  </span><span id="local-6989586621679571624"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679571624"><span class="hs-identifier hs-var">headId</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">CurrencySymbol -&gt; Maybe HeadId
 forall (m :: * -&gt; *). MonadFail m =&gt; CurrencySymbol -&gt; m HeadId
 </span><a href="Hydra.Tx.HeadId.html#currencySymbolToHeadId"><span class="hs-identifier hs-var">currencySymbolToHeadId</span></a></span><span> </span><span class="annot"><span class="annottext">CurrencySymbol
-</span><a href="#local-6989586621679556295"><span class="hs-identifier hs-var">headCurrencySymbol</span></a></span><span>
+</span><a href="#local-6989586621679571620"><span class="hs-identifier hs-var">headCurrencySymbol</span></a></span><span>
 </span><span id="line-174"></span><span>  </span><span class="hs-comment">-- Fully evaluate the decoded UTxO. Everywhere else a 'UTxO' enters the node</span><span>
 </span><span id="line-175"></span><span>  </span><span class="hs-comment">-- ('FromJSON', 'FromCBOR') it is forced on arrival, and downstream code such</span><span>
 </span><span id="line-176"></span><span>  </span><span class="hs-comment">-- as 'applyTxTo' relies on that. This decode from plutus 'Data' is the</span><span>
 </span><span id="line-177"></span><span>  </span><span class="hs-comment">-- one entry point those instances do not cover. The round-trip check in</span><span>
 </span><span id="line-178"></span><span>  </span><span class="hs-comment">-- 'deserializeRoundTripping' currently forces the entries as a side effect,</span><span>
 </span><span id="line-179"></span><span>  </span><span class="hs-comment">-- but we force them explicitly so the guarantee does not depend on it.</span><span>
-</span><span id="line-180"></span><span>  </span><span id="local-6989586621679556300"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556300"><span class="hs-identifier hs-var">depositedUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO
+</span><span id="line-180"></span><span>  </span><span id="local-6989586621679571625"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679571625"><span class="hs-identifier hs-var">depositedUTxO</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; UTxO
 forall era. UTxO era -&gt; UTxO era
 </span><span class="hs-identifier hs-var">forceUTxO</span></span><span> </span><span class="annot"><span class="annottext">(UTxO -&gt; UTxO)
 -&gt; ([(TxIn, TxOut CtxUTxO Era)] -&gt; UTxO)
@@ -942,8 +936,8 @@ Applicative f =&gt;
 (a -&gt; f b) -&gt; [a] -&gt; f [b]
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Traversable.html#traverse"><span class="hs-identifier hs-var">traverse</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Network -&gt; Commit -&gt; Maybe (TxIn, TxOut CtxUTxO Era)
 </span><a href="Hydra.Tx.Deposit.html#deserializeRoundTripping"><span class="hs-identifier hs-var">deserializeRoundTripping</span></a></span><span> </span><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556290"><span class="hs-identifier hs-var">network</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Commit]
-</span><a href="#local-6989586621679556297"><span class="hs-identifier hs-var">onChainDeposits</span></a></span><span>
+</span><a href="#local-6989586621679571615"><span class="hs-identifier hs-var">network</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">[Commit]
+</span><a href="#local-6989586621679571622"><span class="hs-identifier hs-var">onChainDeposits</span></a></span><span>
 </span><span id="line-181"></span><span>  </span><span class="hs-comment">-- 'UTxO.fromList' is keyed by 'TxIn', so commits repeating an input collapse</span><span>
 </span><span id="line-182"></span><span>  </span><span class="hs-comment">-- into one entry. Each such commit round-trips fine on its own, but the</span><span>
 </span><span id="line-183"></span><span>  </span><span class="hs-comment">-- validators hash the datum's list as it stands, two copies of the same</span><span>
@@ -957,39 +951,39 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 forall a. [a] -&gt; Int
 forall (t :: * -&gt; *) a. Foldable t =&gt; t a -&gt; Int
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Data.Foldable.html#length"><span class="hs-identifier hs-var">length</span></a></span><span> </span><span class="annot"><span class="annottext">[Commit]
-</span><a href="#local-6989586621679556297"><span class="hs-identifier hs-var">onChainDeposits</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
+</span><a href="#local-6989586621679571622"><span class="hs-identifier hs-var">onChainDeposits</span></a></span><span> </span><span class="annot"><span class="annottext">Int -&gt; Int -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Int
 forall era. UTxO era -&gt; Int
 </span><span class="hs-identifier hs-var">UTxO.size</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556300"><span class="hs-identifier hs-var">depositedUTxO</span></a></span><span>
+</span><a href="#local-6989586621679571625"><span class="hs-identifier hs-var">depositedUTxO</span></a></span><span>
 </span><span id="line-187"></span><span>  </span><span class="annot"><span class="annottext">(HeadId, UTxO, POSIXTime) -&gt; Maybe (HeadId, UTxO, POSIXTime)
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679556299"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556300"><span class="hs-identifier hs-var">depositedUTxO</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556296"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679571624"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679571625"><span class="hs-identifier hs-var">depositedUTxO</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679571621"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-188"></span><span>
-</span><span id="line-189"></span><span id="local-6989586621679555654"><span class="annot"><a href="Hydra.Tx.Deposit.html#observeDepositTxOut"><span class="hs-identifier hs-type">observeDepositTxOut</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Network</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679555654"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">POSIXTime</span></span><span class="hs-special">)</span></span><span>
+</span><span id="line-189"></span><span id="local-6989586621679570981"><span class="annot"><a href="Hydra.Tx.Deposit.html#observeDepositTxOut"><span class="hs-identifier hs-type">observeDepositTxOut</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Network</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span> </span><span class="annot"><a href="#local-6989586621679570981"><span class="hs-identifier hs-type">era</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Hydra.Tx.HeadId.Types.html#HeadId"><span class="hs-identifier hs-type">HeadId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">UTxO</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">POSIXTime</span></span><span class="hs-special">)</span></span><span>
 </span><span id="line-190"></span><span id="observeDepositTxOut"><span class="annot"><span class="annottext">observeDepositTxOut :: forall era.
 Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
-</span><a href="Hydra.Tx.Deposit.html#observeDepositTxOut"><span class="hs-identifier hs-var hs-var">observeDepositTxOut</span></a></span></span><span> </span><span id="local-6989586621679556311"><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556311"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679556312"><span class="annot"><span class="annottext">depositOut :: TxOut CtxUTxO era
-</span><a href="#local-6989586621679556312"><span class="hs-identifier hs-var">depositOut</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
-</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679556313"><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679556313"><span class="hs-identifier hs-var">value</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
+</span><a href="Hydra.Tx.Deposit.html#observeDepositTxOut"><span class="hs-identifier hs-var hs-var">observeDepositTxOut</span></a></span></span><span> </span><span id="local-6989586621679571637"><span class="annot"><span class="annottext">Network
+</span><a href="#local-6989586621679571637"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679571638"><span class="annot"><span class="annottext">depositOut :: TxOut CtxUTxO era
+</span><a href="#local-6989586621679571638"><span class="hs-identifier hs-var">depositOut</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">Api.TxOut</span></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621679571639"><span class="annot"><span class="annottext">TxOutValue era
+</span><a href="#local-6989586621679571639"><span class="hs-identifier hs-var">value</span></a></span></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxUTxO era
 </span><span class="hs-identifier">_</span></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
 </span><span class="hs-identifier">_</span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-191"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679556314"><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679556314"><span class="hs-identifier hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556315"><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556315"><span class="hs-identifier hs-var">deposited</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556316"><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556316"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
+</span><span id="line-191"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679571640"><span class="annot"><span class="annottext">HeadId
+</span><a href="#local-6989586621679571640"><span class="hs-identifier hs-var">headId</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571641"><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679571641"><span class="hs-identifier hs-var">deposited</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571642"><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679571642"><span class="hs-identifier hs-var">deadline</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
 forall era.
 Network -&gt; TxOut CtxUTxO era -&gt; Maybe (HeadId, UTxO, POSIXTime)
 </span><a href="Hydra.Tx.Deposit.html#decodeDepositDatum"><span class="hs-identifier hs-var">decodeDepositDatum</span></a></span><span> </span><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556311"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
-</span><a href="#local-6989586621679556312"><span class="hs-identifier hs-var">depositOut</span></a></span><span>
+</span><a href="#local-6989586621679571637"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO era
+</span><a href="#local-6989586621679571638"><span class="hs-identifier hs-var">depositOut</span></a></span><span>
 </span><span id="line-192"></span><span>  </span><span class="hs-comment">-- The deposit output must hold exactly the value recorded in the datum: the</span><span>
 </span><span id="line-193"></span><span>  </span><span class="hs-comment">-- increment redeemer of the head validator requires an exact balance, and a</span><span>
 </span><span id="line-194"></span><span>  </span><span class="hs-comment">-- surplus could never be fanned out. A deposit whose output was topped up to</span><span>
@@ -1003,19 +997,19 @@ forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutValue era -&gt; Value
 forall era. TxOutValue era -&gt; Value
 </span><span class="hs-identifier hs-var">txOutValueToValue</span></span><span> </span><span class="annot"><span class="annottext">TxOutValue era
-</span><a href="#local-6989586621679556313"><span class="hs-identifier hs-var">value</span></a></span><span> </span><span class="annot"><span class="annottext">Value -&gt; Value -&gt; Bool
+</span><a href="#local-6989586621679571639"><span class="hs-identifier hs-var">value</span></a></span><span> </span><span class="annot"><span class="annottext">Value -&gt; Value -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">UTxO -&gt; Value
 forall era. UTxO era -&gt; Value
 </span><span class="hs-identifier hs-var">UTxO.totalValue</span></span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556315"><span class="hs-identifier hs-var">deposited</span></a></span><span>
+</span><a href="#local-6989586621679571641"><span class="hs-identifier hs-var">deposited</span></a></span><span>
 </span><span id="line-199"></span><span>  </span><span class="annot"><span class="annottext">(HeadId, UTxO, POSIXTime) -&gt; Maybe (HeadId, UTxO, POSIXTime)
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">HeadId
-</span><a href="#local-6989586621679556314"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
-</span><a href="#local-6989586621679556315"><span class="hs-identifier hs-var">deposited</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">POSIXTime
-</span><a href="#local-6989586621679556316"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679571640"><span class="hs-identifier hs-var">headId</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">UTxO
+</span><a href="#local-6989586621679571641"><span class="hs-identifier hs-var">deposited</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">POSIXTime
+</span><a href="#local-6989586621679571642"><span class="hs-identifier hs-var">deadline</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-200"></span><span>
 </span><span id="line-201"></span><span class="hs-comment">-- The validators hash the datum's 'preSerializedOutput' bytes as they stand,</span><span>
 </span><span id="line-202"></span><span class="hs-comment">-- while the off-chain representation cannot express everything those bytes can:</span><span>
@@ -1028,32 +1022,32 @@ forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><span id="line-209"></span><span class="hs-comment">-- reproduces the original outputs exactly.</span><span>
 </span><span id="line-210"></span><span class="annot"><a href="Hydra.Tx.Deposit.html#deserializeRoundTripping"><span class="hs-identifier hs-type">deserializeRoundTripping</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Network</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">Commit.Commit</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Maybe"><span class="hs-identifier hs-type">Maybe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-identifier hs-type">TxIn</span></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="hs-identifier hs-type">TxOut</span></span><span> </span><span class="annot"><span class="hs-identifier hs-type">CtxUTxO</span></span><span class="hs-special">)</span><span>
 </span><span id="line-211"></span><span id="deserializeRoundTripping"><span class="annot"><span class="annottext">deserializeRoundTripping :: Network -&gt; Commit -&gt; Maybe (TxIn, TxOut CtxUTxO Era)
-</span><a href="Hydra.Tx.Deposit.html#deserializeRoundTripping"><span class="hs-identifier hs-var hs-var">deserializeRoundTripping</span></a></span></span><span> </span><span id="local-6989586621679556318"><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556318"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679556319"><span class="annot"><span class="annottext">Commit
-</span><a href="#local-6989586621679556319"><span class="hs-identifier hs-var">commit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
-</span><span id="line-212"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679556320"><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679556320"><span class="hs-identifier hs-var">i</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679556321"><span class="annot"><span class="annottext">TxOut CtxUTxO Era
-</span><a href="#local-6989586621679556321"><span class="hs-identifier hs-var">o</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; Commit -&gt; Maybe (TxIn, TxOut CtxUTxO Era)
+</span><a href="Hydra.Tx.Deposit.html#deserializeRoundTripping"><span class="hs-identifier hs-var hs-var">deserializeRoundTripping</span></a></span></span><span> </span><span id="local-6989586621679571644"><span class="annot"><span class="annottext">Network
+</span><a href="#local-6989586621679571644"><span class="hs-identifier hs-var">network</span></a></span></span><span> </span><span id="local-6989586621679571645"><span class="annot"><span class="annottext">Commit
+</span><a href="#local-6989586621679571645"><span class="hs-identifier hs-var">commit</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-212"></span><span>  </span><span class="hs-special">(</span><span id="local-6989586621679571646"><span class="annot"><span class="annottext">TxIn
+</span><a href="#local-6989586621679571646"><span class="hs-identifier hs-var">i</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621679571647"><span class="annot"><span class="annottext">TxOut CtxUTxO Era
+</span><a href="#local-6989586621679571647"><span class="hs-identifier hs-var">o</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">Network -&gt; Commit -&gt; Maybe (TxIn, TxOut CtxUTxO Era)
 </span><span class="hs-identifier hs-var">Commit.deserializeCommit</span></span><span> </span><span class="annot"><span class="annottext">Network
-</span><a href="#local-6989586621679556318"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="annot"><span class="annottext">Commit
-</span><a href="#local-6989586621679556319"><span class="hs-identifier hs-var">commit</span></a></span><span>
+</span><a href="#local-6989586621679571644"><span class="hs-identifier hs-var">network</span></a></span><span> </span><span class="annot"><span class="annottext">Commit
+</span><a href="#local-6989586621679571645"><span class="hs-identifier hs-var">commit</span></a></span><span>
 </span><span id="line-213"></span><span>  </span><span class="annot"><span class="annottext">Bool -&gt; Maybe ()
 forall (f :: * -&gt; *). Alternative f =&gt; Bool -&gt; f ()
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/Control.Monad.html#guard"><span class="hs-identifier hs-var">guard</span></a></span><span> </span><span class="annot"><span class="annottext">(Bool -&gt; Maybe ()) -&gt; Bool -&gt; Maybe ()
 forall a b. (a -&gt; b) -&gt; a -&gt; b
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO Era) -&gt; Maybe Commit
 </span><span class="hs-identifier hs-var">Commit.serializeCommit</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679556320"><span class="hs-identifier hs-var">i</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era
-</span><a href="#local-6989586621679556321"><span class="hs-identifier hs-var">o</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Maybe Commit -&gt; Maybe Commit -&gt; Bool
+</span><a href="#local-6989586621679571646"><span class="hs-identifier hs-var">i</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era
+</span><a href="#local-6989586621679571647"><span class="hs-identifier hs-var">o</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Maybe Commit -&gt; Maybe Commit -&gt; Bool
 forall a. Eq a =&gt; a -&gt; a -&gt; Bool
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/ghc-prim-0.10.0/src/GHC.Classes.html#%3D%3D"><span class="hs-operator hs-var">==</span></a></span><span> </span><span class="annot"><span class="annottext">Commit -&gt; Maybe Commit
 forall a. a -&gt; Maybe a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Maybe.html#Just"><span class="hs-identifier hs-var">Just</span></a></span><span> </span><span class="annot"><span class="annottext">Commit
-</span><a href="#local-6989586621679556319"><span class="hs-identifier hs-var">commit</span></a></span><span>
+</span><a href="#local-6989586621679571645"><span class="hs-identifier hs-var">commit</span></a></span><span>
 </span><span id="line-214"></span><span>  </span><span class="annot"><span class="annottext">(TxIn, TxOut CtxUTxO Era) -&gt; Maybe (TxIn, TxOut CtxUTxO Era)
 forall a. a -&gt; Maybe a
 forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
 </span><a href="file:///nix/store/pdlvkcn31k7dw3q5bcndp7f9d2z5l0h3-ghc-9.6.7-doc/share/doc/ghc-9.6.7/html/libraries/base-4.18.3.0/src/GHC.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">TxIn
-</span><a href="#local-6989586621679556320"><span class="hs-identifier hs-var">i</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era
-</span><a href="#local-6989586621679556321"><span class="hs-identifier hs-var">o</span></a></span><span class="hs-special">)</span><span>
+</span><a href="#local-6989586621679571646"><span class="hs-identifier hs-var">i</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">TxOut CtxUTxO Era
+</span><a href="#local-6989586621679571647"><span class="hs-identifier hs-var">o</span></a></span><span class="hs-special">)</span><span>
 </span><span id="line-215"></span></pre></body></html>
