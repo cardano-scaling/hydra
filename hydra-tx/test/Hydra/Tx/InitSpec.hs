@@ -6,7 +6,7 @@ import Hydra.Prelude
 import Test.Hydra.Prelude
 
 import Data.Maybe (fromJust)
-import Hydra.Cardano.Api (AssetId (AssetId), AssetName (UnsafeAssetName), modifyTxOutValue, txOuts')
+import Hydra.Cardano.Api (AssetId (AssetId), modifyTxOutValue, txOuts', unsafeAssetName)
 import Hydra.Contract.HeadState (OpenDatum (..), State (..))
 import Hydra.Tx.Contract.Init (healthyInitTx)
 import Hydra.Tx.Init (NotAnInitReason (..), observeInitTx)
@@ -31,7 +31,7 @@ spec = describe "initial Head observation" $ do
     rejects (changeDatum $ \st -> st{accumulatorHash = "not-the-empty-accumulator"}) InvalidInitialAccumulator
 
   it "rejects additional head value absent from the empty initial snapshot" $
-    rejects (modifyTxOutValue (<> fromList [(AssetId testPolicyId (UnsafeAssetName "extra"), 1)]) headOutput) InvalidInitialHeadValue
+    rejects (modifyTxOutValue (<> fromList [(AssetId testPolicyId (unsafeAssetName "extra"), 1)]) headOutput) InvalidInitialHeadValue
  where
   (healthy, _) = healthyInitTx
   headOutput = fromJust $ txOuts' healthy !!? 0

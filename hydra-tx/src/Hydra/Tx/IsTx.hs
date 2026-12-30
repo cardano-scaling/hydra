@@ -10,6 +10,7 @@ import Cardano.Api.UTxO qualified as UTxO
 import Cardano.Ledger.Api qualified as Ledger
 import Cardano.Ledger.Babbage.Collateral (collOuts)
 import Cardano.Ledger.Binary (decCBOR, decodeFullAnnotator)
+import Cardano.Ledger.MempoolTx (unwrapMempoolTx)
 import Cardano.Ledger.Shelley.UTxO qualified as Ledger
 import Codec.CBOR.Decoding qualified as CBOR
 import Codec.CBOR.Encoding qualified as CBOR
@@ -82,7 +83,7 @@ instance FromCBOR Tx where
     decodeFullAnnotator ledgerEraVersion "Tx" decCBOR (fromStrict bs)
       & either
         (fail . toString . toLazyText . build)
-        (pure . fromLedgerTx)
+        (pure . fromLedgerTx . unwrapMempoolTx)
 
 instance ToCBOR UTxO where
   toCBOR = toCBOR . UTxO.toShelleyUTxO shelleyBasedEra

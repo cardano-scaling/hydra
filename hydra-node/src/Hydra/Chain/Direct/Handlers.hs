@@ -288,13 +288,15 @@ mkChain tracer queryTimeHandle wallet ctx depositPeriod LocalChainState{getLates
         postWithOneRetry tx `catch` \(ErrorCallWithLocation reason location) ->
           throwIO (UnexpectedPostTxError{failureReason = toText $ reason <> "\n" <> location} :: PostTxError Tx)
     , draftDepositTx = \headId pparams currentSnapshot commitBlueprintTx deadline@(DepositDeadline deadlineTime) changeAddress -> do
-        let CommitBlueprintTx{lookupUTxO} = commitBlueprintTx
+        let CommitBlueprintTx{lookupUTxO, blueprintTx} = commitBlueprintTx
         ChainStateAt{spendableUTxO} <- atomically getLatest
         TimeHandle{currentPointInTime} <- queryTimeHandle
         -- XXX: What an error handling mess
         runExceptT $
           do
             liftEither $ do
+              when (length (txOuts' blueprintTx) > fromIntegral (maxBound @Word16) + 1) $
+                Left FailedToConstructDepositTx{failureReason = "Too many outputs in deposit blueprint"}
               rejectByronAddresses lookupUTxO
               rejectLowDeposits pparams lookupUTxO
             (currentSlot, currentTime) <- case currentPointInTime of

@@ -968,7 +968,7 @@ singlePartyMintsTokensOnL2 tracer workDir opts hydraScriptsTxId =
             mintedValue =
               fromList
                 [
-                  ( CAPI.AssetId (CAPI.scriptPolicyId (CAPI.PlutusScript dummyMintingScript)) (CAPI.UnsafeAssetName "L2Token")
+                  ( CAPI.AssetId (CAPI.scriptPolicyId (CAPI.PlutusScript dummyMintingScript)) (CAPI.unsafeAssetName "L2Token")
                   , CAPI.Quantity 1
                   )
                 ]
@@ -1049,7 +1049,7 @@ singlePartyFansOutTokensMintedOnL1 tracer workDir opts hydraScriptsTxId =
               lovelaceToValue 10_000_000
                 <> fromList
                   [
-                    ( CAPI.AssetId (CAPI.scriptPolicyId (CAPI.PlutusScript dummyMintingScript)) (CAPI.UnsafeAssetName "L1Token")
+                    ( CAPI.AssetId (CAPI.scriptPolicyId (CAPI.PlutusScript dummyMintingScript)) (CAPI.unsafeAssetName "L1Token")
                     , CAPI.Quantity 1
                     )
                   ]

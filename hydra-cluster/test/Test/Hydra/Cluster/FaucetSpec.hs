@@ -67,7 +67,7 @@ spec =
         vk <- generate genVerificationKey
         -- This script only accepts spending, so minting must fail evaluation
         -- rather than fail to find the supplied policy in the witnesses.
-        let asset = Api.AssetId (Api.scriptPolicyId $ Api.PlutusScript dummyValidatorScript) (Api.UnsafeAssetName "test")
+        let asset = Api.AssetId (Api.scriptPolicyId $ Api.PlutusScript dummyValidatorScript) (Api.unsafeAssetName "test")
         let value = lovelaceToValue 2_000_000 <> fromList [(asset, Api.Quantity 1)]
         seedFromFaucetWithMinting opts vk value tracer (Just dummyValidatorScript) `shouldThrow` \case
           FaucetFailedToBuildTx{reason = BuildTransactionBalanceError (Exp.TxBodyScriptExecutionError [(_, Api.ScriptErrorEvaluationFailed _)])} -> True

@@ -11,12 +11,13 @@ import Cardano.Ledger.TxIn qualified as Ledger
 import Control.DeepSeq (deepseq)
 import Control.Lens ((^.))
 import Data.Set qualified as Set
+import Data.Word (Word16)
 import PlutusLedgerApi.V3 qualified as Plutus
 
 -- * Extras
 
 -- | Create a 'TxIn' (a.k.a UTXO) from a transaction and output index.
-mkTxIn :: Tx era -> Word -> TxIn
+mkTxIn :: Tx era -> Word16 -> TxIn
 mkTxIn (ShelleyTx era tx) index =
   shelleyBasedEraConstraints era $
     TxIn (fromShelleyTxId $ Ledger.txIdTxBody $ tx ^. Ledger.bodyTxL) (TxIx index)
@@ -49,11 +50,11 @@ toLedgerTxIn :: TxIn -> Ledger.TxIn
 toLedgerTxIn = toShelleyTxIn
 
 -- | Convert a plutus' 'TxOutRef' into a cardano-api 'TxIn'.
--- NOTE: Returns 'Nothing' if the 'TxId' hash is not the expected length.
+-- NOTE: Returns 'Nothing' for invalid transaction hashes or output indices.
 fromPlutusTxOutRef :: Plutus.TxOutRef -> Maybe TxIn
 fromPlutusTxOutRef (Plutus.TxOutRef (Plutus.TxId bytes) ix) =
   (TxIn . TxId <$> safeHashFromBytes (Plutus.fromBuiltin bytes))
-    <*> pure (TxIx $ fromIntegral ix)
+    <*> Ledger.txIxFromIntegral ix
 
 -- | Convert a cardano-api 'TxIn' into a plutus 'TxOutRef'.
 toPlutusTxOutRef :: TxIn -> Plutus.TxOutRef

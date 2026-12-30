@@ -38,6 +38,7 @@ import Cardano.Ledger.Conway.Rules (
  )
 import Cardano.Ledger.Conway.State (ConwayAccountState (..))
 import Cardano.Ledger.Core qualified as Core
+import Cardano.Ledger.MempoolTx.Internal (MempoolTx (UnsafeMkMempoolTx))
 import Cardano.Ledger.Plutus (debugPlutusUnbounded, defaultPlutusDebugOverrides, pdoExUnitsEnforced)
 import Cardano.Ledger.Shelley.API.Mempool qualified as Ledger
 import Cardano.Ledger.Shelley.Genesis qualified as Ledger
@@ -79,7 +80,8 @@ cardanoLedger globals ledgerEnv =
   -- separately. Only the updated Head UTxO carries over to the next step.
   applyTx slot utxo tx =
     withLedgerState slot utxo tx $ \env' memPoolState ->
-      case Ledger.applyTxWithFullValidation globals env' memPoolState (toLedgerTx tx) of
+      -- Head transactions come from submissions, never from a block.
+      case Ledger.applyTxWithFullValidation globals env' memPoolState (UnsafeMkMempoolTx $ toLedgerTx tx) of
         Left err ->
           Left (tx, toValidationError err)
         Right _

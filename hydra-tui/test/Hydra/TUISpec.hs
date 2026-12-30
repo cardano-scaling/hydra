@@ -35,7 +35,7 @@ import Graphics.Vty.Platform.Unix.Output (buildOutput)
 import Graphics.Vty.Platform.Unix.Settings (UnixSettings (..))
 import Hydra.API.ServerOutput (ApiEncoding (..), ApiMessage (..), TimedServerOutput (..))
 import Hydra.API.ServerOutput qualified as API
-import Hydra.Cardano.Api (AssetId (AssetId), AssetName (UnsafeAssetName), Coin, Tx, lovelaceToValue, modifyTxOutValue)
+import Hydra.Cardano.Api (AssetId (AssetId), Coin, Tx, lovelaceToValue, modifyTxOutValue, unsafeAssetName)
 import Hydra.Client (HydraEvent (..))
 import Hydra.Cluster.Faucet (
   FaucetLog,
@@ -396,7 +396,7 @@ spec = do
   context "text rendering tests" $ do
     it "shows native tokens under their output in a narrow wallet column" $ do
       let policy = generateWith arbitrary 42
-          tokens = fromList [(AssetId policy (UnsafeAssetName "0xff"), 7), (AssetId policy (UnsafeAssetName "\xff"), 3)]
+          tokens = fromList [(AssetId policy (unsafeAssetName "0xff"), 7), (AssetId policy (unsafeAssetName "\xff"), 3)]
           output = modifyTxOutValue (const $ lovelaceToValue 2_000_001 <> tokens) (generateWith arbitrary 42)
           utxo = fromList [(generateWith arbitrary 42, output)]
           region = (40, 16)

@@ -62,6 +62,7 @@ import Control.Concurrent.Class.MonadSTM (readTVarIO, writeTVar)
 import Control.Lens (view, (%~), (.~), (^.))
 import Control.Tracer.JSON (Tracer, traceWith)
 import Data.ByteString qualified as BS
+import Data.Default (def)
 import Data.List qualified as List
 import Data.Map.Strict qualified as Map
 import Data.Secret (Secret, withSecret)
@@ -116,7 +117,7 @@ data TinyWallet m = TinyWallet
   , sign :: forall era. (Exp.IsEra era, Cardano.IsShelleyBasedEra era) => Cardano.Tx era -> Cardano.Tx era
   , coverFee ::
       forall era.
-      Exp.IsEra era =>
+      (Exp.IsEra era, Ledger.ApplyTx (Exp.LedgerEra era)) =>
       PParams (Exp.LedgerEra era) ->
       UTxO.UTxO era ->
       Cardano.Tx era ->
@@ -263,7 +264,7 @@ data ChangeError = ChangeError {inputBalance :: Coin, outputBalance :: Coin}
 -- | Balance a partial L1 transaction with the ledger rules of its era.
 coverFeeWith ::
   forall era.
-  Exp.IsEra era =>
+  (Exp.IsEra era, Ledger.ApplyTx (Exp.LedgerEra era)) =>
   PParams (Exp.LedgerEra era) ->
   SystemStart ->
   EpochInfo (Either Text) ->
@@ -285,6 +286,7 @@ coverFee_ ::
   forall era.
   ( EraPlutusContext era
   , Ledger.EraCertState era
+  , Ledger.ApplyTx era
   , AlonzoEraTx era
   , ScriptsNeeded era ~ AlonzoScriptsNeeded era
   , AlonzoEraUTxO era
@@ -357,7 +359,8 @@ coverFee_ pparams systemStart epochInfo lookupUTxO walletUTxO partialTx = do
         & witsTxL . rdmrsTxWitsL .~ adjustedRedeemers
 
   -- Compute fee using a body with selected txOut to pay fees (= full change)
-  let fee = calcMinFeeTx ledgerUTxO pparams costingTx 0
+  -- Hydra transactions do not register stake pools.
+  let fee = calcMinFeeTx ledgerUTxO pparams def costingTx 0
       costingTx =
         unbalancedTx
           & bodyTxL . outputsTxBodyL %~ (|> feeTxOut)
@@ -459,6 +462,7 @@ findLargestUTxO utxo =
 estimateScriptsCost ::
   forall era.
   ( AlonzoEraTx era
+  , Ledger.ApplyTx era
   , EraPlutusContext era
   , ScriptsNeeded era ~ AlonzoScriptsNeeded era
   , AlonzoEraUTxO era
