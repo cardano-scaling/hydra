@@ -52,7 +52,9 @@ import Control.Tracer (Tracer (..), emit, natTracer, nullTracer, traceWith)
 import Data.Aeson (FromJSON, ToJSON (..), pairs, (.=))
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Lazy qualified as LBS
+import Data.Char (ord)
 import Data.Functor.Contravariant (contramap)
+import Data.List (foldl')
 import Data.Maybe (fromMaybe, isJust)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -281,4 +283,12 @@ mkEnvelope namespace message = do
  where
   -- NOTE(AB): This is a bit contrived but we want a numeric threadId and we
   -- get some text which we know the structure of
-  mkThreadId = fromMaybe 0 . readMaybe . drop 9 . show
+  mkThreadId t =
+    let shown = show t
+     in fromMaybe (stableHash shown) (readMaybe (drop 9 shown))
+
+  -- Not every 'MonadFork' shows its thread ids as "ThreadId N" (io-sim shows
+  -- "ThreadId [1,2]"), so fall back to a hash of the shown form rather than a
+  -- constant to keep entries from different threads apart.
+  stableHash :: String -> Int
+  stableHash = foldl' (\h c -> (h * 33 + ord c) `mod` 2147483647) 5381
